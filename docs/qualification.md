@@ -6,6 +6,8 @@ Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified 
 
 Four matched seeds on the installed service completed 32/32 exact two-turn CI tickets with four clients at 10.643 correct jobs/min. The recorded stock controls completed 25/32 at 3.499 correct jobs/min. All stock passes and all input hashes matched, for a 204.2% increase in this workload. Each seed reset and warmed the native worker. The API process remained live. Stock controls were reused from the earlier paired runs. This comparison measures correct work under concurrency. [Installed results and per-case timing](evidence/production-agents.json)
 
+The final installed package repeated the four-seed run after the launcher bytecode fix. It again passed 32/32, retained every stock pass, and measured 10.259 correct jobs/min against the same recorded stock controls. The two installed runs measured gains of 193.2% and 204.2%. The benchmark held the case input hashes, model revisions, native binary and scoring rule fixed. [Final installed repeat](evidence/production-agents-repeat.json)
+
 ## Earlier paired agent comparison
 
 | Seed, eight tickets each | Stock passes | Integrated passes | Stock correct/min | Integrated correct/min |
