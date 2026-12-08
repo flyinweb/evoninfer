@@ -1,0 +1,292 @@
+"""Native Qwen generation with verified history proposals."""
+
+import os
+import sys
+import time
+
+from nanoagent.engine import json_output
+from nanoagent.engine.proposals import edit_proposal
+from nanoagent.vendor import qwen4_adapter
+from nanoagent.vendor import qwen4_tool_protocol as protocol
+
+
+class NonFiniteGeneration(RuntimeError):
+    """The worker stopped before delivery because its target logits were invalid."""
+
+
+class LoggedSession(qwen4_adapter.NativeSession):
+    """Capture native process diagnostics when a generation fails."""
+
+    def request(self, payload):
+        try:
+            return super().request(payload)
+        except Exception as exc:
+            if self.stderr is not None:
+                self.stderr.seek(0)
+                diagnostic = self.stderr.read()[-4000:].decode(
+                    "utf-8", errors="replace"
+                )
+                if diagnostic:
+                    print(diagnostic, file=sys.stderr, flush=True)
+                    if "Session failed: NonFiniteLogits" in diagnostic:
+                        raise NonFiniteGeneration(
+                            "Target reported non-finite logits"
+                        ) from exc
+            raise
+
+
+class LocalBackend(qwen4_adapter.Qwen4Backend):
+    """Prepare and verify proposals using the active conversation history."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("worker_factory", LoggedSession)
+        super().__init__(*args, **kwargs)
+
+    def visible_content(self, payload, parsed, stopped):
+        return json_output.content(payload, parsed, stopped=stopped)
+
+    def prepare(self, payload):
+        if payload.get("response_format") == {"type": "json_object"}:
+            instruction = {
+                "role": "system",
+                "content": "Return the final answer as a single valid JSON object.",
+            }
+            payload = dict(
+                payload, messages=[instruction, *payload["messages"]]
+            )
+        phase = False
+        if (
+            isinstance(payload, dict)
+            and payload.get("tools")
+            and os.environ.get("NANO_FUSED_RUNTIME") == "1"
+        ):
+            messages = payload.get("messages")
+            options = payload.get("nanoattention_options", {})
+            if (
+                isinstance(options, dict)
+                and isinstance(messages, list)
+                and messages
+                and isinstance(messages[-1], dict)
+                and messages[-1].get("role") == "tool"
+            ):
+                last_call = next(
+                    (
+                        i
+                        for i in range(len(messages) - 2, -1, -1)
+                        if isinstance(messages[i], dict)
+                        and messages[i].get("role") == "assistant"
+                    ),
+                    -1,
+                )
+                recurring = any(
+                    isinstance(msg, dict) and msg.get("role") == "tool"
+                    for msg in messages[: max(0, last_call)]
+                )
+                if (
+                    recurring
+                    and "hint_width" not in options
+                    and options.get("verify_cap") != 1
+                ):
+                    payload = dict(
+                        payload,
+                        nanoattention_options=dict(options, hint_width=32),
+                    )
+                elif (
+                    not recurring
+                    and os.environ.get("NANO_DFLASH_FIRST_TOOL_EXACT") == "1"
+                    and "verify_cap" not in options
+                    and not options.get("lookup_width")
+                ):
+                    # A history hint has no previous tool result to draw from on this turn.
+                    payload = dict(
+                        payload,
+                        nanoattention_options=dict(options, verify_cap=1),
+                    )
+        if (
+            isinstance(payload, dict)
+            and payload.get("tools")
+            and payload.get("reasoning_effort") is None
+        ):
+            policy = os.environ.get("NANO_TOOL_REASONING", "inherit")
+            if (
+                policy == "off"
+                or (policy == "large-toolset" and len(payload["tools"]) >= 8)
+                or (
+                    policy == "after-tool"
+                    and any(
+                        isinstance(m, dict) and m.get("role") == "tool"
+                        for m in payload.get("messages", [])
+                    )
+                )
+            ):
+                payload = dict(payload, reasoning_effort="off")
+            if policy == "tool-followup" and len(payload["tools"]) >= 8:
+                history = payload.get("messages") or []
+                if (
+                    isinstance(history, list)
+                    and history
+                    and isinstance(history[-1], dict)
+                    and history[-1].get("role") == "tool"
+                ):
+                    observation = str(history[-1].get("content", "")).lower()
+                    phase = all(
+                        marker not in observation
+                        for marker in (
+                            "error",
+                            "failed",
+                            "not found",
+                            "does not exist",
+                        )
+                    )
+        plan = super().prepare(payload)
+        if plan.get("decode_options", {}).get("hint_width"):
+            hint = edit_proposal(plan)
+            ids = (
+                self.tokenizer.encode(hint, add_special_tokens=False)[
+                    : min(2048, plan["budget"])
+                ]
+                if hint
+                else []
+            )
+            options = dict(plan["decode_options"])
+            gate_on_thought_end = (
+                plan["thinking_prefilled"]
+                and plan["reordered_messages"][-1]["role"] == "tool"
+            )
+            if ids and gate_on_thought_end:
+                marker = self.tokenizer.encode(
+                    "</think>", add_special_tokens=False
+                )
+                if marker != ids[:1]:
+                    ids = []
+            if len(ids) >= 3:
+                options["hint_ids"] = ids
+                if gate_on_thought_end:
+                    options["hint_after_start"] = True
+            else:
+                options.pop("hint_width")
+            plan["decode_options"] = options
+        if (
+            phase
+            and plan["thinking_prefilled"]
+            and len(plan["ids"]) + plan["budget"] < self.context
+        ):
+            # Keep the stable system prefix. Only prefill the current turn's closing thought tag.
+            closer = self.tokenizer.encode("</think>", add_special_tokens=False)
+            if len(closer) == 1:
+                plan["ids"] = [*plan["ids"], *closer]
+                plan["suffix"] = [*plan["suffix"], *closer]
+                plan["thinking_prefilled"] = False
+        return plan
+
+    def execute(self, plan):
+        started = time.monotonic()
+        try:
+            first = super().execute(plan)
+        except NonFiniteGeneration:
+            if (
+                self.closed
+                or plan.get("decode_options", {}).get("verify_cap") == 1
+            ):
+                raise
+            # The failed worker was discarded before any visible event or tool call.
+            # Replay the original token IDs and budget against a fresh target, one row at a time.
+            failed_ms = (time.monotonic() - started) * 1000
+            retry = dict(
+                plan,
+                epoch=self.epoch,
+                reused=0,
+                reset=True,
+                suffix=plan["ids"],
+                decode_options={"verify_cap": 1},
+            )
+            first = super().execute(retry)
+            first["nanoattention"].update(
+                native_attempts=2,
+                numerical_retries=1,
+                failed_attempt_ms=round(failed_ms, 3),
+            )
+        if os.environ.get("NANO_RECOVER_TOOLS") != "1" or not plan["tools"]:
+            return first
+        choice = first["choices"][0]
+        msg = choice["message"]
+        content = (msg.get("content") or "").strip()
+        remaining = plan["budget"] - first["usage"]["completion_tokens"]
+        if (
+            choice["finish_reason"] != "stop"
+            or msg.get("tool_calls")
+            or remaining < 16
+            or not content.startswith("<tool_call>")
+            or not content.endswith("</tool_call>")
+        ):
+            return first
+        parsed = protocol.parse_completion(
+            content, plan["tools"], stopped=True, thinking_prefilled=False
+        )
+        errors = parsed.get("invalid_calls", [])
+        if not errors:
+            return first
+        correction = (
+            "The tool call could not be parsed and no tool ran. Reissue the intended call using the "
+            "declared function and parameter types. For a function with no declared parameters, "
+            "close the function immediately without parameter tags. Parser feedback: "
+            + errors[0][:160]
+        )
+        history = [
+            *plan["payload"]["messages"],
+            msg,
+            dict(role="user", content=correction),
+        ]
+        retry = dict(plan["payload"], messages=history, max_tokens=remaining)
+        if "max_completion_tokens" in retry:
+            retry["max_completion_tokens"] = remaining
+        try:
+            next_plan = super().prepare(retry)
+        except qwen4_adapter.AdapterError:
+            return first
+        second = super().execute(next_plan)
+        result = dict(
+            second
+            if second["choices"][0]["message"].get("tool_calls")
+            else first
+        )
+        counts = (
+            first["usage"]["completion_tokens"]
+            + second["usage"]["completion_tokens"]
+        )
+        result["usage"] = dict(
+            first["usage"],
+            completion_tokens=counts,
+            completion_tokens_details={
+                "reasoning_tokens": sum(
+                    attempt["usage"]
+                    .get("completion_tokens_details", {})
+                    .get("reasoning_tokens", 0)
+                    for attempt in (first, second)
+                )
+            },
+            total_tokens=first["usage"]["prompt_tokens"] + counts,
+        )
+        stats = dict(
+            first["nanoattention"], native_attempts=2, tool_repair=True
+        )
+        for key in (
+            "prefill_seconds",
+            "decode_seconds",
+            "new_prefill_tokens",
+            "speculative_batches",
+            "speculative_accepted",
+            "speculative_proposed",
+            "draft_gpu_seconds",
+            "verify_gpu_seconds",
+            "lookup_rounds",
+            "lookup_accepted",
+            "hint_rounds",
+            "hint_accepted",
+        ):
+            if key in stats:
+                stats[key] += second["nanoattention"].get(key, 0)
+        for key in ("cache_after", "kv_valid_bytes"):
+            stats[key] = second["nanoattention"][key]
+        result["nanoattention"] = stats
+        return result

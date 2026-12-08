@@ -1,0 +1,267 @@
+import {
+  html,
+  icon,
+  btn,
+  kv,
+  bytes,
+  number,
+  date,
+  pill,
+  progress,
+  empty,
+} from './ui.js';
+const dialog = document.getElementById('dialog');
+export function show(title, body) {
+  dialog.innerHTML = String(
+    html`<div class="dialog-head">
+        <h2 id="dialog-title">${title}</h2>
+        <button
+          type="button"
+          class="btn icon"
+          aria-label="Close dialog"
+          data-action="close"
+        >
+          ${icon('close')}
+        </button>
+      </div>
+      <div class="dialog-body">
+        ${body}
+        <p id="dialog-error" role="alert"></p>
+      </div>`,
+  );
+  if (!dialog.open) dialog.showModal();
+}
+export function close() {
+  if (dialog.open) dialog.close();
+}
+export function dataset(d, s) {
+  const custom = !s.ws.datasets.find((x) => x.id === d.id)?.builtin;
+  show(
+    d.name,
+    html`<p>${d.description}</p>
+      ${kv('Dataset ID', d.id)}${kv('Source', d.source)}${kv('Cases', d.cases.length)}
+      <h3 class="trace-block">Case preview</h3>
+      ${d.cases.map(
+        (c) =>
+          html`<details>
+            <summary>${c.id} · ${c.kind}</summary>
+            <p>${c.prompt}</p>
+            ${c.expected != null ? html`<p class="muted">Expected answer · ${c.expected}</p>` : ''}
+          </details>`,
+      )}
+      <div class="actions">
+        ${custom ? btn('Delete', 'delete-dataset', 'trash', 'danger', d.id) : ''}${btn('Export JSON', 'export', 'download', '', d.id)}${btn('Run evaluation', 'new-run', 'runs', 'primary', d.id)}
+      </div>`,
+  );
+}
+export function runForm(s, id) {
+  const set =
+    s.ws.datasets.find((d) => d.id === id) ||
+    s.ws.datasets.find((d) => d.id === 'agent-tools') ||
+    s.ws.datasets[0];
+  show(
+    'New evaluation',
+    html`<form id="run-form">
+      <label class="field"
+        >Dataset<select name="dataset" id="run-dataset">
+          ${s.ws.datasets.map((d) => html`<option value="${d.id}">${d.name} · ${d.count} cases</option>`)}
+        </select></label
+      >
+      <div class="grid2">
+        <label class="field"
+          >Case limit<input
+            name="limit"
+            type="number"
+            required
+            min="1"
+            max="${set.count}"
+            value="1" /></label
+        ><label class="field"
+          >Reasoning effort<select name="effort">
+            <option value="off">Off</option>
+            <option value="low">Low</option>
+            <option value="high">High</option>
+            <option value="xhigh">Extra high</option>
+          </select></label
+        >
+      </div>
+      <div id="code-opt"></div>
+      <p class="muted xs">
+        Cases run in dataset order. The result records the dataset checksum,
+        model calls and per-case scores.
+      </p>
+      ${!s.d.online ? html`<div class="note warn">Connect an inference server to start an evaluation. ${btn('Open connection', 'navigate', null, 'flat', 'connection')}</div>` : ''}
+      <div class="actions">
+        <button
+          type="submit"
+          class="btn primary"
+          ${s.d.online ? '' : html`disabled`}
+        >
+          ${icon('runs')}Start evaluation
+        </button>
+      </div>
+    </form>`,
+  );
+  const select = document.getElementById('run-dataset');
+  select.value = set.id;
+  updateRun(s);
+}
+export function updateRun(s) {
+  const form = document.querySelector('#run-form');
+  if (!form) return;
+  const set = s.ws.datasets.find((d) => d.id === form.elements.dataset.value);
+  form.elements.limit.max = set.count;
+  form.elements.limit.value = Math.min(
+    set.count,
+    Math.max(1, Number(form.elements.limit.value)),
+  );
+  const code = set.id === 'aider-python';
+  document.getElementById('code-opt').innerHTML = String(
+    code
+      ? html`<div class="note warn">
+            This suite executes generated Python inside the macOS code grader.
+            ${s.ws.code_available ? '' : 'Install the macOS Command Line Tools to enable grading.'}
+          </div>
+          ${s.ws.allow_code ? '' : html`<label class="field inline"><input name="consent" type="checkbox" required /> Allow code grading for this run</label>`}`
+      : '',
+  );
+  form.querySelector('[type="submit"]').disabled =
+    !s.d.online || (code && !s.ws.code_available);
+}
+export function runDetail(r) {
+  show(
+    r.name,
+    html`${kv('Status', r.status)}${kv('Passed / planned', r.passed + ' / ' + r.total)}${kv('Started', date(r.started))}${kv('Reasoning', r.effort)}
+      <details>
+        <summary>Reproducibility</summary>
+        <p class="mono xs">Run ${r.id}<br />SHA-256 ${r.digest}</p>
+      </details>
+      ${r.cases.length ? '' : empty('Waiting for the first case', 'Case results appear as they complete.')}${r.cases.map(
+        (c) =>
+          html`<details>
+            <summary>
+              ${pill(c.passed ? 'Passed' : 'Failed', c.passed ? 'good' : 'bad')}
+              ${c.id} · ${number(c.elapsed_ms / 1000, 2)} s
+            </summary>
+            <p>${c.detail}</p>
+            ${c.answer ? html`<p class="mono xs">${c.answer}</p>` : ''}${(c.turns || []).map((t) => html`<span class="pill ${t.correct ? 'good' : 'bad'}">Turn ${t.turn}</span> `)}${(c.requests || []).map((t) => (t.traced ? btn('Inspect ' + t.id.slice(4, 14), 'trace', 'trace', 'flat', t.id) : html`<div class="xs muted">Request ${t.id || 'ID unavailable'} · tracing off</div>`))}
+          </details>`,
+      )}
+      <div class="actions">
+        ${r.status === 'running' ? btn('Cancel evaluation', 'cancel', 'close', 'danger', r.id) : ''}${btn('Refresh result', 'run', 'refresh', '', r.id)}
+      </div>`,
+  );
+}
+function human(key) {
+  return key.replaceAll('_', ' ');
+}
+export function traceDetail(t) {
+  const phases = [
+    ['Queue wait', t.queue_ms],
+    ['Prepare', t.prepare_ms],
+    ['Native prefill', t.native?.prefill_seconds * 1000],
+    ['Native decode', t.native?.decode_seconds * 1000],
+    ['First SSE event', t.first_event_ms],
+    ['Delivery', t.delivery_ms],
+    ['Total wall time', t.total_ms],
+  ];
+  show(
+    'Request inspection',
+    html`<div class="trace-id">${t.id}</div>
+      ${kv('Endpoint', t.route)}${kv('HTTP status', t.status)}${kv('Time', date(t.time))}${kv('Input / output tokens', number(t.input_tokens) + ' / ' + number(t.output_tokens))}${kv('Decode speed', number(t.decode_tps, 2) + ' tok/s')}
+      <h3 class="trace-block">Request timing</h3>
+      ${phases.filter(([, v]) => Number.isFinite(v)).map(([k, v]) => html`<div class="phaserow"><span>${k}</span>${progress(v, Math.max(1, t.total_ms), k)}<b>${number(v, 1)} ms</b></div>`)}
+      <p class="muted xs">
+        First event and delivery are elapsed times from request arrival. Native
+        phases may overlap.
+      </p>
+      <h3 class="trace-block">Native counters</h3>
+      ${Object.entries(t.native || {}).map(([k, v]) => kv(human(k), k.endsWith('_bytes') || k === 'prefix_disk_limit' ? bytes(v) : number(v, 4)))}${t.error ? kv('Error', t.error) : ''}`,
+  );
+}
+export function importForm() {
+  show(
+    'Import a dataset',
+    html`<form id="import-form">
+      <label class="field"
+        >JSON file<input
+          type="file"
+          id="upload"
+          class="filepick"
+          accept=".json,application/json" /></label
+      ><label class="field"
+        >Dataset JSON<textarea
+          name="json"
+          id="import-json"
+          required
+          rows="10"
+          placeholder="Paste schema version 1 JSON or choose a file"
+        ></textarea>
+      </label>
+      <p class="muted xs">
+        Up to 100 exact-text or numeric cases, 512 KiB per import. Choose a
+        unique lowercase dataset ID.
+      </p>
+      <div class="actions">
+        <button class="btn primary" type="submit">Import dataset</button>
+      </div>
+    </form>`,
+  );
+}
+export function caseFields(i) {
+  return html`<fieldset class="case-editor">
+    <legend>Case ${i}</legend>
+    <label class="field"
+      >Prompt<textarea
+        name="prompt"
+        required
+        maxlength="8192"
+        rows="2"
+      ></textarea>
+    </label>
+    <div class="grid2">
+      <label class="field"
+        >Scoring<select name="kind">
+          <option value="exact">Exact text</option>
+          <option value="number">Number</option>
+        </select></label
+      ><label class="field"
+        >Expected answer<input name="expected" required maxlength="512"
+      /></label>
+    </div>
+  </fieldset>`;
+}
+export function createForm() {
+  show(
+    'Create a dataset',
+    html`<form id="create-form">
+      <div class="grid2">
+        <label class="field"
+          >Name<input
+            name="name"
+            required
+            maxlength="80"
+            placeholder="Support handoffs" /></label
+        ><label class="field"
+          >Dataset ID<input
+            name="id"
+            required
+            pattern="[a-z0-9][a-z0-9-]{0,63}"
+            placeholder="support-handoffs"
+        /></label>
+      </div>
+      <label class="field"
+        >Description<input name="description" maxlength="512"
+      /></label>
+      <div id="case-list">${caseFields(1)}</div>
+      <div class="actions">
+        ${btn('Add case', 'add-case', 'plus')}<button
+          class="btn primary"
+          type="submit"
+        >
+          Save dataset
+        </button>
+      </div>
+    </form>`,
+  );
+}

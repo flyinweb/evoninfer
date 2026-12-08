@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible API, client, or native runtime problem.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected and observed behavior
+      description: Describe the user workflow and its impact. Exclude credentials, launch links and private prompts.
+    validations: { required: true }
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+    validations: { required: true }
+  - type: input
+    id: environment
+    attributes:
+      label: Revision, OS, chip and memory
+    validations: { required: true }
+  - type: input
+    id: scope
+    attributes:
+      label: Related requirement or issue

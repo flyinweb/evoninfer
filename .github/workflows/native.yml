@@ -1,0 +1,13 @@
+name: Native Metal qualification
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: [self-hosted, macOS, ARM64, metal]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify pinned native runtime and all kernel reference tests
+        run: make native-test
+      - name: Verify SDK, Pi and prefix reuse on a configured inference server
+        run: uv run --locked --extra inference python scripts/verify_live.py --pi --prefix --output live.json

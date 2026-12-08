@@ -1,0 +1,22 @@
+{
+  "upstream": "3177694056381261e505c0d22058c545f5eae271",
+  "before": {
+    "stock": {
+      "passed": 14,
+      "wall_s": 220.97348304186016,
+      "correct_per_minute": 3.8013610883839597
+    },
+    "fused": {
+      "passed": 0,
+      "wall_s": 256.2792231673375,
+      "correct_per_minute": 0.0
+    },
+    "gain_percent": -100.0,
+    "preserved_all_baseline_passes": false,
+    "qualified": false
+  },
+  "native_error": "UnsupportedRewind",
+  "cause": "A stock history-copy proposal can reach 16 rows; the integrated rollback tape was limited to 8 rows.",
+  "after_smoke": 2,
+  "expected_smoke": 2
+}

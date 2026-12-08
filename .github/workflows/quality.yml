@@ -1,0 +1,42 @@
+name: Quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: cargo build --locked --release --manifest-path native/fusion/Cargo.toml --target-dir .build/fusion
+      - run: cargo test --locked --manifest-path native/fusion/Cargo.toml --target-dir .build/fusion
+      - run: make lint test verify
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: '3.12' }
+      - run: uv sync --locked
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run pytest -m browser
+      - run: npm ci --prefix desktop
+      - run: desktop/node_modules/.bin/prettier --check 'src/nanoagent/static/*.{css,html,js}'
+  desktop:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: '3.12' }
+      - run: make desktop
+      - run: shasum -a 256 -c *.sha256
+        working-directory: dist

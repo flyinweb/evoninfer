@@ -1,0 +1,27 @@
+name: Performance or quality regression
+description: Compare correctness and timing against a specified control.
+title: "[Performance] "
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: Baseline and candidate
+      description: Include revisions, model, hardware, toolchain and workload.
+    validations: { required: true }
+  - type: textarea
+    id: conditions
+    attributes:
+      label: Reproduction and controls
+      description: Include seeds, cases, concurrency, token cap, warmup, cache and reasoning settings.
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Correctness and measurements
+      description: Include each failed case, wall time, throughput and native decode time. Share sanitized data only.
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance condition
+    validations: { required: true }

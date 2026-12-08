@@ -1,0 +1,17 @@
+# Third-party notices
+
+Original integration, server, Studio, evaluators and documentation use Apache-2.0. The following distributed components retain their upstream terms.
+
+| Component | Source revision | Use and notices |
+| --- | --- | --- |
+| nanoattention native engine | [v0.3.75 at 3177694](https://github.com/justrach/nanoattention/tree/3177694056381261e505c0d22058c545f5eae271) | Zig, Metal and Lean sources with local changes for conversation slots, recurrent rollback, long-prefix storage and build integration. [MIT license](LICENSES/nanoattention-MIT.txt) and [upstream component notices](native/nanoattention/THIRD_PARTY_NOTICES.md). |
+| nanoattention Python adapter | [v0.3.71 at 17d0673](https://github.com/justrach/nanoattention/tree/17d0673804853bbf81a94a569d37a71775eb269d) | Adapter and tool-protocol source retained as an API compatibility base, with package-relative imports and local integration. [MIT license](LICENSES/nanoattention-MIT.txt). |
+| inferd | [Queue source at c47d1a8](https://github.com/3rg0n/inferd/blob/c47d1a8eb7673d085b631cba142c87d68be8af3c/crates/inferd-daemon/src/queue.rs) | The fusion crate embeds admission queue source and exports a local C ABI. [MIT license](LICENSES/inferd-MIT.txt). |
+| MFlashKV | [Batch interface at d9abc9d](https://github.com/MiniMax-AI/MFlashKV/tree/d9abc9d4d152347b2ddcc4bfca6352596f69c326) | The APFS transport compiles the batch interface and implements local storage operations. [MIT license](LICENSES/MFlashKV-MIT.txt). |
+| GSM8K | [OpenAI grade-school-math at 3101c7d](https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c) | Eight indexed test prompts and numeric references. [MIT license](LICENSES/GSM8K-MIT.txt). |
+| Aider Polyglot and Exercism | [Python exercises at 7e0611e](https://github.com/Aider-AI/polyglot-benchmark/tree/7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f) | Exercise descriptions, starter modules and test cases for Transpose, Wordy and Bowling. [Exercism license](LICENSES/Exercism-MIT.txt). |
+| Geist | [Fontsource variable Geist 5.3.1](https://www.npmjs.com/package/@fontsource-variable/geist/v/5.3.1) | Studio self-hosts the Latin variable font. [SIL Open Font License](LICENSES/Geist-OFL.txt). |
+
+The macOS bundle includes the project notices, CPython and PyInstaller notices and a component index generated from its locked Cargo dependency graph under `Contents/Resources/licenses`. A build dependency can appear in this conservative inventory. See [desktop packaging](scripts/build_desktop.py).
+
+Weights are fetched separately. Model cards provide the applicable terms for the [target](https://huggingface.co/mlx-community/Qwen4-35B-A3B-4bit/tree/8f55c0174eea7d6ee46ccaefdc1b59b219800209) and [draft](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7). The Pi executable and OpenAI client library are separate integrations.

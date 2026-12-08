@@ -1,0 +1,134 @@
+"""Build speculative proposals from verified turns of the same conversation."""
+
+import difflib
+import re
+
+
+def workflow_step(messages, position):
+    """Identify the user request and ordered tool calls leading to this observation."""
+    observation = messages[position]
+    batches = []
+    tool_name = observation.get("name")
+    for i in range(position - 1, -1, -1):
+        msg = messages[i]
+        if msg.get("role") == "user":
+            return i, msg.get("content"), tuple(reversed(batches)), tool_name
+        if msg.get("role") != "assistant" or not msg.get("tool_calls"):
+            continue
+        calls = msg["tool_calls"]
+        names = tuple(c.get("function", {}).get("name") for c in calls)
+        if not batches and not tool_name:
+            call_id = observation.get("tool_call_id")
+            tool_name = next(
+                (
+                    n
+                    for c, n in zip(calls, names, strict=True)
+                    if call_id and c.get("id") == call_id
+                ),
+                None,
+            )
+            if not tool_name and len(names) == 1:
+                tool_name = names[0]
+        batches.append(names)
+    return None, None, (), None
+
+
+def edit_proposal(plan):
+    """Draft from a previous turn of this conversation, adjusting values found in the new input."""
+    messages = plan["reordered_messages"]
+    current = messages[-1]
+    text = current.get("content")
+    if (
+        current.get("role") not in ("tool", "user")
+        or not isinstance(text, str)
+        or len(text) > 8192
+    ):
+        return ""
+    current_step = (
+        workflow_step(messages, len(messages) - 1)
+        if current["role"] == "tool"
+        else None
+    )
+    if current_step and (not current_step[2] or not current_step[3]):
+        return ""
+    tokens = re.findall(r"\w+|\W", text)
+    best_score = 0.80
+    best = ""
+    for index, raw in list(plan.get("verified_raw", {}).items())[-8:][::-1]:
+        if index < 1:
+            continue
+        earlier = messages[index - 1]
+        old_text = earlier.get("content")
+        if (
+            earlier.get("role") != current["role"]
+            or not isinstance(old_text, str)
+            or len(old_text) > 8192
+        ):
+            continue
+        if current_step:
+            previous_reply = messages[index]
+            if previous_reply.get("role") != "assistant" or previous_reply.get(
+                "tool_calls"
+            ):
+                continue
+            earlier_step = workflow_step(messages, index - 1)
+            if (
+                earlier_step[0] == current_step[0]
+                or earlier_step[2:] != current_step[2:]
+            ):
+                continue
+            previous_goal, current_goal = earlier_step[1], current_step[1]
+            if (
+                not isinstance(previous_goal, str)
+                or not isinstance(current_goal, str)
+                or max(len(previous_goal), len(current_goal)) > 8192
+            ):
+                continue
+            goals = difflib.SequenceMatcher(
+                None, previous_goal.split(), current_goal.split()
+            )
+            if goals.quick_ratio() < 0.80 or goals.ratio() < 0.80:
+                continue
+        old = re.findall(r"\w+|\W", old_text)
+        diff = difflib.SequenceMatcher(None, old, tokens, autojunk=True)
+        if diff.quick_ratio() <= best_score:
+            continue
+        score = diff.ratio()
+        if score <= best_score:
+            continue
+        edits = {}
+        for kind, old_start, old_end, new_start, new_end in diff.get_opcodes():
+            if kind != "replace":
+                continue
+            before, after = (
+                "".join(old[old_start:old_end]),
+                "".join(tokens[new_start:new_end]),
+            )
+            if (
+                before.strip()
+                and after.strip()
+                and max(len(before), len(after)) <= 160
+            ):
+                edits[before] = (
+                    after if edits.get(before, after) == after else None
+                )
+        replacements = {k: v for k, v in edits.items() if v is not None}
+        candidate = raw[:8192]
+        if current_step and plan.get("thinking_prefilled"):
+            # Let the target decide what to do with the fresh tool result before reusing an answer.
+            close = candidate.find("</think>")
+            if close < 0:
+                continue
+            candidate = candidate[close:]
+        if replacements:
+            alternatives = "|".join(
+                re.escape(x)
+                for x in sorted(replacements, key=len, reverse=True)
+            )
+            candidate = re.sub(
+                alternatives,
+                lambda match, edits=replacements: edits[match.group()],
+                candidate,
+            )
+        best_score, best = score, candidate
+    return best

@@ -1,0 +1,292 @@
+"""Serve the shared web/desktop client with short-lived browser credentials."""
+
+import contextlib
+import json
+import mimetypes
+import os
+import re
+import secrets
+import threading
+import time
+from http.cookies import SimpleCookie
+from pathlib import Path
+
+from nanoagent import code_eval, datasets
+from nanoagent.config import api_key, state_dir
+from nanoagent.connection import Connection
+from nanoagent.evaluation import Runs
+from nanoagent.http import Handler, LoopbackServer, RequestError
+from nanoagent.store import Store
+
+STATIC = Path(__file__).parent / "static"
+CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+ASSETS = {
+    "app.js",
+    "ui.js",
+    "views.js",
+    "dialogs.js",
+    "style.css",
+    "brand.svg",
+    "geist.woff2",
+    "startup-error.html",
+}
+
+
+class Sessions:
+    """Exchange one-use launch tickets for scoped, expiring browser sessions."""
+
+    def __init__(self, port):
+        self.cookie_name = f"nano_session_{port}"
+        self.tickets = {}
+        self.sessions = {}
+        self.lock = threading.Lock()
+
+    def _issue(self, items, ttl):
+        now = time.monotonic()
+        for key in list(items):
+            if items[key] <= now:
+                del items[key]
+        if len(items) >= 32:
+            del items[next(iter(items))]
+        key = secrets.token_urlsafe(32)
+        items[key] = now + ttl
+        return key
+
+    def ticket(self):
+        with self.lock:
+            return self._issue(self.tickets, 180)
+
+    def exchange(self, key):
+        with self.lock:
+            if (
+                not isinstance(key, str)
+                or self.tickets.pop(key, 0) <= time.monotonic()
+            ):
+                raise RequestError(
+                    "Launch link expired. Reopen Studio or use nanoagent open.",
+                    401,
+                    "expired_ticket",
+                )
+            return self._issue(self.sessions, 12 * 3600)
+
+    def valid(self, headers):
+        cookie = SimpleCookie()
+        with contextlib.suppress(Exception):
+            cookie.load(headers.get("Cookie", ""))
+        key = cookie.get(self.cookie_name)
+        with self.lock:
+            return bool(
+                key and self.sessions.get(key.value, 0) > time.monotonic()
+            )
+
+
+class StudioHandler(Handler):
+    """Expose dataset and observability operations to the authenticated UI."""
+
+    def do_GET(self):
+        self.dispatch("GET")
+
+    def do_POST(self):
+        self.dispatch("POST")
+
+    def do_DELETE(self):
+        self.dispatch("DELETE")
+
+    def dispatch(self, method):
+        try:
+            self.guard_host()
+            route = self.route
+            if method == "GET" and (
+                route == "/" or route.lstrip("/") in ASSETS
+            ):
+                name = "index.html" if route == "/" else route.lstrip("/")
+                file = STATIC / name
+                self.send_bytes(
+                    200,
+                    file.read_bytes(),
+                    mimetypes.guess_type(file.name)[0] or "text/plain",
+                    {"Content-Security-Policy": CSP, "X-Frame-Options": "DENY"},
+                )
+                return
+            if route == "/api/tickets" and method == "POST":
+                if not self.bearer(self.server.admin):
+                    raise RequestError("Console credential required", 401)
+                self.json(200, {"launch_url": self.server.launch_url()})
+                return
+            if method != "GET" and self.headers.get("X-Nano-UI") != "1":
+                raise RequestError("UI request header required", 403)
+            if route == "/api/session" and method == "POST":
+                session = self.server.sessions.exchange(
+                    self.body(1024).get("ticket")
+                )
+                self.json(
+                    200,
+                    {"ready": True},
+                    {
+                        "Set-Cookie": self.server.sessions.cookie_name
+                        + "="
+                        + session
+                        + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200"
+                    },
+                )
+                return
+            if not self.server.sessions.valid(self.headers):
+                raise RequestError(
+                    "Open Studio from the app or use nanoagent open.", 401
+                )
+            result = self.action(method, route)
+            self.json(200, result)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as exc:
+            if isinstance(exc, RequestError):
+                error = exc
+            elif isinstance(exc, KeyError):
+                error = RequestError("Item not found", 404)
+            elif isinstance(exc, (FileExistsError, BlockingIOError)):
+                error = RequestError(str(exc), 409, "conflict")
+            elif isinstance(exc, PermissionError):
+                error = RequestError(str(exc), 403, "forbidden")
+            elif isinstance(exc, ConnectionError):
+                error = RequestError(str(exc), 503, "unavailable")
+            elif isinstance(exc, (ValueError, TypeError)):
+                error = RequestError(str(exc), 400)
+            else:
+                error = RequestError("Studio operation failed", 500)
+            self.error_json(error)
+
+    def action(self, method, route):
+        store = self.server.store
+        conn = self.server.connection
+        if method == "GET" and route == "/api/workspace":
+            return dict(
+                url=conn.credentials()[0],
+                datasets=datasets.catalog(store),
+                runs=store.rows("runs"),
+                allow_code=self.server.runner.allow_code,
+                code_available=code_eval.runtime() is not None,
+                version="0.1.0",
+            )
+        if method == "GET" and route == "/api/diagnostics":
+            try:
+                return {"online": True, **conn.request("/nano/diagnostics")}
+            except ConnectionError as error:
+                # Older/OpenAI-compatible endpoints may lack Nanoagent telemetry.
+                try:
+                    models = conn.request("/v1/models")
+                except ConnectionError:
+                    return {"online": False, "reason": str(error)}
+                return {
+                    "online": True,
+                    "external": True,
+                    "model": next(
+                        (
+                            m.get("id")
+                            for m in models.get("data", [])
+                            if isinstance(m, dict)
+                        ),
+                        None,
+                    ),
+                }
+        if method == "POST" and route == "/api/connection":
+            data = self.body(4096)
+            url = data.get("url")
+            if not isinstance(url, str):
+                raise ValueError("Enter an inference server URL")
+            old_url, old_key = conn.credentials()
+            token = data.get("key") or (
+                old_key if url.rstrip("/") == old_url else None
+            )
+            if not isinstance(token, str):
+                raise ValueError("A new endpoint requires its own API key")
+            candidate = Connection(url, token)
+            candidate.request("/v1/models")
+            conn.configure(url, token)
+            return {"url": conn.credentials()[0]}
+        if method == "GET" and route == "/api/traces":
+            return conn.request("/nano/traces")
+        if method == "GET" and re.fullmatch(
+            r"/api/traces/req_[a-f0-9]{32}", route
+        ):
+            return conn.request(route.replace("/api/", "/nano/", 1))
+        if method == "POST" and route == "/api/tracing":
+            return conn.request("/nano/tracing", "PUT", self.body(1024))
+        if method == "DELETE" and route == "/api/traces":
+            return conn.request("/nano/traces", "DELETE")
+        if route == "/api/datasets" and method == "POST":
+            data = datasets.validate(self.body(512 * 1024))
+            store.import_set(data)
+            return {"id": data["id"]}
+        if re.fullmatch(r"/api/datasets/[a-z0-9-]{1,64}", route):
+            key = route.split("/")[-1]
+            if method == "GET":
+                return datasets.get(store, key)
+            if method == "DELETE":
+                if key in datasets.BUILTIN:
+                    raise PermissionError("Built-in datasets are read-only")
+                store.remove_set(key)
+                return {"removed": key}
+        if method == "POST" and route == "/api/runs":
+            data = self.body(4096)
+            conn.request("/v1/models")
+            run = self.server.runner.start(
+                data.get("dataset", ""),
+                data.get("limit"),
+                data.get("effort", "off"),
+                connection=conn.credentials(),
+                allow_code=data.get("allow_code", False),
+            )
+            return {"id": run}
+        if re.fullmatch(r"/api/runs/[a-f0-9]{16}(/cancel)?", route):
+            key = route.split("/")[3]
+            if method == "POST" and route.endswith("/cancel"):
+                self.server.runner.cancel(key)
+                return {"requested": True}
+            if method == "GET":
+                return store.get("runs", key)
+        raise RequestError("Unknown console endpoint", 404)
+
+
+class StudioServer(LoopbackServer):
+    """Run a UI and evaluation coordinator with per-instance launch tickets."""
+
+    def __init__(self, port, url=None, allow_code=False):
+        super().__init__(port, StudioHandler)
+        self.store = Store()
+        address = (
+            url
+            or os.environ.get("NANOAGENT_API_URL")
+            or self.store.setting("local_endpoint", "http://127.0.0.1:18767/v1")
+        )
+        if address.startswith("https://") and not os.environ.get(
+            "NANOATTENTION_API_KEY"
+        ):
+            raise ValueError(
+                "Set a dedicated key for the remote inference endpoint"
+            )
+        self.connection = Connection(address, api_key())
+        self.runner = Runs(
+            self.store, *self.connection.credentials(), allow_code
+        )
+        self.sessions = Sessions(self.server_port)
+        self.admin = secrets.token_urlsafe(36)
+        self.instance = state_dir() / f"console-{self.server_port}.json"
+        fd = os.open(
+            self.instance,
+            os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW,
+            0o600,
+        )
+        with os.fdopen(fd, "w") as out:
+            json.dump({"credential": self.admin}, out)
+
+    def launch_url(self):
+        return (
+            f"http://127.0.0.1:{self.server_port}/#ticket="
+            + self.sessions.ticket()
+        )
+
+    def server_close(self):
+        super().server_close()
+        if hasattr(self, "instance"):
+            with contextlib.suppress(OSError):
+                self.instance.unlink()

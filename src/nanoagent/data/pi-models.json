@@ -1,0 +1,19 @@
+{
+  "providers": {
+    "nanoattention": {
+      "baseUrl": "http://127.0.0.1:18767/v1",
+      "api": "openai-completions",
+      "apiKey": "${NANOATTENTION_API_KEY}",
+      "models": [{
+        "id": "qwen4-35b-a3b",
+        "name": "Qwen4 35B A3B · local",
+        "input": ["text"],
+        "contextWindow": 16384,
+        "maxTokens": 4096,
+        "reasoning": false,
+        "samplingParams": {"temperature": 0, "reasoning_effort": "off"},
+        "compat": {"supportsStore": false, "supportsDeveloperRole": false, "supportsReasoningEffort": false, "maxTokensField": "max_tokens"}
+      }]
+    }
+  }
+}

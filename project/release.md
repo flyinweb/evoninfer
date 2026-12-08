@@ -1,0 +1,15 @@
+# Release checklist
+
+Complete this checklist for the exact revision and hardware named in the technical report. Use the [issue board](STATUS.md) for current state and ownership.
+
+- [ ] Resolve all P0 issues. Review every open P1 with the release owner.
+- [ ] Reproduce the clean-checkout setup, fixture self-test, lint, API contracts and browser workflow.
+- [ ] Build and test native Rust, Zig, Lean and Metal on a supported Apple silicon Mac; record every failure against clean upstream.
+- [ ] Verify real OpenAI SDK calls, Pi tool execution, cold/warm long-prefix parity and each advertised benchmark.
+- [ ] Match input hashes and passing case identities before advertising a throughput improvement.
+- [ ] Generate the desktop app, verify its signature, open its native window, verify its sidecar and verify the mounted image.
+- [ ] Check original Apache-2.0 terms, upstream notices, model download terms and source archive contents.
+- [ ] Review the technical report, product report, known limitations and public documentation.
+- [ ] Run hosted CI on the release commit. Configure private security reporting and select the public project URL.
+- [ ] Developer ID sign, notarize, staple and validate on a clean second Mac before public distribution.
+- [ ] Publish the tagged source and signed artifacts only after maintainer authorization.
