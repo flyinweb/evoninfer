@@ -14,7 +14,7 @@ extern "c" fn nano_admission_free(?*anyopaque) void;
 extern "c" fn nano_slot_fits(u64, u64, u64) bool;
 extern "c" fn fm_prefix_pressure() c_int;
 extern "c" fn fm_model_allocated(*anyopaque) u64;
-extern "c" fn fm_model_recommended(*anyopaque) u64;
+extern "c" fn fm_model_admission_limit(*anyopaque) u64;
 
 pub const Sequence = struct {
     engine: *exec.Engine,
@@ -89,7 +89,7 @@ pub const Slots = struct {
         if (self.count == maximum) return false;
         if (!linked) return true;
         if (fm_prefix_pressure() >= 4) return false;
-        return nano_slot_fits(fm_model_recommended(engine.ctx.handle),
+        return nano_slot_fits(fm_model_admission_limit(engine.ctx.handle),
             fm_model_allocated(engine.ctx.handle), self.estimateSlot(engine));
     }
 
@@ -119,7 +119,7 @@ pub const Slots = struct {
         if (gpu.pending(previous.ctx) != 0) try gpu.drain(previous.ctx, 0);
         try self.saveRings(a, previous);
         if (which != 0 and self.extra[which - 1] == null) {
-            if (!self.canGrow(primary) or (linked and !self.prefixes.makeSlotRoom(fm_model_recommended(primary.ctx.handle),
+            if (!self.canGrow(primary) or (linked and !self.prefixes.makeSlotRoom(fm_model_admission_limit(primary.ctx.handle),
                 fm_model_allocated(primary.ctx.handle), self.estimateSlot(primary)))) return error.InsufficientMetalHeadroom;
             var permit: ?*anyopaque = null;
             if (linked) {

@@ -6,11 +6,11 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 
-from nanoagent.engine import backend as service
-from nanoagent.engine import proposals
-from nanoagent.engine import protocol as schema_protocol
-from nanoagent.engine.admission import FusedGate
-from nanoagent.engine.sessions import AdmissionGate, ConversationPool, SlotView
+from evoninfer.engine import backend as service
+from evoninfer.engine import proposals
+from evoninfer.engine import protocol as schema_protocol
+from evoninfer.engine.admission import FusedGate
+from evoninfer.engine.sessions import AdmissionGate, ConversationPool, SlotView
 
 
 def completion(message, tokens, reason="stop"):
@@ -496,7 +496,7 @@ class ServiceChecks(unittest.TestCase):
     def test_long_prefix_comparison_uses_whole_common_blocks_and_reserves_a_suffix(
         self,
     ):
-        from nanoagent.benchmark import common_checkpoint
+        from evoninfer.benchmark import common_checkpoint
 
         left = [1, 2, 3, 4, 5, 6, 7]
         self.assertEqual(common_checkpoint(left, [1, 2, 0, 4, 5, 6, 7], 2), 2)

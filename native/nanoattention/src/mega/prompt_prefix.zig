@@ -19,7 +19,7 @@ extern "c" fn fm_prefix_finish(*anyopaque) c_int;
 extern "c" fn fm_prefix_close(c_int) void;
 extern "c" fn nano_slot_fits(u64, u64, u64) bool;
 extern "c" fn fm_model_allocated(*anyopaque) u64;
-extern "c" fn fm_model_recommended(*anyopaque) u64;
+extern "c" fn fm_model_admission_limit(*anyopaque) u64;
 
 /// Sequence rows are absolute. A ring only needs the history a future reader can see.
 /// Keep its physical slot offset so restoring a wrapped ring preserves addressing.
@@ -260,7 +260,7 @@ pub const Cache = struct {
         return @min(std.fmt.parseInt(usize, std.mem.span(value), 10) catch return fallback, maximum);
     }
 
-    fn initialize(self: *Cache, recommended: u64) void {
+    pub fn initialize(self: *Cache, recommended: u64) void {
         if (self.budget_units != 0) return;
         const mib = configuredMiB("NANO_PREFIX_HOT_MIB", capacityUnits(recommended) * unit_bytes >> 20, 65536);
         self.budget_units = @max(1, mib / (unit_bytes >> 20));
@@ -284,14 +284,32 @@ pub const Cache = struct {
         return h.finalResult();
     }
 
-    pub fn restore(self: *Cache, eng: *exec.Engine, draft: *dflash2.Draft, ids: []const u32, scope: []const u8) !Match {
+    /// Optional short root covers common system and tool instructions below a full prefill batch.
+    pub fn firstBlock(batch: usize) usize {
+        const value = std.c.getenv("NANO_PREFIX_FIRST_TOKENS") orelse return batch;
+        const requested = std.fmt.parseInt(usize, std.mem.span(value), 10) catch return batch;
+        return switch (requested) {
+            256, 512, 1024 => @min(batch, requested),
+            else => batch,
+        };
+    }
+
+    pub fn blockLength(position: usize, batch: usize, first: usize) usize {
+        if (position == 0) return first;
+        if (position < batch) return batch - position;
+        return batch;
+    }
+
+    pub fn restore(self: *Cache, eng: *exec.Engine, draft: *dflash2.Draft, ids: []const u32, scope: []const u8, first: usize) !Match {
         self.tick += 1;
         self.last_disk_tokens = 0;
         var matched: Match = .{};
         var path: [max_entries]usize = undefined;
         var depth: usize = 0;
-        while (matched.count + eng.batch <= ids.len and depth < path.len) {
-            const block = ids[matched.count..][0..eng.batch];
+        while (depth < path.len) {
+            const size = blockLength(matched.count, eng.batch, first);
+            if (size > ids.len - matched.count) break;
+            const block = ids[matched.count..][0..size];
             const digest = self.hash(matched.node, scope, block);
             const index = for (self.entries, 0..) |entry, i| {
                 const e = entry orelse continue;
@@ -326,7 +344,7 @@ pub const Cache = struct {
                         self.removeBranch(index);
                         eng.reset();
                         draft.reset();
-                        return self.restore(eng, draft, ids, scope);
+                        return self.restore(eng, draft, ids, scope, first);
                     }
                     self.disk_reads += 1;
                     self.read_bytes += staging[i].data.len * @sizeOf(f32);
@@ -382,7 +400,7 @@ pub const Cache = struct {
         const size = snap.words * @sizeOf(f32);
         if (used + size > self.effectiveLimit()) return;
         if (linked) {
-            if (!nano_slot_fits(fm_model_recommended(eng.ctx.handle), fm_model_allocated(eng.ctx.handle) + used, size)) return;
+            if (!nano_slot_fits(fm_model_admission_limit(eng.ctx.handle), fm_model_allocated(eng.ctx.handle) + used, size)) return;
             snap.permit = nano_admission_weighted(self.budget.?, std.math.divCeil(usize, snap.bytes, unit_bytes) catch unreachable) orelse return;
         }
         fm_prefix_close(snap.fd);
@@ -470,7 +488,7 @@ pub const Cache = struct {
         const base = if (parent) |p| self.entries[p].?.base + self.entries[p].?.ids.len else 0;
         const need = sizeWords(eng, draft, base, base + block.len) * @sizeOf(f32) + block.len * @sizeOf(u32) + 65536;
         const allocated = if (linked) fm_model_allocated(eng.ctx.handle) else 0;
-        const recommended = if (linked) fm_model_recommended(eng.ctx.handle) else 0;
+        const recommended = if (linked) fm_model_admission_limit(eng.ctx.handle) else 0;
         self.initialize(recommended);
         const limit = self.effectiveLimit();
         if (need > limit or (linked and !nano_slot_fits(recommended, allocated, need))) {
@@ -579,4 +597,13 @@ test "prefix APFS checksum spans multiple page waves and an unaligned tail" {
         try std.testing.expectEqual(@as(c_int, 0), fm_prefix_finish(job));
         try std.testing.expectEqualSlices(u8, src[0..count], dst);
     }
+}
+
+test "an optional first checkpoint rejoins full prefill batch boundaries" {
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(0, 2048, 2048));
+    try std.testing.expectEqual(@as(usize, 512), Cache.blockLength(0, 2048, 512));
+    try std.testing.expectEqual(@as(usize, 1536), Cache.blockLength(512, 2048, 512));
+    try std.testing.expectEqual(@as(usize, 1024), Cache.blockLength(1024, 2048, 1024));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(2048, 2048, 512));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(4096, 2048, 512));
 }

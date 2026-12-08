@@ -21,12 +21,14 @@ flowchart LR
 
 The desktop binary starts its own bundled Studio host on an ephemeral port. The native window accepts navigation to that host's origin. The window has no shell, filesystem or generic Tauri IPC permission. Closing the app terminates its child process group. Web mode starts the same host from the CLI. Closing a client leaves an independently started inference server available for other clients.
 
+The shared Playground keeps a tab-local conversation and the twelve latest wire exchanges. Its same-origin Studio relay snapshots the selected endpoint, accepts the two generation paths, passes the scoped trace decision and forwards only content type, status, recording state and request identity. Raw JSON and SSE reach the client with their original protocol semantics. A trace lookup uses the returned request ID. A validated local CI fixture supports a user-initiated tool continuation. Arbitrary tool execution belongs to the selected agent harness.
+
 ## Request lifecycle
 
 1. The HTTP layer enforces the loopback authority, origin, bearer credential, body framing and size limit. It generates a request ID on the server.
 2. The adapter validates model, messages, tools and sampling options. A semaphore permit comes from the Rust library, which compiles inferd queue source directly. Waiting tool results receive bounded priority. The Python condition variable orders admitted callers and allows one active GPU owner.
 3. Conversation ownership includes the caller scope and first user turn. The controller selects a resident slot, parks an eligible tool conversation on eviction and renders a template suffix. The native worker shares immutable weights and selected workspace allocations. Each sequence owns its mutable KV, draft state and history. Compressed ring tails are restored on a slot switch.
-4. Long-prefix lookup validates the caller scope, parent digest and actual block token IDs. Only complete blocks can be restored. The final prompt token remains live for logits. APFS transport stages bounded reads and verifies checksums before restoring state. A failed branch is removed and the request recomputes the affected suffix.
+4. Long-prefix lookup validates the caller scope, parent digest and actual block token IDs. Only complete blocks can be restored. The final prompt token remains live for logits. APFS transport stages bounded reads and verifies checksums before restoring state. A failed branch is removed and the request recomputes the affected suffix. The default grid has 2,048-token blocks. An operator may request a 256-, 512- or 1,024-token opening checkpoint for short catalogs. The next boundary rejoins the original grid, so longer prefixes do not require a new page at each small interval. The hot and APFS budgets are bounded independently.
 5. The target verifies draft or historical candidates and commits the agreed prefix. The API encodes Chat Completions or typed Responses events, releases its permit on every exit path and commits a redacted request measurement when enabled.
 
 ## Architectural decisions

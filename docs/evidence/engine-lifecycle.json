@@ -1,0 +1,25 @@
+{
+  "operation": "Explicit unload on the installed engine after model evaluation",
+  "before": {
+    "sample_time_ms": 1796721308536,
+    "worker_count": 1,
+    "accounted_bytes": 65442611824,
+    "limit_bytes": 77309411328,
+    "peak_bytes": 65587053192,
+    "gpu_system_in_use_bytes": 265748480,
+    "system_swap_used_bytes": 5493091205,
+    "system_pressure": "Normal"
+  },
+  "after": {
+    "sample_time_ms": 1796721309620,
+    "worker_count": 0,
+    "accounted_bytes": 133071472,
+    "limit_bytes": 77309411328,
+    "peak_bytes": 65587053192,
+    "gpu_system_in_use_bytes": 301989888,
+    "system_swap_used_bytes": 5493091205,
+    "system_pressure": "Normal"
+  },
+  "elapsed_s": 1.113,
+  "models_api_available_after": true
+}

@@ -221,15 +221,15 @@ def render(name, output):
         rightMargin=20 * mm,
         topMargin=23 * mm,
         bottomMargin=18 * mm,
-        title="Nanoattention Studio " + name.replace("-", " "),
-        author="Nanoattention Studio contributors",
+        title="evoninfer " + name.replace("-", " "),
+        author="evoninfer contributors",
     )
 
     def frame(canvas, _doc):
         canvas.saveState()
         canvas.setFillColor(GREEN)
         canvas.setFont("StudioBold", 8)
-        canvas.drawString(20 * mm, A4[1] - 14 * mm, "NANOATTENTION  /  STUDIO")
+        canvas.drawString(20 * mm, A4[1] - 14 * mm, "evoninfer  /  STUDIO")
         canvas.setStrokeColor(RULE)
         canvas.line(20 * mm, A4[1] - 17 * mm, A4[0] - 20 * mm, A4[1] - 17 * mm)
         canvas.setFillColor(MUTED)

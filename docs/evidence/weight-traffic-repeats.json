@@ -1,0 +1,167 @@
+[
+  {
+    "columns": 2048,
+    "device": "Apple M2 Max",
+    "experts_per_dispatch": 8,
+    "logical_weight_bytes_per_dispatch": 4718592,
+    "rows_per_expert": 512,
+    "tensor": "model.layers.0.mlp.switch_mlp.gate_proj",
+    "timed_dispatches_per_sample": 32,
+    "validated_outputs_per_pattern": 1024,
+    "variants": [
+      {
+        "distinct_weight_bytes_per_32_dispatches": 4718592,
+        "gpu_us_per_projection": [
+          48.01302566193044,
+          50.05858838558197,
+          49.69138535670936,
+          50.390633987262845,
+          50.27995212003589,
+          49.64062827639282,
+          48.38412860408425,
+          49.07159018330276,
+          47.48179344460368,
+          47.341163735836744,
+          22.261723643168807,
+          21.761719835922122,
+          21.761719835922122
+        ],
+        "max_sampled_abs_error": 0,
+        "median_gpu_us_per_projection": 48.38412860408425,
+        "pattern": "repeat_eight"
+      },
+      {
+        "distinct_weight_bytes_per_32_dispatches": 150994944,
+        "gpu_us_per_projection": [
+          52.05860361456871,
+          50.79555558040738,
+          52.013027016073465,
+          52.73439455777407,
+          52.519520977512,
+          50.26691360399127,
+          51.76171544007957,
+          49.7213623020798,
+          49.70701411366463,
+          28.011738322675228,
+          23.19141640327871,
+          23.39971251785755,
+          23.119791876524687
+        ],
+        "max_sampled_abs_error": 0,
+        "median_gpu_us_per_projection": 50.26691360399127,
+        "pattern": "rotate_all_256"
+      }
+    ],
+    "workload": "Actual affine Q4 gate weights and BF16 metadata, synthetic activation and controlled routing. One token per dispatch."
+  },
+  {
+    "columns": 2048,
+    "device": "Apple M2 Max",
+    "experts_per_dispatch": 8,
+    "logical_weight_bytes_per_dispatch": 4718592,
+    "rows_per_expert": 512,
+    "tensor": "model.layers.0.mlp.switch_mlp.gate_proj",
+    "timed_dispatches_per_sample": 32,
+    "validated_outputs_per_pattern": 1024,
+    "variants": [
+      {
+        "distinct_weight_bytes_per_32_dispatches": 4718592,
+        "gpu_us_per_projection": [
+          24.132808903232217,
+          21.933577954769135,
+          26.01955202408135,
+          26.019522920250893,
+          26.558584067970514,
+          26.428373530507088,
+          26.001303922384977,
+          26.04947076179087,
+          21.726562408730388,
+          21.917978301644325,
+          26.024732505902648,
+          27.218746254220605,
+          21.746091078966856
+        ],
+        "max_sampled_abs_error": 0,
+        "median_gpu_us_per_projection": 26.019522920250893,
+        "pattern": "repeat_eight"
+      },
+      {
+        "distinct_weight_bytes_per_32_dispatches": 150994944,
+        "gpu_us_per_projection": [
+          27.878908440470695,
+          26.742200134322047,
+          28.15623884089291,
+          30.6770671159029,
+          27.518224669620395,
+          28.089823899790645,
+          27.615868020802736,
+          27.76953624561429,
+          25.164044927805662,
+          27.714850148186088,
+          27.56639150902629,
+          25.30860365368426,
+          23.334636352956295
+        ],
+        "max_sampled_abs_error": 0,
+        "median_gpu_us_per_projection": 27.615868020802736,
+        "pattern": "rotate_all_256"
+      }
+    ],
+    "workload": "Actual affine Q4 gate weights and BF16 metadata, synthetic activation and controlled routing. One token per dispatch."
+  },
+  {
+    "columns": 2048,
+    "device": "Apple M2 Max",
+    "experts_per_dispatch": 8,
+    "logical_weight_bytes_per_dispatch": 4718592,
+    "rows_per_expert": 512,
+    "tensor": "model.layers.0.mlp.switch_mlp.gate_proj",
+    "timed_dispatches_per_sample": 32,
+    "validated_outputs_per_pattern": 1024,
+    "variants": [
+      {
+        "distinct_weight_bytes_per_32_dispatches": 4718592,
+        "gpu_us_per_projection": [
+          26.350258849561214,
+          26.351568521931767,
+          33.04946585558355,
+          29.39451951533556,
+          26.397145120427012,
+          26.406225515529513,
+          15.382800484076142,
+          15.27473796159029,
+          15.403638826683164,
+          15.308614820241928,
+          15.41667734272778,
+          15.330733731389046,
+          15.308585716411471
+        ],
+        "max_sampled_abs_error": 0,
+        "median_gpu_us_per_projection": 15.41667734272778,
+        "pattern": "repeat_eight"
+      },
+      {
+        "distinct_weight_bytes_per_32_dispatches": 150994944,
+        "gpu_us_per_projection": [
+          27.90623693726957,
+          28.128910344094038,
+          36.37888585217297,
+          27.7760555036366,
+          27.95702312141657,
+          18.015620298683643,
+          17.427082639187574,
+          17.44923065416515,
+          17.389305867254734,
+          17.371115973219275,
+          17.484358977526426,
+          17.609359929338098,
+          17.554673831909895
+        ],
+        "max_sampled_abs_error": 0,
+        "median_gpu_us_per_projection": 17.609359929338098,
+        "pattern": "rotate_all_256"
+      }
+    ],
+    "workload": "Actual affine Q4 gate weights and BF16 metadata, synthetic activation and controlled routing. One token per dispatch."
+  }
+]

@@ -2,25 +2,25 @@
 
 ## Local development
 
-Studio and its SDK tests require Python 3.11+ on macOS or Linux. Install [uv](https://docs.astral.sh/uv/) and use `uv sync --locked`. Run `uv run nanoagent console` for web mode. The server and code grader require Apple silicon macOS for the validated release configuration. On other systems Studio can connect to a remote inference server using its HTTPS endpoint and dedicated key.
+Studio and its SDK tests require Python 3.11+ on macOS or Linux. Install [uv](https://docs.astral.sh/uv/) and use `uv sync --locked`. Run `uv run evoninfer console` for web mode. The server and code grader require Apple silicon macOS for the validated release configuration. On other systems Studio can connect to a remote inference server using its HTTPS endpoint and dedicated key.
 
 Install Apple Command Line Tools, Rust with Cargo, Zig 0.17.0 and Lean 4.35.0 with Lake. Verify `zig version`, `lake --version`, `cargo --version` and `xcrun --show-sdk-path`. The Lean toolchain is pinned in `native/nanoattention/proofs/lean-toolchain`. With elan, run `elan toolchain install leanprover/lean4:v4.35.0`. Add the executables to PATH before building. [Zig downloads](https://ziglang.org/download/) · [Rust](https://rustup.rs/) · [Lean installation](https://lean-lang.org/install/)
 
 ```sh
 make setup
 make native
-uv run --locked --extra inference nanoagent doctor
-uv run --locked --extra inference nanoagent models fetch
-uv run --locked --extra inference nanoagent serve
+uv run --locked --extra inference evoninfer doctor
+uv run --locked --extra inference evoninfer models fetch
+uv run --locked --extra inference evoninfer serve
 ```
 
-`make native` builds the Rust static and dynamic libraries, links the static queue policy into the native engine, compiles the Metal host and checks Lean-generated bindings. `NANOAGENT_BUILD` can override the artifact directory. The checked-in configuration pins the model repositories and revisions. Download size, available unified memory and Metal headroom affect usable context and resident slots.
+`make native` builds the Rust static and dynamic libraries, links the static queue policy into the native engine, compiles the Metal host and checks Lean-generated bindings. `EVONINFER_BUILD` can override the artifact directory. The checked-in configuration pins the model repositories and revisions. Download size, available unified memory and Metal headroom affect usable context and resident slots.
 
 ## Validation commands
 
 | Gate | Command |
 | --- | --- |
-| Offline fixture integrity | `uv run --locked nanoagent selftest` |
+| Offline fixture integrity | `uv run --locked evoninfer selftest` |
 | API, scheduling, schema, persistence and grading | `make test` |
 | Web workflow and mobile layout | `uv run playwright install chromium` then `uv run pytest -m browser` |
 | Code style | `make lint` |
@@ -37,11 +37,15 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `NANOAGENT_HOME` | `~/.nanoagent` | Owner-only state and local API credential |
-| `NANOAGENT_API_URL` | Last local endpoint, then `http://127.0.0.1:18767/v1` | Client target |
-| `NANOATTENTION_API_KEY` | Generated local secret | Explicit server or remote credential |
+| `EVONINFER_HOME` | `~/.evoninfer` | Owner-only state and local API credential |
+| `EVONINFER_API_URL` | Last local endpoint, then `http://127.0.0.1:18767/v1` | Client target |
+| `EVONINFER_API_KEY` | Generated local secret | Explicit server or remote credential |
 | `NANO_TARGET_DIR` / `NANO_DRAFT_DIR` | Pinned models under the state directory | Existing checkpoint directories |
+| `serve --total-mib` | 0, automatic | Budget for the API and native worker. Automatic uses 75% of installed RAM, 72 GiB on the 96 GiB reference host. |
+| `serve --metal-limit-mib` / `EVONINFER_METAL_LIMIT_MIB` | 0, automatic | Model buffer allocation ceiling subordinate to the device working-set recommendation and the engine budget. |
+| `serve --idle-seconds` | 900 | Unload after 15 idle minutes by default. Zero keeps the model resident. |
 | `NANO_PREFIX_HOT_MIB` | Adaptive, up to 12 GiB by default | Hot prefix budget, configurable up to 64 GiB |
+| `serve --prefix-first-tokens` / `NANO_PREFIX_FIRST_TOKENS` | 2,048 | First exact prefix checkpoint. Choose 256, 512, 1,024 or 2,048 tokens. Later checkpoints fall on multiples of 2,048. |
 | `NANO_PREFIX_DISK_MIB` | 12,288 | APFS prefix budget, 0 disables the disk tier, maximum 65,536 MiB |
 | `serve --slots` | 8 | Maximum resident conversation owners, within native headroom |
 | `serve --context` / `--max-tokens` | 16,384 / 4,096 | Context and output caps |
@@ -49,7 +53,7 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 
 ## Portable engine distribution
 
-`make engine-package` assembles the arm64 Metal executable, native admission library, locked Python project and license notices. Extract the archive and run `./nanoagent selftest`, `./nanoagent models fetch` and `./nanoagent serve`. The launcher uses uv to provision Python dependencies on first use. An operator with the prebuilt archive can serve locally without compiling Zig, Rust or Lean. `SHA256SUMS` covers every runtime file in the extracted folder.
+`make engine-package` assembles the arm64 Metal executable, native admission library, locked Python project and license notices. Extract the archive and run `./evoninfer selftest`, `./evoninfer models fetch` and `./evoninfer serve`. The launcher uses uv to provision Python dependencies on first use. An operator with the prebuilt archive can serve locally without compiling Zig, Rust or Lean. `SHA256SUMS` covers every runtime file in the extracted folder.
 
 `make reports` renders the English product and technical reports as searchable PDFs in `dist/reports`. The technical PDF includes the release qualification tables.
 
@@ -63,11 +67,17 @@ For a public release, sign the application and nested executable with the mainta
 
 | Symptom | Action |
 | --- | --- |
-| Dashboard asks to open a workspace | Launch the desktop app or run `nanoagent open --port PORT` against a running web Studio. |
+| Dashboard asks to open a workspace | Launch the desktop app or run `evoninfer open --port PORT` against a running web Studio. |
 | Connection test returns 401 | Use the selected server's own key. Check the `/v1` URL and restart Studio after changing a credential supplied by the environment. |
 | Console or API port is already occupied | Select `--port` on the affected command. The desktop host picks an ephemeral port. |
 | GPU counters show dashes | Complete one generation and refresh diagnostics. External OpenAI-compatible endpoints may expose only models. |
-| Model files or native components are missing | Run `nanoagent doctor`, verify paths, and build or fetch the indicated component. |
+| Model files or native components are missing | Run `evoninfer doctor`, verify paths, and build or fetch the indicated component. |
 | Queue returns 429 | Respect Retry-After and reduce simultaneous active clients. |
 | Code grading unavailable in desktop | Install the macOS Command Line Tools and reopen the app. |
 | A result stopped early | Inspect HTTP status, output cap, end condition and per-case traces. Interrupted runs remain visible in the journal. |
+
+## Upgrading an earlier local build
+
+The distribution, desktop application, Python package and preferred command are named **evoninfer**. Existing `nanoagent` commands remain available. A new installation creates `~/.evoninfer`. If the older `~/.nanoagent` directory already exists and the new directory is absent, evoninfer opens the old directory in place. This preserves datasets, runs, credentials, Pi settings and downloaded weights. Set `EVONINFER_HOME` to select a different private directory.
+
+The original `NANOAGENT_HOME`, `NANOAGENT_API_URL`, `NANOAGENT_BUILD` and `NANOATTENTION_API_KEY` environment variables remain supported. Explicit evoninfer settings take priority. The checkpoint and cache settings used by the native runtime retain their documented names.

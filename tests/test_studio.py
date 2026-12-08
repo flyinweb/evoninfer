@@ -6,10 +6,10 @@ from contextlib import contextmanager
 import httpx
 import pytest
 
-from nanoagent import code_eval, datasets
-from nanoagent.config import local_secret
-from nanoagent.connection import Connection
-from nanoagent.evaluation import Runs
+from evoninfer import code_eval, datasets
+from evoninfer.config import local_secret
+from evoninfer.connection import Connection
+from evoninfer.evaluation import Runs
 
 SAMPLE = {
     "id": "answer-key",
@@ -174,3 +174,30 @@ def test_sandbox_grades_real_suite_and_enforces_timeout():
     ]
     with pytest.raises(ValueError):
         code_eval.grade("unknown", "")
+
+
+def test_evoninfer_state_discovery_and_explicit_settings(tmp_path, monkeypatch):
+    from evoninfer import config
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    for name in (
+        "EVONINFER_HOME",
+        "NANOAGENT_HOME",
+        "EVONINFER_API_KEY",
+        "NANOATTENTION_API_KEY",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    legacy = tmp_path / ".nanoagent"
+    legacy.mkdir(mode=0o700)
+    assert config.state_dir() == legacy
+    old_key = config.api_key()
+    assert config.api_key() == old_key
+    new = tmp_path / ".evoninfer"
+    new.mkdir(mode=0o700)
+    assert config.state_dir() == new
+    monkeypatch.setenv("EVONINFER_HOME", str(tmp_path / "chosen"))
+    monkeypatch.setenv("NANOAGENT_HOME", str(legacy))
+    assert config.state_dir() == tmp_path / "chosen"
+    monkeypatch.setenv("EVONINFER_API_KEY", "current-test-credential")
+    monkeypatch.setenv("NANOATTENTION_API_KEY", "previous-test-credential")
+    assert config.api_key() == "current-test-credential"

@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "nanoattention-agent"
+name = "evoninfer"
 version = "0.1.0"
 description = "A local agent inference server and evaluation console for Apple silicon"
 readme = "README.md"
@@ -13,7 +13,8 @@ license-files = ["LICENSE", "NOTICE", "LICENSES/*", "THIRD_PARTY_NOTICES.md"]
 dependencies = []
 
 [project.scripts]
-nanoagent = "nanoagent.cli:main"
+evoninfer = "evoninfer.cli:main"
+nanoagent = "evoninfer.cli:main"
 
 [project.optional-dependencies]
 inference = ["transformers==5.23.0", "jinja2>=3.1.6,<4", "pillow>=11"]
@@ -25,7 +26,7 @@ desktop = [
 dev = ["pytest>=8,<10", "pytest-cov>=6", "ruff>=0.14", "openai>=2,<3", "playwright>=1.53,<2"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/nanoagent"]
+packages = ["src/evoninfer", "src/nanoagent"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "native", "scripts", "tests", "docs", "examples", "project", "desktop", ".github", ".prettierrc.json", ".gitignore", "README*", "LICENSE*", "NOTICE", "THIRD_PARTY_NOTICES.md", "pyproject.toml", "uv.lock", "Makefile", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "CODE_OF_CONDUCT.md"]
@@ -38,7 +39,7 @@ markers = ["browser: requires a local Chromium browser"]
 [tool.ruff]
 target-version = "py311"
 line-length = 80
-extend-exclude = ["src/nanoagent/vendor", "native", ".build"]
+extend-exclude = ["src/evoninfer/vendor", "native", ".build"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "D100", "D101", "D103"]

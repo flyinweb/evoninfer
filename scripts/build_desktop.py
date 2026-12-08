@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
-NAME = "Nanoattention Studio"
+NAME = "evoninfer"
 VERSION = "0.1.0"
 
 
@@ -40,9 +40,9 @@ def main():
 
     # The client never loads model weights or inference-only libraries.
     excluded = [
-        "nanoagent.engine",
-        "nanoagent.api",
-        "nanoagent.vendor",
+        "evoninfer.engine",
+        "evoninfer.api",
+        "evoninfer.vendor",
         "transformers",
         "huggingface_hub",
         "torch",
@@ -64,7 +64,7 @@ def main():
             "--clean",
             "--onefile",
             "--name",
-            "nanoagent-client-host",
+            "evoninfer-client-host",
             "--paths",
             ROOT / "src",
             "--distpath",
@@ -74,9 +74,9 @@ def main():
             "--specpath",
             work,
             "--add-data",
-            str(ROOT / "src/nanoagent/static") + ":nanoagent/static",
+            str(ROOT / "src/evoninfer/static") + ":evoninfer/static",
             "--add-data",
-            str(ROOT / "src/nanoagent/data") + ":nanoagent/data",
+            str(ROOT / "src/evoninfer/data") + ":evoninfer/data",
             *[
                 item
                 for module in excluded
@@ -85,7 +85,7 @@ def main():
             ROOT / "scripts/client_host.py",
         ]
     )
-    run([resources / "nanoagent-client-host", "selftest"])
+    run([resources / "evoninfer-client-host", "selftest"])
     if args.host_only:
         return
     run([sys.executable, ROOT / "scripts/desktop_licenses.py"])
@@ -110,7 +110,7 @@ def main():
         ["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", app]
     )
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
-    image = dist / f"Nanoattention-Studio-{VERSION}-arm64.dmg"
+    image = dist / f"evoninfer-{VERSION}-arm64.dmg"
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         stage = Path(tmp)
         run(["/usr/bin/ditto", app, stage / app.name])

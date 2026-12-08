@@ -26,6 +26,10 @@ int fm_replay_prepare(void *opaque) {
     r->commands = [c->device newIndirectCommandBufferWithDescriptor:d
         maxCommandCount:FM_REPLAY_COMMANDS options:MTLResourceStorageModeShared];
     [d release];
+    if (!model_buffer_fits(c, FM_REPLAY_COMMANDS * FM_REPLAY_PARAM_STRIDE)) {
+        replay_destroy(r);
+        return 0;
+    }
     r->parameters = [c->device newBufferWithLength:FM_REPLAY_COMMANDS * FM_REPLAY_PARAM_STRIDE
         options:MTLResourceStorageModeShared];
     r->resources = [[NSMutableArray alloc] init];

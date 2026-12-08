@@ -14,6 +14,7 @@ const Allocator = std.mem.Allocator;
 extern "c" fn read(c_int, [*]u8, usize) isize;
 extern "c" fn fm_model_allocated(*anyopaque) u64;
 extern "c" fn fm_model_recommended(*anyopaque) u64;
+extern "c" fn fm_model_admission_limit(*anyopaque) u64;
 
 /// Soft-cancellation flag set by SIGUSR1 so an adapter can stop an in-flight decode
 /// (client abort or stop-sequence match) without killing the session process or losing
@@ -81,6 +82,8 @@ pub const Response = struct {
     reused_prefix_tokens: u32,
     prefill_seconds: f64,
     decode_seconds: f64,
+    prefill_started: ?f64 = null,
+    decode_started: ?f64 = null,
     kv_allocated_bytes: u64,
     resident_slots: u32 = 1,
     shared_ring_workspace_bytes: usize = 0,
@@ -403,16 +406,21 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
     var row: u32 = 0;
     var cached_prefix: usize = 0;
     if (draft) |d| {
-        const split = request.static_prefix / primary.batch * primary.batch;
-        if (split > 0) {
-            const prefix = prompt_tokens[0..split];
-            const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope);
+        const PrefixCache = @import("prompt_prefix.zig").Cache;
+        const first = PrefixCache.firstBlock(primary.batch);
+        var split: usize = 0;
+        if (request.static_prefix >= first) {
+            const prefix = prompt_tokens[0..request.static_prefix];
+            const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first);
             cached_prefix = matched.count;
-            var cursor = matched.count;
+            split = matched.count;
             var parent = matched.node;
             var admit = true;
-            while (cursor < split) : (cursor += primary.batch) {
-                const block = prefix[cursor..][0..primary.batch];
+            while (split < prefix.len) {
+                const size = PrefixCache.blockLength(split, primary.batch, first);
+                if (size > prefix.len - split) break;
+                const block = prefix[split..][0..size];
+                split += size;
                 const stats = try d.prefillCheckpoint(engine, block);
                 dispatches += stats.dispatches;
                 forwards += stats.forwards;
@@ -628,6 +636,8 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
         }
     }
     const bytes = engine.stateBytes(engine.position);
+    const recommended = fm_model_recommended(engine.ctx.handle);
+    slots.prefixes.initialize(fm_model_admission_limit(engine.ctx.handle));
     const response: Response = .{
         .id = request.id,
         .tokens = generated[0..count],
@@ -640,13 +650,15 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
         .reused_prefix_tokens = preflight.cache_before,
         .prefill_seconds = prefill_seconds,
         .decode_seconds = decode_seconds,
+        .prefill_started = prefill_start,
+        .decode_started = decode_start,
         .kv_allocated_bytes = bytes.allocated,
         .resident_slots = slots.count,
         .shared_ring_workspace_bytes = slots.ring_workspace_bytes,
         .parked_ring_bytes = slots.parkedRingBytes(),
         .shared_arena_bytes = (if (engine.compact_logits) @as(usize, 0) else engine.arena.len) + engine.tables.len,
         .metal_allocated_bytes = fm_model_allocated(engine.ctx.handle),
-        .metal_recommended_bytes = fm_model_recommended(engine.ctx.handle),
+        .metal_recommended_bytes = recommended,
         .static_prefix_reused = cached_prefix,
         .prefix_storage_bytes = slots.prefixes.bytes(),
         .prefix_disk_bytes = slots.prefixes.disk_bytes,

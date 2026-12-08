@@ -12,26 +12,52 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "nanoattention-engine-0.1.0-macos-arm64"
+NAME = "evoninfer-engine-0.1.0-macos-arm64"
 LAUNCHER = """#!/bin/sh
 set -eu
-root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+launcher=$0
+while [ -L "$launcher" ]; do
+    destination=$(readlink "$launcher")
+    case $destination in
+        /*) launcher=$destination ;;
+        *) launcher=$(dirname -- "$launcher")/$destination ;;
+    esac
+done
+root=$(CDPATH= cd -- "$(dirname -- "$launcher")" && pwd -P)
 if ! command -v uv >/dev/null 2>&1; then
     echo 'Install uv from https://docs.astral.sh/uv/ and run this command again.' >&2
     exit 2
 fi
-export NANOAGENT_BUILD="$root/libexec"
-exec uv run --locked --no-dev --extra inference --project "$root" nanoagent "$@"
+export EVONINFER_BUILD="$root/libexec"
+export PYTHONPYCACHEPREFIX="$root/.bytecode/@SOURCE_FINGERPRINT@"
+exec uv run --locked --no-dev --extra inference --project "$root" evoninfer "$@"
 """
+
+
+def engine_launcher(files):
+    """Isolate bytecode caches across reproducible, same-timestamp package updates."""
+    signature = hashlib.sha256()
+    for name, data in sorted(files.items()):
+        if name.endswith(".py") or name in ("uv.lock", "pyproject.toml"):
+            signature.update(
+                name.encode() + b"\0" + hashlib.sha256(data).digest()
+            )
+    return LAUNCHER.replace(
+        "@SOURCE_FINGERPRINT@", signature.hexdigest()
+    ).encode()
 
 
 def package(output):
     """Include only explicit runtime resources, binaries and redistribution notices."""
-    build = Path(os.environ.get("NANOAGENT_BUILD", ROOT / ".build"))
+    build = Path(
+        os.environ.get(
+            "EVONINFER_BUILD",
+            os.environ.get("NANOAGENT_BUILD", ROOT / ".build"),
+        )
+    )
     files = {
         name: (ROOT / name).read_bytes()
         for name in (
-            "README.md",
             "pyproject.toml",
             "uv.lock",
             "LICENSE",
@@ -39,12 +65,13 @@ def package(output):
             "THIRD_PARTY_NOTICES.md",
         )
     }
-    files["nanoagent"] = LAUNCHER.encode()
+    files["README.md"] = (ROOT / "docs/engine-quickstart.md").read_bytes()
     files["libexec/native/bin/nano"] = (build / "native/bin/nano").read_bytes()
     files["libexec/fusion/release/libnano_inferd_core.dylib"] = (
         build / "fusion/release/libnano_inferd_core.dylib"
     ).read_bytes()
     for directory in (
+        "src/evoninfer",
         "src/nanoagent",
         "LICENSES",
         "native/nanoattention/licenses",
@@ -57,6 +84,7 @@ def package(output):
                 and not p.name.startswith(".")
             ):
                 files[p.relative_to(ROOT).as_posix()] = p.read_bytes()
+    files["evoninfer"] = files["nanoagent"] = engine_launcher(files)
     for name in ("LICENSE", "PROVENANCE.md", "THIRD_PARTY_NOTICES.md"):
         path = "native/nanoattention/" + name
         files[path] = (ROOT / path).read_bytes()
@@ -99,17 +127,15 @@ def package(output):
     files["licenses/rust/index.json"] = json.dumps(
         components, indent=2
     ).encode()
-    files[
-        "START-HERE.txt"
-    ] = b"""Nanoattention Studio local engine for Apple silicon
+    files["START-HERE.txt"] = b"""evoninfer local engine for Apple silicon
 
 1. Install uv and keep this extracted folder in a writable location.
-2. Run ./nanoagent models fetch to download the pinned target and draft.
+2. Run ./evoninfer models fetch to download the pinned target and draft.
    Existing weights can be selected with NANO_TARGET_DIR and NANO_DRAFT_DIR.
-3. Run ./nanoagent serve. The default base is http://127.0.0.1:18767/v1.
-4. Open Nanoattention Studio. Connection can use the local server's key.
-   Run ./nanoagent key to display it privately. Keep the terminal and key private.
-5. Run ./nanoagent console to open the web client, or ./nanoagent selftest to check fixtures.
+3. Run ./evoninfer serve. The default base is http://127.0.0.1:18767/v1.
+4. Open evoninfer. Connection can use the local server's key.
+   Run ./evoninfer key to display it privately. Keep the terminal and key private.
+5. Run ./evoninfer console to open the web client, or ./evoninfer selftest to check fixtures.
 
 The first launch installs locked Python dependencies and needs internet access or a populated uv cache.
 The archive supplies native inference and scheduling binaries. A local build uses an ad-hoc signature.
@@ -131,7 +157,7 @@ The archive supplies native inference and scheduling binaries. A local build use
             info.size = len(data)
             info.mode = (
                 0o755
-                if name in ("nanoagent", "libexec/native/bin/nano")
+                if name in ("evoninfer", "nanoagent", "libexec/native/bin/nano")
                 else 0o644
             )
             archive.addfile(info, io.BytesIO(data))

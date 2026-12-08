@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from nanoagent.api import create_server
-from nanoagent.config import MODEL
-from nanoagent.store import Store
-from nanoagent.studio import StudioServer
+from evoninfer.api import create_server
+from evoninfer.config import MODEL
+from evoninfer.store import Store
+from evoninfer.studio import StudioServer
 
 
 class ContractBackend:

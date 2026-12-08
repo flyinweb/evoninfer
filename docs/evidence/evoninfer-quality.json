@@ -1,0 +1,390 @@
+{
+  "local_reference_sha256": "75a1d6acc5931455ed7f16afb7b12e9ddca41c1610399de8f59d3836cb910ae5",
+  "reasoning": "off",
+  "suites": [
+    {
+      "dataset": "agent-tools",
+      "fixture_sha256": "608a0068bbf068912a42efecff2212dcdd3d1aa1364e97f02d09f9e4fe28339a",
+      "passed": 4,
+      "total": 4,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "ci-1",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 2041.36,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            30,
+            21
+          ]
+        },
+        {
+          "id": "ci-2",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 3144.52,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            30,
+            50
+          ]
+        },
+        {
+          "id": "ci-3",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 4290.79,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            30,
+            51
+          ]
+        },
+        {
+          "id": "ci-4",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 2104.74,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            30,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "gsm8k",
+      "fixture_sha256": "c665ccf4850000e72523a0003a9936a40cad6b10b6a95335e93b65f9383423ba",
+      "passed": 8,
+      "total": 8,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "gsm-0",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 3427.19,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            84
+          ]
+        },
+        {
+          "id": "gsm-17",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1992.94,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            144
+          ]
+        },
+        {
+          "id": "gsm-43",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 2085.9,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            135
+          ]
+        },
+        {
+          "id": "gsm-79",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1124.17,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            49
+          ]
+        },
+        {
+          "id": "gsm-111",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 2455.6,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            166
+          ]
+        },
+        {
+          "id": "gsm-152",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1912.39,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            144
+          ]
+        },
+        {
+          "id": "gsm-233",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1283.15,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            83
+          ]
+        },
+        {
+          "id": "gsm-309",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1615.56,
+          "request_count": 1,
+          "completion_tokens_by_request": [
+            102
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "aider-python",
+      "fixture_sha256": "e24f11635fc5bed5f7e8c6e6311f2c69b248d337bc5f91fcce229f380f866e29",
+      "passed": 0,
+      "total": 3,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "transpose",
+          "passed": false,
+          "detail": "9/12 tests",
+          "elapsed_ms": 5829.09,
+          "attempts": [
+            {
+              "ran": 12,
+              "failed": 4,
+              "skipped": 0,
+              "total": 12,
+              "passed": false
+            },
+            {
+              "ran": 12,
+              "failed": 3,
+              "skipped": 0,
+              "total": 12,
+              "passed": false
+            }
+          ],
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            136,
+            135
+          ]
+        },
+        {
+          "id": "wordy",
+          "passed": false,
+          "detail": "21/25 tests",
+          "elapsed_ms": 43114.2,
+          "attempts": [
+            {
+              "ran": 25,
+              "failed": 22,
+              "skipped": 0,
+              "total": 25,
+              "passed": false
+            },
+            {
+              "ran": 25,
+              "failed": 4,
+              "skipped": 0,
+              "total": 25,
+              "passed": false
+            }
+          ],
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            3072,
+            594
+          ]
+        },
+        {
+          "id": "bowling",
+          "passed": false,
+          "detail": "15/31 tests",
+          "elapsed_ms": 37179.65,
+          "attempts": [
+            {
+              "ran": 31,
+              "failed": 18,
+              "skipped": 0,
+              "total": 31,
+              "passed": false
+            },
+            {
+              "ran": 31,
+              "failed": 16,
+              "skipped": 0,
+              "total": 31,
+              "passed": false
+            }
+          ],
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            1956,
+            766
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "long-iteration",
+      "fixture_sha256": "b29d2439bac4f91a1ac25a2e93684ecd1e36b8e5f5c80f6f21974deeb9d9de70",
+      "passed": 2,
+      "total": 2,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "ledger-120801",
+          "passed": true,
+          "detail": "10/10 states \u00b7 audit True",
+          "elapsed_ms": 21028.31,
+          "turns": [
+            {
+              "turn": 1,
+              "correct": true
+            },
+            {
+              "turn": 2,
+              "correct": true
+            },
+            {
+              "turn": 3,
+              "correct": true
+            },
+            {
+              "turn": 4,
+              "correct": true
+            },
+            {
+              "turn": 5,
+              "correct": true
+            },
+            {
+              "turn": 6,
+              "correct": true
+            },
+            {
+              "turn": 7,
+              "correct": true
+            },
+            {
+              "turn": 8,
+              "correct": true
+            },
+            {
+              "turn": 9,
+              "correct": true
+            },
+            {
+              "turn": 10,
+              "correct": true
+            }
+          ],
+          "request_count": 21,
+          "completion_tokens_by_request": [
+            89,
+            13,
+            68,
+            54,
+            35,
+            38,
+            29,
+            53,
+            33,
+            39,
+            30,
+            63,
+            32,
+            80,
+            33,
+            64,
+            53,
+            38,
+            48,
+            34,
+            61
+          ]
+        },
+        {
+          "id": "ledger-120802",
+          "passed": true,
+          "detail": "10/10 states \u00b7 audit True",
+          "elapsed_ms": 19455.25,
+          "turns": [
+            {
+              "turn": 1,
+              "correct": true
+            },
+            {
+              "turn": 2,
+              "correct": true
+            },
+            {
+              "turn": 3,
+              "correct": true
+            },
+            {
+              "turn": 4,
+              "correct": true
+            },
+            {
+              "turn": 5,
+              "correct": true
+            },
+            {
+              "turn": 6,
+              "correct": true
+            },
+            {
+              "turn": 7,
+              "correct": true
+            },
+            {
+              "turn": 8,
+              "correct": true
+            },
+            {
+              "turn": 9,
+              "correct": true
+            },
+            {
+              "turn": 10,
+              "correct": true
+            }
+          ],
+          "request_count": 20,
+          "completion_tokens_by_request": [
+            85,
+            119,
+            54,
+            27,
+            38,
+            17,
+            53,
+            31,
+            39,
+            35,
+            54,
+            30,
+            81,
+            31,
+            39,
+            53,
+            34,
+            38,
+            34,
+            61
+          ]
+        }
+      ]
+    }
+  ]
+}

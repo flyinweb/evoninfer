@@ -10,8 +10,8 @@ import sys
 import time
 from pathlib import Path
 
-from nanoagent import config
-from nanoagent.client import Client, calls, tool_result, tools_for
+from evoninfer import config
+from evoninfer.client import Client, calls, tool_result, tools_for
 
 REVISION = "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8"
 CASE_IDS = (82, 93, 105, 110, 164, 173)

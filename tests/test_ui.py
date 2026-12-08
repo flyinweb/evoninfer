@@ -1,6 +1,8 @@
 """Exercise the same browser assets served by the native client."""
 
+import json
 import os
+import shlex
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 @pytest.mark.browser
 @pytest.mark.parametrize("viewport", [(1360, 900), (390, 844)])
 def test_studio_workflow(system, viewport):
+    system.store.set("local_endpoint", system.url)
     with sync_playwright() as p:
         executable = os.environ.get("CHROMIUM_PATH") or (
             CHROME if Path(CHROME).is_file() else p.chromium.executable_path
@@ -25,7 +28,9 @@ def test_studio_workflow(system, viewport):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
-        page.get_by_role("heading", name="Workspace overview").wait_for()
+        page.get_by_role("heading", name="Playground", exact=True).wait_for()
+        assert page.title().endswith("evoninfer")
+        assert page.locator("#sidebar .brand b").text_content() == "evoninfer"
         assert "ticket=" not in page.url
         assert page.evaluate(
             "document.documentElement.scrollWidth <= innerWidth"
@@ -38,6 +43,77 @@ def test_studio_workflow(system, viewport):
                 "button", name=name, exact=True
             ).click()
 
+        page.get_by_role("button", name="GSM8K", exact=True).click()
+        page.get_by_text("Loaded GSM8K case", exact=False).wait_for()
+        assert "ducks" in page.get_by_label("Your message").input_value()
+        page.get_by_role("button", name="Agent tool", exact=True).click()
+        page.get_by_role("button", name="Send request").click()
+        page.get_by_role("button", name="Return fixture result").wait_for()
+        page.get_by_role("button", name="Return fixture result").click()
+        page.locator(".pg-answer").filter(has_text="ev-104-cedar").wait_for()
+        page.get_by_role("button", name="Trace", exact=True).click()
+        page.get_by_role("heading", name="Execution timeline").wait_for()
+        page.get_by_role("button", name="Full request trace").click()
+        page.get_by_role("heading", name="Request inspection").wait_for()
+        page.get_by_role("button", name="Close dialog").click()
+        page.get_by_role("button", name="Request", exact=True).click()
+        page.get_by_label("Inspected request").select_option("1")
+        assert "read_ci_run" in page.get_by_label("Request body").inner_text()
+        page.get_by_role("button", name="Response", exact=True).click()
+        assert "data: [DONE]" in page.get_by_label("Response body").inner_text()
+        page.get_by_role("button", name="New session").click()
+        page.get_by_text("Request options", exact=True).click()
+        page.get_by_label("API endpoint").select_option("responses")
+        page.get_by_label("Stream response").uncheck()
+        page.get_by_label("Record this trace").uncheck()
+        page.get_by_label("Your message").fill("What's 6 × 7?")
+        page.get_by_role("button", name="API debug").click()
+        raw = page.get_by_label("Request JSON")
+        assert "What's 6 × 7?" in raw.input_value()
+        raw.fill('{"input":"What is 6 × 7?","stream":false}')
+        page.get_by_role("button", name="Send request").click()
+        page.locator(".pg-answer").filter(has_text="42").wait_for()
+        page.get_by_role("button", name="Response", exact=True).click()
+        assert "response" in page.get_by_label("Response body").inner_text()
+        page.get_by_role("button", name="Trace", exact=True).click()
+        page.get_by_text("Recording was off for this call.").wait_for()
+        raw.fill("{")
+        page.get_by_role("button", name="Send request").click()
+        assert (
+            page.get_by_label("Inspected request").locator("option").count()
+            == 2
+        )
+        raw.fill('{"input":[]}')
+        page.get_by_role("button", name="Send request").click()
+        page.get_by_role("alert").filter(has_text="Provide text").wait_for()
+        go("Overview")
+        go("Playground")
+        assert page.get_by_label("Request JSON").input_value() == '{"input":[]}'
+        decoded = page.evaluate(r"""async () => {
+            const {receive,curlCommand}=await import('/playground-protocol.js');
+            const frame='data: '+JSON.stringify({choices:[{delta:{content:'café 你好'}}]})+'\r\n\r\ndata: [DONE]\r\n\r\n';
+            const bytes=new TextEncoder().encode(frame);
+            const stream=new ReadableStream({start(c){for(const byte of bytes)c.enqueue(Uint8Array.of(byte));c.close();}});
+            const run={endpoint:'chat/completions',calls:[],text:'',wire:''};
+            await receive(run,new Response(stream,{headers:{'Content-Type':'text/event-stream'}}),()=>{});
+            return [run.text,run.terminal,curlCommand('http://localhost:18767/v1','responses',{input:"What's next?"},true)];
+        }""")
+        assert decoded[:2] == ["café 你好", True]
+        assert json.loads(shlex.split(decoded[2].replace("\\\n", " "))[-1]) == {
+            "input": "What's next?"
+        }
+        assert system.key not in decoded[2]
+        page.get_by_role("button", name="New session").click()
+        system.backend.resume.clear()
+        system.backend.entered.clear()
+        page.get_by_label("Your message").fill("Wait for a response")
+        page.keyboard.press("Control+Enter")
+        assert system.backend.entered.wait(3)
+        page.get_by_role("button", name="Stop receiving").click()
+        page.get_by_role("alert").filter(
+            has_text="Stopped receiving"
+        ).wait_for()
+        system.backend.resume.set()
         go("Datasets")
         page.get_by_role("button", name="Create dataset").click()
         page.get_by_label("Name", exact=True).fill("Browser suite")
@@ -76,5 +152,42 @@ def test_studio_workflow(system, viewport):
         go("Connection")
         page.get_by_role("button", name="Test & connect").click()
         page.get_by_text("Connected to inference server.").wait_for()
+        go("Settings")
+        page.get_by_role("button", name="Memory & cache", exact=True).click()
+        budget = page.get_by_role(
+            "spinbutton", name="Total engine budget", exact=False
+        )
+        budget.fill("65536")
+        page.get_by_role("button", name="Save settings").click()
+        page.get_by_text("Settings saved for the next engine start.").wait_for()
+        assert (
+            system.store.setting("engine_preferences")["profile"]["total_mib"]
+            == 65536
+        )
+        page.get_by_role("button", name="Recording", exact=True).click()
+        page.get_by_role("button", name="Open request traces").click()
+        page.get_by_role("button", name="Swimlanes").click()
+        page.get_by_role(
+            "button", name="Inspect request", exact=False
+        ).first.click()
+        page.get_by_role("heading", name="Execution timeline").wait_for()
+        page.get_by_role("button", name="Close dialog").click()
+        page.keyboard.press("Control+,")
+        page.get_by_role("heading", name="Settings", exact=True).wait_for()
+        page.get_by_role("button", name="Access", exact=True).click()
+        page.get_by_role("textbox", name="Application key name").fill(
+            "Research client"
+        )
+        page.get_by_role("button", name="Generate key").click()
+        page.get_by_role("heading", name="Application key created").wait_for()
+        assert page.locator("#issued-key").input_value().startswith("evk_")
+        page.get_by_role("button", name="Done", exact=True).click()
+        assert page.locator("#issued-key").count() == 0
+        page.get_by_role("button", name="Revoke", exact=True).click()
+        page.get_by_role("button", name="Revoke key", exact=True).click()
+        page.get_by_text("Application key revoked.").wait_for()
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= innerWidth"
+        )
         assert not errors
         browser.close()

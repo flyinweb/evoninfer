@@ -10,7 +10,7 @@ import httpx
 import pytest
 from openai import OpenAI
 
-from nanoagent.config import MODEL
+from evoninfer.config import MODEL
 
 CHAT = {
     "model": MODEL,
@@ -259,3 +259,34 @@ def test_contention_and_worker_failure(system):
     assert r.status_code == 502 and "sensitive diagnostic" not in r.text
     assert record(system.store, r.headers["x-request-id"])["status"] == 502
     assert httpx.post(url, json=CHAT, headers=h).is_success
+
+
+def test_named_diagnostics_and_legacy_trace_headers(system):
+    base = system.url.removesuffix("/v1")
+    for prefix in ("evoninfer", "nano"):
+        address = f"{base}/{prefix}/diagnostics"
+        assert httpx.get(address).status_code == 401
+        assert httpx.get(address, headers=headers(system)).status_code == 200
+    response = httpx.post(
+        system.url + "/chat/completions",
+        json=CHAT,
+        headers=headers(system, **{"X-Evoninfer-Trace": "on"}),
+    )
+    assert response.status_code == 200
+    assert (
+        response.headers["X-Evoninfer-Trace"]
+        == response.headers["X-Nano-Trace"]
+        == "on"
+    )
+    record = httpx.get(
+        base + "/evoninfer/traces/" + response.headers["X-Request-ID"],
+        headers=headers(system),
+    )
+    assert record.status_code == 200
+    conflict = httpx.get(
+        system.url + "/models",
+        headers=headers(
+            system, **{"X-Evoninfer-Trace": "off", "X-Nano-Trace": "on"}
+        ),
+    )
+    assert conflict.status_code == 400

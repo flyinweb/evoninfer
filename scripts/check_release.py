@@ -77,7 +77,7 @@ def main():
                         errors.append(
                             f"Broken local reference in {rel}: {target}"
                         )
-    data = ROOT / "src/nanoagent/data"
+    data = ROOT / "src/evoninfer/data"
     manifest = json.loads((data / "manifest.json").read_text())
     actual = {
         str(p.relative_to(data)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -101,7 +101,7 @@ def main():
         if Path(required) not in seen:
             errors.append("Missing tracked release file: " + required)
     board = (ROOT / "project/STATUS.md").read_text()
-    ids = re.findall(r"^\| (NANO-\d{3}) \|", board, re.M)
+    ids = re.findall(r"^\| ((?:NANO|EVO)-\d{3}) \|", board, re.M)
     if len(ids) != len(set(ids)) or len(ids) < 10:
         errors.append("Requirement IDs are missing or duplicated")
     if errors:

@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 import pytest
 
-from nanoagent.engine.backend import LocalBackend, NonFiniteGeneration
-from nanoagent.vendor.qwen4_adapter import Qwen4Backend
+from evoninfer.engine.backend import LocalBackend, NonFiniteGeneration
+from evoninfer.vendor.qwen4_adapter import Qwen4Backend
 
 
 def test_one_retry_replays_exact_tokens_with_a_fresh_worker():

@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 import secrets
 import subprocess
 import sys
@@ -13,10 +12,10 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from nanoagent import config
-from nanoagent.benchmark import common_checkpoint
-from nanoagent.connection import Connection
-from nanoagent.store import Store
+from evoninfer import config
+from evoninfer.benchmark import common_checkpoint
+from evoninfer.connection import Connection
+from evoninfer.store import Store
 
 
 def verify_pi(url):
@@ -41,7 +40,7 @@ def verify_pi(url):
             [
                 sys.executable,
                 "-m",
-                "nanoagent",
+                "evoninfer",
                 "pi",
                 "--api-url",
                 url,
@@ -124,6 +123,7 @@ def check_prefix(c, lines=340, first_block=2048):
             model=config.MODEL,
             messages=messages,
             user=user if index < 2 else user + "-cold-control",
+            extra_headers={"X-Evoninfer-Trace": "on"},
             max_tokens=64,
             extra_body={"reasoning_effort": "off"},
         )
@@ -179,14 +179,10 @@ def main():
         parser.error("Choose a runbook with 16–600 lines")
     url = (
         args.url
-        or os.environ.get("NANOAGENT_API_URL")
+        or config.configured_api_url()
         or Store().setting("local_endpoint")
     )
-    if (
-        not url
-        or url.startswith("https://")
-        and not os.environ.get("NANOATTENTION_API_KEY")
-    ):
+    if not url or url.startswith("https://") and not config.explicit_api_key():
         parser.error("Supply a server URL and its dedicated credential")
     key = config.api_key()
     c = OpenAI(
@@ -194,7 +190,7 @@ def main():
         base_url=url,
         timeout=600,
         max_retries=0,
-        default_headers={"X-Nano-Trace": "on"},
+        default_headers={"X-Evoninfer-Trace": "on"},
     )
     result = {"model": c.models.list().data[0].id}
     prompt = "Reply only with the integer result of 6 times 7."
@@ -264,7 +260,7 @@ def main():
         result["cross_conversation_prefix"] = check_prefix(
             c, args.prefix_lines, args.first_prefix_block
         )
-    result["hardware"] = Connection(url, key).request("/nano/diagnostics")[
+    result["hardware"] = Connection(url, key).request("/evoninfer/diagnostics")[
         "hardware"
     ]
     if args.binary:

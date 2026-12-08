@@ -39,7 +39,37 @@ impl Drop for Host {
 fn main() {
     let app = tauri::Builder::default()
         .setup(|app| {
-            let host = app.path().resource_dir()?.join("nanoagent-client-host");
+            #[cfg(target_os = "macos")]
+            {
+                use tauri::menu::{Menu, MenuItem};
+                let menu = Menu::default(app.handle())?;
+                if let Some(application) = menu
+                    .items()?
+                    .first()
+                    .and_then(|item| item.as_submenu())
+                    .cloned()
+                {
+                    let settings = MenuItem::with_id(
+                        app,
+                        "evoninfer_settings",
+                        "Settings…",
+                        true,
+                        Some("Cmd+,"),
+                    )?;
+                    application.insert(&settings, 2)?;
+                }
+                app.set_menu(menu)?;
+                app.on_menu_event(|app, event| {
+                    if event.id().as_ref() == "evoninfer_settings" {
+                        if let Some(window) = app.get_webview_window("studio") {
+                            let _ = window.set_focus();
+                            let _ = window
+                                .eval("window.dispatchEvent(new Event('evoninfer-settings'))");
+                        }
+                    }
+                });
+            }
+            let host = app.path().resource_dir()?.join("evoninfer-client-host");
             let mut child = Command::new(host)
                 .args(["console", "--port", "0", "--desktop"])
                 .process_group(0)
@@ -78,7 +108,7 @@ fn main() {
                 .unwrap_or_else(|| WebviewUrl::App("startup-error.html".into()));
             let origin = address.map(|url| url.origin());
             WebviewWindowBuilder::new(app, "studio", url)
-                .title("Nanoattention Studio")
+                .title("evoninfer")
                 .inner_size(1280.0, 850.0)
                 .min_inner_size(720.0, 500.0)
                 .on_navigation(move |url| {
@@ -91,7 +121,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Could not initialize Nanoattention Studio");
+        .expect("Could not initialize evoninfer");
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
             if let Some(host) = handle.try_state::<Host>() {

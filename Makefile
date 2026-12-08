@@ -15,7 +15,7 @@ fusion:
 
 test: fusion
 	uv run --locked pytest -m 'not browser'
-	uv run --locked nanoagent selftest
+	uv run --locked evoninfer selftest
 
 lint:
 	uv run --locked ruff check
@@ -24,7 +24,7 @@ lint:
 	cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml
 
 studio:
-	uv run --locked nanoagent console
+	uv run --locked evoninfer console
 
 desktop:
 	uv run --locked --group desktop python scripts/build_desktop.py

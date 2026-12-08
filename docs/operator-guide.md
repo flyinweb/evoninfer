@@ -1,0 +1,44 @@
+# Operating evoninfer
+
+## Start and connect
+
+Open the macOS client or run `evoninfer console` for the same workspace in a browser. Use **Settings → Access** to choose an endpoint. The default local API is `http://127.0.0.1:18767/v1`. Multiple clients can share one model server. The first managed server acquires the model's host-wide ownership lock before loading the tokenizer or any weight. A second server reports the collision even if it uses another port or state directory.
+
+## Use the Playground
+
+The home screen opens a fresh conversation. Type a message or load **GSM8K**, **Code** or **Agent tool**. Choose **Send request** or press Command-Enter. A follow-up replays this session's history. **New session** clears the in-window conversation. Prompts, raw requests and generated text live in page memory. The request journal stores performance metadata.
+
+For a two-turn agent example, send the **Agent tool** preset. When the model calls `read_ci_run` for `Q-104`, choose **Return fixture result** to return a local sample receipt. The second answer comes from a separate model call with its own request ID. The control never executes generated commands. Click **GSM8K** again to cycle through the bundled questions. Individual text and numeric dataset cases also offer **Open prompt in Playground**.
+
+Open **Request options** to choose the endpoint, model ID, output limit, reasoning effort, output format, system instructions, streaming and this request's trace switch. **API debug** accepts an editable OpenAI JSON body. Its endpoint selector chooses the route. The exact body controls streaming and model parameters in this mode.
+
+**API inspector** can show the draft or any of the last twelve requests in this window. **Copy cURL** exports the selected body with a shell environment variable for the key. **Response** shows JSON or received SSE frames. **Trace** shows the record with the same request ID, including available queue, prefill, decode and delivery phases. For a JSON reply, **Show raw** and **Show formatted** switch between wire text and a readable representation. **Copy body** always copies the original text. External servers may omit evoninfer tracing. **Stop receiving** disconnects the client. The server can finish an already running native turn. Local model text is delivered after validation. Browser wall time includes transport and differs from native decode time.
+
+## Manage credentials
+
+Open **Settings → Access → Application keys**. Enter a name such as “Pi on this Mac”, choose **Generate key**, and copy the secret before closing the sheet. Configure the client with this key and the API base URL. It can list models and send inference requests. The console shows each key's creation time and last use. **Revoke** removes that key's access to subsequent requests. Issued tokens have 256 bits of randomness. The database stores their SHA-256 digests. Restore access after losing a key by generating another.
+
+The separate owner key authorizes diagnostics, request history, model unloading and credential management. An authenticated local console can copy it or change it. Changing it requires updating clients that used the owner credential. An explicit environment key is managed by the environment. Ordinary settings responses never return a secret. The authenticated creation response displays the new application key once. A remote connection uses a separately supplied credential held by that client process.
+
+## Set a memory budget
+
+Open **Settings → Memory & cache**. Values are in MiB. **Save settings** stores the desired profile atomically. A second open window cannot overwrite a newer revision. Restart the engine for a changed startup profile. For an interactive launch, stop the server, then run `evoninfer serve` again. For a launchd installation with label `app.evoninfer.engine`, use `launchctl kickstart -k gui/$(id -u)/app.evoninfer.engine`. The desktop and web clients remain independently usable.
+
+| Setting | Automatic or default | What it controls |
+| --- | --- | --- |
+| Total engine budget | 75% of physical RAM, 72 GiB on a 96 GiB Mac | The API's physical footprint plus the larger of the native worker's charged footprint and its latest Metal allocation. |
+| Metal buffer budget | Device recommendation bounded by remaining engine budget | Each model allocation and checkpoint mapping is checked before creation. Required weights that exceed a configured limit cannot be loaded. |
+| Hot prefix cache | Adaptive, up to 12 GiB | Memory for reusable exact prefixes. This is a component of the overall budget. |
+| Disk prefix cache | 12 GiB | Worker-lifetime temporary storage. Zero disables it. |
+| First checkpoint | 2,048 tokens | Optional 256, 512 or 1,024 token root for a short shared catalog. |
+| Unload when idle | 900 seconds | Releases the model after the idle interval. Zero keeps it resident. **Unload model** releases an idle worker immediately. |
+
+The controller samples every 250 ms. A transient allocation can cross the total threshold between observations. On a breach the controller stops the worker and protects the API against repeated reloads. Adjust the saved budget and restart the engine to recover. Critical system pressure prevents new generations and can release an idle worker. CPU, display and other applications also use the Mac's physical memory. The engine budget covers this server and its worker.
+
+**Hardware & cache** shows the whole-host GPU counter separately from the evoninfer memory account. Swap is system-wide and may remain high after a model is unloaded. A stale sample from an earlier worker is excluded from live native readings. A process-exit watcher reclaims the child on forced controller exit. A graceful shutdown stops admission, cancels in-flight native work and reaps the child. Closing only the desktop client leaves a separately started API available.
+
+## Follow one request
+
+Open **Request traces**, turn on **Record API calls**, then run one case. Switch between **List** and **Swimlanes**. The latter aligns up to twelve recent requests on a common time axis. Select one to inspect the queue, preparation, model interval, native prefill and decode, recovery, first public event, and delivery when recorded. The containing model interval can overlap its child phases. Historical records show the measurements available at capture. A named application key can set the per-request trace header. Reading the resulting journal requires the owner credential. [API contract](api.md)
+
+Use **⌘,** to open Settings, Tab to move between controls, and Escape to dismiss a sheet. The responsive sidebar collapses on small displays. Both displays follow the system's appearance. [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/settings)

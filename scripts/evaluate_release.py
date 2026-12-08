@@ -5,9 +5,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from nanoagent import config
-from nanoagent.evaluation import Runs
-from nanoagent.store import Store
+from evoninfer import config
+from evoninfer.evaluation import Runs
+from evoninfer.store import Store
 
 
 def main():

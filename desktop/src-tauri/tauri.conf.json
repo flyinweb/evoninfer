@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Nanoattention Studio",
+  "productName": "evoninfer",
   "version": "0.1.0",
-  "identifier": "io.nanoattention.agent.studio",
-  "build": { "frontendDist": "../../src/nanoagent/static" },
+  "identifier": "app.evoninfer.studio",
+  "build": { "frontendDist": "../../src/evoninfer/static" },
   "app": {
     "windows": [],
     "withGlobalTauri": false,
@@ -17,7 +17,7 @@
     "targets": ["app", "dmg"],
     "icon": ["icons/icon.icns", "icons/icon.png"],
     "resources": {
-      "resources/nanoagent-client-host": "nanoagent-client-host",
+      "resources/evoninfer-client-host": "evoninfer-client-host",
       "resources/licenses/": "licenses/"
     },
     "macOS": { "minimumSystemVersion": "13.0" }

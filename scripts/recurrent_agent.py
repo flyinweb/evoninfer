@@ -9,9 +9,9 @@ import time
 import urllib.request
 from pathlib import Path
 
-from nanoagent import config
-from nanoagent.client import Client, calls, tool_result, tools_for
-from nanoagent.connection import Connection
+from evoninfer import config
+from evoninfer.client import Client, calls, tool_result, tools_for
+from evoninfer.connection import Connection
 
 TOOL = tools_for(
     [
@@ -79,7 +79,7 @@ def measure(
             VerificationPolicy(hint_width, warmup, first_tool_cap)
         )
     manual = (
-        Path(__file__).resolve().parents[1] / "docs/architecture.md"
+        Path(__file__).resolve().parent / "fixtures/recurrent-runbook.txt"
     ).read_text()
     instruction = "You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt."
     if compact:

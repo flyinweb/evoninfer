@@ -1,0 +1,55 @@
+{
+  "columns" : 2048,
+  "device" : "Apple M2 Max",
+  "experts_per_dispatch" : 8,
+  "logical_weight_bytes_per_dispatch" : 4718592,
+  "rows_per_expert" : 512,
+  "tensor" : "model.layers.0.mlp.switch_mlp.gate_proj",
+  "timed_dispatches_per_sample" : 32,
+  "validated_outputs_per_pattern" : 1024,
+  "variants" : [
+    {
+      "distinct_weight_bytes_per_32_dispatches" : 4718592,
+      "gpu_us_per_projection" : [
+        50.898437621071935,
+        51.00780981592834,
+        50.472677685320377,
+        50.59374962002039,
+        48.542977310717106,
+        49.718742957338691,
+        38.339843740686774,
+        41.085935663431883,
+        37.223973777145147,
+        37.144549423828721,
+        35.074219340458512,
+        32.774725696071982,
+        36.104174796491861
+      ],
+      "max_sampled_abs_error" : 0,
+      "median_gpu_us_per_projection" : 41.085935663431883,
+      "pattern" : "repeat_eight"
+    },
+    {
+      "distinct_weight_bytes_per_32_dispatches" : 150994944,
+      "gpu_us_per_projection" : [
+        50.511705921962857,
+        52.717456128448248,
+        52.101589972153306,
+        50.782546168193221,
+        52.338524255901575,
+        42.21356357447803,
+        52.229181164875627,
+        38.60157448798418,
+        38.898433558642864,
+        38.135418435558677,
+        36.921876017004251,
+        36.312500014901161,
+        38.467434933409095
+      ],
+      "max_sampled_abs_error" : 0,
+      "median_gpu_us_per_projection" : 42.21356357447803,
+      "pattern" : "rotate_all_256"
+    }
+  ],
+  "workload" : "Actual affine Q4 gate weights and BF16 metadata, synthetic activation and controlled routing. One token per dispatch."
+}

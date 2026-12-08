@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    """Build exactly the engine consumed by nanoagent serve."""
+    """Build exactly the engine consumed by evoninfer serve."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--test",
@@ -42,7 +42,9 @@ def main():
     def run(cmd, cwd=ROOT):
         subprocess.run(cmd, cwd=cwd, env=env, check=True)
 
-    build = Path(env.get("NANOAGENT_BUILD", ROOT / ".build")).resolve()
+    build = Path(
+        env.get("EVONINFER_BUILD", env.get("NANOAGENT_BUILD", ROOT / ".build"))
+    ).resolve()
     env["CARGO_TARGET_DIR"] = str(build / "fusion")
     manifest = ROOT / "native/fusion/Cargo.toml"
     run(

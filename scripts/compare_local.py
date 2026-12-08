@@ -15,10 +15,11 @@ from pathlib import Path
 
 import energy
 
-from nanoagent import config
-from nanoagent.benchmark import measure
-from nanoagent.client import Client
-from nanoagent.connection import Connection
+from evoninfer import config
+from evoninfer.benchmark import measure
+from evoninfer.client import Client
+from evoninfer.connection import Connection
+from evoninfer.instance import model_lease
 
 PIN = "3177694056381261e505c0d22058c545f5eae271"
 
@@ -61,6 +62,12 @@ def main():
         "--energy",
         action="store_true",
         help="Sample macOS CPU and GPU energy on both fresh arms.",
+    )
+    parser.add_argument(
+        "--prefix-first-tokens",
+        type=int,
+        choices=(256, 512, 1024, 2048),
+        default=2048,
     )
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--clients", type=int, default=4)
@@ -105,6 +112,7 @@ def main():
         "target": config.MODEL_FILES["target"][1],
         "draft": config.MODEL_FILES["draft"][1],
         "context": 16384,
+        "fused_first_checkpoint": args.prefix_first_tokens,
         "output_cap": 256,
         "reasoning": "off",
         "warmup": "one generative request per process",
@@ -160,7 +168,9 @@ def main():
                 url = f"http://127.0.0.1:{port}/v1"
                 env = {
                     **os.environ,
+                    "EVONINFER_HOME": home,
                     "NANOAGENT_HOME": home,
+                    "EVONINFER_API_KEY": key,
                     "NANOATTENTION_API_KEY": key,
                     "NANO_TARGET_DIR": str(target),
                     "NANO_DRAFT_DIR": str(draft),
@@ -169,8 +179,10 @@ def main():
                     [
                         sys.executable,
                         "-m",
-                        "nanoagent",
+                        "evoninfer",
                         "serve",
+                        "--prefix-first-tokens",
+                        str(args.prefix_first_tokens),
                         "--port",
                         str(port),
                     ]
@@ -189,7 +201,15 @@ def main():
                         str(port),
                     ]
                 )
-                with server(cmd, env, Path(home) / "service.log") as proc:
+                ownership = (
+                    model_lease(target)
+                    if build == "stock"
+                    else contextlib.nullcontext()
+                )
+                with (
+                    ownership,
+                    server(cmd, env, Path(home) / "service.log") as proc,
+                ):
                     endpoint = Connection(url, key)
                     deadline = time.monotonic() + 150
                     while True:

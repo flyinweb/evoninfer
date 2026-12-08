@@ -30,7 +30,7 @@ jobs:
       - run: uv run playwright install --with-deps chromium
       - run: uv run pytest -m browser
       - run: npm ci --prefix desktop
-      - run: desktop/node_modules/.bin/prettier --check 'src/nanoagent/static/*.{css,html,js}'
+      - run: desktop/node_modules/.bin/prettier --check 'src/evoninfer/static/*.{css,html,js}'
   desktop:
     runs-on: macos-15
     steps:

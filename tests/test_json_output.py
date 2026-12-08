@@ -2,8 +2,8 @@
 
 import pytest
 
-from nanoagent.engine.json_output import content
-from nanoagent.vendor.codegraff_adapter import AdapterError
+from evoninfer.engine.json_output import content
+from evoninfer.vendor.codegraff_adapter import AdapterError
 
 
 @pytest.mark.parametrize(

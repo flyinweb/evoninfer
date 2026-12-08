@@ -2,8 +2,8 @@
 
 from unittest.mock import patch
 
-from nanoagent.engine.backend import LocalBackend
-from nanoagent.vendor.qwen4_adapter import Qwen4Backend
+from evoninfer.engine.backend import LocalBackend
+from evoninfer.vendor.qwen4_adapter import Qwen4Backend
 
 
 def completion(content, count):

@@ -10,6 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <mach/mach_time.h>
+#include <sys/event.h>
+#include <pthread.h>
+#include <errno.h>
 
 // Opt-in diagnostics only: FLINT_PROFILE=1. These timings/throughputs are NOT
 // benchmarks. Auto selection prefers dispatch counters, then encoder-boundary
@@ -56,6 +59,7 @@ typedef struct {
     void *last_buffers[8];
     size_t last_buffer_count;
     uint64_t submissions, dispatches, barriers;
+    uint64_t model_buffer_limit;
     double gpu_seconds;
     int has_dispatch;
     NSAutoreleasePool *pool;
@@ -65,11 +69,24 @@ typedef struct {
 } FMContext;
 uint64_t fm_model_allocated(FMContext *ctx) { return ctx->device.currentAllocatedSize; }
 uint64_t fm_model_recommended(FMContext *ctx) { return ctx->device.recommendedMaxWorkingSetSize; }
+uint64_t fm_model_admission_limit(FMContext *ctx) { return ctx->model_buffer_limit; }
 static _Thread_local char fm_error_text[2048];
 static void fail(NSString *message) {
     snprintf(fm_error_text, sizeof(fm_error_text), "%s", message.UTF8String ?: "Metal failure");
 }
 const char *fm_error(void) { return fm_error_text; }
+static int model_buffer_fits(FMContext *c, size_t length) {
+    uint64_t limit = c->model_buffer_limit;
+    if (!limit) return 1;
+    uint64_t allocated = c->device.currentAllocatedSize;
+    NSUInteger page = (NSUInteger)getpagesize();
+    if (length <= SIZE_MAX - (page - 1)) {
+        uint64_t rounded = (length + page - 1) & ~(uint64_t)(page - 1);
+        if (allocated <= limit && rounded <= limit - allocated) return 1;
+    }
+    fail(@"Engine Metal buffer budget reached. Adjust Memory & cache in Settings.");
+    return 0;
+}
 static void reset_encoder_bindings(FMContext *c) {
     c->last_pipeline = nil;
     c->last_buffer_count = 0;
@@ -260,11 +277,56 @@ const char *fm_device_name(void *context) {
     return c->device.name.UTF8String ?: "unknown";
 }
 
+static void *watch_owner_exit(void *arg) {
+    int queue = (int)(intptr_t)arg;
+    struct kevent event;
+    int result;
+    do { result = kevent(queue, NULL, 0, &event, 1, NULL); } while (result < 0 && errno == EINTR);
+    close(queue);
+    if (result > 0) _exit(0);
+    return NULL;
+}
+static int attach_owner_monitor(void) {
+    const char *value = getenv("EVONINFER_ENGINE_OWNER_PID");
+    if (!value || !*value) return 1;
+    char *end = NULL;
+    long owner = strtol(value, &end, 10);
+    if (*end || owner <= 1 || owner != getppid()) return 0;
+    int queue = kqueue();
+    if (queue < 0) return 0;
+    struct kevent change;
+    EV_SET(&change, (uintptr_t)owner, EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, NULL);
+    if (kevent(queue, &change, 1, NULL, 0, NULL) != 0 || owner != getppid()) {
+        close(queue);
+        return 0;
+    }
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, watch_owner_exit, (void *)(intptr_t)queue) != 0) {
+        close(queue);
+        return 0;
+    }
+    pthread_detach(thread);
+    return 1;
+}
 void *fm_open(const char *source) {
     FMContext *c = calloc(1, sizeof(*c));
     if (!c) return NULL;
+    if (!attach_owner_monitor()) { fail(@"Engine owner unavailable"); free(c); return NULL; }
     c->pool = [[NSAutoreleasePool alloc] init];
     c->device = MTLCreateSystemDefaultDevice();
+    c->model_buffer_limit = c->device.recommendedMaxWorkingSetSize;
+    const char *configured = getenv("EVONINFER_METAL_LIMIT_MIB");
+    if (configured && *configured) {
+        char *end = NULL;
+        unsigned long long mib = strtoull(configured, &end, 10);
+        if (*end || *configured == '-' || mib > 1048576) {
+            fail(@"Invalid Metal buffer ceiling");
+            goto bad;
+        }
+        uint64_t bytes = (uint64_t)mib << 20;
+        if (bytes && (!c->model_buffer_limit || bytes < c->model_buffer_limit))
+            c->model_buffer_limit = bytes;
+    }
     if (!c->device
 #if !TARGET_OS_SIMULATOR
         || !c->device.hasUnifiedMemory
@@ -446,13 +508,16 @@ void fm_close(void *opaque) {
 }
 void *fm_alloc(void *opaque, size_t length) {
     FMContext *c = opaque;
+    if (length > SIZE_MAX - 31u) { fail(@"Invalid Metal buffer length"); return NULL; }
     size_t alloc_len = ((MAX(length, (size_t)4) + 15u) & ~(size_t)15u) + 16u;
+    if (!model_buffer_fits(c, alloc_len)) return NULL;
     id<MTLBuffer> b = [c->device newBufferWithLength:alloc_len options:MTLResourceStorageModeShared];
     if (!b) fail(@"Metal buffer allocation failed (size or memory limit)");
     return b;
 }
 void *fm_wrap(void *opaque, void *bytes, size_t length) {
     FMContext *c = opaque;
+    if (!model_buffer_fits(c, length)) return NULL;
     id<MTLBuffer> b = [c->device newBufferWithBytesNoCopy:bytes length:length
                                                options:MTLResourceStorageModeShared deallocator:nil];
     if (!b) fail(@"Cannot wrap checkpoint mapping in a Metal buffer");

@@ -39,7 +39,7 @@ def assemble(target):
         )
 
     add(
-        "Nanoattention Studio",
+        "evoninfer",
         "0.1.0",
         "Apache-2.0",
         [

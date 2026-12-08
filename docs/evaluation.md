@@ -9,16 +9,16 @@ The library ships inside both clients. Browse, search, create, import and export
 | Aider Python | Transpose, Wordy and Bowling, with 12, 25 and 31 upstream tests | Entire exercise passes, with at most one feedback-based repair |
 | Long-horizon ledger | Two seeded ten-turn inventories | Correct independent state at every turn and correct final handoff and balances |
 
-Source releases and terms are recorded in [third-party notices](../THIRD_PARTY_NOTICES.md). Every built-in has a stable identifier, and every run records the SHA-256 of its dataset. `nanoagent selftest` verifies the packaged fixture manifest without contacting a model server.
+Source releases and terms are recorded in [third-party notices](../THIRD_PARTY_NOTICES.md). Every built-in has a stable identifier, and every run records the SHA-256 of its dataset. `evoninfer selftest` verifies the packaged fixture manifest without contacting a model server.
 
 ## Run and inspect
 
 ```sh
-uv run --locked nanoagent datasets list
-uv run --locked nanoagent run agent-tools --limit 1 --effort off
-uv run --locked nanoagent run gsm8k
-uv run --locked nanoagent run long-iteration
-uv run --locked nanoagent run aider-python --allow-code-tests
+uv run --locked evoninfer datasets list
+uv run --locked evoninfer run agent-tools --limit 1 --effort off
+uv run --locked evoninfer run gsm8k
+uv run --locked evoninfer run long-iteration
+uv run --locked evoninfer run aider-python --allow-code-tests
 ```
 
 In Studio, select **Datasets**, choose a card and click **Run evaluation**. Each result shows completed cases, individual duration, grade, request IDs and availability of traces. Cancellation applies between model calls. A newly started coordinator labels a previous abandoned run interrupted. Code grading requires explicit opt-in. Built-ins can be exported and inspected; custom import accepts only declarative exact-text and numeric cases.
@@ -41,8 +41,8 @@ Use a unique lowercase dataset and case ID, with letters, digits and hyphens. A 
 ## Performance methodology
 
 ```sh
-uv run --locked python -m nanoagent.benchmark --clients 4 --jobs 8 --seed 1208 --output trial.json
-uv run --locked python -m nanoagent.benchmark --clients 4 --jobs 8 --seed 1208 --reference-lines 160 --output long-prefix.json
+uv run --locked python -m evoninfer.benchmark --clients 4 --jobs 8 --seed 1208 --output trial.json
+uv run --locked python -m evoninfer.benchmark --clients 4 --jobs 8 --seed 1208 --reference-lines 160 --output long-prefix.json
 ```
 
 For stock-versus-integrated qualification, build a separate clean copy of the stock revision named in the technical report. Give the comparison both paths. The optional energy meter samples macOS CPU and GPU counters across each fresh arm. The reported joules include background system activity.
@@ -56,6 +56,8 @@ uv run --locked python scripts/recurrent_agent.py --url http://127.0.0.1:18767/v
 ```
 
 For a longer single-client test, `--jobs 32 --startup-jobs 4` reports both all 32 jobs and the complete transactions after the first four. Use `--shared-prefix-scope` for separate conversations owned by the same tenant. A new scope is generated on each invocation. The optional `--compact-report` changes the system instruction to request a two-field final answer. Compare that prompt only with the same contract.
+
+The recurrent workload uses the immutable [runbook fixture](../scripts/fixtures/recurrent-runbook.txt) and records its SHA-256 in each trial. Product documentation can evolve independently of the benchmark input.
 
 The recurrent harness sends two real requests per ticket through one continuing conversation. A pass needs the exact tool and arguments, a final answer, the unique correct status and the unique fresh receipt. User-turn proposals are an explicit experiment. Use `--user-hint-width 32` to test them, `--hint-warmup 3` to delay them for three completed observations, and `--capture-failures` to inspect text from these synthetic cases. The default uses the server's normal policy.
 
