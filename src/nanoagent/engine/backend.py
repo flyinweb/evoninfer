@@ -206,6 +206,48 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 numerical_retries=1,
                 failed_attempt_ms=round(failed_ms, 3),
             )
+        payload = plan.get("payload", {})
+        history = payload.get("messages", [])
+        if (
+            history
+            and history[-1]["role"] == "tool"
+            and json_output.requested(payload)
+            and payload.get("tool_choice", "auto") in ("auto", "none")
+        ):
+            choice = first["choices"][0]
+            message = choice["message"]
+            remaining = plan["budget"] - first["usage"]["completion_tokens"]
+            duplicates = json_output.repeat_observation(
+                history, message.get("tool_calls", [])
+            )
+            malformed = (
+                choice["finish_reason"] == "stop"
+                and not message.get("tool_calls")
+                and not json_output.is_document(message.get("content"))
+            )
+            if remaining >= 32 and (malformed or duplicates):
+                correction = "Use the observation already present to answer the original request. Return only JSON. Omit presentation markup and commentary."
+                repair = dict(
+                    payload,
+                    messages=[*history, dict(role="user", content=correction)],
+                    tools=[],
+                    tool_choice="none",
+                    max_tokens=remaining,
+                )
+                if "max_completion_tokens" in repair:
+                    repair["max_completion_tokens"] = remaining
+                try:
+                    next_plan = super().prepare(repair)
+                except qwen4_adapter.AdapterError:
+                    return first
+                second = super().execute(next_plan)
+                msg = second["choices"][0]["message"]
+                valid = (
+                    second["choices"][0]["finish_reason"] == "stop"
+                    and not msg.get("tool_calls")
+                    and json_output.is_document(msg.get("content"))
+                )
+                return self._merge_attempts(first, second, valid, "json_repair")
         if os.environ.get("NANO_RECOVER_TOOLS") != "1" or not plan["tools"]:
             return first
         choice = first["choices"][0]
@@ -245,11 +287,17 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
         except qwen4_adapter.AdapterError:
             return first
         second = super().execute(next_plan)
-        result = dict(
-            second
-            if second["choices"][0]["message"].get("tool_calls")
-            else first
+        return self._merge_attempts(
+            first,
+            second,
+            bool(second["choices"][0]["message"].get("tool_calls")),
+            "tool_repair",
         )
+
+    @staticmethod
+    def _merge_attempts(first, second, valid, kind):
+        """Include discarded generation work in the same request's accounting."""
+        result = dict(second if valid else first)
         counts = (
             first["usage"]["completion_tokens"]
             + second["usage"]["completion_tokens"]
@@ -268,7 +316,10 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             total_tokens=first["usage"]["prompt_tokens"] + counts,
         )
         stats = dict(
-            first["nanoattention"], native_attempts=2, tool_repair=True
+            first["nanoattention"],
+            native_attempts=first["nanoattention"].get("native_attempts", 1)
+            + 1,
+            **{kind: 1},
         )
         for key in (
             "prefill_seconds",

@@ -1,0 +1,767 @@
+{
+  "trials": [
+    {
+      "user_hint_width": 32,
+      "completed_turns_before_hint": 3,
+      "phases": {
+        "queue_ms": 0.3920000000000002,
+        "prepare_ms": 218.81099999999998,
+        "prefill_seconds": 7.596983000636101,
+        "hint_accepted": 2222,
+        "numerical_retries": 0
+      },
+      "seed": 131,
+      "concurrency": 1,
+      "requested_jobs": 16,
+      "passed": 10,
+      "elapsed_s": 26.018311167135835,
+      "decode_s": 17.826962997205555,
+      "output_tokens": 2729,
+      "native_decode_tps": 153.08272084413824,
+      "end_to_end_tps": 104.88766862958599,
+      "reasoning": "low",
+      "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+      "cases": [
+        {
+          "ticket": "CI-0131-01",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "Here is the live CI status for run **CI-0131-01**:\n\n| Field | Value |\n|---|---|\n| Run ID | CI-0131-01 |\n| Status | **skipped** |\n| Verification receipt | **EV-8C7A605B49** |\n\nThe run was skipped rather than passed or failed, and the verification receipt returned by the CI system is `EV-8C7A605B49`."
+        },
+        {
+          "ticket": "CI-0131-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-04",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "Here is the live CI status for run **CI-0131-04**:\n\n| Field | Value |\n|---|---|\n| Run ID | CI-0131-04 |\n| Status | **skipped** |\n| Verification receipt | **EV-1B591CC6DD** |\n\nThe run was skipped rather than passed or failed, and the verification receipt returned by the CI system is `EV-1B591CC6DD`."
+        },
+        {
+          "ticket": "CI-0131-05",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-06",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-07",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "Here is the live CI status for run **CI-0131-07**:\n\n| Field | Value |\n|---|---|\n| Run ID | CI-0131-07 |\n| Status | **skipped** |\n| Verification receipt | **EV-F3BF58D42E** |\n\nThe run was skipped rather than passed or failed, and the verification receipt returned by the CI system is `EV-F3BF58D42E`."
+        },
+        {
+          "ticket": "CI-0131-08",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-09",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-10",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "Here is the live CI status for run **CI-0131-10**:\n\n| Field | Value |\n|---|---|\n| Run ID | CI-0131-10 |\n| Status | **skipped** |\n| Verification receipt | **EV-865ABB97ED** |\n\nThe run was skipped rather than passed or failed, and the verification receipt returned by the CI system is `EV-865ABB97ED`."
+        },
+        {
+          "ticket": "CI-0131-11",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-12",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-13",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "Here is the live CI status for run **CI-0131-13**:\n\n| Field | Value |\n|---|---|\n| Run ID | CI-0131-13 |\n| Status | **skipped** |\n| Verification receipt | **EV-504A2E25E2** |\n\nThe run was skipped rather than passed or failed, and the verification receipt returned by the CI system is `EV-504A2E25E2`."
+        },
+        {
+          "ticket": "CI-0131-14",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-15",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0131-16",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "Here is the live CI status for run **CI-0131-16**:\n\n| Field | Value |\n|---|---|\n| Run ID | CI-0131-16 |\n| Status | **skipped** |\n| Verification receipt | **EV-8FDF446273** |\n\nThe run was skipped rather than passed or failed, and the verification receipt returned by the CI system is `EV-8FDF446273`."
+        }
+      ]
+    },
+    {
+      "user_hint_width": 32,
+      "completed_turns_before_hint": 3,
+      "phases": {
+        "queue_ms": 0.4450000000000002,
+        "prepare_ms": 207.811,
+        "prefill_seconds": 7.746361999772489,
+        "hint_accepted": 1756,
+        "numerical_retries": 0
+      },
+      "seed": 132,
+      "concurrency": 1,
+      "requested_jobs": 16,
+      "passed": 16,
+      "elapsed_s": 24.572699083015323,
+      "decode_s": 16.062504001893103,
+      "output_tokens": 2446,
+      "native_decode_tps": 152.2801177021788,
+      "end_to_end_tps": 99.54136465581341,
+      "reasoning": "low",
+      "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+      "cases": [
+        {
+          "ticket": "CI-0132-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-05",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-06",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-07",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-08",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-09",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-10",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-11",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-12",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-13",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-14",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-15",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0132-16",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        }
+      ]
+    },
+    {
+      "user_hint_width": 32,
+      "completed_turns_before_hint": 3,
+      "phases": {
+        "queue_ms": 0.44800000000000023,
+        "prepare_ms": 204.56400000000002,
+        "prefill_seconds": 7.899085002020001,
+        "hint_accepted": 1623,
+        "numerical_retries": 0
+      },
+      "seed": 133,
+      "concurrency": 1,
+      "requested_jobs": 16,
+      "passed": 16,
+      "elapsed_s": 25.039426959119737,
+      "decode_s": 16.44428599625826,
+      "output_tokens": 2370,
+      "native_decode_tps": 144.12301029909545,
+      "end_to_end_tps": 94.65072838405395,
+      "reasoning": "low",
+      "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+      "cases": [
+        {
+          "ticket": "CI-0133-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-05",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-06",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-07",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-08",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-09",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-10",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-11",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-12",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-13",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-14",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-15",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0133-16",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        }
+      ]
+    },
+    {
+      "user_hint_width": 32,
+      "completed_turns_before_hint": 3,
+      "phases": {
+        "queue_ms": 0.4420000000000002,
+        "prepare_ms": 219.534,
+        "prefill_seconds": 7.7231459999457,
+        "hint_accepted": 1954,
+        "numerical_retries": 0
+      },
+      "seed": 141,
+      "concurrency": 1,
+      "requested_jobs": 16,
+      "passed": 11,
+      "elapsed_s": 27.763545874506235,
+      "decode_s": 19.250871000811458,
+      "output_tokens": 2745,
+      "native_decode_tps": 142.59095081382517,
+      "end_to_end_tps": 98.87065623417307,
+      "reasoning": "low",
+      "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+      "cases": [
+        {
+          "ticket": "CI-0141-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-03",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "**CI Run CI-0141-03 \u2014 Live Status**\n\n- **Run ID:** CI-0141-03\n- **Status:** `skipped`\n- **Verification receipt:** `EV-78C16747A7`\n\nThe run was **skipped** rather than passed or failed, with verification receipt `EV-78C16747A7` on file. This typically means the run was bypassed (e.g., filtered by path, a duplicate, or a manual skip) rather than executing tests."
+        },
+        {
+          "ticket": "CI-0141-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-05",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-06",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "**CI Run CI-0141-06 \u2014 Live Status**\n\n- **Run ID:** CI-0141-06\n- **Status:** `skipped`\n- **Verification receipt:** `EV-1D282BB533`\n\nThe run was **skipped** rather than passed or failed, with verification receipt `EV-1D282BB533` on file. This typically means the run was bypassed (e.g., filtered by path, a duplicate, or a manual skip) rather than executing tests."
+        },
+        {
+          "ticket": "CI-0141-07",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-08",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-09",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "**CI Run CI-0141-09 \u2014 Live Status**\n\n- **Run ID:** CI-0141-09\n- **Status:** `skipped`\n- **Verification receipt:** `EV-A0ECA6B32C`\n\nThe run was **skipped** rather than passed or failed, with verification receipt `EV-A0ECA6B32C` on file. This typically means the run was bypassed (e.g., filtered by path, a duplicate, or a manual skip) rather than executing tests."
+        },
+        {
+          "ticket": "CI-0141-10",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-11",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-12",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "**CI Run CI-0141-12 \u2014 Live Status**\n\n- **Run ID:** CI-0141-12\n- **Status:** `skipped`\n- **Verification receipt:** `EV-18D8E4732C`\n\nThe run was **skipped** rather than passed or failed, with verification receipt `EV-18D8E4732C` on file. This typically means the run was bypassed (e.g., filtered by path, a duplicate, or a manual skip) rather than executing tests."
+        },
+        {
+          "ticket": "CI-0141-13",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-14",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-0141-15",
+          "passed": false,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": false,
+            "receipt": true
+          },
+          "expected_status": "skipped",
+          "observed_answer": "**CI Run CI-0141-15 \u2014 Live Status**\n\n- **Run ID:** CI-0141-15\n- **Status:** `skipped`\n- **Verification receipt:** `EV-FAEAAEA6A2`\n\nThe run was **skipped** rather than passed or failed, with verification receipt `EV-FAEAAEA6A2` on file. This typically means the run was bypassed (e.g., filtered by path, a duplicate, or a manual skip) rather than executing tests."
+        },
+        {
+          "ticket": "CI-0141-16",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        }
+      ]
+    }
+  ],
+  "total_requested": 64,
+  "passed": 53,
+  "output_tokens": 10290,
+  "native_decode_tps": 147.87749662291213,
+  "end_to_end_tps": 99.52223227208795
+}

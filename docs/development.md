@@ -29,6 +29,8 @@ uv run --locked --extra inference nanoagent serve
 | Matched performance trials | `uv run --locked --extra inference python scripts/compare_local.py --stock-checkout PATH --stock-binary PATH --output paired.json` |
 | Traceability and package audit | `make verify` |
 
+The SDK and suite exporters accept `--binary PATH` to fingerprint an operator-supplied local reference. A remote URL by itself cannot establish the running executable's identity.
+
 The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The live prefix check also needs `NANO_TARGET_DIR` or the pinned target in the default model directory. The Pi check expects `pi` on PATH. The performance harness runs one native process at a time and alternates stock/fused order across two seeds. Use an otherwise idle Mac for performance runs. Full upstream kernel findings on the tested GPU are recorded in the [technical report](technical-report.md).
 
 ## Configuration
@@ -44,6 +46,12 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 | `serve --slots` | 8 | Maximum resident conversation owners, within native headroom |
 | `serve --context` / `--max-tokens` | 16,384 / 4,096 | Context and output caps |
 | `console --allow-code-tests` | Off | Authorize bundled code grading for the session |
+
+## Portable engine distribution
+
+`make engine-package` assembles the arm64 Metal executable, native admission library, locked Python project and license notices. Extract the archive and run `./nanoagent selftest`, `./nanoagent models fetch` and `./nanoagent serve`. The launcher uses uv to provision Python dependencies on first use. An operator with the prebuilt archive can serve locally without compiling Zig, Rust or Lean. `SHA256SUMS` covers every runtime file in the extracted folder.
+
+`make reports` renders the English product and technical reports as searchable PDFs in `dist/reports`. The technical PDF includes the release qualification tables.
 
 ## Desktop distribution
 

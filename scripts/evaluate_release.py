@@ -14,31 +14,56 @@ def main():
     """Keep case IDs, timings, grades and request counts with exact fixture hashes."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True)
+    parser.add_argument(
+        "--binary",
+        type=Path,
+        help="Record the SHA-256 of this operator-supplied local engine binary.",
+    )
+    available = ("agent-tools", "gsm8k", "aider-python", "long-iteration")
+    parser.add_argument("--dataset", action="append", choices=available)
+    parser.add_argument(
+        "--effort", choices=("off", "low", "high", "xhigh"), default="off"
+    )
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--allow-code-tests",
         action="store_true",
-        required=True,
         help="Run generated Python in the supported local macOS grader.",
     )
     args = parser.parse_args()
+    selected = args.dataset or available
+    if "aider-python" in selected and not args.allow_code_tests:
+        parser.error("Aider Python requires --allow-code-tests")
     store = Store()
     runner = Runs(store, args.url, config.api_key(), args.allow_code_tests)
     suites = []
-    with (config.build_dir() / "native/bin/nano").open("rb") as binary:
-        digest = hashlib.file_digest(binary, "sha256").hexdigest()
-    for name in ("agent-tools", "gsm8k", "aider-python", "long-iteration"):
-        key = runner.start(name, None, "off")
+    digest = None
+    if args.binary:
+        with args.binary.open("rb") as binary:
+            digest = hashlib.file_digest(binary, "sha256").hexdigest()
+    for name in selected:
+        key = runner.start(name, None, args.effort)
         runner.thread.join()
         run = store.get("runs", key)
         cases = []
         for case in run["cases"]:
             entry = {
                 k: case[k]
-                for k in ("id", "passed", "detail", "elapsed_ms", "turns")
+                for k in (
+                    "id",
+                    "passed",
+                    "detail",
+                    "elapsed_ms",
+                    "turns",
+                    "attempts",
+                )
                 if k in case
             }
             entry["request_count"] = len(case["requests"])
+            entry["completion_tokens_by_request"] = [
+                r.get("usage", {}).get("completion_tokens")
+                for r in case["requests"]
+            ]
             cases.append(entry)
         suites.append(
             dict(
@@ -54,7 +79,11 @@ def main():
         temp = args.output.with_suffix(".partial")
         temp.write_text(
             json.dumps(
-                dict(native_sha256=digest, reasoning="off", suites=suites),
+                dict(
+                    local_reference_sha256=digest,
+                    reasoning=args.effort,
+                    suites=suites,
+                ),
                 indent=2,
             )
             + "\n"

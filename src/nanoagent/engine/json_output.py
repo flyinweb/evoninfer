@@ -17,6 +17,51 @@ def _invalid_constant(value):
     raise ValueError(f"Invalid JSON numeric constant {value}")
 
 
+def requested(payload):
+    """Recognize an explicit JSON contract in the latest user instruction."""
+    if payload.get("response_format") == {"type": "json_object"}:
+        return True
+    text = next(
+        (
+            m.get("content")
+            for m in reversed(payload.get("messages", []))
+            if m.get("role") == "user"
+        ),
+        "",
+    )
+    return (
+        isinstance(text, str)
+        and bool(BARE_JSON.search(text))
+        and not MARKDOWN.search(text)
+    )
+
+
+def is_document(text):
+    """Validate syntax without using task data or interpreting answer fields."""
+    try:
+        json.loads(text, parse_constant=_invalid_constant)
+    except (ValueError, RecursionError, TypeError):
+        return False
+    return True
+
+
+def repeat_observation(messages, proposed):
+    """Identify an exact repeated tool call immediately after its observation."""
+    if not messages or messages[-1].get("role") != "tool" or len(proposed) != 1:
+        return False
+    observation = messages[-1].get("tool_call_id")
+    older = next(
+        (m for m in reversed(messages[:-1]) if m.get("role") == "assistant"), {}
+    )
+    previous = next(
+        (c for c in older.get("tool_calls", []) if c.get("id") == observation),
+        None,
+    )
+    return previous is not None and previous.get("function") == proposed[0].get(
+        "function"
+    )
+
+
 def content(payload, message, *, stopped):
     """Remove a single outer fence only when the caller requires JSON output."""
     original = message.get("content") or ""
@@ -26,19 +71,7 @@ def content(payload, message, *, stopped):
     if not strict:
         if not original.lstrip().startswith("```"):
             return original
-        instruction = next(
-            (
-                m.get("content")
-                for m in reversed(payload.get("messages", []))
-                if m.get("role") == "user"
-            ),
-            "",
-        )
-        if (
-            not isinstance(instruction, str)
-            or not BARE_JSON.search(instruction)
-            or MARKDOWN.search(instruction)
-        ):
+        if not requested(payload):
             return original
     fenced = FENCE.fullmatch(original.strip())
     candidate = fenced[1].strip() if fenced else original

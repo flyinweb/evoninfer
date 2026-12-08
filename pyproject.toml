@@ -28,7 +28,7 @@ dev = ["pytest>=8,<10", "pytest-cov>=6", "ruff>=0.14", "openai>=2,<3", "playwrig
 packages = ["src/nanoagent"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "native", "scripts", "tests", "docs", "examples", "project", "desktop", ".github", ".prettierrc.json", ".gitignore", "README*", "LICENSE*", "NOTICE", "THIRD_PARTY_NOTICES.md", "pyproject.toml", "uv.lock", "Makefile", "SECURITY.md", "CONTRIBUTING.md"]
+include = ["src", "native", "scripts", "tests", "docs", "examples", "project", "desktop", ".github", ".prettierrc.json", ".gitignore", "README*", "LICENSE*", "NOTICE", "THIRD_PARTY_NOTICES.md", "pyproject.toml", "uv.lock", "Makefile", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "CODE_OF_CONDUCT.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

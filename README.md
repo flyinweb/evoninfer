@@ -18,7 +18,14 @@ uv run --locked nanoagent console
 
 ## Serve a model on this Mac
 
-Install the pinned native toolchain, then run these commands from the checkout. The target and draft require tens of gigabytes of local storage. Existing checkpoint directories can be supplied through `NANO_TARGET_DIR` and `NANO_DRAFT_DIR`. [Toolchain and build guide](docs/development.md)
+**Prebuilt arm64 engine.** Extract `nanoattention-engine-0.1.0-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/), then run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler.
+
+```sh
+./nanoagent models fetch
+./nanoagent serve
+```
+
+**Build from source.** Install the pinned native toolchain, then run these commands from the checkout. The target and draft require tens of gigabytes of local storage. Existing checkpoint directories can be supplied through `NANO_TARGET_DIR` and `NANO_DRAFT_DIR`. [Toolchain and build guide](docs/development.md)
 
 ```sh
 make setup
@@ -65,6 +72,6 @@ See the [API and compatibility reference](docs/api.md) for authentication, strea
 | System boundaries and design decisions | [Architecture](docs/architecture.md) |
 | Build, test, package and reproduce results | [Development guide](docs/development.md) |
 | Security model and private reporting | [Security policy](SECURITY.md) |
-| Contribution and review workflow | [Contributing](CONTRIBUTING.md) |
+| Contribution and review workflow | [Contributing](CONTRIBUTING.md) · [Community conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) |
 
 Original project code uses Apache-2.0. Vendored sources, datasets and the typeface retain their respective licenses. Model weights are downloaded separately. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -13,6 +13,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import energy
+
 from nanoagent import config
 from nanoagent.benchmark import measure
 from nanoagent.client import Client
@@ -50,6 +52,16 @@ def main():
     parser.add_argument("--stock-checkout", type=Path, required=True)
     parser.add_argument("--stock-binary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--stock-control",
+        type=Path,
+        help="Reuse same-machine stock trials for matching seeds. New seeds still run both arms.",
+    )
+    parser.add_argument(
+        "--energy",
+        action="store_true",
+        help="Sample macOS CPU and GPU energy on both fresh arms.",
+    )
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--clients", type=int, default=4)
     parser.add_argument("--reference-lines", type=int, default=160)
@@ -98,6 +110,33 @@ def main():
         "warmup": "one generative request per process",
         "trials": [],
     }
+    if args.energy and args.stock_control:
+        parser.error("Energy sampling requires fresh matched controls")
+    meter = energy.build_meter() if args.energy else None
+    stock_trials = {}
+    if args.stock_control:
+        prior = json.loads(args.stock_control.read_text())
+        for key_name in (
+            "stock_sha256",
+            "upstream",
+            "target",
+            "draft",
+            "context",
+            "output_cap",
+            "reasoning",
+            "warmup",
+        ):
+            if prior.get(key_name) != report[key_name]:
+                parser.error("Control differs in " + key_name)
+        for trial in prior["trials"]:
+            control = trial["stock"]
+            if (
+                control["jobs"],
+                control["clients"],
+                control["reference_lines"],
+            ) == (args.jobs, args.clients, args.reference_lines):
+                stock_trials[trial["seed"]] = control
+        report["stock_control_sha256"] = binary_hash(args.stock_control)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     def save():
@@ -110,6 +149,10 @@ def main():
         for build in (
             ("stock", "fused") if index % 2 == 0 else ("fused", "stock")
         ):
+            if build == "stock" and seed in stock_trials:
+                paired[build] = stock_trials[seed]
+                print("Reused pinned stock control", seed, flush=True)
+                continue
             with tempfile.TemporaryDirectory() as home:
                 with socket.socket() as sock:
                     sock.bind(("127.0.0.1", 0))
@@ -166,14 +209,24 @@ def main():
                         [dict(role="user", content="Reply only with 42.")],
                         cap=32,
                     )
-                    paired[build] = measure(
-                        url,
-                        key,
-                        seed,
-                        args.jobs,
-                        args.clients,
-                        args.reference_lines,
-                    )
+                    with energy.sample(meter) as counters:
+                        paired[build] = measure(
+                            url,
+                            key,
+                            seed,
+                            args.jobs,
+                            args.clients,
+                            args.reference_lines,
+                        )
+                    if counters:
+                        passed = paired[build]["passed"]
+                        paired[build]["energy"] = dict(
+                            **counters,
+                            cpu_gpu_j_per_correct_job=sum(counters.values())
+                            / passed
+                            if passed
+                            else None,
+                        )
                     print(
                         build,
                         seed,
@@ -189,7 +242,9 @@ def main():
             c["input_sha256"] for c in new["cases"]
         ]:
             raise RuntimeError("Mismatched inputs")
-        report["trials"].append(dict(seed=seed, **paired))
+        report["trials"].append(
+            dict(seed=seed, stock_reused=seed in stock_trials, **paired)
+        )
         save()
     if source_hash() != report["serving_sources_sha256"]:
         raise RuntimeError("Serving sources changed during measurement")

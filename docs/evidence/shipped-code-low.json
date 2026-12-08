@@ -1,0 +1,97 @@
+{
+  "native_sha256": "0b026eb34d5295505ec19b1425893ccf658d0bdf4bab9584b584c57942a44f26",
+  "reasoning": "low",
+  "suites": [
+    {
+      "dataset": "aider-python",
+      "fixture_sha256": "e24f11635fc5bed5f7e8c6e6311f2c69b248d337bc5f91fcce229f380f866e29",
+      "passed": 0,
+      "total": 3,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "transpose",
+          "passed": false,
+          "detail": "0/12 tests",
+          "elapsed_ms": 97663.75,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            3072,
+            3072
+          ],
+          "attempts": [
+            {
+              "ran": 0,
+              "failed": 1,
+              "skipped": 0,
+              "total": 12,
+              "passed": false
+            },
+            {
+              "ran": 0,
+              "failed": 1,
+              "skipped": 0,
+              "total": 12,
+              "passed": false
+            }
+          ]
+        },
+        {
+          "id": "wordy",
+          "passed": false,
+          "detail": "0/25 tests",
+          "elapsed_ms": 134780.85,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            3072,
+            3072
+          ],
+          "attempts": [
+            {
+              "ran": 0,
+              "failed": 1,
+              "skipped": 0,
+              "total": 25,
+              "passed": false
+            },
+            {
+              "ran": 0,
+              "failed": 1,
+              "skipped": 0,
+              "total": 25,
+              "passed": false
+            }
+          ]
+        },
+        {
+          "id": "bowling",
+          "passed": false,
+          "detail": "0/31 tests",
+          "elapsed_ms": 93292.89,
+          "request_count": 2,
+          "completion_tokens_by_request": [
+            3072,
+            3072
+          ],
+          "attempts": [
+            {
+              "ran": 0,
+              "failed": 1,
+              "skipped": 0,
+              "total": 31,
+              "passed": false
+            },
+            {
+              "ran": 0,
+              "failed": 1,
+              "skipped": 0,
+              "total": 31,
+              "passed": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "binary_verification": "Compared with the installed arm64 engine used by the server on this Mac."
+}

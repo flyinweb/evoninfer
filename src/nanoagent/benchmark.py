@@ -78,11 +78,17 @@ def _job(url, key, seed, index, lines):
             ]
         )
         answer = client.turn(messages, tool, 256)
-        if (
-            answer.get("tool_calls")
-            or json.loads((answer.get("content") or "").strip()) != expected
-        ):
-            raise ValueError("Receipt mismatch")
+        if answer.get("tool_calls"):
+            raise ValueError("Unexpected tool call after the observation")
+        final_text = (answer.get("content") or "").strip()
+        if not final_text:
+            raise ValueError("Empty final message")
+        try:
+            observed_value = json.loads(final_text)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Final message was not a JSON document") from exc
+        if observed_value != expected:
+            raise ValueError("Receipt or status mismatch")
         passed, reason = True, None
     except (ValueError, KeyError, TypeError, OSError) as error:
         passed, reason = False, type(error).__name__ + ": " + str(error)[:120]

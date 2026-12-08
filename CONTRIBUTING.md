@@ -1,5 +1,7 @@
 # Contributing
 
+Contributors follow the [community conduct policy](CODE_OF_CONDUCT.md).
+
 Start with the [project board](project/STATUS.md), [architecture](docs/architecture.md) and [development setup](docs/development.md). Original contributions are licensed under Apache-2.0. Retain source provenance and terms when updating an upstream component.
 
 ## Change workflow

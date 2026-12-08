@@ -44,6 +44,10 @@ The current server validates a complete generated turn before emitting content e
 
 Install [Pi](https://github.com/earendil-works/pi) and run `uv run --locked nanoagent pi -- --thinking off`. This uses the installed binary, writes a private provider profile under `NANOAGENT_HOME/pi` and leaves existing Pi settings intact. The client's tool permissions are controlled by Pi. The live verification script restricts the tool set to `read` and checks a randomly generated file receipt.
 
+## JSON delivery
+
+Chat accepts `response_format={"type":"json_object"}`. Stateless Responses accepts `text.format` with the same type. The server validates a completed text answer in this mode. For a natural-language instruction requesting bare JSON, a single Markdown fence around valid JSON can be removed. After an existing tool observation, a malformed final JSON answer or an exact duplicate tool call can trigger one model repair within the remaining output budget. The repair uses the existing observation without executing tools. A syntactically valid but factually incorrect answer remains a model error. Timings and usage cover both attempts. Numerical retry and JSON repair counts are visible in recorded requests.
+
 ## Per-call performance
 
 Read `X-Request-ID` and `X-Nano-Trace` from response headers. Recording defaults to off. Send `X-Nano-Trace: on` or `off` to override the server setting for one request. An authorized failed data-plane request also records its final status when enabled. Management polling and unauthenticated traffic do not allocate trace rows. A record is visible after the handler finishes.

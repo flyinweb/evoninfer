@@ -6,10 +6,13 @@
 
 import argparse
 import html
+import json
+import math
 import re
 from pathlib import Path
 
 from reportlab import rl_config
+from reportlab.graphics.shapes import Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -49,6 +52,72 @@ def paragraph(text, style):
     value = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", value)
     value = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', value)
     return Paragraph(value, style)
+
+
+def throughput_chart(width):
+    """Draw per-seed rates directly from the published paired measurements."""
+    trials = json.loads(
+        (ROOT / "docs/evidence/qualified-agents.json").read_text()
+    )["trials"]
+    height = 69 + 32 * len(trials)
+    figure = Drawing(width, height)
+    ink, stock, fused = INK, colors.HexColor("#839397"), GREEN
+    left, right = 52, width - 28
+    maximum = 4 * math.ceil(
+        max(
+            t[a]["correct_per_minute"]
+            for t in trials
+            for a in ("stock", "fused")
+        )
+        / 4
+    )
+
+    def label(x, y, value, font="Studio", size=8, color=ink, anchor="start"):
+        figure.add(
+            String(
+                x,
+                y,
+                value,
+                fontName=font,
+                fontSize=size,
+                fillColor=color,
+                textAnchor=anchor,
+            )
+        )
+
+    label(0, height - 12, "Correct CI tickets per minute", "StudioBold", 11)
+    for offset, name, color in (
+        (0, "Stock v0.3.75", stock),
+        (93, "Integrated runtime", fused),
+    ):
+        figure.add(
+            Rect(offset, height - 29, 9, 6, fillColor=color, strokeColor=None)
+        )
+        label(offset + 13, height - 29, name)
+    for tick in range(0, maximum + 1, 4):
+        x = left + (right - left) * tick / maximum
+        figure.add(
+            Line(x, 17, x, height - 39, strokeWidth=0.4, strokeColor=RULE)
+        )
+        label(x, 5, str(tick), size=7, color=MUTED, anchor="middle")
+    for order, trial in enumerate(trials):
+        y = height - 56 - 32 * order
+        label(0, y - 1, str(trial["seed"]), "StudioBold", 8)
+        for arm, color, shift in (("stock", stock, 5), ("fused", fused, -5)):
+            value = trial[arm]["correct_per_minute"]
+            length = value * (right - left) / maximum
+            figure.add(
+                Rect(
+                    left,
+                    y + shift,
+                    length,
+                    6,
+                    fillColor=color,
+                    strokeColor=None,
+                )
+            )
+            label(left + length + 4, y + shift, f"{value:.1f}", size=7)
+    return figure
 
 
 def render(name, output):
@@ -134,6 +203,8 @@ def render(name, output):
             )
             story.extend([table, Spacer(1, 3 * mm)])
         elif line.startswith("#"):
+            if name == "technical-report" and line == "## Reproducible system":
+                story.extend([throughput_chart(width), Spacer(1, 2 * mm)])
             heading = re.sub(r"^#+\s*", "", line)
             story.append(
                 paragraph(

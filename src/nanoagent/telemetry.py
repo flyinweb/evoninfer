@@ -16,7 +16,7 @@ COUNTERS = set(
 speculative_batches speculative_proposed speculative_accepted draft_gpu_seconds verify_gpu_seconds
 hint_rounds hint_accepted lookup_rounds lookup_accepted static_prefix_reused prefix_disk_tokens
 prefix_disk_reads prefix_disk_read_bytes prefix_disk_writes prefix_disk_failures prefix_evictions
-json_fence_removed native_attempts numerical_retries failed_attempt_ms prefix_budget_skips admission_peak admission_rejected session_slot effective_max_tokens cache_after""".split()
+json_repair tool_repair json_fence_removed native_attempts numerical_retries failed_attempt_ms prefix_budget_skips admission_peak admission_rejected session_slot effective_max_tokens cache_after""".split()
 )
 
 

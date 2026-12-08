@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup fusion native native-test test lint studio desktop verify
+.PHONY: setup fusion native native-test test lint studio desktop engine-package reports verify
 setup:
 	uv sync --locked --extra inference
 
@@ -28,6 +28,12 @@ studio:
 
 desktop:
 	uv run --locked --group desktop python scripts/build_desktop.py
+
+engine-package: native
+	$(PYTHON) scripts/package_engine.py
+
+reports:
+	uv run --script scripts/render_reports.py
 
 verify:
 	uv run --locked python scripts/check_release.py

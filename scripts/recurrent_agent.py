@@ -28,49 +28,73 @@ TOOL = tools_for(
 )
 
 
-class UserTurnHints(urllib.request.BaseHandler):
-    """Add an explicit verification-width option to recurring user turns only."""
+class VerificationPolicy(urllib.request.BaseHandler):
+    """Apply explicit verification caps only to their configured turn types."""
 
-    def __init__(self, width):
+    def __init__(self, width, warmup, first_tool_cap):
         self.width = width
+        self.first_tool_cap = first_tool_cap
+        self.warmup = warmup
 
     def http_request(self, request):
         data = json.loads(request.data)
         messages = data["messages"]
-        if messages[-1]["role"] == "user" and any(
-            m["role"] == "tool" for m in messages
-        ):
-            data["nanoattention_options"] = {"hint_width": self.width}
+        completed = sum(m["role"] == "tool" for m in messages)
+        role = messages[-1]["role"]
+        options = {}
+        if self.width and role == "user" and completed >= self.warmup:
+            options["hint_width"] = self.width
+        elif self.first_tool_cap and role == "tool" and completed == 1:
+            options["verify_cap"] = self.first_tool_cap
+        if options:
+            data["nanoattention_options"] = options
             request.data = json.dumps(data).encode()
         return request
 
     https_request = http_request
 
 
-def measure(url, seed, jobs, effort, hint_width=0):
+def measure(
+    url,
+    seed,
+    jobs,
+    effort,
+    hint_width=0,
+    warmup=1,
+    capture=False,
+    compact=False,
+    first_tool_cap=0,
+    shared_scope=None,
+):
     """Grade both turns and count all generated tokens over full wall time."""
     client = Client(
         url,
         config.api_key(),
-        "recurrent-" + secrets.token_hex(8),
+        shared_scope or ("recurrent-" + secrets.token_hex(8)),
         effort=effort,
         metrics=True,
     )
-    if hint_width:
-        client.http.add_handler(UserTurnHints(hint_width))
+    if hint_width or first_tool_cap:
+        client.http.add_handler(
+            VerificationPolicy(hint_width, warmup, first_tool_cap)
+        )
     manual = (
         Path(__file__).resolve().parents[1] / "docs/architecture.md"
     ).read_text()
+    instruction = "You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt."
+    if compact:
+        instruction += " Report the observed values in two lines, labelled Status and Receipt. Omit explanations and alternatives."
     history = [
         dict(
             role="system",
-            content="You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt. Project runbook:\n"
-            + manual,
+            content=instruction + " Project runbook:\n" + manual,
         )
     ]
     start = time.monotonic()
     grades = []
     for index in range(jobs):
+        begin = time.monotonic()
+        issued = len(client.requests)
         ticket = f"CI-{seed:04d}-{index + 1:02d}"
         status = ("passed", "failed", "skipped")[(seed + index) % 3]
         receipt = (
@@ -115,21 +139,44 @@ def measure(url, seed, jobs, effort, hint_width=0):
             answer = client.turn(history, TOOL, 512)
             history.append(answer)
             content = answer.get("content") or ""
-            valid = (
-                correct
-                and not calls(answer)
-                and set(
+            checks = dict(
+                tool_and_arguments=correct,
+                final_answer=not calls(answer),
+                status_words=set(
                     re.findall(r"\b(passed|skipped|failed)\b", content.lower())
                 )
-                == {status}
-                and set(re.findall(r"EV-[0-9A-F]{10}", content)) == {receipt}
+                == {status},
+                receipt=set(re.findall(r"EV-[0-9A-F]{10}", content))
+                == {receipt},
             )
+            valid = all(checks.values())
         except (ValueError, KeyError, TypeError, OSError) as exc:
             grades.append(
-                dict(ticket=ticket, passed=False, detail=str(exc)[:120])
+                dict(
+                    ticket=ticket,
+                    passed=False,
+                    detail=str(exc)[:120],
+                    elapsed_s=time.monotonic() - begin,
+                    output_tokens=sum(
+                        r.get("usage", {}).get("completion_tokens", 0)
+                        for r in client.requests[issued:]
+                    ),
+                )
             )
             break
-        grades.append(dict(ticket=ticket, passed=valid))
+        grade = dict(
+            ticket=ticket,
+            passed=valid,
+            checks=checks,
+            elapsed_s=time.monotonic() - begin,
+            output_tokens=sum(
+                r.get("usage", {}).get("completion_tokens", 0)
+                for r in client.requests[issued:]
+            ),
+        )
+        if capture and not valid:
+            grade.update(expected_status=status, observed_answer=content[:500])
+        grades.append(grade)
     elapsed = time.monotonic() - start
     output = sum(
         row.get("usage", {}).get("completion_tokens", 0)
@@ -144,6 +191,8 @@ def measure(url, seed, jobs, effort, hint_width=0):
         "queue_ms": 0,
         "prepare_ms": 0,
         "prefill_seconds": 0,
+        "new_prefill_tokens": 0,
+        "static_prefix_reused": 0,
         "hint_accepted": 0,
         "numerical_retries": 0,
     }
@@ -155,6 +204,10 @@ def measure(url, seed, jobs, effort, hint_width=0):
             phases[key] += trace.get(key, trace.get("native", {}).get(key, 0))
     return dict(
         user_hint_width=hint_width,
+        completed_turns_before_hint=warmup,
+        first_tool_verify_cap=first_tool_cap,
+        same_tenant_across_seeds=shared_scope is not None,
+        response_contract="two-labels" if compact else "original",
         phases=phases,
         seed=seed,
         concurrency=1,
@@ -182,13 +235,60 @@ def main():
     p.add_argument(
         "--user-hint-width", type=int, choices=(0, 8, 16, 24, 32), default=0
     )
+    p.add_argument("--hint-warmup", type=int, choices=range(1, 17), default=1)
+    p.add_argument(
+        "--capture-failures",
+        action="store_true",
+        help="Save synthetic failed answers for diagnosis.",
+    )
+    p.add_argument(
+        "--compact-report",
+        action="store_true",
+        help="Test an explicit two-field reporting instruction with the same status and receipt oracle.",
+    )
+    p.add_argument(
+        "--first-tool-cap",
+        choices=(0, 1, 2, 4, 8),
+        type=int,
+        default=0,
+        help="Override DFlash verification width on the first tool observation only.",
+    )
+    p.add_argument(
+        "--shared-prefix-scope",
+        action="store_true",
+        help="Use one fresh tenant for all separate conversations, allowing same-tenant runbook reuse.",
+    )
+    p.add_argument(
+        "--startup-jobs",
+        type=int,
+        default=0,
+        help="Additionally report complete jobs after this many initial jobs per conversation. The main result always includes every job.",
+    )
     args = p.parse_args()
+    if not 0 <= args.startup_jobs < args.jobs:
+        p.error(
+            "The requested startup window must fit inside each conversation"
+        )
     if not 1 <= args.jobs <= 32:
         p.error("Choose 1–32 jobs per conversation")
     results = []
+    scope = (
+        ("recurrent-tenant-" + secrets.token_hex(12))
+        if args.shared_prefix_scope
+        else None
+    )
     for seed in args.seed or [131, 132, 133]:
         result = measure(
-            args.url, seed, args.jobs, args.effort, args.user_hint_width
+            args.url,
+            seed,
+            args.jobs,
+            args.effort,
+            args.user_hint_width,
+            args.hint_warmup,
+            args.capture_failures,
+            args.compact_report,
+            args.first_tool_cap,
+            scope,
         )
         results.append(result)
         print(
@@ -210,6 +310,22 @@ def main():
             native_decode_tps=tokens / decode if decode else None,
             end_to_end_tps=tokens / sum(r["elapsed_s"] for r in results),
         )
+        if args.startup_jobs:
+            later = [
+                case
+                for trial in results
+                for case in trial["cases"][args.startup_jobs :]
+            ]
+            elapsed = sum(case["elapsed_s"] for case in later)
+            output = sum(case["output_tokens"] for case in later)
+            report["after_startup"] = dict(
+                startup_jobs_per_conversation=args.startup_jobs,
+                requested=(args.jobs - args.startup_jobs) * len(results),
+                passed=sum(case["passed"] for case in later),
+                elapsed_s=elapsed,
+                output_tokens=output,
+                end_to_end_tps=output / elapsed if elapsed else None,
+            )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         tmp = args.output.with_suffix(".partial")
         tmp.write_text(json.dumps(report, indent=2) + "\n")

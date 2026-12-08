@@ -45,4 +45,29 @@ uv run --locked python -m nanoagent.benchmark --clients 4 --jobs 8 --seed 1208 -
 uv run --locked python -m nanoagent.benchmark --clients 4 --jobs 8 --seed 1208 --reference-lines 160 --output long-prefix.json
 ```
 
+For stock-versus-integrated qualification, build a separate clean copy of the stock revision named in the technical report. Give the comparison both paths. The optional energy meter samples macOS CPU and GPU counters across each fresh arm. The reported joules include background system activity.
+
+```sh
+uv run --locked --extra inference python scripts/compare_local.py \
+  --stock-checkout /path/to/stock --stock-binary /path/to/stock/zig-out/bin/nano \
+  --seed 1208 --seed 1209 --seed 1217 --seed 1301 --output paired.json
+uv run --locked python scripts/recurrent_agent.py --url http://127.0.0.1:18767/v1 \
+  --seed 131 --seed 132 --seed 133 --output recurrent.json
+```
+
+For a longer single-client test, `--jobs 32 --startup-jobs 4` reports both all 32 jobs and the complete transactions after the first four. Use `--shared-prefix-scope` for separate conversations owned by the same tenant. A new scope is generated on each invocation. The optional `--compact-report` changes the system instruction to request a two-field final answer. Compare that prompt only with the same contract.
+
+The recurrent harness sends two real requests per ticket through one continuing conversation. A pass needs the exact tool and arguments, a final answer, the unique correct status and the unique fresh receipt. User-turn proposals are an explicit experiment. Use `--user-hint-width 32` to test them, `--hint-warmup 3` to delay them for three completed observations, and `--capture-failures` to inspect text from these synthetic cases. The default uses the server's normal policy.
+
+## Independent multi-turn tasks
+
+The optional BFCL runner loads six published rows directly from the pinned Gorilla repository. It uses the official in-memory vehicle, travel, trading and ticket simulations and the upstream multi-turn state and response checker. Stock and integrated servers use the same rows, tool schemas, output limit and reasoning setting. Every row has a SHA-256 fingerprint. This six-case diagnostic covers part of one category. [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) · [Pinned source and fixtures](https://github.com/ShishirPatil/gorilla/tree/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard)
+
+```sh
+git clone --filter=blob:none https://github.com/ShishirPatil/gorilla.git
+git -C gorilla checkout 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+uv run --locked python scripts/bfcl_holdout.py --checkout gorilla \
+  --url http://127.0.0.1:18767/v1 --output bfcl.json
+```
+
 Compare runs with the same seeds, input hashes, context, weights, reasoning, client count and prompt shape. Record warmed performance separately from startup. Correct jobs per minute counts only successful outcomes and includes wall time for failed work. End-to-end tok/s divides all generated output by elapsed time; native decode tok/s divides output by measured decode time. A performance claim requires per-case correctness, an explicit baseline and repeated measurements. Small fixed subsets have limited statistical power. [Technical report](technical-report.md)

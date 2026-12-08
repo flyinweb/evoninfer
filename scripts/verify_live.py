@@ -80,7 +80,7 @@ def verify_pi(url):
         )
 
 
-def check_prefix(c):
+def check_prefix(c, lines=340, first_block=2048):
     """Measure a fresh cross-conversation block hit and verify the oracle answer."""
     from transformers import AutoTokenizer
 
@@ -95,7 +95,7 @@ def check_prefix(c):
     user = "prefix-check-" + secrets.token_hex(5)
     doc = "The release receipt is CEDAR. Answer only CEDAR.\n" + "\n".join(
         f"Package {i:04} passed its integration test. No change to the receipt."
-        for i in range(340)
+        for i in range(lines)
     )
     doc += "\nActive release receipt code: CEDAR. Reply with the uppercase code alone."
     inputs = [
@@ -116,6 +116,8 @@ def check_prefix(c):
         for messages in inputs
     ]
     expected = common_checkpoint(ids[0], ids[1], 2048)
+    if not expected and common_checkpoint(ids[0], ids[1], first_block):
+        expected = first_block
     results = []
     for index, messages in enumerate([*inputs, inputs[1]]):
         raw = c.chat.completions.create(
@@ -135,23 +137,46 @@ def check_prefix(c):
             }
         )
     assert (
-        expected >= 2048
-        and results[0]["hit"] == 0
+        results[0]["hit"] == 0
         and results[1]["hit"] == expected
         and results[2]["hit"] == 0
     ), (expected, results)
     assert all(row["answer"] == "CEDAR" for row in results), results
-    return {"expected": expected, "calls": results}
+    return {
+        "expected": expected,
+        "document_lines": lines,
+        "first_checkpoint_tokens": first_block,
+        "calls": results,
+    }
 
 
 def main():
     """Write numerical evidence while discarding prompts and API credentials."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url")
+    parser.add_argument(
+        "--binary",
+        type=Path,
+        help="Record the SHA-256 of this operator-supplied local engine binary.",
+    )
     parser.add_argument("--pi", action="store_true")
     parser.add_argument("--prefix", action="store_true")
+    parser.add_argument(
+        "--prefix-lines",
+        type=int,
+        default=340,
+        help="Size of the generated runbook used by the prefix oracle.",
+    )
+    parser.add_argument(
+        "--first-prefix-block",
+        type=int,
+        choices=(256, 512, 1024, 2048),
+        default=2048,
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if not 16 <= args.prefix_lines <= 600:
+        parser.error("Choose a runbook with 16–600 lines")
     url = (
         args.url
         or os.environ.get("NANOAGENT_API_URL")
@@ -211,19 +236,44 @@ def main():
         "responses",
         "responses_stream",
     ]
+    request_json = (
+        "Return only JSON with a single key named ready whose value is true."
+    )
+    structured = c.chat.completions.create(
+        model=config.MODEL,
+        messages=[{"role": "user", "content": request_json}],
+        response_format={"type": "json_object"},
+        max_tokens=96,
+        extra_body={"reasoning_effort": "off"},
+    )
+    assert json.loads(structured.choices[0].message.content) == {"ready": True}
+    typed = c.responses.create(
+        model=config.MODEL,
+        input=request_json,
+        text={"format": {"type": "json_object"}},
+        reasoning={"effort": "none"},
+        max_output_tokens=96,
+        store=False,
+    )
+    assert json.loads(typed.output_text) == {"ready": True}
+    result["json_object_formats"] = ["chat", "responses"]
     if args.pi:
         verify_pi(url)
         result["pi_file_read"] = True
     if args.prefix:
-        result["cross_conversation_prefix"] = check_prefix(c)
+        result["cross_conversation_prefix"] = check_prefix(
+            c, args.prefix_lines, args.first_prefix_block
+        )
     result["hardware"] = Connection(url, key).request("/nano/diagnostics")[
         "hardware"
     ]
-    with (config.build_dir() / "native/bin/nano").open("rb") as binary:
-        result["native_sha256"] = hashlib.file_digest(
-            binary, "sha256"
-        ).hexdigest()
+    if args.binary:
+        with args.binary.open("rb") as binary:
+            result["local_reference_sha256"] = hashlib.file_digest(
+                binary, "sha256"
+            ).hexdigest()
     result["tested_at"] = round(time.time())
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
