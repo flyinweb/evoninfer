@@ -362,3 +362,14 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
         counts = [c for seed in arm["seeds"] for c in seed["cases"]]
         assert arm["per_turn"][0]["calls"] == len(counts)
     assert f"<strong>{arms['evon']['correct_per_minute']:.2f}</strong" in PAGE
+
+
+def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
+    candidate = evidence("performance-gate")
+    sec = sum(t["fused"]["wall_s"] for t in candidate["trials"])
+    passed = sum(
+        c["passed"] for t in candidate["trials"] for c in t["fused"]["cases"]
+    )
+    assert "experimental M2 Max" in PAGE
+    assert f"completed {passed}/64 at {60 * passed / sec:.2f}" in PAGE
+    assert "checks still block promotion" in PAGE
