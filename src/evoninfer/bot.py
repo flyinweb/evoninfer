@@ -30,11 +30,7 @@ LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 def executable():
     """Locate the signed application resource or the matching runtime wheel."""
     if getattr(sys, "frozen", False):
-        binary = (
-            Path(sys.executable).parent
-            / "harness"
-            / "deepseek-harness-sdk-runtime-macos-arm64"
-        )
+        binary = Path(sys.executable).parent / "harness" / "evonbot"
         if binary.is_file():
             return binary
     try:
@@ -318,6 +314,15 @@ class Bot:
                 )
                 if k in os.environ
             }
+            if getattr(sys, "frozen", False):
+                resources = Path(sys.executable).resolve().parent
+                env["PATH"] = os.pathsep.join(
+                    [
+                        str(resources / "harness/bin"),
+                        str(resources / "local-engine/python/bin"),
+                        env.get("PATH", os.defpath),
+                    ]
+                )
             env.update(
                 DSH_HOME=str(home),
                 LANG="en_US.UTF-8",

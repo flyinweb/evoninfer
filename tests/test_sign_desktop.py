@@ -44,7 +44,8 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     native.write_bytes(bytes.fromhex("cffaedfe") + b"native")
     host = resources / "evoninfer-client-host"
     host.write_bytes(native.read_bytes())
-    jit = resources / "deepseek-harness-sdk-runtime-macos-arm64"
+    jit = resources / "harness/bin/node"
+    jit.parent.mkdir(parents=True)
     jit.write_bytes(native.read_bytes())
     manifest = engine / "SHA256SUMS"
     manifest.write_text("0" * 64 + "  bin/nano\n")

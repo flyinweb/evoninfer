@@ -1,8 +1,13 @@
 """Exercise the desktop release from a clean home without network access."""
 
 import argparse
+import http.client
+import os
+import re
+import signal
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 IMPORT_CHECK = """
@@ -27,6 +32,80 @@ from evoninfer.code_eval import grade
 result = grade('transpose', "def transpose(text): return text")
 assert result['ran'] == result['total'] == 12 and result['failed'] > 0, result
 """
+
+
+def check_bot_workspace(resources, env):
+    """Boot the real web profile with Internet access denied and verify its local login."""
+    home = Path(env["HOME"])
+    (home / "Documents/deepseek-harness/default-workspace").mkdir(parents=True)
+    log = home / "workspace-boot.log"
+    policy = (
+        "(version 1)(allow default)(deny network*)"
+        '(allow network-bind (local ip "localhost:*"))'
+        '(allow network-inbound (local ip "localhost:*"))'
+        '(allow network-outbound (remote ip "localhost:*"))'
+    )
+    command = [
+        "/usr/bin/sandbox-exec",
+        "-p",
+        policy,
+        resources / "harness/evonbot",
+        "--profile",
+        "web",
+        "--no-open",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "0",
+    ]
+    with log.open("wb") as output:
+        proc = subprocess.Popen(
+            command,
+            env={**env, "DSH_HOME": str(home / "harness")},
+            cwd=home,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline and proc.poll() is None:
+                match = re.search(
+                    rb"http://127\.0\.0\.1:(\d+)(/\?token=[A-Za-z0-9_%.-]+)",
+                    log.read_bytes(),
+                )
+                if match:
+                    conn = http.client.HTTPConnection(
+                        "127.0.0.1", int(match[1]), timeout=5
+                    )
+                    try:
+                        conn.request("GET", match[2].decode("ascii"))
+                        response = conn.getresponse()
+                        if response.status in (
+                            200,
+                            302,
+                            303,
+                            307,
+                        ) and response.getheader("Set-Cookie"):
+                            return
+                        raise RuntimeError(
+                            "EvonBot did not issue a local session cookie"
+                        )
+                    finally:
+                        conn.close()
+                time.sleep(0.15)
+            raise RuntimeError(
+                "The packaged EvonBot workspace failed to open offline"
+            )
+        finally:
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGTERM)
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait()
 
 
 def check(resources):
@@ -57,10 +136,11 @@ def check(resources):
         run(
             [
                 *offline,
-                resources / "harness/deepseek-harness-sdk-runtime-macos-arm64",
+                resources / "harness/evonbot",
                 "--version",
             ]
         )
+        check_bot_workspace(resources, env)
         run([*offline, engine / "evoninfer", "selftest"])
         run([*offline, python, "-I", "-B", "-c", IMPORT_CHECK, engine])
         # The opt-in grader starts its own more restrictive seatbelt profile.

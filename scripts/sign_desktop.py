@@ -83,7 +83,7 @@ def sign_app(app, identity, stage, run):
         if magic in MACH_HEADERS:
             extra = (
                 ["--entitlements", jit]
-                if path.name == "deepseek-harness-sdk-runtime-macos-arm64"
+                if path == contents / "Resources/harness/bin/node"
                 else []
             )
             run([*sign, *extra, path])

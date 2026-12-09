@@ -1,15 +1,14 @@
 """Build the Mac client's relocatable, offline inference environment."""
 
-import hashlib
 import os
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.request
 from pathlib import Path
 
+from desktop_download import digest, verified_download
 from package_engine import ROOT, package
 
 PYTHON_BUILD = "20260414"
@@ -21,34 +20,14 @@ PYTHON_SHA256 = (
 STDLIB = "lib/python3.12"
 
 
-def digest(path):
-    """Hash a release input without loading it into memory."""
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
 def python_archive(work):
-    """Cache the exact upstream CPython distribution and its license files."""
-    archive = work / f"cpython-{PYTHON_VERSION}-arm64-full.tar.zst"
-    if archive.is_file() and digest(archive) == PYTHON_SHA256:
-        return archive
-    url = f"https://github.com/astral-sh/python-build-standalone/releases/download/{PYTHON_BUILD}/{PYTHON_ASSET}"
-    with tempfile.NamedTemporaryFile(dir=work, delete=False) as stream:
-        partial = Path(stream.name)
-    try:
-        with (
-            urllib.request.urlopen(url, timeout=120) as source,
-            partial.open("wb") as out,
-        ):
-            shutil.copyfileobj(source, out)
-        if digest(partial) != PYTHON_SHA256:
-            raise ValueError(
-                "The Python runtime archive did not match its pinned checksum"
-            )
-        partial.replace(archive)
-    finally:
-        partial.unlink(missing_ok=True)
-    return archive
+    """Return the pinned CPython distribution and its redistribution notices."""
+    return verified_download(
+        work,
+        f"cpython-{PYTHON_VERSION}-arm64-full.tar.zst",
+        f"https://github.com/astral-sh/python-build-standalone/releases/download/{PYTHON_BUILD}/{PYTHON_ASSET}",
+        PYTHON_SHA256,
+    )
 
 
 def install_runtime(stage, work, temp):
@@ -87,6 +66,8 @@ def install_runtime(stage, work, temp):
     notices = stage / "licenses/cpython-build"
     (temp / "python/licenses").rename(notices)
     (temp / "python/PYTHON.json").rename(notices / "PYTHON.json")
+    for alias in ("python", "python3"):
+        (runtime / "bin" / alias).symlink_to("python3.12")
     site = runtime / STDLIB / "site-packages"
     site.mkdir(exist_ok=True)
     requirements = temp / "inference-requirements.txt"
