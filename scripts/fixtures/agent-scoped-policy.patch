@@ -1,0 +1,31 @@
+--- a/src/evoninfer/engine/backend.py
++++ b/src/evoninfer/engine/backend.py
+@@ -107,6 +107,7 @@
+                 elif (
+                     not recurring
+                     and os.environ.get("NANO_DFLASH_FIRST_TOOL_EXACT") == "1"
++                    and not (payload.get("temperature") == 0 and payload.get("reasoning_effort") == "off" and json_output.requested(payload))
+                     and "verify_cap" not in options
+                     and not options.get("lookup_width")
+                 ):
+@@ -155,6 +156,7 @@
+         if (
+             os.environ.get("EVONINFER_REQUEST_PROPOSALS") == "1"
+             and plan["tools"]
++            and json_output.requested(payload)
+             and payload.get("temperature") == 0
+             and not plan["decode_options"]
+         ):
+--- a/src/evoninfer/engine/sessions.py
++++ b/src/evoninfer/engine/sessions.py
+@@ -189,7 +189,9 @@
+                         0,
+                     )
+                 limit = len(ids) - 1 if payload.get("user") else boundary
+-                self.prefix_plan[index] = (limit, scope, boundary)
++                from evoninfer.engine import json_output
++                eligible = payload.get("tools") and payload.get("reasoning_effort") == "off" and json_output.requested(payload)
++                self.prefix_plan[index] = (limit, scope, boundary if eligible else 0)
+         return index, plan
+ 
+     def observe_native(self, result):
