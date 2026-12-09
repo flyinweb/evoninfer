@@ -26,12 +26,17 @@ class Inventory(HTMLParser):
         self.links = []
         self.bars = {}
         self.panel = None
+        self.row = None
+        self.rows = {}
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
         if identifier := values.get("id"):
             assert identifier not in self.ids
             self.ids.add(identifier)
+        if tag == "tr" and (arm := values.get("data-arm")):
+            self.row = arm
+            self.rows[arm] = []
         if tag == "article":
             self.panel = values.get("id")
         if tag == "meter":
@@ -40,7 +45,13 @@ class Inventory(HTMLParser):
             if values.get(attr):
                 self.links.append(values[attr])
 
+    def handle_data(self, data):
+        if self.row and data.strip():
+            self.rows[self.row].append(data.strip())
+
     def handle_endtag(self, tag):
+        if tag == "tr":
+            self.row = None
         if tag == "article":
             self.panel = None
 
@@ -208,6 +219,11 @@ def test_mobile_site_touch_history_and_screenshot_size(
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(website)
+            chooser = page.get_by_role("combobox", name="Benchmark workload")
+            first_workload = chooser.input_value()
+            chooser.select_option("energy")
+            page.go_back()
+            expect(chooser).to_have_value(first_workload)
             menu = page.get_by_role("button", name="Open navigation")
             assert menu.bounding_box()["height"] >= 44
             menu.tap()
@@ -281,6 +297,9 @@ def test_mobile_site_touch_history_and_screenshot_size(
             )
             compare = page.get_by_role("combobox", name="Compare EvonWork with")
             compare.select_option(label="oMLX")
+            expect(page).to_have_url(website + "/#compare-omlx")
+            page.reload()
+            expect(compare).to_have_value("omlx")
             expect(
                 page.locator(".compare-table tbody tr:visible")
             ).to_have_count(2)
@@ -303,3 +322,43 @@ def test_mobile_site_touch_history_and_screenshot_size(
             assert not errors
         finally:
             browser.close()
+
+
+def test_published_mac_runtimes_match_every_case_and_displayed_score():
+    report = evidence("macos-agent-peers")
+    control = evidence("qualified-agents")
+    inputs = {
+        (t["seed"], c["index"]): c["input_sha256"]
+        for t in control["trials"]
+        for c in t["stock"]["cases"]
+    }
+    page = Inventory()
+    page.feed(PAGE)
+    arms = report["arms"]
+    assert set(arms) >= {"evon", "nano77", "nano75", "omlx", "llama"}
+    assert len(inputs) == 32
+    assert page.bars["mac-runtimes"] == [
+        f"{arms[key]['correct_per_minute']:.2f}" for key in page.rows
+    ]
+    for name, arm in arms.items():
+        cases = [c for seed in arm["seeds"] for c in seed["cases"]]
+        assert {
+            (seed["seed"], c["index"]): c["input_sha256"]
+            for seed in arm["seeds"]
+            for c in seed["cases"]
+        } == inputs
+        passed = sum(c["passed"] for c in cases)
+        seconds = sum(t["wall_s"] for t in arm["seeds"])
+        assert passed == arm["passed"]
+        assert arm["correct_per_minute"] == pytest.approx(60 * passed / seconds)
+        assert sorted(c["wall_s"] for c in cases)[30] == arm["p95_job_s"]
+        assert sum(arm["paired_with_evoninfer"].values()) == len(cases) == 32
+        row = " ".join(page.rows[name])
+        assert f"{arm['correct_per_minute']:.2f}" in row
+        assert f"{passed}/32 passed" in row
+        assert f"P95 {arm['p95_job_s']:.2f} s" in row
+    assert {"nano77cache", "ollama"} <= arms.keys()
+    for arm in arms.values():
+        counts = [c for seed in arm["seeds"] for c in seed["cases"]]
+        assert arm["per_turn"][0]["calls"] == len(counts)
+    assert f"<strong>{arms['evon']['correct_per_minute']:.2f}</strong" in PAGE

@@ -1850,3 +1850,21 @@ body:has(.header nav.open) {
     font-size: 20px;
   }
 }
+
+dialog:not(.actual-size) .viewer-content {
+  touch-action: pan-y pinch-zoom;
+}
+.profile-label {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.profile-label.break {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.peer-panel {
+  align-items: start;
+}

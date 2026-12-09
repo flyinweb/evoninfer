@@ -12,9 +12,23 @@ const workload = document.querySelector('#workload-choice');
 let defaultWorkload;
 document.documentElement.classList.add('enhanced');
 
+function selections() {
+  return Array.from(
+    document.querySelectorAll('[data-tab][aria-selected="true"]'),
+    (link) => link.hash.slice(1),
+  );
+}
+
+function rememberPanels() {
+  history.replaceState({ ...history.state, evonPanels: selections() }, '');
+}
+
 function pushPanel(id) {
-  panels.get(id).show();
-  if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+  if (location.hash !== '#' + id) {
+    rememberPanels();
+    panels.get(id).show();
+    history.pushState({ evonPanels: selections() }, '', '#' + id);
+  } else panels.get(id).show();
 }
 
 for (const capture of document.querySelectorAll('[data-expand]')) {
@@ -111,6 +125,8 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
 function drawMenu(open) {
   navigation.classList.toggle('open', open);
   scrim.hidden = !open;
+  for (const region of document.querySelectorAll('main, footer'))
+    if (region.inert !== open) region.inert = open;
   menuButton.setAttribute('aria-expanded', String(open));
   menuButton.setAttribute(
     'aria-label',
@@ -131,6 +147,7 @@ menuButton.addEventListener('click', () => {
   if (navigation.classList.contains('open')) {
     dismissMenu();
   } else {
+    rememberPanels();
     history.pushState({ evonMenu: true }, '');
     drawMenu(true);
     navigation.querySelector('a').focus({ preventScroll: true });
@@ -146,6 +163,34 @@ compactNav.addEventListener('change', () => {
     dismissMenu();
 });
 
+const projectChoice = document.querySelector('#project-choice');
+const projects = new Map();
+for (const row of document.querySelectorAll(
+  '.compare-table tbody tr:not(.own)',
+)) {
+  const name =
+    row.dataset.project ||
+    row.querySelector('th').firstChild.textContent.trim();
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-$/, '');
+  projects.set(slug, row);
+  projectChoice.add(new Option(name, slug));
+}
+function showComparison(slug) {
+  const selected = projects.has(slug) ? slug : '';
+  projectChoice.value = selected;
+  for (const [id, row] of projects)
+    row.hidden = Boolean(selected && id !== selected);
+}
+projectChoice.addEventListener('change', () => {
+  const peer = projectChoice.value;
+  showComparison(peer);
+  const hash = peer ? '#compare-' + peer : '#compare';
+  if (location.hash !== hash) history.pushState(null, '', hash);
+});
+
 const viewer = document.querySelector('#viewer');
 const viewerImage = document.querySelector('#viewer-image');
 const viewContent = viewer.querySelector('.viewer-content');
@@ -155,6 +200,7 @@ const captures = Array.from(document.querySelectorAll('[data-expand]'));
 let opener;
 let currentCapture = 0;
 let returningTo;
+let returnFocus;
 let touchStart;
 
 function resetZoom() {
@@ -192,6 +238,7 @@ function stepScreenshot(offset) {
 function dismissViewer() {
   if (history.state?.evonPreview) {
     returningTo = history.state.evonReturn;
+    returnFocus = opener;
     viewer.close();
     history.back();
   } else {
@@ -215,14 +262,22 @@ function syncLocation(scroll) {
     displayScreenshot(preview);
     return;
   }
+  const remembered = history.state?.evonPanels;
+  remembered?.forEach((panelId) => panels.get(panelId)?.show());
+  if (id === 'compare' || id.startsWith('compare-')) {
+    showComparison(id.slice('compare-'.length));
+    if (scroll && id !== 'compare')
+      projectChoice.parentElement.scrollIntoView({ block: 'start' });
+  }
   const wasOpen = viewer.open;
   if (wasOpen) viewer.close();
   const entry = panels.get(id);
   if (entry) {
     entry.show();
     if (scroll && !wasOpen) entry.scroll();
-  } else if (id === 'agent-lab') panels.get(defaultWorkload).show();
-  else if (id === 'product')
+  } else if (!remembered && id === 'agent-lab')
+    panels.get(defaultWorkload).show();
+  else if (!remembered && id === 'product')
     panels.get(captures[0].closest('figure').id).show();
 }
 window.addEventListener('popstate', () =>
@@ -230,8 +285,15 @@ window.addEventListener('popstate', () =>
 );
 window.addEventListener('hashchange', () => {
   const scroll = location.hash !== returningTo;
+  const trigger = returnFocus || (viewer.open ? opener : null);
+  returnFocus = undefined;
   returningTo = undefined;
   syncLocation(scroll);
+  if (trigger && !viewer.open)
+    requestAnimationFrame(() => {
+      if (!viewer.open && trigger.offsetHeight)
+        trigger.focus({ preventScroll: true });
+    });
 });
 window.addEventListener('pageshow', () =>
   drawMenu(Boolean(compactNav.matches && history.state?.evonMenu)),
@@ -279,6 +341,7 @@ for (const [index, link] of captures.entries()) {
     )
       return;
     event.preventDefault();
+    rememberPanels();
     opener = link;
     history.pushState(
       { evonPreview: true, evonReturn: location.hash },
@@ -355,29 +418,13 @@ viewer.addEventListener('click', (event) => {
     dismissViewer();
 });
 viewer.addEventListener('close', () => {
+  if (viewer.open) return;
   resetZoom();
   viewerImage.removeAttribute('src');
   if (opener?.offsetHeight) opener.focus({ preventScroll: true });
   opener = undefined;
 });
 syncLocation(true);
-
-const projectChoice = document.querySelector('#project-choice');
-const peers = Array.from(
-  document.querySelectorAll('.compare-table tbody tr:not(.own)'),
-);
-for (const [index, row] of peers.entries()) {
-  const name =
-    row.dataset.project ||
-    row.querySelector('th').firstChild.textContent.trim();
-  projectChoice.add(new Option(name, String(index)));
-}
-projectChoice.addEventListener('change', () => {
-  peers.forEach((row, index) => {
-    row.hidden =
-      projectChoice.value !== '' && projectChoice.value !== String(index);
-  });
-});
 
 const shareSetup = document.querySelector('#share-setup');
 const setupLink = document.querySelector('#setup-link');

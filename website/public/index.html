@@ -178,10 +178,10 @@
       <div class="proof-rail">
         <div class="shell proof-inner">
           <a href="#agent-lab"
-            ><strong>2.93<span>×</span></strong
+            ><strong>12.00</strong
             ><span
               >Correct agent jobs per minute<small
-                >Packaged repeat vs. stock nanoattention</small
+                >EvonInfer · four clients on M2 Max</small
               ></span
             ></a
           >
@@ -189,7 +189,7 @@
             ><strong>32<span>/32</span></strong
             ><span
               >Verified CI work orders<small
-                >Four clients sharing one model</small
+                >Four clients · one M2 Max</small
               ></span
             ></a
           >
@@ -391,7 +391,9 @@
               aria-label="Benchmark workloads"
               data-tablist
             >
-              <a id="tab-concurrent" href="#concurrent" data-tab>Four clients</a
+              <a id="tab-runtimes" href="#mac-runtimes" data-tab>Mac runtimes</a
+              ><a id="tab-concurrent" href="#concurrent" data-tab
+                >Release repeat</a
               ><a id="tab-single" href="#single" data-tab>One client</a
               ><a id="tab-prefix" href="#prefix" data-tab>Shared prefix</a
               ><a id="tab-long" href="#long-session" data-tab>Long sessions</a
@@ -399,10 +401,132 @@
               ><a id="tab-energy" href="#energy" data-tab>Energy</a>
             </div>
             <div class="bench-panels">
+              <article
+                id="mac-runtimes"
+                class="bench-panel peer-panel"
+                data-panel
+              >
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >Mac runtime trial · December 10, 2026</span
+                  >
+                  <h3>12.00</h3>
+                  <p>
+                    correct agent jobs per minute with EvonInfer. It completed
+                    32 of 32 tickets on the 96 GiB M2 Max. Stock nanoattention
+                    with caching reached 23.23 and passed 26/32.
+                  </p>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                      >All case records</a
+                    ><a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/macos-agent-comparison.md"
+                      >Method and configurations</a
+                    >
+                  </div>
+                </div>
+                <div class="chart">
+                  <h4>
+                    Correct jobs per minute <small>Higher is better</small>
+                  </h4>
+                  <p class="profile-label">
+                    Identical MLX target and draft files
+                  </p>
+                  <div class="bar">
+                    <div>
+                      <span>EvonInfer 0.1.0</span><strong>12.00</strong>
+                    </div>
+                    <meter
+                      aria-label="EvonInfer 0.1.0 correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="12.00"
+                    ></meter
+                    ><small>32/32 passed · P95 22.07 s</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>nanoattention 0.3.77 · cache on</span
+                      ><strong>23.23</strong>
+                    </div>
+                    <meter
+                      aria-label="nanoattention 0.3.77 · cache on correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="23.23"
+                    ></meter
+                    ><small>26/32 passed · P95 11.86 s</small>
+                  </div>
+                  <div class="bar alternate">
+                    <div><span>oMLX 0.8.6rc1</span><strong>11.67</strong></div>
+                    <meter
+                      aria-label="oMLX 0.8.6rc1 correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="11.67"
+                    ></meter
+                    ><small>28/32 passed · P95 42.75 s</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>nanoattention 0.3.77</span><strong>3.24</strong>
+                    </div>
+                    <meter
+                      aria-label="nanoattention 0.3.77 correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="3.24"
+                    ></meter
+                    ><small>25/32 passed · P95 59.16 s</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>nanoattention 0.3.75</span><strong>3.25</strong>
+                    </div>
+                    <meter
+                      aria-label="nanoattention 0.3.75 correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="3.25"
+                    ></meter
+                    ><small>25/32 passed · P95 59.45 s</small>
+                  </div>
+                  <p class="profile-label break">Other runtime profiles</p>
+                  <div class="bar control">
+                    <div>
+                      <span>llama.cpp b13104</span><strong>1.27</strong>
+                    </div>
+                    <meter
+                      aria-label="llama.cpp b13104 correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="1.27"
+                    ></meter
+                    ><small>3/32 passed · P95 35.48 s</small>
+                  </div>
+                  <div class="bar control">
+                    <div><span>Ollama 0.40.21</span><strong>0.00</strong></div>
+                    <meter
+                      aria-label="Ollama 0.40.21 correct jobs per minute"
+                      min="0"
+                      max="24"
+                      value="0.00"
+                    ></meter
+                    ><small>0/32 passed · P95 29.79 s</small>
+                  </div>
+                  <p class="chart-note">
+                    Four callers, four seeds and eight tickets per seed. P95
+                    covers all requested tickets. llama.cpp used a different
+                    GGUF quantizer and template. Ollama used its GGUF import and
+                    a separate run order. Every measured failure counts.
+                  </p>
+                </div>
+              </article>
               <article id="concurrent" class="bench-panel" data-panel>
                 <div class="bench-story">
                   <span class="figure-kind"
-                    >Four clients · 32 two-turn tickets</span
+                    >Earlier release repeat · 32 two-turn tickets</span
                   >
                   <h3>2.93<span>×</span></h3>
                   <p>
@@ -809,8 +933,8 @@
         <h2 id="compare-heading">Compare local AI on Mac.</h2>
         <p class="section-lede wide">
           Explore Mac workspaces, servers and model libraries for Apple silicon.
-          The performance column uses the same four-client CI workload
-          throughout. A pending result has no numeric score.
+          Each measured result shows correct CI jobs per minute and passes out
+          of 32. Choose a project to see its configuration beside EvonWork.
         </p>
         <label class="project-filter picker" for="project-choice"
           ><span>Compare EvonWork with</span
@@ -832,68 +956,150 @@
               </tr>
             </thead>
             <tbody>
-              <tr class="own">
-                <th scope="row">EvonWork<small>EvonBot + EvonInfer</small></th>
+              <tr class="own" data-project="EvonWork" data-arm="evon">
+                <th scope="row">EvonWork<small>EvonInfer 0.1.0</small></th>
                 <td>
-                  File tools and approvals with a local Qwen engine, shared
-                  model slots and per-call traces.
+                  Open-source Mac client with file tools, approval controls and
+                  per-call traces. The measured endpoint was its packaged Metal
+                  engine.
                 </td>
                 <td>
-                  <strong>10.26–10.64</strong
+                  <strong>12.00</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>32/32 each run</small>
-                </td>
-                <td><a href="#agent-lab">Agent lab</a></td>
-              </tr>
-              <tr>
-                <th scope="row">
-                  nanoattention<small>Inference engine</small>
-                </th>
-                <td>
-                  Stock v0.3.75 serving the same target and draft on the
-                  reference Mac.
-                </td>
-                <td>
-                  <strong>3.50</strong
-                  ><span class="mobile-unit" aria-hidden="true"
-                    >correct jobs/min</span
-                  ><small>25/32 matched tickets</small>
+                  ><small>32/32 passed · P95 22.07 s</small>
                 </td>
                 <td>
                   <a
-                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/qualified-agents.json"
-                    >Stock record</a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
                   >
                 </td>
               </tr>
-              <tr>
+              <tr
+                data-project="nanoattention 0.3.77 · cache on"
+                data-arm="nano77cache"
+              >
                 <th scope="row">
-                  oMLX<small>Apple silicon inference server</small>
+                  nanoattention<small>0.3.77 · cache on</small>
                 </th>
                 <td>
-                  Continuous batching and a paged SSD prompt cache. The
-                  v0.8.6rc1 release supports the same Qwen4 family and RadixArk
-                  DFlash2 draft.
+                  The same upstream binary, adapter, MLX target and draft. A
+                  fresh cartridge directory enabled its native prefix cache; the
+                  disk budget stayed at its 12 GiB default.
                 </td>
-                <td class="pending">Mac trial in progress</td>
+                <td>
+                  <strong>23.23</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>26/32 passed · P95 11.86 s</small>
+                </td>
                 <td>
                   <a
-                    href="https://github.com/jundot/omlx/releases/tag/v0.8.6rc1"
-                    >Release notes</a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
                   >
                 </td>
               </tr>
-              <tr>
-                <th scope="row">Ollama<small>Local model runtime</small></th>
+              <tr data-project="oMLX" data-arm="omlx">
+                <th scope="row">
+                  oMLX<small>0.8.6rc1 · same MLX files</small>
+                </th>
                 <td>
-                  Call a tool from a model, then pass its observation back
-                  through the API.
+                  Apple silicon server with continuous batching and a paged SSD
+                  cache. Its DFlash2 drafter loaded against the same MLX target
+                  as EvonInfer.
                 </td>
-                <td class="pending">No matched run</td>
                 <td>
-                  <a href="https://docs.ollama.com/capabilities/tool-calling"
-                    >Tool calling</a
+                  <strong>11.67</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>28/32 passed · P95 42.75 s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="nanoattention 0.3.77" data-arm="nano77">
+                <th scope="row">
+                  nanoattention<small>0.3.77 · same MLX files</small>
+                </th>
+                <td>
+                  Upstream Metal release with the stock Qwen4 adapter and the
+                  same pinned DFlash2 draft.
+                </td>
+                <td>
+                  <strong>3.24</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>25/32 passed · P95 59.16 s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="nanoattention 0.3.75" data-arm="nano75">
+                <th scope="row">
+                  nanoattention<small>0.3.75 · same MLX files</small>
+                </th>
+                <td>
+                  Earlier upstream release, retested in this rotation with its
+                  original adapter and the same target and draft.
+                </td>
+                <td>
+                  <strong>3.25</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>25/32 passed · P95 59.45 s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="llama.cpp" data-arm="llama">
+                <th scope="row">llama.cpp<small>b13104 · GGUF</small></th>
+                <td>
+                  Metal server using a UD-Q4_K_M target, a BF16 GGUF DFlash2
+                  draft and its embedded chat template.
+                </td>
+                <td>
+                  <strong>1.27</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>3/32 passed · P95 35.48 s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="Ollama" data-arm="ollama">
+                <th scope="row">Ollama<small>0.40.21 · GGUF</small></th>
+                <td>
+                  Ollama imported the same verified GGUF target shards and draft
+                  as llama.cpp. These runs followed the five-engine rotation.
+                </td>
+                <td>
+                  <strong>0.00</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>0/32 passed · P95 29.79 s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
                   >
                 </td>
               </tr>
@@ -902,14 +1108,13 @@
                   LM Studio<small>Desktop and local server</small>
                 </th>
                 <td>
-                  Serve local models and handle tool calls through
-                  OpenAI-compatible endpoints.
+                  The Mac Bionic runtime lists Qwen4. The app can serve tool
+                  calls through its local API.
                 </td>
                 <td class="pending">No matched run</td>
                 <td>
-                  <a
-                    href="https://lmstudio.ai/docs/developer/openai-compat/tools"
-                    >Tool use</a
+                  <a href="https://lmstudio.ai/changelog/bionic-v1.2.5"
+                    >Mac release</a
                   >
                 </td>
               </tr>
@@ -937,20 +1142,6 @@
                 </td>
               </tr>
               <tr>
-                <th scope="row">llama.cpp<small>Inference engine</small></th>
-                <td>
-                  Host GGUF models with llama-server and use supported
-                  tool-calling chat templates.
-                </td>
-                <td class="pending">No matched run</td>
-                <td>
-                  <a
-                    href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"
-                    >Server docs</a
-                  >
-                </td>
-              </tr>
-              <tr>
                 <th scope="row">
                   MLX LM<small>Apple silicon model library</small>
                 </th>
@@ -973,9 +1164,10 @@
         </div>
         <div class="method-row">
           <p>
-            A comparable run needs the same Mac, pinned weights and draft,
-            context, prompts, output limit, reasoning settings and tool grader.
-            Multiple clients can share the same underlying engine.
+            The EvonInfer, oMLX and nanoattention profiles load identical MLX
+            target and draft files. Other runtimes have separate format or
+            request settings. The run record lists software versions, hashes,
+            order and case grades.
           </p>
           <a
             class="text-link"

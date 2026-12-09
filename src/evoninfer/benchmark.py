@@ -34,7 +34,7 @@ def _job(
     scope,
     moe_mode,
     external_model=None,
-    reference_request=False,
+    reference_effort=None,
 ):
     rng = random.Random(seed * 100000 + index)
     ticket = f"Q-{rng.randrange(1000000):06d}"
@@ -73,7 +73,7 @@ def _job(
         url,
         key,
         scope,
-        effort="off" if external_model is None or reference_request else None,
+        effort="off" if external_model is None else reference_effort,
         metrics=external_model is None,
         moe_mode=moe_mode,
         external_model=external_model,
@@ -131,7 +131,7 @@ def measure(
     *,
     moe_mode=None,
     external_model=None,
-    reference_request=False,
+    reference_effort=None,
 ):
     """Evaluate identical seeded transactions under a bounded concurrency level."""
     scope = f"bench-{seed}"
@@ -151,7 +151,7 @@ def measure(
                     scope,
                     moe_mode,
                     external_model,
-                    reference_request,
+                    reference_effort,
                 ),
                 range(jobs),
             )
@@ -173,9 +173,10 @@ def measure(
         **(
             {
                 "request_profile": "qualification"
-                if reference_request
+                if reference_effort
                 else "portable-chat",
                 "model": external_model,
+                "wire_reasoning_effort": reference_effort,
             }
             if external_model is not None
             else {}
@@ -212,7 +213,9 @@ def main(argv=None):
     )
     p.add_argument(
         "--match-reference",
-        action="store_true",
+        nargs="?",
+        const="off",
+        choices=("off", "none"),
         help="With --openai-model, send the published user scope, completion cap and explicit reasoning-off setting.",
     )
     p.add_argument("--seed", type=int, default=1208)
@@ -260,7 +263,7 @@ def main(argv=None):
         args.reference_lines,
         moe_mode=args.moe_mode,
         external_model=args.openai_model,
-        reference_request=args.match_reference,
+        reference_effort=args.match_reference,
     )
     args.output.write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps({k: v for k, v in data.items() if k != "cases"}, indent=2))

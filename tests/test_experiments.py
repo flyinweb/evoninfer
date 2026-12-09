@@ -78,9 +78,9 @@ def test_matched_expert_modes_use_separate_cache_scopes(monkeypatch):
         scope,
         mode,
         external_model,
-        reference_request,
+        reference_effort,
     ):
-        assert external_model is None and not reference_request
+        assert external_model is None and not reference_effort
         return dict(scope=scope, mode=mode, passed=True, wall_s=1, requests=[])
 
     monkeypatch.setattr(benchmark, "_job", job)
@@ -114,11 +114,11 @@ def test_bfcl_keeps_literal_values_and_rejects_unknown_arguments(scripts):
 
 
 @pytest.mark.parametrize(
-    ("key", "reference_request"),
-    [("", False), ("peer-only-key", False), ("", True)],
+    ("key", "reference_effort"),
+    [("", None), ("peer-only-key", None), ("", "off"), ("", "none")],
 )
 def test_portable_endpoint_grades_same_tickets_without_native_credentials(
-    key, reference_request, tmp_path, monkeypatch
+    key, reference_effort, tmp_path, monkeypatch
 ):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from threading import Thread
@@ -175,7 +175,11 @@ def test_portable_endpoint_grades_same_tickets_without_native_credentials(
                 [
                     "--url",
                     f"http://127.0.0.1:{server.server_port}/v1",
-                    *(["--match-reference"] if reference_request else []),
+                    *(
+                        ["--match-reference", reference_effort]
+                        if reference_effort
+                        else []
+                    ),
                     "--openai-model",
                     "peer-qwen",
                     "--jobs",
@@ -193,9 +197,9 @@ def test_portable_endpoint_grades_same_tickets_without_native_credentials(
             thread.join()
     assert len(observed) == 2
     for body, headers in observed:
-        if reference_request:
+        if reference_effort:
             assert body["max_completion_tokens"] == 256
-            assert body["reasoning_effort"] == "off"
+            assert body["reasoning_effort"] == reference_effort
             assert body["user"] == "bench-1208"
         else:
             assert set(body) == {
@@ -226,3 +230,30 @@ def test_portable_endpoint_grades_same_tickets_without_native_credentials(
     )
     assert "unused-owner-secret" not in dest.read_text()
     assert "peer-only-key" not in dest.read_text()
+
+
+def test_pooled_agent_trials_keep_failures_and_refuse_mismatched_inputs(
+    scripts,
+):
+    from copy import deepcopy
+
+    from score_agent_trials import pool_trials
+
+    pinned = json.loads(
+        (
+            Path(__file__).parents[1] / "docs/evidence/qualified-agents.json"
+        ).read_text()
+    )
+    stock = [deepcopy(row["stock"]) for row in pinned["trials"]]
+    report = pool_trials(stock, pinned)
+    assert report["passed"] == 25 and report["requested"] == 32
+    assert report["correct_per_minute"] == pytest.approx(3.4985554768)
+    assert (
+        report["p95_job_s"]
+        == sorted(c["wall_s"] for r in stock for c in r["cases"])[30]
+    )
+    with pytest.raises(ValueError, match="seed"):
+        pool_trials([*stock[:-1], stock[0]], pinned)
+    stock[0]["cases"][0]["input_sha256"] = "different-input"
+    with pytest.raises(ValueError, match="fingerprints"):
+        pool_trials(stock, pinned)
