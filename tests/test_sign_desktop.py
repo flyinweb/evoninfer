@@ -42,6 +42,8 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     (engine / "bin").mkdir(parents=True)
     native = engine / "bin/nano"
     native.write_bytes(bytes.fromhex("cffaedfe") + b"native")
+    host = resources / "evoninfer-client-host"
+    host.write_bytes(native.read_bytes())
     jit = resources / "deepseek-harness-sdk-runtime-macos-arm64"
     jit.write_bytes(native.read_bytes())
     manifest = engine / "SHA256SUMS"
@@ -64,7 +66,10 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     assert plistlib.loads(
         (tmp_path / "v8-entitlements.plist").read_bytes()
     ) == {"com.apple.security.cs.allow-jit": True}
-    assert calls[-1][1:4] == ["--verify", "--deep", "--strict"]
+    assert calls[-2:] == [
+        ["/usr/bin/codesign", "--verify", "--deep", "--strict", app],
+        [host, "selftest"],
+    ]
 
 
 def test_rejected_image_cannot_be_stapled_or_released(

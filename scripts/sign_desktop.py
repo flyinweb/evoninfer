@@ -62,7 +62,7 @@ def refresh_engine_manifest(engine):
 
 
 def sign_app(app, identity, stage, run):
-    """Sign executable code inside out and verify the sealed app."""
+    """Sign executable code inside out and exercise the sealed Python host."""
     contents = app / "Contents"
     jit = stage / "v8-entitlements.plist"
     jit.write_bytes(plistlib.dumps({"com.apple.security.cs.allow-jit": True}))
@@ -90,6 +90,8 @@ def sign_app(app, identity, stage, run):
     refresh_engine_manifest(contents / "Resources/local-engine")
     run([*sign, app])
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
+    # Library validation checks the one-file host's embedded dylibs at startup.
+    run([contents / "Resources/evoninfer-client-host", "selftest"])
 
 
 def notarize(image, identity, profile, run):
