@@ -96,6 +96,7 @@ export function attachLens(panel, key) {
     if (!frame) frame = requestAnimationFrame(paint);
   };
   function move(nx, ny) {
+    if (!panel.getClientRects().length) return;
     const r = panel.getBoundingClientRect(),
       left = r.left - x,
       top = r.top - y;
@@ -155,14 +156,10 @@ export function attachLens(panel, key) {
   on(window, 'evoninfer-scene', schedule);
   on(compact, 'change', () => move(0, 0));
   on(window, 'resize', () => move(x, y));
-  const observer = new ResizeObserver(schedule);
+  const observer = new ResizeObserver(() => move(x, y));
   observer.observe(panel);
-  // Restore the offset after measuring the untransformed element.
-  panel.style.translate = 'none';
-  const saved = [x, y];
-  x = 0;
-  y = 0;
-  if (panel.getClientRects().length) move(...saved);
+  panel.style.translate = x + 'px ' + y + 'px';
+  move(x, y);
   disconnect = () => {
     observer.disconnect();
     ac.abort();

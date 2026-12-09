@@ -127,6 +127,19 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("button", name="EvonInfer", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
         assert page.title().endswith("EvonWork")
+        if viewport[0] < 760:
+            for width in (1280, 1920, 2560):
+                page.set_viewport_size({"width": width, "height": 960})
+                panel = page.locator("#pg-inspector")
+                expect(panel).to_be_visible()
+                assert (
+                    panel.bounding_box()["x"] + panel.bounding_box()["width"]
+                    <= width
+                )
+            page.set_viewport_size(
+                {"width": viewport[0], "height": viewport[1]}
+            )
+            expect(page.locator("#pg-inspector")).to_be_hidden()
         assert page.locator("#sidebar .brand b").text_content() == "EvonWork"
         assert "ticket=" not in page.url
         assert page.evaluate(
