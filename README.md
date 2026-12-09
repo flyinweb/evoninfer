@@ -22,7 +22,7 @@ Existing installations can keep using the `nanoagent` command and their existing
 
 | What you want to run | Current 0.1.0 build |
 | --- | --- |
-| Playground and Studio connected to another inference server | The desktop download targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
+| Playground and Studio connected to another inference server | The desktop app targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
 | Qwen4-35B-A3B 4-bit with DFlash2 on this Mac | The prebuilt arm64 engine declares macOS 26.6.2 as its minimum. Real-model tests cover a 38-core GPU M2 Max with 96 GiB unified memory on macOS 26.6.2. Other chips and memory sizes are unqualified. |
 | Experimental model-specific Metal build | Available from source for that exact M2 Max configuration. Each compiled archive is tied to its macOS build and pinned checkpoints. |
 
@@ -34,7 +34,7 @@ To compare precisions of the same Qwen4-35B-A3B on a prospective Mac, run `uv ru
 
 Studio opens in **Playground** with the current conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
 
-**Desktop.** Open the arm64 disk image, drag **evoninfer** to Applications and open it. Choose **Model setup** to compare the 12 pinned Qwen4 representations, review download bytes and disk space, and prepare a local engine. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
+**Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **evoninfer** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
 
 If you already run a compatible server, open **Connection**, enter its `/v1` base URL and key, then select **Test & connect**. A local developer build uses an ad-hoc signature. Public distribution signing is tracked in the [release board](project/STATUS.md).
 
@@ -44,7 +44,7 @@ If you already run a compatible server, open **Connection**, enter its `/v1` bas
 
 ## Serve a model on this Mac
 
-**Prebuilt arm64 engine.** Extract `evoninfer-engine-0.1.0-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/), then run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
+**Packaged arm64 engine.** Build the archive with `make engine-package` on Apple silicon. Extract `evoninfer-engine-0.1.0-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/) and run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
 
 ```sh
 ./evoninfer models fetch

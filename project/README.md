@@ -1,6 +1,6 @@
 # Project management
 
-The source repository is the system of record until public hosting is configured. The board uses durable IDs that can be referenced in a GitHub issue or pull request. Work is grouped into **Foundation**, **Studio**, **Validation** and **Distribution** milestones.
+Use the board to find the acceptance criteria and evidence for each requirement. Reference its stable IDs when opening an issue or pull request. Work is grouped into **Foundation**, **Studio**, **Validation** and **Distribution** milestones. [GitHub Issues](https://github.com/flyinweb/evoninfer/issues)
 
 - [Product requirements](requirements.md) define priorities, users, supported scope and measurable acceptance.
 - [Requirements and issue board](STATUS.md) ties each requirement to a measurable acceptance condition and evidence or an outstanding issue.
