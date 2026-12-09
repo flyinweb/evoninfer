@@ -4,7 +4,7 @@
 
 On this M2 Max, the installed EvonInfer completed all 32 tickets at 12.00 correct jobs per minute. The fastest measured peer, nanoattention 0.3.77 with its cartridge cache enabled, completed 26/32 at 23.23. oMLX completed 28/32 at 11.67. The upstream nanoattention default with caching disabled delivered 3.24. These four profiles used the same target and draft files. [December Mac comparison](macos-agent-comparison.md) · [Case records](evidence/macos-agent-peers.json)
 
-The optional M2 Max agent profile subsequently passed 64/64 matched tickets at 35.61 correct jobs/min, compared with 49/64 at 22.67 on the cache-enabled upstream. This is a source-profile result on the two-call CI workflow. [Performance acceptance and limits](performance-acceptance.md)
+The optional M2 Max agent profile subsequently passed 64/64 matched tickets at 35.61 correct jobs/min, compared with 49/64 at 22.67 on the cache-enabled upstream. A subsequent frozen candidate completed 96/96 at 35.96 correct jobs/min versus 82/96 at 25.47. Only one of its three cohorts independently met the 40% threshold. These results apply to the two-call CI workflow. [Performance acceptance and limits](performance-acceptance.md)
 
 Earlier release qualification. Across 32 matched two-call CI tickets on this Mac, the integrated server delivered 11.71 correct jobs per minute and completed 32/32. Stock v0.3.75 delivered 3.50 and completed 25/32. All previous passes were retained. The 234.8% improvement applies to this four-client workload. Single-client performance, other tasks and native numerical parity have independent measurements. [Results and evidence](qualification.md)
 

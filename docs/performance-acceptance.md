@@ -51,6 +51,18 @@ A subsequent developer probe added target verification of proposals derived from
 
 The full native reference suite on the 38-core M2 Max passed 194/204 with an 8 GiB Metal test limit. All ten failing test groups also appear by name in the earlier stock 0.3.75 run. Some of these groups cover Qwen4 fast-path arithmetic. Matching failures in a control do not establish numerical parity. [Native test identities and environment](evidence/native-tests.json)
 
+## Second frozen profile on twelve paired seeds
+
+The new source profile processed 96/96 correct tickets in 160.16 s. The cache-enabled upstream processed 82/96 in 193.18 s. The pooled rates were 35.96 and 25.47 correct tickets/min, a gain of 41.2% and a 17.1% reduction in total elapsed time. Two of the three cohorts missed the independent 40% floor. The profile therefore failed the concurrent gate. The concurrent checker recomputes all three decisions from individual cases. [Case records and cohort grades](evidence/performance-gate.json)
+
+| Four-client cohort, 32 tickets each | Correct, candidate / stock | Candidate / stock correct tickets per minute | Gain | P95, candidate / stock |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 32 / 29 | 35.35 / 26.34 | +34.2% | 9.37 / 11.31 s |
+| Previous holdout | 32 / 30 | 34.67 / 27.54 | +25.9% | 9.52 / 11.46 s |
+| Preregistered confirmation | 32 / 23 | 38.04 / 22.35 | +70.2% | 8.31 / 10.77 s |
+
+On the development cohort, the candidate needed 34.31 s of native prefill and 18.90 s of native decode. Four cold prefixes accounted for 21.22 s of prefill. The stock control needed 32.96 s of prefill and 27.37 s of decode. Caching brought the amount of new input close in both arms, with 14,965 tokens for the candidate and 14,993 for stock. These clocks locate the remaining cost in cold prefill and short restored suffixes. They also show how changes in the control’s task success rate affect goodput.
+
 ## Run the checks
 
 `make lint` invokes `make perf-lint` after Ruff and rustfmt. All GitHub contract jobs run that same command. The evidence check runs on Linux and Mac using the measured reference Mac records. A missing seed, changed serving or evaluator files, stale reference, unequal task digest or invalid clock returns a nonzero status. Valid measurements below a limit also return nonzero. A contributor can run the concurrent and extended checks separately with `make perf-agent-lint` and `make perf-workload-lint`.

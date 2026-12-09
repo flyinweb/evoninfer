@@ -365,11 +365,14 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
-    candidate = evidence("agent-throughput-first-timing")
-    sec = sum(t["fused"]["wall_s"] for t in candidate["trials"])
-    passed = sum(
-        c["passed"] for t in candidate["trials"] for c in t["fused"]["cases"]
-    )
+    candidate = evidence("performance-gate")
+    for arm in ("fused", "stock"):
+        rows = [t[arm] for t in candidate["trials"]]
+        seconds = sum(t["wall_s"] for t in rows)
+        results = [c["passed"] for t in rows for c in t["cases"]]
+        assert (
+            f"{sum(results)}/{len(results)} at {60 * sum(results) / seconds:.2f}"
+            in PAGE
+        )
     assert "experimental M2 Max" in PAGE
-    assert f"completed {passed}/64 at {60 * passed / sec:.2f}" in PAGE
-    assert "checks still block promotion" in PAGE
+    assert "Only one of three cohorts reached" in PAGE
