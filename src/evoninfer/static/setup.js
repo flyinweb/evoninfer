@@ -277,7 +277,7 @@ function review(x) {
             <div>
               <dt>Runtime</dt>
               <dd>
-                ${o.runtime_dependencies ? 'The included launcher prepares locked Python dependencies. First use may download runtime files in addition to the model.' : 'Use the installed inference runtime.'}
+                ${o.runtime_dependencies ? 'The included launcher prepares locked Python dependencies. First use may download runtime files in addition to the model.' : 'The inference runtime is already installed.'}
                 The engine started here closes with EvonWork.
               </dd>
             </div>

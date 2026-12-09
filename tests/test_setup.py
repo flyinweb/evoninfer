@@ -534,3 +534,20 @@ def test_expired_volume_and_replayed_confirmation(library, monkeypatch):
     with pytest.raises(BlockingIOError):
         engine.start(dict(req, token="different"))
     engine.close()
+
+
+def test_frozen_runtime_uses_only_the_paired_offline_interpreter(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(setup_runtime.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(setup_runtime.sys, "executable", str(tmp_path / "host"))
+    python = tmp_path / "local-engine/python/bin/python3.12"
+    python.parent.mkdir(parents=True)
+    assert setup_runtime.installation()["command"] == []
+    python.touch(mode=0o755)
+    info = setup_runtime.installation()
+    assert info["command"] == [str(python), "-I", "-B", "-m", "evoninfer"]
+    assert info["env"] == {
+        "EVONINFER_BUILD": str(tmp_path / "local-engine/libexec")
+    }
+    assert not info["dependencies"]

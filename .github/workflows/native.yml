@@ -27,6 +27,9 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Download the exact release disk image
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,5 +60,4 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = app.evoninfer.studio
           codesign --verify --deep --strict "$app"
           spctl --assess --type execute --verbose=4 "$app"
-          "$app/Contents/Resources/evoninfer-client-host" selftest
-          "$app/Contents/Resources/harness/deepseek-harness-sdk-runtime-macos-arm64" --version
+          python3 scripts/check_desktop_runtime.py "$app/Contents/Resources"

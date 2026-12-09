@@ -67,7 +67,7 @@ To verify the EvonBot integration with a local test backend, install Chromium wi
 
 ## Desktop distribution
 
-Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness executable and its native helpers, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
+Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness executable and its native helpers, compiled local engine, CPython 3.12.13 and the hash-locked inference wheels. To reproduce the release target, run `python scripts/build_native.py --portable` and set `EVONINFER_BUILD="$PWD/.build/portable"` when building the desktop app. Runtime downloads happen on the build machine. The installed wizard can reuse model files offline or download weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
 
 For a public release, sign the application and nested executable with the maintainer's Developer ID, enable the hardened runtime, notarize the distribution and staple the ticket. Test on a second clean Mac. Credentials and release authority stay with the maintainer. [Tauri macOS distribution](https://v2.tauri.app/distribute/macos-application-bundle/)
 
@@ -81,7 +81,7 @@ For a public release, sign the application and nested executable with the mainta
 | GPU counters show dashes | Complete one generation and refresh diagnostics. External OpenAI-compatible endpoints may expose only models. |
 | Model files or native components are missing | Run `evoninfer doctor`, verify paths, and build or fetch the indicated component. |
 | Queue returns 429 | Respect Retry-After and reduce simultaneous active clients. |
-| Code grading unavailable in desktop | Install the macOS Command Line Tools and reopen the app. |
+| Code grading unavailable in desktop | Enable code tests for the session and verify the signed app contains its bundled Python runtime. |
 | A result stopped early | Inspect HTTP status, output cap, end condition and per-case traces. Interrupted runs remain visible in the journal. |
 
 ## Upgrading an earlier local build

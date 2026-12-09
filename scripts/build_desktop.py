@@ -129,7 +129,7 @@ def main():
         [
             sys.executable,
             ROOT / "scripts/bundle_setup_engine.py",
-            resources,
+            work,
             work,
         ]
     )
@@ -157,6 +157,14 @@ def main():
         volume.mkdir()
         app = volume / source.name
         run(["/usr/bin/ditto", source, app])
+        # Copy the complete runtime tree with its native permissions and links.
+        run(
+            [
+                "/usr/bin/ditto",
+                work / "local-engine",
+                app / "Contents/Resources/local-engine",
+            ]
+        )
         if identity:
             sign_desktop.sign_app(app, identity, stage, run)
         else:
@@ -171,6 +179,13 @@ def main():
                 ]
             )
             run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
+        run(
+            [
+                sys.executable,
+                ROOT / "scripts/check_desktop_runtime.py",
+                app / "Contents/Resources",
+            ]
+        )
         (volume / "Applications").symlink_to(
             "/Applications", target_is_directory=True
         )

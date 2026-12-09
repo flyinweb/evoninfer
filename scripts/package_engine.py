@@ -24,11 +24,14 @@ while [ -L "$launcher" ]; do
     esac
 done
 root=$(CDPATH= cd -- "$(dirname -- "$launcher")" && pwd -P)
+export EVONINFER_BUILD="$root/libexec"
+if [ -x "$root/python/bin/python3.12" ]; then
+    exec "$root/python/bin/python3.12" -I -B -m evoninfer "$@"
+fi
 if ! command -v uv >/dev/null 2>&1; then
     echo 'Install uv from https://docs.astral.sh/uv/ and run this command again.' >&2
     exit 2
 fi
-export EVONINFER_BUILD="$root/libexec"
 export PYTHONPYCACHEPREFIX="$root/.bytecode/@SOURCE_FINGERPRINT@"
 exec uv run --locked --no-dev --extra inference --project "$root" evoninfer "$@"
 """

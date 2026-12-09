@@ -12,7 +12,9 @@ EvonWork is a fully open-source Mac and web client. In local mode, Qwen inferenc
 
 ## Quick start
 
-Install [uv](https://docs.astral.sh/uv/) and open EvonWork from a source checkout.
+Download the [Mac disk image](https://github.com/flyinweb/evoninfer/releases/download/v0.1.0-preview.1/EvonWork-0.1.0-arm64.dmg) for Apple silicon on macOS 15 or later. Open it and drag **EvonWork** into Applications. The app includes EvonBot, EvonInfer and their runtimes. Model setup can download the selected weights or reuse a local copy.
+
+To run the web client from source, install [uv](https://docs.astral.sh/uv/) and use a source checkout.
 
 ```sh
 git clone https://github.com/flyinweb/evoninfer.git
@@ -41,7 +43,7 @@ To compare precisions of the same Qwen4-35B-A3B on a prospective Mac, run `uv ru
 
 The mode switch remembers your choice. Open **EvonInfer → Playground** to resume the current API conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
 
-**Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **EvonWork** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
+**Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **EvonWork** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker, an isolated Python interpreter and all inference dependencies. An installation with local weights can start offline. [Model setup guide](docs/model-setup.md)
 
 If you already run a compatible server, open **Connection**, enter its `/v1` base URL and key, then select **Test & connect**. A local developer build uses an ad-hoc signature. Public distribution signing is tracked in the [release board](project/STATUS.md).
 
