@@ -1,0 +1,916 @@
+{
+  "scope": "Exploratory comparison on the same two recurrent inputs, original release versus a development-only generic-kernel policy. Fresh worker per profile; sequential same-tenant history within each conversation. Throughput goals and case-level receipts remain fixed. These are follow-up investigations on disclosed tests.",
+  "policy": "Generic kernels, keep first-observation verification for ordinary requests. Eligible greedy bare-JSON tool requests may use the scoped semantic checkpoint and verified proposals.",
+  "experimental_sources_sha256": {
+    "backend.py": "c0fd51176e3c8bd585941dfc47614f5b4d242592becd3139cc03ad0782ea4b9e",
+    "sessions.py": "48a28e3cce37c47b65e8145c11493c9a556988994bd1b93618d9f6a8189a4146"
+  },
+  "profiles": {
+    "installed-control": {
+      "trials": [
+        {
+          "user_hint_width": 32,
+          "completed_turns_before_hint": 1,
+          "first_tool_verify_cap": 0,
+          "same_tenant_across_seeds": false,
+          "response_contract": "two-labels",
+          "moe_mode": null,
+          "phases": {
+            "queue_ms": 0.9390000000000004,
+            "prepare_ms": 308.6209999999999,
+            "prefill_seconds": 8.473299998790026,
+            "new_prefill_tokens": 2661,
+            "static_prefix_reused": 0,
+            "hint_accepted": 1137,
+            "numerical_retries": 0
+          },
+          "seed": 27131,
+          "concurrency": 1,
+          "requested_jobs": 16,
+          "passed": 16,
+          "elapsed_s": 25.865234499797225,
+          "decode_s": 16.562993998639286,
+          "output_tokens": 2183,
+          "native_decode_tps": 131.7998424789227,
+          "end_to_end_tps": 84.39900283978149,
+          "reasoning": "low",
+          "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+          "cases": [
+            {
+              "ticket": "CI-27131-01",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 5.682364791631699,
+              "output_tokens": 139
+            },
+            {
+              "ticket": "CI-27131-02",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.8663327908143401,
+              "output_tokens": 137
+            },
+            {
+              "ticket": "CI-27131-03",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.300499957986176,
+              "output_tokens": 137
+            },
+            {
+              "ticket": "CI-27131-04",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.2080539166927338,
+              "output_tokens": 135
+            },
+            {
+              "ticket": "CI-27131-05",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.3350175833329558,
+              "output_tokens": 136
+            },
+            {
+              "ticket": "CI-27131-06",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.310527540743351,
+              "output_tokens": 137
+            },
+            {
+              "ticket": "CI-27131-07",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.221029500477016,
+              "output_tokens": 136
+            },
+            {
+              "ticket": "CI-27131-08",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.1963571244850755,
+              "output_tokens": 136
+            },
+            {
+              "ticket": "CI-27131-09",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.2403490412980318,
+              "output_tokens": 136
+            },
+            {
+              "ticket": "CI-27131-10",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.3383335834369063,
+              "output_tokens": 137
+            },
+            {
+              "ticket": "CI-27131-11",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.3215621653944254,
+              "output_tokens": 137
+            },
+            {
+              "ticket": "CI-27131-12",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.519801332615316,
+              "output_tokens": 136
+            },
+            {
+              "ticket": "CI-27131-13",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.2836195407435298,
+              "output_tokens": 135
+            },
+            {
+              "ticket": "CI-27131-14",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.5629268744960427,
+              "output_tokens": 137
+            },
+            {
+              "ticket": "CI-27131-15",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.209333499893546,
+              "output_tokens": 136
+            },
+            {
+              "ticket": "CI-27131-16",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.2690415000542998,
+              "output_tokens": 136
+            }
+          ]
+        },
+        {
+          "user_hint_width": 32,
+          "completed_turns_before_hint": 1,
+          "first_tool_verify_cap": 0,
+          "same_tenant_across_seeds": false,
+          "response_contract": "two-labels",
+          "moe_mode": null,
+          "phases": {
+            "queue_ms": 0.7320000000000004,
+            "prepare_ms": 303.1410000000001,
+            "prefill_seconds": 8.651492001488805,
+            "new_prefill_tokens": 2648,
+            "static_prefix_reused": 0,
+            "hint_accepted": 1106,
+            "numerical_retries": 0
+          },
+          "seed": 84137,
+          "concurrency": 1,
+          "requested_jobs": 16,
+          "passed": 16,
+          "elapsed_s": 32.7915342496708,
+          "decode_s": 23.39061699900776,
+          "output_tokens": 2702,
+          "native_decode_tps": 115.51640557898152,
+          "end_to_end_tps": 82.39931622068356,
+          "reasoning": "low",
+          "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+          "cases": [
+            {
+              "ticket": "CI-84137-01",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 6.102657000534236,
+              "output_tokens": 171
+            },
+            {
+              "ticket": "CI-84137-02",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.9726702915504575,
+              "output_tokens": 173
+            },
+            {
+              "ticket": "CI-84137-03",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.656650791876018,
+              "output_tokens": 164
+            },
+            {
+              "ticket": "CI-84137-04",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.8034113757312298,
+              "output_tokens": 168
+            },
+            {
+              "ticket": "CI-84137-05",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.7285213340073824,
+              "output_tokens": 164
+            },
+            {
+              "ticket": "CI-84137-06",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.7481168750673532,
+              "output_tokens": 170
+            },
+            {
+              "ticket": "CI-84137-07",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.7712672092020512,
+              "output_tokens": 171
+            },
+            {
+              "ticket": "CI-84137-08",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.6331929173320532,
+              "output_tokens": 164
+            },
+            {
+              "ticket": "CI-84137-09",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.6057547498494387,
+              "output_tokens": 173
+            },
+            {
+              "ticket": "CI-84137-10",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.872900458984077,
+              "output_tokens": 171
+            },
+            {
+              "ticket": "CI-84137-11",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.6887028748169541,
+              "output_tokens": 167
+            },
+            {
+              "ticket": "CI-84137-12",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.6454330822452903,
+              "output_tokens": 173
+            },
+            {
+              "ticket": "CI-84137-13",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.7109134159982204,
+              "output_tokens": 171
+            },
+            {
+              "ticket": "CI-84137-14",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.16089762467891,
+              "output_tokens": 164
+            },
+            {
+              "ticket": "CI-84137-15",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.9138480825349689,
+              "output_tokens": 167
+            },
+            {
+              "ticket": "CI-84137-16",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.7765219993889332,
+              "output_tokens": 171
+            }
+          ]
+        }
+      ],
+      "total_requested": 32,
+      "passed": 32,
+      "output_tokens": 4885,
+      "native_decode_tps": 122.26679586702909,
+      "end_to_end_tps": 83.28109618285619
+    },
+    "generic-scoped": {
+      "trials": [
+        {
+          "user_hint_width": 32,
+          "completed_turns_before_hint": 1,
+          "first_tool_verify_cap": 0,
+          "same_tenant_across_seeds": false,
+          "response_contract": "two-labels",
+          "moe_mode": null,
+          "phases": {
+            "queue_ms": 0.8580000000000003,
+            "prepare_ms": 341.65000000000003,
+            "prefill_seconds": 8.220778998918831,
+            "new_prefill_tokens": 2661,
+            "static_prefix_reused": 0,
+            "hint_accepted": 1370,
+            "numerical_retries": 0
+          },
+          "seed": 27131,
+          "concurrency": 1,
+          "requested_jobs": 16,
+          "passed": 16,
+          "elapsed_s": 43.206608957611024,
+          "decode_s": 34.48084299825132,
+          "output_tokens": 3750,
+          "native_decode_tps": 108.75604172990143,
+          "end_to_end_tps": 86.79227762768969,
+          "reasoning": "low",
+          "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+          "cases": [
+            {
+              "ticket": "CI-27131-01",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 6.771857708692551,
+              "output_tokens": 225
+            },
+            {
+              "ticket": "CI-27131-02",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.7074745409190655,
+              "output_tokens": 221
+            },
+            {
+              "ticket": "CI-27131-03",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.8518610829487443,
+              "output_tokens": 238
+            },
+            {
+              "ticket": "CI-27131-04",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.0714769577607512,
+              "output_tokens": 233
+            },
+            {
+              "ticket": "CI-27131-05",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.3688602494075894,
+              "output_tokens": 235
+            },
+            {
+              "ticket": "CI-27131-06",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.40243558306247,
+              "output_tokens": 238
+            },
+            {
+              "ticket": "CI-27131-07",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.362626874819398,
+              "output_tokens": 236
+            },
+            {
+              "ticket": "CI-27131-08",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.314334792084992,
+              "output_tokens": 235
+            },
+            {
+              "ticket": "CI-27131-09",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.380584250204265,
+              "output_tokens": 235
+            },
+            {
+              "ticket": "CI-27131-10",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.484504540450871,
+              "output_tokens": 239
+            },
+            {
+              "ticket": "CI-27131-11",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.2488511661067605,
+              "output_tokens": 238
+            },
+            {
+              "ticket": "CI-27131-12",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.2709826668724418,
+              "output_tokens": 235
+            },
+            {
+              "ticket": "CI-27131-13",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.346996624954045,
+              "output_tokens": 233
+            },
+            {
+              "ticket": "CI-27131-14",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.865632832981646,
+              "output_tokens": 238
+            },
+            {
+              "ticket": "CI-27131-15",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.2802401669323444,
+              "output_tokens": 235
+            },
+            {
+              "ticket": "CI-27131-16",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 2.477818709798157,
+              "output_tokens": 236
+            }
+          ]
+        },
+        {
+          "user_hint_width": 32,
+          "completed_turns_before_hint": 1,
+          "first_tool_verify_cap": 0,
+          "same_tenant_across_seeds": false,
+          "response_contract": "two-labels",
+          "moe_mode": null,
+          "phases": {
+            "queue_ms": 0.8790000000000004,
+            "prepare_ms": 306.347,
+            "prefill_seconds": 8.67695499677211,
+            "new_prefill_tokens": 2648,
+            "static_prefix_reused": 0,
+            "hint_accepted": 1101,
+            "numerical_retries": 0
+          },
+          "seed": 84137,
+          "concurrency": 1,
+          "requested_jobs": 16,
+          "passed": 16,
+          "elapsed_s": 28.508964749984443,
+          "decode_s": 19.36381199862808,
+          "output_tokens": 2291,
+          "native_decode_tps": 118.31348084573,
+          "end_to_end_tps": 80.36068724667564,
+          "reasoning": "low",
+          "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+          "cases": [
+            {
+              "ticket": "CI-84137-01",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 5.588941332884133,
+              "output_tokens": 142
+            },
+            {
+              "ticket": "CI-84137-02",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.975024458952248,
+              "output_tokens": 146
+            },
+            {
+              "ticket": "CI-84137-03",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.441762499511242,
+              "output_tokens": 140
+            },
+            {
+              "ticket": "CI-84137-04",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4799493756145239,
+              "output_tokens": 143
+            },
+            {
+              "ticket": "CI-84137-05",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.608134957961738,
+              "output_tokens": 140
+            },
+            {
+              "ticket": "CI-84137-06",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4231848325580359,
+              "output_tokens": 144
+            },
+            {
+              "ticket": "CI-84137-07",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4292789176106453,
+              "output_tokens": 145
+            },
+            {
+              "ticket": "CI-84137-08",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4383572498336434,
+              "output_tokens": 140
+            },
+            {
+              "ticket": "CI-84137-09",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4687427086755633,
+              "output_tokens": 146
+            },
+            {
+              "ticket": "CI-84137-10",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4142339583486319,
+              "output_tokens": 145
+            },
+            {
+              "ticket": "CI-84137-11",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.5694059999659657,
+              "output_tokens": 142
+            },
+            {
+              "ticket": "CI-84137-12",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.5258842082694173,
+              "output_tokens": 146
+            },
+            {
+              "ticket": "CI-84137-13",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4376320838928223,
+              "output_tokens": 145
+            },
+            {
+              "ticket": "CI-84137-14",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.7516600005328655,
+              "output_tokens": 140
+            },
+            {
+              "ticket": "CI-84137-15",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.5263860411942005,
+              "output_tokens": 142
+            },
+            {
+              "ticket": "CI-84137-16",
+              "passed": true,
+              "checks": {
+                "tool_and_arguments": true,
+                "final_answer": true,
+                "status_words": true,
+                "receipt": true
+              },
+              "elapsed_s": 1.4303172919899225,
+              "output_tokens": 145
+            }
+          ]
+        }
+      ],
+      "total_requested": 32,
+      "passed": 32,
+      "output_tokens": 6041,
+      "native_decode_tps": 112.1931229822182,
+      "end_to_end_tps": 84.2355389169841
+    }
+  }
+}
