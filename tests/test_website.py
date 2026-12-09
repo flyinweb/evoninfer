@@ -365,7 +365,7 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
-    candidate = evidence("performance-gate")
+    candidate = evidence("agent-throughput-first-timing")
     sec = sum(t["fused"]["wall_s"] for t in candidate["trials"])
     passed = sum(
         c["passed"] for t in candidate["trials"] for c in t["fused"]["cases"]

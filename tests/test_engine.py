@@ -196,8 +196,28 @@ class ServiceChecks(unittest.TestCase):
             proposals.edit_proposal(tool_plan),
             "</think>Shipment BX27 is ready.",
         )
+        self.assertEqual(
+            proposals.edit_proposal(tool_plan, allow_structured_history=True),
+            "Earlier internal reasoning</think>Shipment BX27 is ready.",
+        )
+        changed_shape = dict(
+            tool_plan,
+            reordered_messages=[
+                *tool_plan["reordered_messages"][:-1],
+                returned("b", '{"new":"value"}'),
+            ],
+        )
+        self.assertFalse(
+            proposals.edit_proposal(
+                changed_shape, allow_structured_history=True
+            ).startswith("Earlier")
+        )
         tool_plan["reordered_messages"][3] = batch("track", "followup")
         self.assertEqual(proposals.edit_proposal(tool_plan), "")
+        self.assertEqual(
+            proposals.edit_proposal(tool_plan, allow_structured_history=True),
+            "",
+        )
 
     def test_inferd_queue_holds_permits_until_fifo_requests_complete(self):
         gate = FusedGate(1)
@@ -494,6 +514,26 @@ class ServiceChecks(unittest.TestCase):
         self.assertNotEqual(pool.prefix_plan[i][1], first)
         i, _ = pool.prepare(dict(base, user="two", reset=False))
         self.assertEqual(pool.prefix_plan[i][0], 0)
+        pool.semantic_checkpoints = True
+        i, _ = pool.prepare(base)
+        self.assertEqual(pool.prefix_plan[i], (9000, anon, 0))
+        scoped = dict(
+            base,
+            tools=[{"type": "function"}],
+            temperature=0,
+            reasoning_effort="off",
+            response_format={"type": "json_object"},
+        )
+        i, _ = pool.prepare(scoped)
+        self.assertEqual(pool.prefix_plan[i], (9000, anon, 9000))
+        for changes in (
+            {"temperature": 1},
+            {"reasoning_effort": "low"},
+            {"tools": []},
+            {"response_format": None},
+        ):
+            i, _ = pool.prepare(dict(scoped, **changes))
+            self.assertEqual(pool.prefix_plan[i], (9000, anon, 0))
 
     def test_long_prefix_comparison_uses_whole_common_blocks_and_reserves_a_suffix(
         self,

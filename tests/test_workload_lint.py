@@ -15,8 +15,13 @@ def measured(monkeypatch):
     report = json.loads(
         (lint.EVIDENCE / "agent-throughput-first-workloads.json").read_text()
     )
-    timing = json.loads((lint.EVIDENCE / "performance-gate.json").read_text())
+    timing = json.loads(
+        (lint.EVIDENCE / "agent-throughput-first-timing.json").read_text()
+    )
     # Regrade the archived collection here to test the terminal-error contract.
+    monkeypatch.setattr(
+        lint, "RECURRENT_GROUPS", {"regression": (27131, 84137)}
+    )
     monkeypatch.setattr(
         lint.gate, "source_digest", lambda: report["source_sha256"]
     )
@@ -38,8 +43,39 @@ def test_grade_real_abort_and_each_independent_quality_loss(measured):
     assert any("aider-python/transpose" in reason for reason in failures)
 
 
+def test_fast_regression_cannot_mask_a_slow_confirmation(measured, monkeypatch):
+    lint, report, timing = measured
+    pilot = json.loads(
+        (lint.EVIDENCE / "agent-verified-history-pilot.json").read_text()
+    )
+    report["recurrent"] = pilot
+    regression, confirmation = pilot["trials"]
+    monkeypatch.setattr(
+        lint,
+        "RECURRENT_GROUPS",
+        {
+            "regression": (regression["seed"],),
+            "confirmation": (confirmation["seed"],),
+        },
+    )
+    regression["elapsed_s"] = regression["output_tokens"] / 200
+    confirmation["elapsed_s"] = confirmation["output_tokens"] / 95
+    rate, failures = lint.inspect_workloads(report, timing)
+    assert rate > 100
+    assert any("confirmation end-to-end 95.00" in f for f in failures)
+
+
 @pytest.mark.parametrize(
-    "field", ["truncated", "token_total", "simulator_input", "source"]
+    "field",
+    [
+        "truncated",
+        "token_total",
+        "simulator_input",
+        "source",
+        "runbook",
+        "hint_width",
+        "missing_confirmation",
+    ],
 )
 def test_cannot_substitute_an_unmeasured_pass(measured, field):
     lint, report, timing = measured
@@ -51,5 +87,11 @@ def test_cannot_substitute_an_unmeasured_pass(measured, field):
         report["bfcl"]["cases"][0]["input_sha256"] = "0" * 64
     if field == "source":
         timing["source_sha256"] = "0" * 64
+    if field == "runbook":
+        report["recurrent"]["trials"][0]["runbook_sha256"] = "0" * 64
+    if field == "hint_width":
+        report["recurrent"]["trials"][0]["user_hint_width"] = 16
+    if field == "missing_confirmation":
+        lint.RECURRENT_GROUPS["confirmation"] = (39017, 67283)
     with pytest.raises(ValueError):
         lint.inspect_workloads(report, timing)

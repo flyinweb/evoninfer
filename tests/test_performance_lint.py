@@ -75,18 +75,20 @@ def test_matched_runs_pass_and_pool_elapsed_time(gate, evidence):
     assert groups[1]["candidate_correct_min"] == 40
 
 
+@pytest.mark.parametrize("cohort", ["holdout", "confirmation"])
 def test_holdout_regression_cannot_hide_in_development_or_aggregate(
-    gate, evidence
+    gate, evidence, cohort
 ):
     report, peers = evidence
-    arm = report["trials"][-1]["fused"]
+    seed = gate.GROUPS[cohort][-1]
+    arm = next(t["fused"] for t in report["trials"] if t["seed"] == seed)
     arm["cases"][0].update(passed=False, failure="Incorrect tool response")
     arm["passed"] -= 1
     groups = gate.evaluate(report, peers, "current")
-    assert not groups[0]["failures"] and groups[1]["failures"] == [
-        "correctness"
-    ]
-    assert groups[1]["lost"] == ["28301/0"]
+    assert [g["group"] for g in groups if g["failures"]] == [cohort]
+    failed = next(g for g in groups if g["group"] == cohort)
+    assert failed["failures"] == ["correctness"]
+    assert failed["lost"] == [f"{seed}/0"]
 
 
 @pytest.mark.parametrize(

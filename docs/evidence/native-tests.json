@@ -40,5 +40,26 @@
     "kernel_tests.test.Wave 14 2-SIMD MoE down, 4-SIMD QSA sparse, 4dv GDN, and b4 regmma match references"
   ],
   "rust_tests_passed": 6,
-  "lean_bindings_verified": true
+  "lean_bindings_verified": true,
+  "semantic_checkpoint_candidate": {
+    "source_revision": "7272a82f8",
+    "target": "M2 Max 38-core GPU",
+    "metal_test_budget_mib": 8192,
+    "total": 204,
+    "passed": 194,
+    "failed": 10,
+    "failures": [
+      "inkling2_loop.test.Inkling fixture d2_gate, decode_argmax and concurrent_scratch match reference bit-for-bit including forced redos and reset",
+      "inkling2_loop.test.Inkling Step 3E relative_long_fast and fuse_relative_gate match reference on global and wrapped ring layers",
+      "inkling_vision.test.fast vision kernels (flash64, mma_h64x64+layerscale, mma32, layernorm_1024, rope2d_qk, lanczos4) match reference",
+      "inkling_vision.test.mk_vis_attention_flash64 divergent per-simd rescale matches reference",
+      "qwen4_vision.test.Qwen4 vision kernels match CPU reference (add_bias_pos, ln1152, rope_split, flash72)",
+      "kernel_tests.test.Wave 7B: fast-path unaligned Q4/BF16 MMA, multi_sk4, sk2_bn16, sk8_bn4_128B, and draft coal_sk4 + bn32_bk32_half",
+      "kernel_tests.test.Wave 10: striped MMA QSA, aligned bf16 scales, packed bucket4 scan, and 1-barrier df_top16_part",
+      "kernel_tests.test.Wave 17: aligned Q4 al16 kernels, fused GDN conv+verify, QSA prep_idx_pool + fast topk, and fast route_tasks_b4",
+      "kernel_tests.test.qwen4 wave18 prefill mma, al16 decode/moe, and blit",
+      "kernel_tests.test.Climb 2A and 2B M3 Ultra & m16 verify kernels"
+    ],
+    "raw_log_sha256": "430b736a37c8f82c08730595381e150a52addb4e6d4a14aebd6721452656cd4d"
+  }
 }
