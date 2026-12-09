@@ -1,6 +1,6 @@
 # EvonWork website
 
-The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The product gallery uses WebP encodings of the project’s [captured client screens](../docs/assets). The glass artwork illustrates the layered EvonWork mark. The open-source section links the client and engine, benchmark records, original license and upstream notices.
+The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The illustrated workspace lets visitors name a sample folder in the current tab and follow the EvonBot and EvonInfer layers to the recorded client screens. The preview processes the name in page memory. The hero links its single-client result to the recurrent workload and its measurements. The product gallery uses WebP encodings of the project’s [captured client screens](../docs/assets).
 
 ## Phone navigation
 

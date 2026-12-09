@@ -12,6 +12,16 @@ const workload = document.querySelector('#workload-choice');
 let defaultWorkload;
 document.documentElement.classList.add('enhanced');
 
+const workspaceName = document.querySelector('#workspace-name');
+const previewName = document.querySelector('[data-workspace-name]');
+function showWorkspaceName() {
+  previewName.textContent =
+    workspaceName.value.trim() || workspaceName.defaultValue;
+}
+workspaceName.disabled = false;
+workspaceName.addEventListener('input', showWorkspaceName);
+window.addEventListener('pageshow', showWorkspaceName);
+
 function selections() {
   return Array.from(
     document.querySelectorAll('[data-tab][aria-selected="true"]'),

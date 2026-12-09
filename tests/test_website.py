@@ -70,10 +70,12 @@ def test_site_links_and_mac_measurements():
             and "/flyinweb/evoninfer/blob/main/" in url.path
         ):
             assert (ROOT / url.path.split("/blob/main/")[1]).is_file(), link
-    assert 'content="https://evonwork.vercel.app/assets/social.jpg"' in PAGE
-    assert (PUBLIC / "assets/social.jpg").is_file()
-    assert "100% local." in PAGE and "100% open source." in PAGE
-    assert "Built for top-tier agent performance on Mac." in PAGE
+    share_image = "assets/personal-workspace-share.jpg"
+    assert f'content="https://evonwork.vercel.app/{share_image}"' in PAGE
+    assert (PUBLIC / share_image).is_file()
+    hero = PAGE.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
+    assert "100% local." in hero and "100% open source." in hero
+    assert "Your own AI." in hero and "At full speed." in hero
     assert "open-source" in page.ids
     release = evidence("production-agents-repeat")["combined"]
     first = evidence("production-agents")["combined"]
@@ -89,6 +91,11 @@ def test_site_links_and_mac_measurements():
     assert release["installed_passed"] == first["installed_passed"] == 32
     assert release["stock_passed"] == first["stock_passed"] == 25
     metal = evidence("qwen4-m2max")
+    single = metal["initial_totals"]["default"]["single"]
+    assert f"<strong>{single['correct_jobs_per_minute']:.2f}</strong>" in hero
+    assert f"{single['passed']}/{single['requested']} recurrent jobs" in hero
+    assert f"{single['native_decode_tps']:.1f} tok/s" in hero
+    assert f"{single['wall_s']:.2f} seconds" in PAGE
     assert page.bars["single"] == [
         f"{metal['initial_totals'][arm]['single']['correct_jobs_per_minute']:.2f}"
         for arm in ("default", "embedded")
@@ -133,6 +140,42 @@ def website():
         finally:
             server.shutdown()
             thread.join()
+
+
+@pytest.mark.browser
+def test_personal_workspace_preview_and_single_client_evidence(website):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        try:
+            context = browser.new_context()
+            page = context.new_page()
+            page.goto(website, wait_until="networkidle")
+            field = page.get_by_role(
+                "textbox", name="Preview your project name"
+            )
+            name = page.locator("[data-workspace-name]")
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
+            field.fill("Café & Studio")
+            expect(name).to_have_text("Café & Studio")
+            assert not requests
+            assert not urlsplit(page.url).query
+            field.fill("   ")
+            expect(name).to_have_text("My work")
+            field.fill("Release desk")
+            fresh = context.new_page()
+            fresh.goto(website)
+            expect(fresh.locator("[data-workspace-name]")).to_have_text(
+                "My work"
+            )
+            page.locator(".hero-result").click()
+            expect(page.locator("#single")).to_be_visible()
+            expect(page.locator("#single h3")).to_have_text("48.37")
+            assert urlsplit(page.url).fragment == "single"
+        finally:
+            browser.close()
 
 
 @pytest.mark.browser
@@ -241,7 +284,10 @@ def test_mobile_site_touch_history_and_screenshot_size(
             img = capture.locator("img")
             img.scroll_into_view_if_needed()
             size = img.evaluate(
-                "(e) => [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight]"
+                """async e => {
+                    await e.decode();
+                    return [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight];
+                }"""
             )
             assert size[2] and abs(size[0] / size[1] - size[2] / size[3]) < 0.02
             capture.tap()

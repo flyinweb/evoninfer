@@ -7,32 +7,32 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#10131c" />
-    <title>EvonWork — 100% local AI for Mac. 100% open source.</title>
+    <title>EvonWork for Mac — Your own AI. At full speed.</title>
     <meta
       name="description"
-      content="100% local. 100% open source. Built for top-tier agent performance on Mac. Compare correct jobs per minute and inspect every measured ticket."
+      content="Your own AI workspace on Mac. Put EvonBot to work in your project folder with Qwen running locally in EvonInfer. See the measured agent performance. 100% open source."
     />
     <link rel="canonical" href="https://evonwork.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EvonWork" />
     <meta
       property="og:title"
-      content="EvonWork — 100% local AI for Mac. 100% open source."
+      content="EvonWork for Mac — Your own AI. At full speed."
     />
     <meta
       property="og:description"
-      content="100% local. 100% open source. Built for top-tier agent performance on Mac. Explore EvonBot, EvonInfer and measured agent workloads."
+      content="Your folder, your agent and your local inference engine. One M2 Max finished 32 of 32 recurrent agent jobs in 39.69 seconds with a single client."
     />
     <meta property="og:url" content="https://evonwork.vercel.app/" />
     <meta
       property="og:image"
-      content="https://evonwork.vercel.app/assets/social.jpg"
+      content="https://evonwork.vercel.app/assets/personal-workspace-share.jpg"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="EvonWork for Mac. 100% local. 100% open source. A recorded tool exchange in the EvonInfer Playground."
+      content="EvonWork for Mac. A project folder on a MacBook above a cutaway of the local processor. 48.37 correct recurrent jobs per minute on M2 Max."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
@@ -133,46 +133,85 @@
       <section class="hero" aria-labelledby="hero-heading">
         <div class="shell hero-inner">
           <div class="hero-copy">
-            <p class="kicker">
-              <span class="signal-mark" aria-hidden="true"></span>Agent
-              workspace for Mac
-            </p>
+            <a class="kicker hero-origin" href="#open-source">
+              <span class="signal-mark" aria-hidden="true"></span>100% local.
+              100% open source.
+            </a>
             <h1 id="hero-heading">
-              100% local.<br /><span>100% open source.</span>
+              Your own AI.<br /><span>At full speed.</span>
             </h1>
-            <p class="hero-performance">
-              Built for top-tier agent performance on Mac.
-            </p>
             <p class="intro">
-              Run Qwen entirely on your Mac. Give EvonBot a folder and a task,
-              then follow every model call in EvonInfer.
+              Give EvonBot your project folder. It can draft the release notes
+              for you. EvonInfer runs Qwen on your Mac, keeps your prompts local
+              and lets you <a href="#workspace-trace">trace each call</a>.
             </p>
+            <a class="hero-result" href="#single">
+              <strong>48.37</strong>
+              <span
+                >Correct agent jobs/min
+                <small
+                  >32/32 recurrent jobs in 39.69 s · M2 Max, one client</small
+                >
+              </span>
+              <span class="result-arrow" aria-hidden="true">↗</span>
+            </a>
             <div class="actions">
-              <a class="button primary" href="#start">Get started</a
-              ><a class="button quiet" href="#agent-lab"
-                ><svg class="icon"><use href="#i-trace" /></svg>Agent
-                benchmarks</a
+              <a class="button primary" href="#start">Set up your Mac</a
+              ><a class="button quiet" href="#workspace-bot"
+                ><svg class="icon" aria-hidden="true"><use href="#i-bot" /></svg
+                >See EvonBot work</a
               >
             </div>
-            <a class="hero-source" href="#open-source"
-              ><svg class="icon" aria-hidden="true">
-                <use href="#i-github" /></svg
-              >Source code and licenses <span aria-hidden="true">↗</span></a
-            >
           </div>
-          <div class="hero-art">
-            <picture
-              ><source
-                media="(max-width: 640px)"
-                srcset="/assets/refract-small.webp" />
+          <figure class="hero-art" aria-label="Your EvonWork workspace preview">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/assets/personal-stack-mobile.webp"
+              />
               <img
-                src="/assets/refract.webp"
-                alt=""
+                src="/assets/personal-stack.webp"
+                alt="A MacBook displays your project folder and three agent tool steps. Light traces converge on the local processor in a cutaway below the keyboard."
                 width="1320"
                 height="880"
                 fetchpriority="high"
-            /></picture>
-          </div>
+              />
+            </picture>
+            <figcaption class="stack-legend">
+              <label class="stack-layer folder-layer" for="workspace-name">
+                <span class="layer-title">Your folder</span>
+                <span class="folder-field"
+                  ><span aria-hidden="true">~/</span
+                  ><input
+                    id="workspace-name"
+                    type="text"
+                    value="My work"
+                    placeholder="My work"
+                    maxlength="32"
+                    autocomplete="off"
+                    spellcheck="false"
+                    disabled
+                    aria-label="Preview your project name"
+                    aria-describedby="workspace-hint"
+                /></span>
+                <small id="workspace-hint">Edit this local preview</small>
+              </label>
+              <a class="stack-layer bot-layer" href="#workspace-bot">
+                <span class="layer-title">EvonBot</span>
+                <small
+                  >Draft notes for
+                  <bdi data-workspace-name>My work</bdi>.</small
+                >
+              </a>
+              <a class="stack-layer infer-layer" href="#single">
+                <span class="layer-title">EvonInfer</span>
+                <small
+                  >Local Qwen · <b>148.5 tok/s</b> native decode on M2
+                  Max</small
+                >
+              </a>
+            </figcaption>
+          </figure>
         </div>
       </section>
       <div class="proof-rail">
@@ -653,9 +692,10 @@
                     ><small>32 of 32 passed · 95.99 end-to-end tok/s</small>
                   </div>
                   <p class="chart-note">
-                    The specialized build generated 816 extra tokens. Faster
-                    token delivery and longer answers can increase time per
-                    finished ticket. These are two EvonInfer profiles.
+                    The tuned default completed all 32 recurrent jobs in 39.69
+                    seconds. It measured 148.53 tok/s during native decode and
+                    88.23 tok/s end to end. The specialized build generated 816
+                    extra tokens and took longer to finish the same jobs.
                   </p>
                 </div>
               </article>
