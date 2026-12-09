@@ -4,6 +4,8 @@
 
 On this M2 Max, the installed EvonInfer completed all 32 tickets at 12.00 correct jobs per minute. The fastest measured peer, nanoattention 0.3.77 with its cartridge cache enabled, completed 26/32 at 23.23. oMLX completed 28/32 at 11.67. The upstream nanoattention default with caching disabled delivered 3.24. These four profiles used the same target and draft files. [December Mac comparison](macos-agent-comparison.md) · [Case records](evidence/macos-agent-peers.json)
 
+The optional M2 Max agent profile subsequently passed 64/64 matched tickets at 35.61 correct jobs/min, compared with 49/64 at 22.67 on the cache-enabled upstream. This is a source-profile result on the two-call CI workflow. [Performance acceptance and limits](performance-acceptance.md)
+
 EvonInfer gives a developer a local workspace for testing an agent against a real model, inspecting a failed tool round trip and measuring what a change costs. On the local four-client CI workload, the installed service completed 32/32 tickets at 10.26 and 10.64 correct jobs per minute in two runs. The recorded stock v0.3.75 controls completed 25/32 at 3.50. The distributable product is a macOS client. The same screens work in a browser. The model server can be on the operator's Mac or at a separately configured HTTPS endpoint. [Installed measurements](evidence/production-agents.json) · [Final package repeat](evidence/production-agents-repeat.json)
 
 ![EvonInfer Playground after a two-turn CI tool exchange on the reference Mac](assets/server-refract.png)

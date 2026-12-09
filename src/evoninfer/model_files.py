@@ -198,7 +198,8 @@ def inventory(name, receipts, *, library=None, source_folder=None):
     )
 
 
-def _hash(path, file, check):
+def verify_file(path, file, check):
+    """Verify file contents and stable metadata against a locked model entry."""
     method, expected = file["digest"].split(":")
     h = (
         hashlib.sha256()
@@ -338,7 +339,7 @@ def prepare(snapshot, receipts, save, check, report):
         if source:
             if receipts.get(file["digest"]) != _signature(source):
                 try:
-                    save(file["digest"], _hash(source, file, check))
+                    save(file["digest"], verify_file(source, file, check))
                 except ValueError:
                     save("rejected:" + file["digest"], _signature(source))
                     raise
@@ -353,7 +354,7 @@ def prepare(snapshot, receipts, save, check, report):
                         while data := src.read(4 * CHUNK):
                             check()
                             out.write(data)
-                save(file["digest"], _hash(tmp, file, check))
+                save(file["digest"], verify_file(tmp, file, check))
                 check_volume()
                 os.replace(tmp, dest)
         else:
@@ -375,7 +376,7 @@ def prepare(snapshot, receipts, save, check, report):
             )
             report("Verifying", rel, completed + file["size"], total)
             try:
-                _hash(tmp, file, check)
+                verify_file(tmp, file, check)
             except ValueError as exc:
                 tmp.unlink(missing_ok=True)
                 raise ValueError(

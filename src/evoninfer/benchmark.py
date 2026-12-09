@@ -25,17 +25,8 @@ def common_checkpoint(left, right, block):
     return common // block * block
 
 
-def _job(
-    url,
-    key,
-    seed,
-    index,
-    lines,
-    scope,
-    moe_mode,
-    external_model=None,
-    reference_effort=None,
-):
+def ticket_case(seed, index, lines):
+    """Build the versioned work order, observation and input fingerprint."""
     rng = random.Random(seed * 100000 + index)
     ticket = f"Q-{rng.randrange(1000000):06d}"
     receipt = f"{rng.getrandbits(40):010x}"
@@ -69,6 +60,23 @@ def _job(
     fingerprint = hashlib.sha256(
         json.dumps([messages, tool, status, receipt], sort_keys=True).encode()
     ).hexdigest()
+    return messages, tool, ticket, status, receipt, fingerprint
+
+
+def _job(
+    url,
+    key,
+    seed,
+    index,
+    lines,
+    scope,
+    moe_mode,
+    external_model=None,
+    reference_effort=None,
+):
+    messages, tool, ticket, status, receipt, fingerprint = ticket_case(
+        seed, index, lines
+    )
     client = Client(
         url,
         key,

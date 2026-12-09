@@ -50,11 +50,22 @@ def pool_trials(trials, reference):
                 "The case grades do not agree with the trial totals"
             )
         seconds = trial["wall_s"]
-        if not math.isfinite(seconds) or seconds <= 0:
+        if (
+            type(seconds) not in (int, float)
+            or not math.isfinite(seconds)
+            or seconds <= 0
+        ):
             raise ValueError("Trial wall time must be finite and positive")
         case_times = [c["wall_s"] for c in cases]
-        if any(not math.isfinite(t) or t < 0 for t in case_times):
-            raise ValueError("Case durations must be finite and nonnegative")
+        if any(
+            type(t) not in (int, float)
+            or not math.isfinite(t)
+            or not 0 < t <= seconds
+            for t in case_times
+        ):
+            raise ValueError(
+                "Case durations must be positive and within the trial wall time"
+            )
         times.extend(case_times)
         total_time += seconds
         passes += passed

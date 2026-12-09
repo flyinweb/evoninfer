@@ -8,7 +8,7 @@ EvonWork is a fully open-source Mac and web client. In local mode, Qwen inferenc
 | --- | --- |
 | [![EvonBot reads a file and returns its verification receipt](docs/assets/bot-refract.png)](docs/assets/bot-refract.png) | [![EvonInfer shows a completed tool exchange and its request timeline](docs/assets/server-refract.png)](docs/assets/server-refract.png) |
 
-[Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
+[Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png) · [Blocking performance checks and latest Mac results](docs/performance-acceptance.md)
 
 ## Quick start
 

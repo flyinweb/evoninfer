@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify
+.PHONY: setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -17,11 +17,33 @@ test: fusion
 	uv run --locked pytest -m 'not browser'
 	uv run --locked evoninfer selftest
 
+# All contributors can verify the reference Mac run. Only measurement needs Metal.
+PERF_EVIDENCE ?= docs/evidence/performance-gate.json
+PERF_OUTPUT ?= .build/performance/latest.json
+QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
+QUALITY_OUTPUT ?= .build/performance/workloads.json
+
+perf-lint:
+	$(MAKE) -k perf-agent-lint perf-workload-lint
+
+perf-agent-lint:
+	uv run --locked python scripts/performance_lint.py --evidence "$(PERF_EVIDENCE)"
+
+perf-workload-lint:
+	uv run --locked python scripts/workload_lint.py --timing "$(PERF_EVIDENCE)" --evidence "$(QUALITY_EVIDENCE)"
+
+perf-measure-workloads:
+	uv run --locked --extra inference python scripts/workload_lint.py --measure --bundle "$(M2MAX_BUNDLE)" --bfcl-checkout "$(BFCL_CHECKOUT)" --timing "$(PERF_OUTPUT)" --evidence "$(QUALITY_OUTPUT)"
+
+perf-measure:
+	uv run --locked --extra inference python scripts/compare_local.py --performance-gate --stock-checkout "$(STOCK_CHECKOUT)" --stock-binary "$(STOCK_BINARY)" $(if $(M2MAX_BUNDLE),--qwen4-m2max-bundle "$(M2MAX_BUNDLE)") --output "$(PERF_OUTPUT)"
+
 lint:
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	cargo fmt --check --manifest-path native/fusion/Cargo.toml
 	cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml
+	$(MAKE) perf-lint
 
 studio:
 	uv run --locked --extra bot evoninfer console

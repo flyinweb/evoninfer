@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import json
 import os
+import secrets
 import signal
 import socket
 import subprocess
@@ -14,8 +15,9 @@ import time
 from pathlib import Path
 
 import energy
+import performance_lint as gate
 
-from evoninfer import config
+from evoninfer import config, hardware, model_files
 from evoninfer.benchmark import measure
 from evoninfer.client import Client
 from evoninfer.connection import Connection
@@ -69,6 +71,16 @@ def main():
         choices=(256, 512, 1024, 2048),
         default=2048,
     )
+    parser.add_argument(
+        "--performance-gate",
+        action="store_true",
+        help="Run the fixed eight-seed promotion protocol with upstream cartridge caching.",
+    )
+    parser.add_argument(
+        "--qwen4-m2max-bundle",
+        type=Path,
+        help="Measure the M2 Max bundle with scoped checkpoints, verified request proposals and bounded continuation repair.",
+    )
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--clients", type=int, default=4)
     parser.add_argument("--reference-lines", type=int, default=160)
@@ -84,10 +96,26 @@ def main():
     rev = subprocess.check_output(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
     ).strip()
-    if rev != PIN:
+    if args.performance_gate:
+        if (
+            args.stock_control
+            or args.seed
+            or args.energy
+            or args.prefix_first_tokens != 2048
+            or (args.jobs, args.clients, args.reference_lines) != (8, 4, 160)
+        ):
+            parser.error(
+                "Performance gates require the complete fixed protocol and fresh controls"
+            )
+        if subprocess.run(
+            ["git", "-C", str(checkout), "diff", "--quiet", "HEAD", "--"]
+        ).returncode:
+            parser.error("The reference checkout has local modifications")
+    expected_rev = gate.STOCK if args.performance_gate else PIN
+    if rev != expected_rev:
         parser.error("The stock checkout differs from the release pin")
     target, draft = config.model_path("target"), config.model_path("draft")
-    key = config.api_key()
+    key = secrets.token_urlsafe(32)
 
     def binary_hash(path):
         with path.open("rb") as binary:
@@ -118,6 +146,27 @@ def main():
         "warmup": "one generative request per process",
         "trials": [],
     }
+    if args.performance_gate:
+        for name, directory in (("MLX Q4", target), ("DFlash2", draft)):
+            for entry in model_files.catalog()[name]["files"]:
+                model_files.verify_file(
+                    directory / entry["path"], entry, lambda: None
+                )
+        report.update(
+            protocol=gate.PROTOCOL,
+            hardware=hardware.identity(),
+            source_sha256=gate.source_digest(),
+            weights_sha256=gate.locked_weight_digest(),
+            native_sha256=report["fused_sha256"],
+            fusion_sha256=binary_hash(config.native_library()),
+            profile="m2max-agent" if args.qwen4_m2max_bundle else "default",
+        )
+        if args.qwen4_m2max_bundle:
+            report["bundle_files"] = {
+                p.name: binary_hash(p)
+                for p in sorted(args.qwen4_m2max_bundle.iterdir())
+                if p.is_file()
+            }
     if args.energy and args.stock_control:
         parser.error("Energy sampling requires fresh matched controls")
     meter = energy.build_meter() if args.energy else None
@@ -152,7 +201,9 @@ def main():
         tmp.write_text(json.dumps(report, indent=2) + "\n")
         tmp.replace(args.output)
 
-    for index, seed in enumerate(args.seed or [1208, 1209]):
+    for index, seed in enumerate(
+        gate.SEEDS if args.performance_gate else args.seed or [1208, 1209]
+    ):
         paired = {}
         for build in (
             ("stock", "fused") if index % 2 == 0 else ("fused", "stock")
@@ -167,7 +218,19 @@ def main():
                     port = sock.getsockname()[1]
                 url = f"http://127.0.0.1:{port}/v1"
                 env = {
-                    **os.environ,
+                    **{
+                        k: v
+                        for k, v in os.environ.items()
+                        if not args.performance_gate
+                        or not k.startswith(
+                            (
+                                "NANO_",
+                                "NANOAGENT_",
+                                "NANOATTENTION_",
+                                "EVONINFER_",
+                            )
+                        )
+                    },
                     "EVONINFER_HOME": home,
                     "NANOAGENT_HOME": home,
                     "EVONINFER_API_KEY": key,
@@ -201,6 +264,27 @@ def main():
                         str(port),
                     ]
                 )
+                if args.performance_gate and build == "stock":
+                    cmd.extend(
+                        [
+                            "--cache-dir",
+                            str(Path(home) / "cartridges"),
+                            "--cache-max-gb",
+                            "12",
+                            "--cache-min-tokens",
+                            "256",
+                        ]
+                    )
+                if build == "fused":
+                    env["EVONINFER_BUILD"] = str(config.build_dir())
+                    if args.qwen4_m2max_bundle:
+                        cmd.extend(
+                            [
+                                "--qwen4-m2max-bundle",
+                                str(args.qwen4_m2max_bundle.resolve()),
+                            ]
+                        )
+                        cmd.extend(["--agent-profile", "throughput"])
                 ownership = (
                     model_lease(target)
                     if build == "stock"
@@ -225,10 +309,17 @@ def main():
                                     f"{build} startup failed"
                                 ) from exc
                             time.sleep(0.3)
-                    Client(url, key, "benchmark-warmup").turn(
+                    warm = Client(url, key, "benchmark-warmup").turn(
                         [dict(role="user", content="Reply only with 42.")],
                         cap=32,
                     )
+                    if (
+                        args.performance_gate
+                        and (warm.get("content") or "").strip() != "42"
+                    ):
+                        raise RuntimeError(
+                            f"{build} did not pass the untimed startup request"
+                        )
                     with energy.sample(meter) as counters:
                         paired[build] = measure(
                             url,
@@ -263,11 +354,25 @@ def main():
         ]:
             raise RuntimeError("Mismatched inputs")
         report["trials"].append(
-            dict(seed=seed, stock_reused=seed in stock_trials, **paired)
+            dict(
+                seed=seed,
+                order=list(paired),
+                stock_reused=seed in stock_trials,
+                **paired,
+            )
         )
         save()
     if source_hash() != report["serving_sources_sha256"]:
         raise RuntimeError("Serving sources changed during measurement")
+    if args.performance_gate and (
+        gate.source_digest() != report["source_sha256"]
+        or binary_hash(config.build_dir() / "native/bin/nano")
+        != report["native_sha256"]
+        or binary_hash(config.native_library()) != report["fusion_sha256"]
+    ):
+        raise RuntimeError(
+            "Measured engine or evaluator changed during qualification"
+        )
     sums = {
         b: dict(
             passed=sum(t[b]["passed"] for t in report["trials"]),
@@ -298,6 +403,8 @@ def main():
     )
     save()
     print(json.dumps(report["combined"], indent=2))
+    if args.performance_gate:
+        raise SystemExit(gate.main(["--evidence", str(args.output)]))
 
 
 if __name__ == "__main__":

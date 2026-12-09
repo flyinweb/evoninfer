@@ -127,6 +127,15 @@ class Client:
                                     ).items()
                                     if k
                                     in (
+                                        "hint_rounds",
+                                        "hint_accepted",
+                                        "speculative_batches",
+                                        "speculative_proposed",
+                                        "speculative_accepted",
+                                        "draft_gpu_seconds",
+                                        "verify_gpu_seconds",
+                                        "native_attempts",
+                                        "json_repair",
                                         "decode_seconds",
                                         "prefill_seconds",
                                         "static_prefix_reused",

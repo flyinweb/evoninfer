@@ -1,0 +1,768 @@
+{
+  "source_sha256": "9d40fca99ab2eb8cb310fc96e2d8eb744259f6f7c932e038d008b53f2cd29e8e",
+  "native_sha256": "21536cb5beba7e4f2d129dc567b77713f05dcdd2323b4c8debef1f51fdfb3aa8",
+  "fusion_sha256": "1030e92cd833278474c000283f26cd2485c18b41314d2f25ea363b1a4852dd7b",
+  "profile": "m2max-agent",
+  "bundle_files": {
+    "coefficients.metal": "45ba80d14313a3dcf135740ec899bd9091f5dbc71cb57f5bbcef84cd5ad9dfbd",
+    "kernels.txt": "1cd40247b10579476d3c7dd3d05230e0421634dcf6cfe872e9fca69155309b18",
+    "manifest.json": "c374fb6732ad85c694a3bc083ea3336cc1266c51fc527e87362e0bc4589cffef",
+    "pipelines.metallib": "67bd3b299447e86591de2d834f4a8d2bcb72918aba7ef58af24f1dff5b7d0023"
+  },
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "evaluator_sha256": "1929d85e307b1041f44cbd8edeac6ee0828fd327dade848af42ca3d14dc00888",
+  "suites": {
+    "local_reference_sha256": "21536cb5beba7e4f2d129dc567b77713f05dcdd2323b4c8debef1f51fdfb3aa8",
+    "reasoning": "off",
+    "suites": [
+      {
+        "dataset": "agent-tools",
+        "fixture_sha256": "608a0068bbf068912a42efecff2212dcdd3d1aa1364e97f02d09f9e4fe28339a",
+        "passed": 4,
+        "total": 4,
+        "status": "complete",
+        "cases": [
+          {
+            "id": "ci-1",
+            "passed": true,
+            "detail": "Verified tool, status and receipt",
+            "elapsed_ms": 1284.22,
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              30,
+              32
+            ]
+          },
+          {
+            "id": "ci-2",
+            "passed": true,
+            "detail": "Verified tool, status and receipt",
+            "elapsed_ms": 1496.33,
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              30,
+              32
+            ]
+          },
+          {
+            "id": "ci-3",
+            "passed": true,
+            "detail": "Verified tool, status and receipt",
+            "elapsed_ms": 1273.55,
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              30,
+              22
+            ]
+          },
+          {
+            "id": "ci-4",
+            "passed": true,
+            "detail": "Verified tool, status and receipt",
+            "elapsed_ms": 1265.09,
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              30,
+              20
+            ]
+          }
+        ]
+      },
+      {
+        "dataset": "gsm8k",
+        "fixture_sha256": "c665ccf4850000e72523a0003a9936a40cad6b10b6a95335e93b65f9383423ba",
+        "passed": 8,
+        "total": 8,
+        "status": "complete",
+        "cases": [
+          {
+            "id": "gsm-0",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 1556.52,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              84
+            ]
+          },
+          {
+            "id": "gsm-17",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 1609.37,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              144
+            ]
+          },
+          {
+            "id": "gsm-43",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 2402.21,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              165
+            ]
+          },
+          {
+            "id": "gsm-79",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 1086.39,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              49
+            ]
+          },
+          {
+            "id": "gsm-111",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 3189.95,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              203
+            ]
+          },
+          {
+            "id": "gsm-152",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 1168.84,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              105
+            ]
+          },
+          {
+            "id": "gsm-233",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 1229.62,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              75
+            ]
+          },
+          {
+            "id": "gsm-309",
+            "passed": true,
+            "detail": "Answer matched",
+            "elapsed_ms": 1693.5,
+            "request_count": 1,
+            "completion_tokens_by_request": [
+              102
+            ]
+          }
+        ]
+      },
+      {
+        "dataset": "aider-python",
+        "fixture_sha256": "e24f11635fc5bed5f7e8c6e6311f2c69b248d337bc5f91fcce229f380f866e29",
+        "passed": 0,
+        "total": 3,
+        "status": "complete",
+        "cases": [
+          {
+            "id": "transpose",
+            "passed": false,
+            "detail": "8/12 tests",
+            "elapsed_ms": 5480.61,
+            "attempts": [
+              {
+                "ran": 12,
+                "failed": 4,
+                "skipped": 0,
+                "total": 12,
+                "passed": false
+              },
+              {
+                "ran": 12,
+                "failed": 4,
+                "skipped": 0,
+                "total": 12,
+                "passed": false
+              }
+            ],
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              139,
+              179
+            ]
+          },
+          {
+            "id": "wordy",
+            "passed": false,
+            "detail": "21/25 tests",
+            "elapsed_ms": 13310.73,
+            "attempts": [
+              {
+                "ran": 25,
+                "failed": 9,
+                "skipped": 0,
+                "total": 25,
+                "passed": false
+              },
+              {
+                "ran": 25,
+                "failed": 4,
+                "skipped": 0,
+                "total": 25,
+                "passed": false
+              }
+            ],
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              473,
+              518
+            ]
+          },
+          {
+            "id": "bowling",
+            "passed": false,
+            "detail": "16/31 tests",
+            "elapsed_ms": 29379.78,
+            "attempts": [
+              {
+                "ran": 0,
+                "failed": 1,
+                "skipped": 0,
+                "total": 31,
+                "passed": false
+              },
+              {
+                "ran": 31,
+                "failed": 15,
+                "skipped": 0,
+                "total": 31,
+                "passed": false
+              }
+            ],
+            "request_count": 2,
+            "completion_tokens_by_request": [
+              1853,
+              805
+            ]
+          }
+        ]
+      },
+      {
+        "dataset": "long-iteration",
+        "fixture_sha256": "b29d2439bac4f91a1ac25a2e93684ecd1e36b8e5f5c80f6f21974deeb9d9de70",
+        "passed": 1,
+        "total": 2,
+        "status": "complete",
+        "cases": [
+          {
+            "id": "ledger-120801",
+            "passed": false,
+            "detail": "9/10 states \u00b7 audit True",
+            "elapsed_ms": 21030.05,
+            "turns": [
+              {
+                "turn": 1,
+                "correct": true
+              },
+              {
+                "turn": 2,
+                "correct": true
+              },
+              {
+                "turn": 3,
+                "correct": true
+              },
+              {
+                "turn": 4,
+                "correct": true
+              },
+              {
+                "turn": 5,
+                "correct": true
+              },
+              {
+                "turn": 6,
+                "correct": true
+              },
+              {
+                "turn": 7,
+                "correct": true
+              },
+              {
+                "turn": 8,
+                "correct": false
+              },
+              {
+                "turn": 9,
+                "correct": true
+              },
+              {
+                "turn": 10,
+                "correct": true
+              }
+            ],
+            "request_count": 28,
+            "completion_tokens_by_request": [
+              89,
+              13,
+              68,
+              54,
+              13,
+              33,
+              38,
+              13,
+              29,
+              81,
+              13,
+              31,
+              39,
+              13,
+              30,
+              74,
+              13,
+              31,
+              93,
+              13,
+              33,
+              65,
+              53,
+              13,
+              38,
+              13,
+              32,
+              61
+            ]
+          },
+          {
+            "id": "ledger-120802",
+            "passed": true,
+            "detail": "10/10 states \u00b7 audit True",
+            "elapsed_ms": 17926.28,
+            "turns": [
+              {
+                "turn": 1,
+                "correct": true
+              },
+              {
+                "turn": 2,
+                "correct": true
+              },
+              {
+                "turn": 3,
+                "correct": true
+              },
+              {
+                "turn": 4,
+                "correct": true
+              },
+              {
+                "turn": 5,
+                "correct": true
+              },
+              {
+                "turn": 6,
+                "correct": true
+              },
+              {
+                "turn": 7,
+                "correct": true
+              },
+              {
+                "turn": 8,
+                "correct": true
+              },
+              {
+                "turn": 9,
+                "correct": true
+              },
+              {
+                "turn": 10,
+                "correct": true
+              }
+            ],
+            "request_count": 21,
+            "completion_tokens_by_request": [
+              85,
+              20,
+              58,
+              54,
+              40,
+              38,
+              37,
+              53,
+              39,
+              39,
+              45,
+              54,
+              39,
+              79,
+              39,
+              51,
+              53,
+              43,
+              38,
+              50,
+              61
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "recurrent": {
+    "trials": [
+      {
+        "user_hint_width": 32,
+        "completed_turns_before_hint": 1,
+        "first_tool_verify_cap": 0,
+        "same_tenant_across_seeds": false,
+        "response_contract": "two-labels",
+        "moe_mode": null,
+        "phases": {
+          "queue_ms": 0.14400000000000002,
+          "prepare_ms": 28.061000000000007,
+          "prefill_seconds": 2.3685379987582564,
+          "new_prefill_tokens": 1494,
+          "static_prefix_reused": 0,
+          "hint_accepted": 93,
+          "numerical_retries": 0
+        },
+        "seed": 27131,
+        "concurrency": 1,
+        "requested_jobs": 16,
+        "passed": 2,
+        "elapsed_s": 17.767178250476718,
+        "decode_s": 15.34015699941665,
+        "output_tokens": 1062,
+        "native_decode_tps": 69.2300606858447,
+        "end_to_end_tps": 59.773138144291714,
+        "reasoning": "low",
+        "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+        "cases": [
+          {
+            "ticket": "CI-27131-01",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 4.939433459192514,
+            "output_tokens": 201
+          },
+          {
+            "ticket": "CI-27131-02",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.7120992494747043,
+            "output_tokens": 214
+          },
+          {
+            "ticket": "CI-27131-03",
+            "passed": false,
+            "detail": "Output limit reached (512 tokens)",
+            "elapsed_s": 10.11561116669327,
+            "output_tokens": 647
+          }
+        ]
+      },
+      {
+        "user_hint_width": 32,
+        "completed_turns_before_hint": 1,
+        "first_tool_verify_cap": 0,
+        "same_tenant_across_seeds": false,
+        "response_contract": "two-labels",
+        "moe_mode": null,
+        "phases": {
+          "queue_ms": 0.9140000000000005,
+          "prepare_ms": 332.409,
+          "prefill_seconds": 8.226800001226366,
+          "new_prefill_tokens": 2648,
+          "static_prefix_reused": 0,
+          "hint_accepted": 1337,
+          "numerical_retries": 0
+        },
+        "seed": 84137,
+        "concurrency": 1,
+        "requested_jobs": 16,
+        "passed": 16,
+        "elapsed_s": 45.005641042254865,
+        "decode_s": 36.18214800208807,
+        "output_tokens": 4157,
+        "native_decode_tps": 114.89091249530293,
+        "end_to_end_tps": 92.3661990748466,
+        "reasoning": "low",
+        "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+        "cases": [
+          {
+            "ticket": "CI-84137-01",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 6.141894665546715,
+            "output_tokens": 246
+          },
+          {
+            "ticket": "CI-84137-02",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.867662124335766,
+            "output_tokens": 265
+          },
+          {
+            "ticket": "CI-84137-03",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.5766728753224015,
+            "output_tokens": 256
+          },
+          {
+            "ticket": "CI-84137-04",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.722822332754731,
+            "output_tokens": 260
+          },
+          {
+            "ticket": "CI-84137-05",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.3489569574594498,
+            "output_tokens": 256
+          },
+          {
+            "ticket": "CI-84137-06",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.5336360409855843,
+            "output_tokens": 262
+          },
+          {
+            "ticket": "CI-84137-07",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.675712208263576,
+            "output_tokens": 263
+          },
+          {
+            "ticket": "CI-84137-08",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.3078457498922944,
+            "output_tokens": 256
+          },
+          {
+            "ticket": "CI-84137-09",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.4575121654197574,
+            "output_tokens": 265
+          },
+          {
+            "ticket": "CI-84137-10",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.5770887918770313,
+            "output_tokens": 263
+          },
+          {
+            "ticket": "CI-84137-11",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.616724207997322,
+            "output_tokens": 259
+          },
+          {
+            "ticket": "CI-84137-12",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.527218417264521,
+            "output_tokens": 265
+          },
+          {
+            "ticket": "CI-84137-13",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.539848250336945,
+            "output_tokens": 263
+          },
+          {
+            "ticket": "CI-84137-14",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 3.158648875541985,
+            "output_tokens": 256
+          },
+          {
+            "ticket": "CI-84137-15",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.3740044999867678,
+            "output_tokens": 259
+          },
+          {
+            "ticket": "CI-84137-16",
+            "passed": true,
+            "checks": {
+              "tool_and_arguments": true,
+              "final_answer": true,
+              "status_words": true,
+              "receipt": true
+            },
+            "elapsed_s": 2.579309707507491,
+            "output_tokens": 263
+          }
+        ]
+      }
+    ],
+    "total_requested": 32,
+    "passed": 18,
+    "output_tokens": 5219,
+    "native_decode_tps": 101.29593386490721,
+    "end_to_end_tps": 83.14108014906866
+  },
+  "bfcl": {
+    "upstream": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+    "category": "multi_turn_base",
+    "reasoning": "off",
+    "expected_cases": 6,
+    "passed": 1,
+    "cases": [
+      {
+        "id": "multi_turn_base_82",
+        "input_sha256": "2c5d83c44d50ce647ebfd826046ddab4323956ca38fcb3e6033d3c24620c5fc5",
+        "passed": true,
+        "reason": "",
+        "seconds": 23.769,
+        "requests": 8
+      },
+      {
+        "id": "multi_turn_base_93",
+        "input_sha256": "5ec6d9caafd9a217e5652f124007de2f284fd8767bb1b68f9a91cf4e54a5eec3",
+        "passed": false,
+        "reason": "multi_turn:execution_response_mismatch",
+        "seconds": 16.824,
+        "requests": 7
+      },
+      {
+        "id": "multi_turn_base_105",
+        "input_sha256": "15d99cf5cac6d28a7f5eda5713ddfac4b3e3de5c5c58145cc6a168162d5a078e",
+        "passed": false,
+        "reason": "multi_turn:execution_response_mismatch",
+        "seconds": 14.659,
+        "requests": 5
+      },
+      {
+        "id": "multi_turn_base_110",
+        "input_sha256": "e222c9a2733f95fff913828e13bca9a7c01f3959a78b012b2569d766fc4e60b0",
+        "passed": false,
+        "reason": "multi_turn:empty_turn_model_response",
+        "seconds": 26.674,
+        "requests": 8
+      },
+      {
+        "id": "multi_turn_base_164",
+        "input_sha256": "5235fe0ecdbc4a4769d53e7d26efd768dde6dc743b2aa87fd3cfb5024fa4d54e",
+        "passed": false,
+        "reason": "multi_turn:empty_turn_model_response",
+        "seconds": 31.344,
+        "requests": 9
+      },
+      {
+        "id": "multi_turn_base_173",
+        "input_sha256": "15915f1fa9d3d15387aefda66e7440dfbd71b88d6d322fbf631c89e9d028647b",
+        "passed": false,
+        "reason": "multi_turn:instance_state_mismatch",
+        "seconds": 30.664,
+        "requests": 8
+      }
+    ]
+  }
+}

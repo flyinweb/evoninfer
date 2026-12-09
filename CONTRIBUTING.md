@@ -17,3 +17,7 @@ Start with the [project board](project/STATUS.md), [architecture](docs/architect
 Owned Python follows the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) with Ruff formatting, 80-column wrapping, descriptive public docstrings and explicit exceptions. Prefer established modules, typed boundaries and named, single-purpose functions. JavaScript uses ES modules and Prettier; Rust uses rustfmt; Zig uses zig fmt. Format owned changes and keep imported upstream code recognizable. Exhaustive reformatting of vendored code obscures upstream comparisons.
 
 Keep all distributed UI, documentation, errors, schemas and fixture labels in English. UI changes must support keyboard navigation, narrow viewports, offline first launch, connected state and backend failures. Unit tests use contract doubles. Numerical and performance claims require a native engine and identified hardware. [Security policy](SECURITY.md)
+
+## Performance review
+
+Run `make lint` for every change. A change to serving code, native code, model locks or benchmark inputs needs current reference Mac evidence. The checks cover cached upstream nanoattention, a separate seeded cohort, single-client agent throughput, code, math and multi-turn quality. Candidate-only results belong in the review until each applicable check passes. [Performance acceptance and reproduction](docs/performance-acceptance.md)

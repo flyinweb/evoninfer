@@ -1,0 +1,635 @@
+{
+  "scope": "Exploratory sequential runs on two development seeds. Normal desktop power and thermal conditions. Freeze and fresh paired measurement follow separately.",
+  "trials": [
+    {
+      "profile": "Semantic checkpoint; standard kernels and first-tool verification",
+      "seed": 1208,
+      "passed": 7,
+      "jobs": 8,
+      "wall_s": 28.002309957519174,
+      "correct_per_minute": 14.99876262483916,
+      "p95_job_s": 14.861084250733256,
+      "sums": {
+        "prefill_seconds": 15.381825002841651,
+        "decode_seconds": 9.37194300070405
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "767339632138423d0d996146894de70deda095789e4fa668ff453f40b6cf0292"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "981c3ae463519ed193cb229851490148c1709fb5b50c94fbf91b5e4396781a59"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "b7d39c7d97ef29dc72297ace7f827058174232612dbdb5a52079f73810241bd2"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "c8413676678f7195e0b5187142b30ee20f5b82cd1c293181d0b4632230f87a61"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "5627947d00d96e79807fbc34d5e3059d4842f8a0dfeda19461fc1d859abdfae8"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "failure": "ValueError: Unexpected tool call after the observation",
+          "input_sha256": "d0415002f1d133065d5298e27293828e425047ec5858bb5aa613fd705fa8f389"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "cf58f198807fd05e2a0d97abc349274461f174f385ff1ce5a9cd5124ac5bb055"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint; standard kernels and first-tool verification",
+      "seed": 1217,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 30.685463707894087,
+      "correct_per_minute": 15.64258583703645,
+      "p95_job_s": 22.916017916984856,
+      "sums": {
+        "prefill_seconds": 17.09732499998063,
+        "decode_seconds": 9.77108300011605
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "be58102360d0124c49cd14bb5e67b0497d185d3eb637ea1ae2a3ced909487615"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "124e4969b278c9fcb972e3dd5197428a96d2513c4efc11bd91f351d32c066b37"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7240634d8b42910d0873cca683a81ff3b1b4e8b9f9a54f1d2bfc64037c4e3d6c"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "52ab663a1bccac4e1ea4b555e42b74f0e35a0e280149a01fe78615dcd2bb030e"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "4e3290d01f18886e6f83710a02b501f3bea7065b2f247cd8622dae22d1ee934f"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "226ba0fcaa42ad2f4a7000ace4f5ee49a85f5808806797a8258ff322af647787"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7b495520c20463bc8b317ac4035f56ac7683446189fd5cc59abd894201576ff3"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "55155b33099cbac2477533616cca37b5b2036851618db1e536968f680a8dde12"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint plus embedded Metal archive",
+      "seed": 1208,
+      "passed": 7,
+      "jobs": 8,
+      "wall_s": 32.839769375510514,
+      "correct_per_minute": 12.789371179725919,
+      "p95_job_s": 18.96647550072521,
+      "sums": {
+        "prefill_seconds": 18.32799100037664,
+        "decode_seconds": 10.79322199895978
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "767339632138423d0d996146894de70deda095789e4fa668ff453f40b6cf0292"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "981c3ae463519ed193cb229851490148c1709fb5b50c94fbf91b5e4396781a59"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "b7d39c7d97ef29dc72297ace7f827058174232612dbdb5a52079f73810241bd2"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "c8413676678f7195e0b5187142b30ee20f5b82cd1c293181d0b4632230f87a61"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "5627947d00d96e79807fbc34d5e3059d4842f8a0dfeda19461fc1d859abdfae8"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "failure": "ValueError: Unexpected tool call after the observation",
+          "input_sha256": "d0415002f1d133065d5298e27293828e425047ec5858bb5aa613fd705fa8f389"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "cf58f198807fd05e2a0d97abc349274461f174f385ff1ce5a9cd5124ac5bb055"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint plus embedded Metal archive",
+      "seed": 1217,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 19.07734191697091,
+      "correct_per_minute": 25.16073791040037,
+      "p95_job_s": 11.87842879164964,
+      "sums": {
+        "prefill_seconds": 7.129502999596298,
+        "decode_seconds": 8.35336599778384
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "be58102360d0124c49cd14bb5e67b0497d185d3eb637ea1ae2a3ced909487615"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "124e4969b278c9fcb972e3dd5197428a96d2513c4efc11bd91f351d32c066b37"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7240634d8b42910d0873cca683a81ff3b1b4e8b9f9a54f1d2bfc64037c4e3d6c"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "52ab663a1bccac4e1ea4b555e42b74f0e35a0e280149a01fe78615dcd2bb030e"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "4e3290d01f18886e6f83710a02b501f3bea7065b2f247cd8622dae22d1ee934f"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "226ba0fcaa42ad2f4a7000ace4f5ee49a85f5808806797a8258ff322af647787"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7b495520c20463bc8b317ac4035f56ac7683446189fd5cc59abd894201576ff3"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "55155b33099cbac2477533616cca37b5b2036851618db1e536968f680a8dde12"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint, embedded archive and first-tool DFlash",
+      "seed": 1208,
+      "passed": 7,
+      "jobs": 8,
+      "wall_s": 30.152364749461412,
+      "correct_per_minute": 13.92925574792611,
+      "p95_job_s": 17.087468874640763,
+      "sums": {
+        "prefill_seconds": 18.65473499894142,
+        "decode_seconds": 8.2541009997949
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "767339632138423d0d996146894de70deda095789e4fa668ff453f40b6cf0292"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "981c3ae463519ed193cb229851490148c1709fb5b50c94fbf91b5e4396781a59"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "b7d39c7d97ef29dc72297ace7f827058174232612dbdb5a52079f73810241bd2"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "c8413676678f7195e0b5187142b30ee20f5b82cd1c293181d0b4632230f87a61"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "5627947d00d96e79807fbc34d5e3059d4842f8a0dfeda19461fc1d859abdfae8"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "failure": "ValueError: Unexpected tool call after the observation",
+          "input_sha256": "d0415002f1d133065d5298e27293828e425047ec5858bb5aa613fd705fa8f389"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "cf58f198807fd05e2a0d97abc349274461f174f385ff1ce5a9cd5124ac5bb055"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint, embedded archive and first-tool DFlash",
+      "seed": 1217,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 20.66203891672194,
+      "correct_per_minute": 23.231008417641323,
+      "p95_job_s": 13.194614875130355,
+      "sums": {
+        "prefill_seconds": 8.433375998400152,
+        "decode_seconds": 8.564678999595344
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "be58102360d0124c49cd14bb5e67b0497d185d3eb637ea1ae2a3ced909487615"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "124e4969b278c9fcb972e3dd5197428a96d2513c4efc11bd91f351d32c066b37"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7240634d8b42910d0873cca683a81ff3b1b4e8b9f9a54f1d2bfc64037c4e3d6c"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "52ab663a1bccac4e1ea4b555e42b74f0e35a0e280149a01fe78615dcd2bb030e"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "4e3290d01f18886e6f83710a02b501f3bea7065b2f247cd8622dae22d1ee934f"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "226ba0fcaa42ad2f4a7000ace4f5ee49a85f5808806797a8258ff322af647787"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7b495520c20463bc8b317ac4035f56ac7683446189fd5cc59abd894201576ff3"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "55155b33099cbac2477533616cca37b5b2036851618db1e536968f680a8dde12"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint and context-preserving format retry",
+      "seed": 1208,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 20.600964500568807,
+      "correct_per_minute": 23.299879963714652,
+      "p95_job_s": 13.467064875178039,
+      "sums": {
+        "prefill_seconds": 8.553078999742866,
+        "decode_seconds": 8.21964699961245
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "767339632138423d0d996146894de70deda095789e4fa668ff453f40b6cf0292"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "981c3ae463519ed193cb229851490148c1709fb5b50c94fbf91b5e4396781a59"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "b7d39c7d97ef29dc72297ace7f827058174232612dbdb5a52079f73810241bd2"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "c8413676678f7195e0b5187142b30ee20f5b82cd1c293181d0b4632230f87a61"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "5627947d00d96e79807fbc34d5e3059d4842f8a0dfeda19461fc1d859abdfae8"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "d0415002f1d133065d5298e27293828e425047ec5858bb5aa613fd705fa8f389"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "cf58f198807fd05e2a0d97abc349274461f174f385ff1ce5a9cd5124ac5bb055"
+        }
+      ]
+    },
+    {
+      "profile": "Semantic checkpoint and context-preserving format retry",
+      "seed": 1217,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 18.629985791631043,
+      "correct_per_minute": 25.764914980000977,
+      "p95_job_s": 12.904157250188291,
+      "sums": {
+        "prefill_seconds": 9.78252800181508,
+        "decode_seconds": 8.578128001652658
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "be58102360d0124c49cd14bb5e67b0497d185d3eb637ea1ae2a3ced909487615"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "124e4969b278c9fcb972e3dd5197428a96d2513c4efc11bd91f351d32c066b37"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7240634d8b42910d0873cca683a81ff3b1b4e8b9f9a54f1d2bfc64037c4e3d6c"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "52ab663a1bccac4e1ea4b555e42b74f0e35a0e280149a01fe78615dcd2bb030e"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "4e3290d01f18886e6f83710a02b501f3bea7065b2f247cd8622dae22d1ee934f"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "226ba0fcaa42ad2f4a7000ace4f5ee49a85f5808806797a8258ff322af647787"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7b495520c20463bc8b317ac4035f56ac7683446189fd5cc59abd894201576ff3"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "55155b33099cbac2477533616cca37b5b2036851618db1e536968f680a8dde12"
+        }
+      ]
+    },
+    {
+      "profile": "M2 Max agent throughput profile",
+      "seed": 1208,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 13.392524959519506,
+      "correct_per_minute": 35.840888962376916,
+      "p95_job_s": 8.76092516630888,
+      "sums": {
+        "prefill_seconds": 8.123638001270592,
+        "decode_seconds": 4.98004699870944
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "767339632138423d0d996146894de70deda095789e4fa668ff453f40b6cf0292"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "981c3ae463519ed193cb229851490148c1709fb5b50c94fbf91b5e4396781a59"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "b7d39c7d97ef29dc72297ace7f827058174232612dbdb5a52079f73810241bd2"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "c8413676678f7195e0b5187142b30ee20f5b82cd1c293181d0b4632230f87a61"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "5627947d00d96e79807fbc34d5e3059d4842f8a0dfeda19461fc1d859abdfae8"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "d0415002f1d133065d5298e27293828e425047ec5858bb5aa613fd705fa8f389"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "cf58f198807fd05e2a0d97abc349274461f174f385ff1ce5a9cd5124ac5bb055"
+        }
+      ]
+    },
+    {
+      "profile": "M2 Max agent throughput profile",
+      "seed": 1217,
+      "passed": 8,
+      "jobs": 8,
+      "wall_s": 14.192447959445417,
+      "correct_per_minute": 33.82080394950812,
+      "p95_job_s": 10.041555459611118,
+      "sums": {
+        "prefill_seconds": 8.191438999958336,
+        "decode_seconds": 5.681862999685109
+      },
+      "cases": [
+        {
+          "index": 0,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "be58102360d0124c49cd14bb5e67b0497d185d3eb637ea1ae2a3ced909487615"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "124e4969b278c9fcb972e3dd5197428a96d2513c4efc11bd91f351d32c066b37"
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7240634d8b42910d0873cca683a81ff3b1b4e8b9f9a54f1d2bfc64037c4e3d6c"
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "52ab663a1bccac4e1ea4b555e42b74f0e35a0e280149a01fe78615dcd2bb030e"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "4e3290d01f18886e6f83710a02b501f3bea7065b2f247cd8622dae22d1ee934f"
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "226ba0fcaa42ad2f4a7000ace4f5ee49a85f5808806797a8258ff322af647787"
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "7b495520c20463bc8b317ac4035f56ac7683446189fd5cc59abd894201576ff3"
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "failure": null,
+          "input_sha256": "55155b33099cbac2477533616cca37b5b2036851618db1e536968f680a8dde12"
+        }
+      ]
+    }
+  ]
+}
