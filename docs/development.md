@@ -89,3 +89,9 @@ For a public release, sign the application and nested executable with the mainta
 The desktop application is **EvonWork**. Its workspaces are **EvonBot** and **EvonInfer**. The Python package and command are named `evoninfer`. Existing `nanoagent` commands remain available. A new installation creates `~/.evoninfer`. If the older `~/.nanoagent` directory already exists and the new directory is absent, EvonInfer opens the old directory in place. This preserves datasets, runs, credentials, Pi settings and downloaded weights. Set `EVONINFER_HOME` to select a different private directory.
 
 The original `NANOAGENT_HOME`, `NANOAGENT_API_URL`, `NANOAGENT_BUILD` and `NANOATTENTION_API_KEY` environment variables remain supported. Explicit EvonInfer settings take priority. The checkpoint and cache settings used by the native runtime retain their documented names.
+
+For direct distribution, store notarization credentials with Apple's `notarytool` in the maintainer's keychain. Supply the certificate selector and keychain profile name to the build. The builder signs the frozen Python dependencies, bundled engine, helpers, V8 process and app, then signs, submits, staples and assesses the disk image. It writes the accepted image and its post-stapling checksum under `dist/distribution`. Development builds use `make desktop`. [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) · [PyInstaller code signing](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing)
+
+```sh
+uv run --locked --group desktop python scripts/build_desktop.py --developer-id auto --notary-profile evonwork
+```

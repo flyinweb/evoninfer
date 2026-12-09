@@ -10,6 +10,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import sign_desktop
+
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 NAME = "EvonWork"
@@ -20,11 +22,32 @@ def main():
     """Assemble the local client from the locked Python, npm and Rust graphs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host-only", action="store_true")
+    parser.add_argument(
+        "--developer-id",
+        help="Developer ID Application certificate hash, full name or auto",
+    )
+    parser.add_argument(
+        "--notary-profile", help="Name of a stored notarytool keychain profile"
+    )
     args = parser.parse_args()
+    if (
+        bool(args.developer_id) != bool(args.notary_profile)
+        or args.host_only
+        and args.developer_id
+    ):
+        parser.error(
+            "The distribution build requires both --developer-id and --notary-profile"
+        )
+
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         parser.exit(
             2, "The distributed client currently targets macOS arm64.\n"
         )
+    identity = (
+        sign_desktop.select_identity(args.developer_id)
+        if args.developer_id
+        else None
+    )
     work = ROOT / ".build/desktop"
     work.mkdir(parents=True, exist_ok=True)
     resources = DESKTOP / "src-tauri/resources"
@@ -72,6 +95,7 @@ def main():
             "--noconfirm",
             "--clean",
             "--onefile",
+            *(["--codesign-identity", identity] if identity else []),
             "--name",
             "evoninfer-client-host",
             "--paths",
@@ -124,25 +148,37 @@ def main():
     )
     source = DESKTOP / "src-tauri/target/release/bundle/macos" / (NAME + ".app")
     dist = ROOT / "dist"
-    dist.mkdir(exist_ok=True)
-    app = dist / source.name
-    run(["/usr/bin/ditto", source, app])
-    run(
-        ["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", app]
-    )
-    run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
-    image = dist / f"{NAME}-{VERSION}-arm64.dmg"
-    with tempfile.TemporaryDirectory(dir=work) as tmp:
+    if identity:
+        dist /= "distribution"
+    dist.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dist) as tmp:
         stage = Path(tmp)
-        run(["/usr/bin/ditto", app, stage / app.name])
-        (stage / "Applications").symlink_to(
+        volume = stage / "volume"
+        volume.mkdir()
+        app = volume / source.name
+        run(["/usr/bin/ditto", source, app])
+        if identity:
+            sign_desktop.sign_app(app, identity, stage, run)
+        else:
+            run(
+                [
+                    "/usr/bin/codesign",
+                    "--force",
+                    "--sign",
+                    "-",
+                    "--timestamp=none",
+                    app,
+                ]
+            )
+            run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
+        (volume / "Applications").symlink_to(
             "/Applications", target_is_directory=True
         )
+        image = stage / f"{NAME}-{VERSION}-arm64.dmg"
         run(
             [
                 "/usr/bin/hdiutil",
                 "create",
-                "-ov",
                 "-format",
                 "UDZO",
                 "-fs",
@@ -150,18 +186,33 @@ def main():
                 "-volname",
                 NAME,
                 "-srcfolder",
-                stage,
+                volume,
                 image,
             ]
         )
-    run(["/usr/bin/hdiutil", "verify", image])
-    image.with_suffix(".dmg.sha256").write_text(
-        hashlib.sha256(image.read_bytes()).hexdigest()
-        + "  "
-        + image.name
-        + "\n"
-    )
-    print(f"Built {app} and {image}")
+        run(["/usr/bin/hdiutil", "verify", image])
+        if identity:
+            submission = sign_desktop.notarize(
+                image, identity, args.notary_profile, run
+            )
+            print(f"Apple accepted submission {submission}")
+        with image.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        checksum = image.with_suffix(".dmg.sha256")
+        checksum.write_text(f"{digest}  {image.name}\n")
+        destination = dist / app.name
+        backup = stage / "previous.app"
+        if destination.exists():
+            destination.rename(backup)
+        try:
+            app.rename(destination)
+        except OSError:
+            if backup.exists():
+                backup.rename(destination)
+            raise
+        image.replace(dist / image.name)
+        checksum.replace(dist / checksum.name)
+        print(f"Built {destination} and {dist / image.name}")
 
 
 if __name__ == "__main__":
