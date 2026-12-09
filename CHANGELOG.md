@@ -2,6 +2,8 @@
 
 ## 0.1.0 release candidate · December 2026
 
+- Redesigned Server and Bot for the Mac and browser with Refract materials, light and dark appearances, keyboard-operated inspectors and persistent mode selection.
+- Added the full DeepSeek Harness workspace with local Qwen inference, file tools, approvals, recoverable conversations and optional per-call activity.
 - Integrated the pinned nanoattention Metal engine, inferd admission queue and MFlashKV batch interface for local multi-conversation inference.
 - Added the macOS Studio client and browser console with a shared library, four bundled suites, private local state, hardware diagnostics and request-level timing.
 - Added OpenAI-compatible Chat and stateless Responses, Pi configuration, scoped prefix restoration and reproducible correctness-weighted benchmarks.

@@ -1,10 +1,10 @@
 # evoninfer
 
-Run a local agent model on Apple silicon, test its tool calls and inspect each request. The same English workspace runs in a macOS app and in a browser. The inference server runs independently and exposes OpenAI-compatible endpoints.
+Work with a local agent in **Bot** or operate its inference engine in **Server**. Both workspaces run in the macOS app and in a browser. Bot embeds DeepSeek Harness and uses your selected inference server. Server provides the Playground, model setup, datasets, hardware diagnostics and OpenAI-compatible API.
 
-![Playground generating a tool-assisted answer on an Apple M2 Max](docs/assets/playground-conversation.png)
+![Server mode with a completed tool exchange and a floating request timeline](docs/assets/server-refract.png)
 
-[Five design previews](docs/design/README.md) · [Dark appearance](docs/assets/playground-dark.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
+[Bot workspace](docs/assets/bot-refract.png) · [Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
 
 ## Quick start
 
@@ -13,10 +13,10 @@ Install [uv](https://docs.astral.sh/uv/) and open Studio from a source checkout.
 ```sh
 git clone https://github.com/flyinweb/evoninfer.git
 cd evoninfer
-uv run --locked --no-dev evoninfer console
+uv run --locked --no-dev --extra bot evoninfer console
 ```
 
-This opens Playground in your browser. Choose **Model setup** to compare weight packages for your Mac, or **Connection** to use an existing inference server. You can browse the bundled datasets immediately. For the native macOS app, follow the [desktop build guide](docs/development.md#desktop-distribution).
+On first launch, choose **Server → Model setup** to start local inference, or **Server → Connection** to connect an existing endpoint. Then choose **Bot → Open workspace**, select a working folder and send a task. For example, ask Bot to read a file in that folder and summarize it. The macOS app includes the Harness runtime. Source users can omit the Bot extra to run the Server console alone. [Desktop build guide](docs/development.md#desktop-distribution) · [Bot guide](docs/operator-guide.md#work-in-bot)
 
 Existing installations can keep using the `nanoagent` command and their existing local library. Fresh installations use `evoninfer` and store private state in `~/.evoninfer`. [Upgrade and compatibility](docs/development.md#upgrading-an-earlier-local-build)
 
@@ -25,6 +25,7 @@ Existing installations can keep using the `nanoagent` command and their existing
 | What you want to run | Current 0.1.0 build |
 | --- | --- |
 | Playground and Studio connected to another inference server | The desktop app targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
+| Bundled Bot runtime | The upstream Apple silicon wheel targets macOS 14+. The integration is exercised on the reference M2 Max and can use a separately hosted inference endpoint. |
 | Qwen4-35B-A3B 4-bit with DFlash2 on this Mac | The prebuilt arm64 engine declares macOS 26.6.2 as its minimum. Real-model tests cover a 38-core GPU M2 Max with 96 GiB unified memory on macOS 26.6.2. Other chips and memory sizes are unqualified. |
 | Experimental model-specific Metal build | Available from source for that exact M2 Max configuration. Each compiled archive is tied to its macOS build and pinned checkpoints. |
 
@@ -34,7 +35,7 @@ To compare precisions of the same Qwen4-35B-A3B on a prospective Mac, run `uv ru
 
 ## Open Studio
 
-Studio opens in **Playground** with the current conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
+The mode switch remembers your choice. Open **Server → Playground** to resume the current API conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
 
 **Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **evoninfer** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
 

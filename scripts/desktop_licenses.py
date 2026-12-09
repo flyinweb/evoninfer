@@ -55,12 +55,30 @@ def assemble(target):
         "Python-2.0",
         [Path(sysconfig.get_path("stdlib")) / "LICENSE.txt"],
     )
-    for name in ("pyinstaller", "pyinstaller-hooks-contrib"):
+    # Include every locked distribution shipped inside the local Bot gateway.
+    for name in (
+        "pyinstaller",
+        "pyinstaller-hooks-contrib",
+        "aiohttp",
+        "aiohappyeyeballs",
+        "aiosignal",
+        "attrs",
+        "frozenlist",
+        "multidict",
+        "propcache",
+        "yarl",
+        "idna",
+        "deepseek-harness-runtime-bin",
+    ):
         package = metadata.distribution(name)
         files = [
             Path(package.locate_file(f))
             for f in package.files or []
-            if ".dist-info/licenses/" in str(f)
+            if ".dist-info/" in str(f)
+            and (
+                "licenses/" in str(f)
+                or f.name.upper().startswith(("LICENSE", "COPYING", "NOTICE"))
+            )
         ]
         add(
             name,

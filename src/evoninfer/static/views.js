@@ -57,6 +57,8 @@ export function navigation(s) {
           class="nav ${s.page === id ? 'current' : ''}"
           aria-current="${s.page === id ? 'page' : 'false'}"
           data-page="${id}"
+          title="${label}"
+          aria-label="${label}"
         >
           ${icon(glyph)}<span>${label}</span>
         </button>`,
@@ -77,23 +79,48 @@ export function navigation(s) {
         <span>v${s.ws.version}</span>
       </div>
     </div>`;
-  const label = groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
+  const label =
+    s.page === 'bot'
+      ? 'Workspace'
+      : groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
+  const bot = s.page === 'bot';
   const top = html`<div class="crumb">
       <button
         class="btn icon mobilemenu"
         type="button"
         data-action="menu"
         aria-controls="sidebar"
-        aria-expanded="${window.matchMedia('(max-width: 759px)').matches ? document.body.classList.contains('menu-open') : !document.body.classList.contains('sidebar-hidden')}"
+        aria-expanded="${window.matchMedia('(max-width: 759px)').matches ? document.body.classList.contains('menu-open') : document.body.classList.contains('sidebar-expanded')}"
         aria-label="Toggle navigation"
       >
         ${icon('sidebar')}</button
-      ><span class="crumb-parent">Studio</span><span aria-hidden="true">/</span
-      ><strong>${label}</strong>
+      ><span class="crumb-parent">evoninfer</span
+      ><span aria-hidden="true">/</span><strong>${label}</strong>
     </div>
-    <div class="badge ${s.d.online ? '' : 'off'}">
-      <span class="dot"></span
-      >${s.d.online ? 'Server online' : 'Server offline'}
+    <nav class="mode-switch" aria-label="Workspace mode">
+      <button
+        type="button"
+        data-action="switch-mode"
+        data-id="bot"
+        aria-pressed="${bot}"
+      >
+        ${icon('agent')}Bot
+      </button>
+      <button
+        type="button"
+        data-action="switch-mode"
+        data-id="server"
+        aria-pressed="${!bot}"
+      >
+        ${icon('server')}Server
+      </button>
+    </nav>
+    <div class="top-status">
+      ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
+      <div class="badge ${s.d.online ? '' : 'off'}">
+        <span class="dot"></span
+        >${s.d.online ? 'Server online' : 'Server offline'}
+      </div>
     </div>`;
   return [side, top];
 }

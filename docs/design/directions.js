@@ -3,7 +3,7 @@ const directions = [...document.querySelectorAll('.direction')];
 const links = [...document.querySelectorAll('.gallery-head nav a')];
 function selectDirection() {
   const id =
-    directions.find((el) => '#' + el.id === location.hash)?.id || 'apple';
+    directions.find((el) => '#' + el.id === location.hash)?.id || 'refract';
   directions.forEach((el) => el.classList.toggle('active', el.id === id));
   links.forEach((el) => {
     if (el.hash === '#' + id) el.setAttribute('aria-current', 'page');

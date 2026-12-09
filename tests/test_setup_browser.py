@@ -24,6 +24,7 @@ def test_choose_review_and_verify(system, width):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
+        page.get_by_role("button", name="Server", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
         if width < 760:
             page.get_by_role("button", name="Toggle navigation").click()

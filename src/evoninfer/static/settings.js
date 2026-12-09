@@ -137,14 +137,23 @@ export function settings(s) {
             </option>
           </select>
         </label>
-        <div class="setting-row">
-          <span
+        <label class="setting-row"
+          ><span
             ><b>Color appearance</b
-            ><small
-              >Follows the light or dark appearance of your device.</small
-            ></span
-          ><span>System</span>
-        </div>
+            ><small>Choose the Refract palette for Studio.</small></span
+          ><select id="workspace-tone">
+            ${[
+              ['dark', 'Dark'],
+              ['light', 'Light'],
+              ['system', 'Follow system'],
+            ].map(
+              ([v, t]) =>
+                html`<option value="${v}" ${v === pref.tone ? 'selected' : ''}>
+                  ${t}
+                </option>`,
+            )}
+          </select></label
+        >
       </div>`;
   else if (pane === 'access')
     body = html`<h2>Connection & credentials</h2>

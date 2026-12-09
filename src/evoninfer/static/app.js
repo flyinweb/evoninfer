@@ -4,7 +4,9 @@ import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
 import * as pg from './playground.js';
 import * as onboarding from './setup.js';
-import { drawSignal } from './signal.js';
+import { setTone } from './signal.js';
+import { attachLens } from './lens.js';
+import { paintBot, openBot } from './bot.js';
 
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
@@ -25,7 +27,9 @@ const s = {
   ws: { datasets: [], runs: [], version: '0.1.0' },
   d: { online: false },
   traces: [],
-  page: 'playground',
+  page: 'bot',
+  serverPage: 'playground',
+  botInspector: false,
   inspectorOpen: wideWorkspace.matches,
   inspectorChosen: false,
   play: pg.newSession(),
@@ -66,14 +70,34 @@ function errors(e) {
     node.textContent = e.message;
   } else notice(e.message);
 }
+const botSurface = document.getElementById('bot-surface');
+function bindLens() {
+  attachLens(
+    document.querySelector(
+      s.page === 'bot' ? '#bot-inspector' : '#pg-inspector',
+    ),
+    s.page,
+  );
+}
 function render() {
+  const inBot = s.page === 'bot';
+  document.body.dataset.mode = inBot ? 'bot' : 'server';
+  document.querySelector('.skip').href = inBot ? '#bot-surface' : '#main';
+  main.hidden = inBot;
+  botSurface.hidden = !inBot;
   const [side, top] = v.navigation(s);
   document.getElementById('sidebar').innerHTML = String(side);
   document.getElementById('topbar').innerHTML = String(top);
+  if (inBot) {
+    paintBot(s, api, bindLens);
+    bindLens();
+    document.title = 'Bot workspace · evoninfer';
+    return;
+  }
   main.innerHTML = String(pages[s.page](s));
+  bindLens();
   if (s.page === 'playground') {
     pg.restoreScroll(s.play);
-    drawSignal(main.querySelector('.signal-field'));
   }
   const select = document.getElementById('category');
   if (select) select.value = s.category;
@@ -85,10 +109,11 @@ function render() {
 }
 async function sync(foreground = true) {
   const seq = ++serial;
-  const [ws, d, settings] = await Promise.all([
+  const [ws, d, settings, bot] = await Promise.all([
     api('workspace'),
     api('diagnostics'),
     api('settings'),
+    api('bot'),
   ]);
   let traces = [];
   if (d.online && !d.external) {
@@ -99,12 +124,17 @@ async function sync(foreground = true) {
     !s.ws.url || changedConnection ? await api('playground/session') : null;
   if (seq !== serial || (saved && saved.endpoint !== ws.url)) return;
   document.documentElement.dataset.material = settings.material;
+  setTone(settings.tone);
+  const first = !s.ws.url;
+  if (first && !s.deepLink)
+    s.page = settings.mode === 'server' ? 'playground' : 'bot';
   const onlineChanged = s.d.online !== d.online;
   if (saved) {
     s.play.controller?.abort();
     s.play = pg.restoreConversation(saved);
   }
-  Object.assign(s, { ws, d, traces });
+  Object.assign(s, { ws, d, traces, bot });
+  if (!foreground && s.page === 'bot') paintBot(s, api, bindLens);
   if (!s.dirty) {
     s.settings = settings;
     s.draft = { ...settings.profile };
@@ -120,7 +150,14 @@ async function sync(foreground = true) {
     render();
 }
 function navigate(page, push = true) {
-  if (!Object.hasOwn(pages, page)) page = 'playground';
+  if (page !== 'bot' && !Object.hasOwn(pages, page))
+    page = s.settings?.mode === 'server' ? 'playground' : 'bot';
+  const mode = page === 'bot' ? 'bot' : 'server';
+  if (page !== 'bot') s.serverPage = page;
+  if (s.settings && mode !== s.settings.mode) {
+    s.settings.mode = mode;
+    api('settings/mode', 'POST', { mode }).catch(errors);
+  }
   dlg.close();
   s.page = page;
   if (page === 'setup')
@@ -129,7 +166,7 @@ function navigate(page, push = true) {
     history.pushState(null, '', '#' + page);
   document.body.classList.remove('menu-open');
   render();
-  main.focus({ preventScroll: true });
+  (page === 'bot' ? botSurface : main).focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 function showInspector(open, focus = false) {
@@ -148,23 +185,59 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (action === 'switch-mode') {
+    navigate(id === 'bot' ? 'bot' : s.serverPage);
+    return;
+  }
+  if (action === 'bot-reconnect') {
+    if (
+      window.confirm(
+        'Reconnect Bot to the selected inference server? This ends active Bot tasks and keeps saved conversations.',
+      )
+    )
+      await openBot(s, api, bindLens, true);
+    return;
+  }
+  if (action === 'bot-folder') {
+    const result = await api('setup/folder', 'POST', {});
+    if (result.folder)
+      document.getElementById('bot-folder').value = result.folder;
+    return;
+  }
+  if (action === 'bot-open') {
+    await openBot(s, api, bindLens);
+    return;
+  }
   if (action.startsWith('setup-')) {
     await onboarding.action(action, s, { api, render, navigate, notice, sync });
     return;
   }
   if (action === 'menu') {
+    if (s.page === 'bot') {
+      document
+        .getElementById('bot-client')
+        ?.contentWindow.postMessage('evoninfer-sidebar', location.origin);
+      return;
+    }
     const compact = window.matchMedia('(max-width: 759px)').matches;
     const active = document.body.classList.toggle(
-      compact ? 'menu-open' : 'sidebar-hidden',
+      compact ? 'menu-open' : 'sidebar-expanded',
     );
     document
       .querySelector('.mobilemenu')
-      ?.setAttribute('aria-expanded', String(compact ? active : !active));
+      ?.setAttribute('aria-expanded', String(active));
     if (compact && active) document.querySelector('#sidebar .current')?.focus();
     return;
   }
   if (action === 'inspector') {
     if (modal.open) return;
+    if (s.page === 'bot') {
+      s.botInspector = !s.botInspector;
+      paintBot(s, api, bindLens);
+      if (s.botInspector) botSurface.querySelector('.lens-grip')?.focus();
+      else document.querySelector('.bot-activity-toggle')?.focus();
+      return;
+    }
     s.inspectorChosen = true;
     if (s.page !== 'playground') {
       s.inspectorOpen = true;
@@ -421,6 +494,23 @@ document.addEventListener('change', async (e) => {
       document.querySelector('#matches').innerHTML = String(v.matches(s));
     }
     if (el.id === 'run-dataset') dlg.updateRun(s);
+    if (el.id === 'bot-recording') {
+      el.disabled = true;
+      try {
+        await api('bot/recording', 'POST', { enabled: el.checked });
+        s.bot = await api('bot');
+        paintBot(s, api, bindLens);
+      } finally {
+        el.disabled = false;
+      }
+    }
+    if (el.id === 'workspace-tone') {
+      const { tone } = await api('settings/tone', 'POST', { tone: el.value });
+      serial++;
+      s.settings.tone = tone;
+      setTone(tone);
+      notice('Workspace appearance saved.');
+    }
     if (el.id === 'workspace-material') {
       el.disabled = true;
       try {
@@ -554,13 +644,8 @@ window.addEventListener('evoninfer-inspector', () =>
   act('inspector').catch(errors),
 );
 window.matchMedia('(max-width: 759px)').addEventListener('change', () => {
-  document.body.classList.remove('menu-open', 'sidebar-hidden');
-  document
-    .querySelector('.mobilemenu')
-    ?.setAttribute(
-      'aria-expanded',
-      String(!window.matchMedia('(max-width: 759px)').matches),
-    );
+  document.body.classList.remove('menu-open', 'sidebar-expanded');
+  document.querySelector('.mobilemenu')?.setAttribute('aria-expanded', 'false');
 });
 document.addEventListener('keydown', (e) => {
   if (
@@ -609,7 +694,11 @@ async function start() {
     history.replaceState(null, '', location.pathname);
     await api('session', 'POST', { ticket });
   }
-  s.page = Object.hasOwn(pages, hash) ? hash : 'playground';
+  s.deepLink = Object.hasOwn(pages, hash) || hash === 'bot';
+  if (s.deepLink) {
+    s.page = hash;
+    if (hash !== 'bot') s.serverPage = hash;
+  }
   await sync();
   if (s.page === 'setup') await onboarding.open(s, { api, render, notice });
   setInterval(() => {

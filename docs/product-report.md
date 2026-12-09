@@ -1,12 +1,12 @@
 # evoninfer product report
 
-**Release candidate 0.1.0 · Apple silicon · Qualification on December 8, 2026**
+**Release candidate 0.1.0 · Apple silicon · Client revision December 9, 2026**
 
 evoninfer gives a developer a local workspace for testing an agent against a real model, inspecting a failed tool round trip and measuring what a change costs. On the local four-client CI workload, the installed service completed 32/32 tickets at 10.26 and 10.64 correct jobs per minute in two runs. The recorded stock v0.3.75 controls completed 25/32 at 3.50. The distributable product is a macOS client. The same screens work in a browser. The model server can be on the operator's Mac or at a separately configured HTTPS endpoint. [Installed measurements](evidence/production-agents.json) · [Final package repeat](evidence/production-agents-repeat.json)
 
-![The default Playground after a two-turn CI tool exchange on the reference Mac](assets/playground-conversation.png)
+![Server Playground after a two-turn CI tool exchange on the reference Mac](assets/server-refract.png)
 
-The December 9 design update puts session actions and an on-demand inspector alongside the conversation. Operators can keep the trace visible during a tool exchange or devote the full reading area to the answer. The native client exposes both pane commands through AppKit. [Design comparison and verification](design/README.md) · [Settings](assets/studio-settings.png)
+Bot is the first-launch workspace for everyday tasks. It embeds the DeepSeek Harness session, file-tool, approval, plugin and automation interfaces. Server retains the API Playground, provisioning, key management, datasets, memory settings, hardware and per-call tracing. Both share the Refract design. A mode switch preserves the active Bot session and editor. [Bot workflow](operator-guide.md#work-in-bot) · [Running Bot](assets/bot-refract.png) · [Running Server settings](assets/studio-settings.png)
 
 Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compiler. On four matched four-client seeds, the embedded profile served 15.27 correct jobs per minute against 10.71 for the tuned default, with 32/32 passes in both arms. Removing the seed that triggered a default-worker recovery gave a 20.7% gain. The same candidate took longer to complete the single-client workload. The operator can switch profiles at service startup and inspect archive usage in request measurements. [Hardware-specific results and limitations](qualification.md#qwen4-on-the-38-core-m2-max)
 
@@ -14,7 +14,7 @@ Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compil
 
 | User | Job to complete | Observable success |
 | --- | --- | --- |
-| Developer trying the model | Open the client and run a small task | Playground opens directly. A developer can send a message, return the bundled agent fixture and inspect each tool turn. The offline library also supplies graded cases. |
+| Developer trying the model | Open the client and run a small task | Server opens its Playground. A developer can send a message, return the bundled agent fixture and inspect each tool turn. The offline library also supplies graded cases. |
 | Agent integrator | Point existing code or a harness at local inference | The official OpenAI client handles documented Chat and Responses operations. An isolated Pi session calls its real read tool and returns an unpredictable receipt. |
 | Performance engineer | Explain a slowdown across turns or concurrent users | The run links cases to individual request IDs. Recorded calls expose queue, prompt preparation, decode, delivery and available cache counters. Hardware and memory belong to the selected server. |
 | Evaluation owner | Share repeatable task definitions | Declarative custom datasets round-trip through JSON. Built-ins have source provenance and hashes. The ledger records tested case identities, outcomes, timing and configuration. |
@@ -24,7 +24,7 @@ Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compil
 
 **Guided local inference.** Model setup compares 12 pinned weight packages, presents costs before confirmation and lets users prepare files on an external volume, launch Q4 or verify an existing engine. Installation completes with a streamed answer and a verified agent tool receipt. [Operator workflow](model-setup.md)
 
-**First launch.** Open the app or browser console directly into Playground. Type a message, load a pinned GSM8K question, or try the two-turn CI tool example. The API inspector exposes the exact payload, cURL export, response events and correlated execution timeline. **API debug** accepts raw Chat Completions and Responses bodies. Connection settings accept a local endpoint or an HTTPS server and its key. The client tests the endpoint before saving the in-process connection. The companion prebuilt arm64 engine can serve existing weights or fetch the pinned checkpoints. It requires uv and avoids the native build toolchain. [Quick start](../README.md)
+**First launch.** Open the app or browser console in Bot. Select Server to open Playground. Type a message, load a pinned GSM8K question, or try the two-turn CI tool example. The API inspector exposes the exact payload, cURL export, response events and correlated execution timeline. **API debug** accepts raw Chat Completions and Responses bodies. Connection settings accept a local endpoint or an HTTPS server and its key. The client tests the endpoint before saving the in-process connection. The companion prebuilt arm64 engine can serve existing weights or fetch the pinned checkpoints. It requires uv and avoids the native build toolchain. [Quick start](../README.md)
 
 **First diagnostic.** Select **Datasets → Agent work orders → Run evaluation**. Set the case limit to one. The run view shows the outcome, case duration and individual API calls. Enable **Request traces** before the run for detailed timings. A final JSON mismatch and a backend HTTP failure have distinct outcomes. A local inference operator can correlate the failure with native memory and prefix data in **Hardware**. [API contract](api.md) · [Hardware screen](assets/studio-hardware.png)
 

@@ -1,6 +1,6 @@
 # evoninfer technical report
 
-**Release candidate 0.1.0 · December 8, 2026 · Apple M2 Max, 96 GiB unified memory**
+**Release candidate 0.1.0 · Client revision December 9, 2026 · Apple M2 Max, 96 GiB unified memory**
 
 Across 32 matched two-call CI tickets on this Mac, the integrated server delivered 11.71 correct jobs per minute and completed 32/32. Stock v0.3.75 delivered 3.50 and completed 25/32. All previous passes were retained. The 234.8% improvement applies to this four-client workload. Single-client performance, other tasks and native numerical parity have independent measurements. [Results and evidence](qualification.md)
 
@@ -8,9 +8,11 @@ Across 32 matched two-call CI tickets on this Mac, the integrated server deliver
 
 The shared Studio host reads an offline file lock, sizes the selected volumes and binds approval to the exact choice, revision, transfer estimate and applicable engine settings. Source reuse is checked by digest. Each setup job holds a process lock and the native server retains its separate model ownership lease. The desktop app carries a native worker and pinned dependency launcher. Its model process monitors the owning Studio through an inherited pipe. [Setup and recovery](model-setup.md) · [Distributed-client measurement](evidence/model-setup.json)
 
-## Playground and native controls
+## Bot, Server and native controls
 
-The December 9 client uses the same session and trace interfaces in the browser and embedded WebKit view. The AppKit toolbar sends two fixed navigation events to its own web view. A cached canvas draws the masthead independently of streamed token updates. Workspace material preferences live in the authenticated local Studio store and survive a change of desktop port. The live gallery includes a two-call CI fixture and a raw Responses request for bundled GSM8K case `gsm-0`. The December 8 throughput measurements below retain their original qualification scope. [Live capture and design](design/README.md) · [Native toolbar test](../desktop/tests/workspace_toolbar.m)
+Both modes share a Refract shell in Chromium and the native Tauri WebKit view. A stationary canvas supplies the scene and the movable inspector rim. Changes to appearance and workspace mode persist in the Studio library. The native frame policy permits the authenticated agent frame and pins the main window to Studio. The server gallery includes a real two-call CI example and a raw Responses request for GSM8K. [Design and screenshots](design/README.md) · [WebKit integration test](../tests/test_bot.py)
+
+The packaged Bot embeds the full `0.2.2rc2` standalone DeepSeek Harness web profile. Its private provider route uses the selected inference service. On the 16,384-token Qwen engine, the pinned Pi adapter can reduce its estimated reply allowance to one token after reserving a 4,096-token margin. For this local tool route the gateway can request up to 1,024 tokens within the configured output ceiling. Only a context-length rejection before generation triggers a smaller reservation. The engine still checks the exact tokenized prompt. Tool arguments are validated by the serving adapter and Harness controls execution and approvals. The file receipt test exercises the actual agent loop and saved thread. Its latency is specific to that task. [Reproduce the file test](../scripts/verify_bot.py) · [Measured result](evidence/bot-workspace.json)
 
 ## Reproducible system
 

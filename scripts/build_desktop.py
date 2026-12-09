@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,11 +39,19 @@ def main():
     def run(cmd, cwd=ROOT):
         subprocess.run([str(i) for i in cmd], cwd=cwd, env=env, check=True)
 
+    from deepseek_harness_runtime import bundled_runtime_path
+
+    # Keep the standalone Node binary and its native helpers outside the one-file
+    # Python executable. Studio startup never extracts or launches the agent.
+    shutil.copytree(
+        bundled_runtime_path().parent, resources / "harness", dirs_exist_ok=True
+    )
     # Keep inference in a separate process from the Studio host.
     excluded = [
         "evoninfer.engine",
         "evoninfer.api",
         "evoninfer.vendor",
+        "deepseek_harness_runtime",
         "transformers",
         "huggingface_hub",
         "torch",
@@ -77,6 +86,8 @@ def main():
             str(ROOT / "src/evoninfer/static") + ":evoninfer/static",
             "--add-data",
             str(ROOT / "src/evoninfer/data") + ":evoninfer/data",
+            "--add-data",
+            str(ROOT / "src/evoninfer/bot-owner.sh") + ":evoninfer",
             *[
                 item
                 for module in excluded

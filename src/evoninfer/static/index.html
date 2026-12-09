@@ -1,27 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-tone="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta
-      name="theme-color"
-      content="#edf2f5"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#131c23"
-      media="(prefers-color-scheme: dark)"
-    />
+    <meta name="theme-color" content="#151925" />
     <title>evoninfer</title>
     <link rel="icon" href="/brand.svg" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/playground.css" />
     <link rel="stylesheet" href="/setup.css" />
     <link rel="stylesheet" href="/workspace.css" />
+    <link rel="stylesheet" href="/refract.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
+    <canvas id="studio-scene" aria-hidden="true"></canvas>
     <a class="skip" href="#main">Skip to content</a>
     <div class="shell">
       <aside id="sidebar" aria-label="Workspace navigation"></aside>
@@ -30,6 +23,7 @@
         <main id="main" tabindex="-1">
           <p class="loading">Opening workspace…</p>
         </main>
+        <main id="bot-surface" tabindex="-1" hidden></main>
       </div>
     </div>
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>

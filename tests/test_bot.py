@@ -1,0 +1,347 @@
+"""Exercise the bundled agent, its two origins and the shared inference connection."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import httpx
+import pytest
+
+from evoninfer.bot import Bot, executable
+from evoninfer.connection import Connection
+from evoninfer.http import RequestError
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def start_bot(system, folder):
+    pytest.importorskip("aiohttp")
+    if executable() is None:
+        pytest.skip("Install the Bot extra")
+    bot = system.studio.bot
+    assert bot.start(str(folder))["starting"]
+    for _ in range(180):
+        status = bot.status()
+        if status["ready"] or status["error"]:
+            break
+        time.sleep(0.2)
+    assert status["ready"], status["error"]
+    return bot
+
+
+def test_modes_and_preferences_require_studio_session(system):
+    from test_studio import login
+
+    assert httpx.get(system.base + "/api/bot").status_code == 401
+    assert httpx.get(system.base + "/bot/frame").status_code == 401
+    with login(system) as client:
+        assert client.get("/api/settings").json()["mode"] == "bot"
+        for key, value in (("mode", "server"), ("tone", "light")):
+            assert (
+                client.post(
+                    "/api/settings/" + key, json={key: value}
+                ).status_code
+                == 200
+            )
+            assert client.get("/api/settings").json()[key] == value
+            assert (
+                client.post(
+                    "/api/settings/" + key, json={key: "invalid"}
+                ).status_code
+                == 400
+            )
+        assert (
+            client.post("/api/bot/start", json={"workspace": 7}).status_code
+            == 400
+        )
+        assert client.get("/bot/frame").status_code == 409
+        assert (
+            client.post(
+                "/api/bot/recording", json={"enabled": "no"}
+            ).status_code
+            == 400
+        )
+
+
+def test_real_harness_gateway_and_shared_identity(system, tmp_path):
+    bot = start_bot(system, tmp_path)
+    second = Bot(system.store, system.studio.connection, 23456)
+    gateway = bot.gateway
+    assert second.status()["instance"] == bot.status()["instance"]
+    assert second.start(str(tmp_path))["ready"]
+    different = Bot(
+        system.store, Connection(system.url, "another-owner-key-123"), 23457
+    )
+    assert different.status()["conflict"] and not different.status()["ready"]
+    with pytest.raises(RequestError, match="Reconnect"):
+        different.start(str(tmp_path))
+    port, ticket = second.entry()
+    with httpx.Client(
+        base_url=f"http://127.0.0.1:{port}", timeout=10
+    ) as client:
+        assert client.get("/").status_code == 401
+        assert client.post("/_control/status", json={}).status_code == 403
+        assert (
+            client.get("/_entry", params={"ticket": ticket}).status_code == 303
+        )
+        assert (
+            client.get("/_entry", params={"ticket": ticket}).status_code == 401
+        )
+        page = client.get("/")
+        assert page.status_code == 200 and "harness-theme.css" in page.text
+        assert (
+            "http://127.0.0.1:23456" in page.headers["Content-Security-Policy"]
+        )
+        assert (
+            system.key not in page.text and gateway.model_token not in page.text
+        )
+        assert (
+            client.get(
+                "/", headers={"Origin": "https://example.org"}
+            ).status_code
+            == 403
+        )
+        assert client.get("/_model/v1/models").status_code == 401
+        scoped = {"Authorization": "Bearer " + gateway.model_token}
+        assert (
+            client.get("/_model/v1/models", headers=scoped).status_code == 200
+        )
+        assert (
+            client.get("/_model/nano/diagnostics", headers=scoped).status_code
+            == 404
+        )
+        assert (
+            client.get("/", headers={"Host": "untrusted.invalid"}).status_code
+            == 403
+        )
+        second.record(False)
+        assert not gateway.recording and not second.status()["calls"]
+        second.record(True)
+    second.close()
+    assert bot.status()["ready"]
+    bot.close()
+    assert not bot.status()["ready"] and not (bot.root / "active.json").exists()
+
+
+def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
+    system, monkeypatch
+):
+    pytest.importorskip("aiohttp")
+    from evoninfer.bot_gateway import BotGateway
+    from evoninfer.config import MODEL
+
+    gateway = BotGateway(system.studio.connection, MODEL, maximum=1024)
+    sent = []
+    budget_error = "prompt plus reserved committed output exceeds context"
+
+    def prepare(body):
+        sent.append(body["max_tokens"])
+        if body["max_tokens"] > 64:
+            raise RequestError(budget_error)
+        assert (
+            body["tools"][0]["function"]["description"]
+            == "read(file_path, limit?). Read a file."
+        )
+        return body
+
+    monkeypatch.setattr(system.backend, "prepare", prepare)
+    gateway.start()
+    try:
+        url = f"http://127.0.0.1:{gateway.port}/_model/v1/chat/completions"
+        headers = {"Authorization": "Bearer " + gateway.model_token}
+        tool = {
+            "type": "function",
+            "function": {
+                "name": "read",
+                "description": "Read a file.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {"type": "string"},
+                        "limit": {"type": "integer"},
+                    },
+                    "required": ["file_path"],
+                },
+            },
+        }
+        body = {
+            "model": MODEL,
+            "messages": [{"role": "user", "content": "Read a file"}],
+            "max_tokens": 1,
+            "tools": [tool],
+        }
+        with httpx.Client(headers=headers) as client:
+            assert client.post(url, json=body).status_code == 200
+            assert sent == [1024, 256, 64] and system.backend.entered.is_set()
+            sent.clear()
+            system.backend.entered.clear()
+            budget_error = "invalid template"
+            assert client.post(url, json=body).status_code == 400
+            assert sent == [1024] and not system.backend.entered.is_set()
+            assert (
+                client.post(
+                    url, json={**body, "tools": ["malformed"]}
+                ).status_code
+                == 400
+            )
+            assert client.post(url, content=b"bad JSON").status_code == 400
+            assert sent == [1024]
+    finally:
+        gateway.close()
+
+
+@pytest.mark.browser
+def test_harness_reads_workspace_and_restores_thread(
+    system, tmp_path, monkeypatch
+):
+    from playwright.sync_api import sync_playwright
+
+    pytest.importorskip("aiohttp")
+    if executable() is None:
+        pytest.skip("Install the Bot extra")
+    receipt = "ev-" + os.urandom(5).hex()
+    (tmp_path / "receipt.txt").write_text(receipt)
+    execute = system.backend.execute
+    budgets = []
+    observations = []
+
+    def model(body):
+        result = execute(body)
+        if not body.get("tools"):
+            return result
+        budgets.append(body["max_tokens"])
+        seen = [
+            m.get("content", "")
+            for m in body["messages"]
+            if m["role"] == "tool"
+        ]
+        if seen:
+            observations.extend(seen)
+            assert receipt in str(seen)
+            choice = {"role": "assistant", "content": receipt}
+            finish = "stop"
+        else:
+            choice = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": "call_receipt",
+                        "type": "function",
+                        "function": {
+                            "name": "read",
+                            "arguments": json.dumps(
+                                {"file_path": "receipt.txt"}
+                            ),
+                        },
+                    }
+                ],
+            }
+            finish = "tool_calls"
+        result["choices"] = [
+            {"index": 0, "message": choice, "finish_reason": finish}
+        ]
+        return result
+
+    monkeypatch.setattr(system.backend, "execute", model)
+    with sync_playwright() as browsers:
+        chrome = (
+            os.environ.get("CHROMIUM_PATH")
+            or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        )
+        if not Path(chrome).is_file():
+            chrome = browsers.chromium.executable_path
+        if not Path(chrome).is_file():
+            pytest.skip("Install Chromium")
+        browser = browsers.chromium.launch(executable_path=chrome)
+        page = browser.new_page(locale="en-US")
+        page.set_default_timeout(30000)
+        page.goto(system.studio.launch_url())
+        page.get_by_label("Working folder", exact=True).fill(str(tmp_path))
+        page.get_by_role("button", name="Open workspace", exact=True).click()
+        agent = page.frame_locator("#bot-client").frame_locator("iframe")
+        notice = agent.get_by_role("button", name="Continue", exact=True)
+        notice.click()
+        editor = agent.locator("[contenteditable=true]").first
+        editor.fill("Read receipt.txt and give me the receipt.")
+        page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("heading", name="Playground", exact=True).wait_for()
+        page.get_by_role("button", name="Bot", exact=True).click()
+        assert "receipt.txt" in editor.inner_text()
+        editor.press("Enter")
+        agent.get_by_text(receipt, exact=True).last.wait_for()
+        assert observations and len(budgets) >= 2
+        page.reload()
+        agent.get_by_text(receipt, exact=True).last.wait_for()
+        page.get_by_role("button", name="Model activity").click()
+        page.get_by_label("Record timings for this workspace").uncheck()
+        page.locator(".bot-calls").wait_for(state="detached")
+        assert system.studio.bot.status()["recording"] is False
+        browser.close()
+
+
+@pytest.mark.skipif(
+    sys.platform != "darwin", reason="Native WebKit is available on macOS"
+)
+def test_webkit_opens_only_the_isolated_agent_frame(system, tmp_path):
+    if not shutil.which("xcrun"):
+        pytest.skip("Apple Command Line Tools required")
+    start_bot(system, tmp_path)
+    binary = tmp_path / "bot-frames"
+    subprocess.run(
+        [
+            "xcrun",
+            "clang",
+            "-fobjc-arc",
+            "-mmacosx-version-min=13.0",
+            "-framework",
+            "AppKit",
+            "-framework",
+            "WebKit",
+            ROOT / "desktop/src-tauri/src/workspace_toolbar.m",
+            ROOT / "desktop/tests/bot_frames.m",
+            "-o",
+            binary,
+        ],
+        check=True,
+        timeout=45,
+    )
+    subprocess.run(
+        [binary],
+        input=system.studio.launch_url() + "\n",
+        text=True,
+        check=True,
+        timeout=65,
+    )
+
+
+def test_runtime_exits_when_its_owner_pipe_closes(tmp_path):
+    marker = tmp_path / "ready"
+    command = [
+        sys.executable,
+        "-c",
+        "import pathlib,sys,time;pathlib.Path(sys.argv[1]).touch();time.sleep(60)",
+        str(marker),
+    ]
+    with subprocess.Popen(
+        ["/bin/sh", ROOT / "src/evoninfer/bot-owner.sh", *command],
+        stdin=subprocess.PIPE,
+        start_new_session=True,
+    ) as guard:
+        try:
+            for _ in range(100):
+                if marker.exists():
+                    break
+                time.sleep(0.02)
+            assert marker.exists()
+            guard.stdin.close()
+            guard.wait(timeout=5)
+        finally:
+            if guard.poll() is None:
+                import signal
+
+                os.killpg(guard.pid, signal.SIGKILL)

@@ -18,3 +18,5 @@ Release 0.1 targets a trusted single operator using a local Apple silicon server
 ## Release review
 
 Each change links a requirement to its observable test and records exceptions in the [issue board](STATUS.md). The [product report](../docs/product-report.md) describes user workflows. The [technical report](../docs/technical-report.md) contains the measurement criteria and results. A model answer can fail a workload even when the client and API function correctly.
+
+The distributed client exposes two top-level modes. Bot opens the embedded Harness for daily work. Server provides the complete inference console. Both use Refract, retain keyboard access and share the local engine connection. Mode changes preserve active agent conversations and drafts.

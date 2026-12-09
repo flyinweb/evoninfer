@@ -1,4 +1,5 @@
 import { html, icon, btn, number } from './ui.js';
+import { handle } from './lens.js';
 import { detail } from './timeline.js';
 import { formattedAnswer } from './playground-format.js';
 import { show } from './dialogs.js';
@@ -348,12 +349,6 @@ export function page(s) {
     ['math', 'Solve a word problem'],
   ];
   return html`<div class="pg-heading signal-header">
-      <canvas
-        class="signal-field"
-        width="920"
-        height="176"
-        aria-hidden="true"
-      ></canvas>
       <div class="pg-title">
         <span class="pg-engine-name">${icon('cpu')}${modelFor(s)}</span>
         <h1>Playground</h1>
@@ -427,20 +422,34 @@ export function page(s) {
         aria-label="API inspector"
         ${s.inspectorOpen ? '' : 'hidden'}
       >
-        ${inspector(s)}
+        ${handle()}
+        <div id="pg-inspect-content">${inspector(s)}</div>
       </section>
     </div>
     <div id="pg-live" class="pg-sr" role="status" aria-live="polite"></div>`;
 }
+function preserveInspectorFocus(update) {
+  const previous = document.activeElement;
+  const attribute = previous?.closest('#pg-inspector')
+    ? ['id', 'data-pg', 'aria-label'].find((name) =>
+        previous.hasAttribute(name),
+      )
+    : null;
+  update();
+  if (attribute && !previous.isConnected) {
+    const value = CSS.escape(previous.getAttribute(attribute));
+    document
+      .querySelector(`#pg-inspector [${attribute}="${value}"]`)
+      ?.focus({ preventScroll: true });
+  }
+}
 function partial(s, includeOutput = true) {
-  const box = document.getElementById('pg-inspector');
+  const box = document.getElementById('pg-inspect-content');
   if (!box) return;
-  const focus = document.activeElement,
-    pg = box.contains(focus) ? focus.dataset.pg : null,
-    scroll = box.querySelector('.pg-wire')?.scrollTop || 0;
-  box.innerHTML = String(inspector(s));
-  if (pg)
-    box.querySelector('[data-pg="' + pg + '"]')?.focus({ preventScroll: true });
+  const scroll = box.querySelector('.pg-wire')?.scrollTop || 0;
+  preserveInspectorFocus(() => {
+    box.innerHTML = String(inspector(s));
+  });
   const wire = box.querySelector('.pg-wire');
   if (wire) wire.scrollTop = scroll;
   if (includeOutput) restoreScroll(s.play);
@@ -583,7 +592,7 @@ async function send(s, { render, api, notice }, observation) {
     p.controller = null;
     if (s.play !== p) return;
     if (s.page === 'playground') {
-      render();
+      preserveInspectorFocus(render);
       document.getElementById('pg-live').textContent =
         'Request ' + r.seq + ' ' + r.state.toLowerCase() + '.';
     }

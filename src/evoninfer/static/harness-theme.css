@@ -1,0 +1,61 @@
+/* Target the public shell slots and design tokens from the pinned upstream client. */
+html[data-evoninfer-tone='dark'] body {
+  color-scheme: dark;
+  --dsw-alias-bg-base: #151925;
+  --dsw-alias-bg-layer-1: #1b202d;
+  --dsw-alias-bg-layer-2: #222936;
+  --dsw-alias-bg-layer-3: #2d3443;
+  --dsw-alias-bg-module-platform: #222a38;
+  --dsw-alias-label-primary: #eff2f9;
+  --dsw-alias-label-secondary: #bac5d4;
+  --dsw-alias-label-tertiary: #a2afc1;
+}
+html[data-evoninfer-tone='light'] body {
+  color-scheme: light;
+  --dsw-alias-bg-base: #eef1f5;
+  --dsw-alias-bg-layer-1: #f7f9fb;
+  --dsw-alias-bg-layer-2: #fff;
+  --dsw-alias-bg-layer-3: #fafbfc;
+  --dsw-alias-bg-module-platform: #e9edf2;
+  --dsw-alias-label-primary: #192432;
+  --dsw-alias-label-secondary: #49586c;
+  --dsw-alias-label-tertiary: #596879;
+}
+[data-conversation-region] {
+  background:
+    radial-gradient(
+      ellipse 110% 114% at 112% 120%,
+      transparent 40%,
+      #bc9acd40 40.5%,
+      transparent 44%,
+      transparent 49%,
+      #e9bcb65c 49.5%,
+      transparent 51%,
+      #82749d36 58%,
+      #b4eeed9c 61%,
+      #619db453 61.7%,
+      transparent 65%
+    ),
+    var(--dsw-alias-bg-base);
+}
+[data-conversation-region]:has([data-conversation-session]) {
+  background-color: var(--dsw-alias-bg-base);
+}
+[data-slot='conversation.composer.bar'] > *,
+[data-sidebar-right-panel] {
+  border-color: color-mix(
+    in srgb,
+    var(--dsw-alias-label-secondary) 30%,
+    transparent
+  );
+}
+html[data-evoninfer-material='solid'] [data-conversation-region] {
+  background: var(--dsw-alias-bg-base);
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  [data-conversation-region] {
+    background: var(--dsw-alias-bg-base);
+  }
+}

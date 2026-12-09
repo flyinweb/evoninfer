@@ -151,7 +151,7 @@ def choose_folder():
             [
                 "/usr/bin/osascript",
                 "-e",
-                'POSIX path of (choose folder with prompt "Choose a model folder for evoninfer")',
+                'POSIX path of (choose folder with prompt "Choose a folder for evoninfer")',
             ],
             capture_output=True,
             text=True,

@@ -19,6 +19,7 @@ from evoninfer import (
     preferences,
     setup_plan,
 )
+from evoninfer.bot import Bot
 from evoninfer.config import (
     api_key,
     configured_api_url,
@@ -48,7 +49,12 @@ ASSETS = {
     "playground-format.js",
     "playground.css",
     "workspace.css",
+    "refract.css",
     "signal.js",
+    "bot.js",
+    "bot-frame.css",
+    "bot-frame.js",
+    "lens.js",
     "style.css",
     "brand.svg",
     "geist.woff2",
@@ -161,6 +167,32 @@ class StudioHandler(Handler):
                 raise RequestError(
                     "Open Studio from the app or use evoninfer open.", 401
                 )
+            if route == "/bot/frame" and method == "GET":
+                port, ticket = self.server.bot.entry()
+                host = (
+                    "localhost"
+                    if self.headers.get("Host", "").startswith("localhost:")
+                    else "127.0.0.1"
+                )
+                origin = f"http://{host}:{port}"
+                frame = (
+                    '<!doctype html><html lang="en"><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<script defer src="/bot-frame.js"></script><title>Bot workspace</title><link rel="stylesheet" href="/bot-frame.css">'
+                    f'<iframe title="DeepSeek Harness workspace" src="{origin}/_entry?ticket={ticket}" '
+                    'sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups" '
+                    'allow="clipboard-write" referrerpolicy="no-referrer"></iframe></html>'
+                )
+                self.send_bytes(
+                    200,
+                    frame.encode(),
+                    "text/html; charset=utf-8",
+                    {
+                        "Content-Security-Policy": f"default-src 'none'; script-src 'self'; style-src 'self'; frame-src {origin}; frame-ancestors 'self'; base-uri 'none'",
+                        "X-Frame-Options": "SAMEORIGIN",
+                    },
+                )
+                return
             if method == "POST" and route in playground.ROUTES:
                 playground.generate(
                     self, self.server.connection, playground.ROUTES[route]
@@ -190,6 +222,27 @@ class StudioHandler(Handler):
     def action(self, method, route):
         store = self.server.store
         conn = self.server.connection
+        if route == "/api/bot" and method == "GET":
+            return self.server.bot.status()
+        if route == "/api/bot/reconnect" and method == "POST":
+            self.body(1024)
+            return self.server.bot.reconnect()
+        if route == "/api/bot/recording" and method == "POST":
+            return self.server.bot.record(self.body(1024).get("enabled"))
+        if route == "/api/bot/start" and method == "POST":
+            return self.server.bot.start(self.body(8192).get("workspace", ""))
+        if route == "/api/settings/mode" and method == "POST":
+            mode = self.body(1024).get("mode")
+            if mode not in ("bot", "server"):
+                raise ValueError("Choose Bot or Server")
+            store.set("studio_mode", mode)
+            return {"mode": mode}
+        if route == "/api/settings/tone" and method == "POST":
+            tone = self.body(1024).get("tone")
+            if tone not in ("dark", "light", "system"):
+                raise ValueError("Choose a supported appearance")
+            store.set("workspace_tone", tone)
+            return {"tone": tone}
         if route == "/api/setup" or route.startswith("/api/setup/"):
             setup = self.server.setup
             if route == "/api/setup/local" and method == "POST":
@@ -266,6 +319,8 @@ class StudioHandler(Handler):
                 return {
                     **preferences.read(store),
                     "material": store.setting("workspace_material", "system"),
+                    "mode": store.setting("studio_mode", "bot"),
+                    "tone": store.setting("workspace_tone", "dark"),
                     "defaults": preferences.DEFAULTS,
                     "keys": keys.catalog(store)
                     if conn.credentials()[0]
@@ -425,6 +480,7 @@ class StudioServer(LoopbackServer):
                 "Set a dedicated key for the remote inference endpoint"
             )
         self.connection = Connection(address, api_key())
+        self.bot = Bot(self.store, self.connection, self.server_port)
         self.setup = Setup(self.store, self.connection)
         self.runner = Runs(
             self.store, *self.connection.credentials(), allow_code
@@ -454,6 +510,8 @@ class StudioServer(LoopbackServer):
         )
 
     def server_close(self):
+        if hasattr(self, "bot"):
+            self.bot.close()
         if hasattr(self, "setup"):
             self.setup.close()
         super().server_close()

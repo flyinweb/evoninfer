@@ -1,0 +1,23 @@
+const frame = document.querySelector('iframe');
+const destination = new URL(frame.src).origin;
+function appearance() {
+  const data = parent.document.documentElement.dataset;
+  frame.contentWindow.postMessage(
+    { type: 'evoninfer-appearance', tone: data.tone, material: data.material },
+    destination,
+  );
+}
+frame.addEventListener('load', appearance);
+new MutationObserver(appearance).observe(parent.document.documentElement, {
+  attributes: true,
+  attributeFilter: ['data-tone', 'data-material'],
+});
+
+window.addEventListener('message', (e) => {
+  if (
+    e.origin === location.origin &&
+    e.source === parent &&
+    e.data === 'evoninfer-sidebar'
+  )
+    frame.contentWindow.postMessage({ type: 'evoninfer-sidebar' }, destination);
+});

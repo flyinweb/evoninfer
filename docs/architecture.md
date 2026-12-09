@@ -10,6 +10,10 @@ flowchart LR
   WebView[Tauri window] --> Studio
   Studio --> DB[(Local datasets and evaluation journal)]
   Studio --> API[Authenticated inference API]
+  Studio --> Bot[Private loopback Bot gateway]
+  Bot --> Harness[DeepSeek Harness web host]
+  Harness --> Bot
+  Bot --> API
   SDK[OpenAI SDK or Pi] --> API
   API --> Scheduler[Embedded inferd resource queue]
   Scheduler --> Slots[Conversation slots]
@@ -19,9 +23,15 @@ flowchart LR
   API --> Journal[(Server request journal)]
 ```
 
-The desktop binary starts its own bundled Studio host on an ephemeral port. The native window accepts navigation to that host's origin. The window has no shell, filesystem or generic Tauri IPC permission. Closing the app terminates its child process group. Web mode starts the same host from the CLI. Closing a client leaves an independently started inference server available for other clients.
+The desktop binary starts its own bundled Studio host on an ephemeral port. The native window pins top-level navigation to that host. An authenticated child frame may open the specific Bot gateway assigned by the host. The window has no shell, filesystem or generic Tauri IPC permission. Closing the app terminates its child process group. Web mode starts the same host from the CLI. Closing a client leaves an independently started inference server available for other clients.
 
-The shared Playground keeps a tab-local conversation and the twelve latest wire exchanges. Its same-origin Studio relay snapshots the selected endpoint, accepts the two generation paths, passes the scoped trace decision and forwards only content type, status, recording state and request identity. Raw JSON and SSE reach the client with their original protocol semantics. A trace lookup uses the returned request ID. A validated local CI fixture supports a user-initiated tool continuation. Arbitrary tool execution belongs to the selected agent harness.
+The shared Playground persists a conversation per inference endpoint and the twelve latest wire exchanges. Its same-origin Studio relay snapshots the selected endpoint, accepts the two generation paths, passes the scoped trace decision and forwards only content type, status, recording state and request identity. Raw JSON and SSE reach the client with their original protocol semantics. A trace lookup uses the returned request ID. A validated local CI fixture supports a user-initiated tool continuation. Arbitrary tool execution belongs to the selected agent harness.
+
+## Bot workspace
+
+A Studio library owns one Harness process and one loopback gateway. A filesystem lease serializes startup. Other Studio instances use an owner-only rendezvous record to attach. The gateway binds the workspace to the inference URL and credential and exchanges short-lived, one-use entry tickets for HttpOnly browser sessions. A same-origin wrapper frames the agent on its own origin. The gateway strips browser cookies and credentials before forwarding HTTP, streaming data or WebSockets to Harness. The upstream process sees a scoped model credential for model discovery and generation. The selected engine credential stays in the Studio host.
+
+Harness owns workspace registration, disk sessions, tools, approvals, jobs and plugin settings. The app ships the pinned standalone runtime and native helpers as resources so starting Server skips agent extraction and startup. The owning Studio reaps the agent on exit. An inherited lifetime pipe also closes when Studio is terminated abruptly. The inference service has its own ownership policy. [Implementation](../src/evoninfer/bot.py) · [Gateway](../src/evoninfer/bot_gateway.py) · [Upstream provider contract](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/docs/user/guide/providers.md)
 
 ## Request lifecycle
 

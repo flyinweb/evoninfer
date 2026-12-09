@@ -24,7 +24,7 @@ lint:
 	cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml
 
 studio:
-	uv run --locked evoninfer console
+	uv run --locked --extra bot evoninfer console
 
 desktop:
 	uv run --locked --group desktop python scripts/build_desktop.py

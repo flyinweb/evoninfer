@@ -19,7 +19,8 @@ fn stop_host(child: &mut Child) {
     unsafe {
         libc::kill(group, libc::SIGTERM);
     }
-    for _ in 0..30 {
+    // Studio drains the owned Harness process and its streaming connections.
+    for _ in 0..220 {
         if matches!(child.try_wait(), Ok(Some(_))) {
             return;
         }

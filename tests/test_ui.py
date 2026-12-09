@@ -42,12 +42,16 @@ def test_live_conversation_survives_reload_and_inspector_eviction(
         browser = pw.chromium.launch(executable_path=executable, headless=True)
         page = browser.new_page()
         page.goto(system.studio.launch_url())
+        page.get_by_role("button", name="Server", exact=True).click()
         page.locator("#pg-prompt").fill("First message")
         page.get_by_role("button", name="Send request").click()
         page.locator(".pg-answer").get_by_text("4", exact=True).wait_for()
         assert page.get_by_role("button", name="Stop receiving").is_visible()
+        scope = page.get_by_label("Inspected request")
+        scope.focus()
         release.set()
         page.get_by_role("button", name="Send request").wait_for()
+        assert scope.evaluate("el => document.activeElement === el")
         for i in range(2, 14):
             page.locator("#pg-prompt").fill(f"Message {i}")
             page.get_by_role("button", name="Send request").click()
@@ -100,6 +104,7 @@ def test_studio_workflow(system, viewport):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
+        page.get_by_role("button", name="Server", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
         assert page.title().endswith("evoninfer")
         assert page.locator("#sidebar .brand b").text_content() == "evoninfer"
@@ -116,13 +121,23 @@ def test_studio_workflow(system, viewport):
             )
             == "none"
         )
-        assert page.locator(".signal-field").is_hidden()
+        assert page.locator("#studio-scene").is_hidden()
         page.emulate_media(
             color_scheme="light",
             contrast="no-preference",
             reduced_motion="no-preference",
         )
         if viewport[0] >= 991:
+            grip = page.get_by_role("button", name="Move inspector")
+            original = page.locator("#pg-inspector").bounding_box()
+            grip.focus()
+            page.keyboard.press("ArrowLeft")
+            moved = page.locator("#pg-inspector").bounding_box()
+            assert moved["x"] == pytest.approx(original["x"] - 8)
+            page.keyboard.press("Home")
+            assert page.locator("#pg-inspector").bounding_box()[
+                "x"
+            ] == pytest.approx(original["x"])
             prompt = page.get_by_label("Your message")
             prompt.fill("Unsent draft")
             page.set_viewport_size({"width": 850, "height": viewport[1]})

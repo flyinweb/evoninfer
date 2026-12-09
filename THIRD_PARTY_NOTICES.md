@@ -4,6 +4,7 @@ Original integration, server, Studio, evaluators and documentation use Apache-2.
 
 | Component | Source revision | Use and notices |
 | --- | --- | --- |
+| DeepSeek Harness | [dsh-v0.2.2-rc.2](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.2) | The optional web dependency and macOS client use the official standalone runtime, browser bundle and platform helpers. [MIT](LICENSES/DeepSeek-Harness-MIT.txt) · [Upstream third-party notices](LICENSES/DeepSeek-Harness-third-party.txt) |
 | nanoattention native engine | [v0.3.75 at 3177694](https://github.com/justrach/nanoattention/tree/3177694056381261e505c0d22058c545f5eae271) | Zig, Metal and Lean sources with local changes for conversation slots, recurrent rollback, long-prefix storage and build integration. [MIT license](LICENSES/nanoattention-MIT.txt) and [upstream component notices](native/nanoattention/THIRD_PARTY_NOTICES.md). |
 | nanoattention Python adapter | [v0.3.71 at 17d0673](https://github.com/justrach/nanoattention/tree/17d0673804853bbf81a94a569d37a71775eb269d) | Adapter and tool-protocol source retained as an API compatibility base, with package-relative imports and local integration. [MIT license](LICENSES/nanoattention-MIT.txt). |
 | inferd | [Queue source at c47d1a8](https://github.com/3rg0n/inferd/blob/c47d1a8eb7673d085b631cba142c87d68be8af3c/crates/inferd-daemon/src/queue.rs) | The fusion crate embeds admission queue source and exports a local C ABI. [MIT license](LICENSES/inferd-MIT.txt). |

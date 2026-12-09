@@ -8,11 +8,21 @@ Open **Model setup**, choose an action and review the pinned files before confir
 
 Open the macOS client or run `evoninfer console` for the same workspace in a browser. Use **Settings → Access** to choose an endpoint. The default local API is `http://127.0.0.1:18767/v1`. Multiple clients can share one model server. The first managed server acquires the model's host-wide ownership lock before loading the tokenizer or any weight. A second server reports the collision even if it uses another port or state directory.
 
+## Work in Bot
+
+Use **Server → Model setup** for a local model or **Server → Connection** for an existing endpoint. Switch to **Bot**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch shows the upstream preview notice. A DeepSeek account and global Node installation are optional when using evoninfer's inference connection.
+
+Type a request in **New Session**. Ask about an actual file in the chosen folder. Expand the completed step to inspect the tool result, or switch to **Trajectory**. Use the Harness sidebar to reopen conversations, add workspaces, manage plugins and open automation tasks. **Workspace Write** applies the upstream approval policy. Review requested actions in the agent UI. Starting an upstream plugin or enabling another provider can require its own credentials or dependencies.
+
+Switch to **Server** while the agent works and back to **Bot** to continue. The current editor stays mounted during a mode change. Harness saves completed conversations in the private Studio library. **Model activity** displays the model, request IDs, HTTP status and wall time for the last 40 completed calls in memory. Turn off **Record timings for this workspace** to clear that list. **Server → Settings → Recording** separately controls the engine's persistent trace journal.
+
+If you change the inference connection, **Reconnect workspace** starts the agent with the selected endpoint and retains its saved conversations. Reconnecting ends active agent tasks. The desktop app includes the standalone runtime and native helpers. In a source checkout, use `uv run --locked --extra bot evoninfer console`. Optional Office conversion resources are separate upstream downloads. [DeepSeek Harness runtime](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/python/sdk-runtime/README.md)
+
 ## Use the Playground
 
 Playground opens the current conversation for the selected inference server. Type a message or load **GSM8K**, **Code** or **Agent tool**. Choose **Send request** or press Command-Enter. Replies appear as the model generates text. The transcript shows each message and tool result in order. Follow-ups include the completed message history. Refreshing, reopening the client or switching back to this server restores the saved conversation. **New session** starts an empty conversation with a new model session ID.
 
-Choose **Inspector** to show or hide the API panel. It starts beside the conversation in wide windows and opens on demand in narrow windows. **Option-Command-0** on Mac or **Ctrl-Alt-0** in a browser toggles it. The desktop title bar also has navigation and inspector buttons. **Settings → Appearance** controls workspace transparency. Light and dark appearance follow the device. [Playground screenshots](design/README.md)
+Choose **Inspector** to show or hide the API panel. It starts beside the conversation in wide windows and opens on demand in narrow windows. **Option-Command-0** on Mac or **Ctrl-Alt-0** in a browser toggles it. The desktop title bar also has navigation and inspector buttons. **Settings → Appearance** controls workspace transparency. The dark Refract palette is the default. Choose Dark, Light or Follow system. Drag the inspector handle to move it, use the arrow keys for fine placement, and press Home to restore its position. [Playground screenshots](design/README.md)
 
 For a two-turn agent example, send the **Agent tool** preset. When the model calls `read_ci_run` for `Q-104`, choose **Return fixture result** to return a local sample receipt. The second answer comes from a separate model call with its own request ID. The control never executes generated commands. Click **GSM8K** again to cycle through the bundled questions. Individual text and numeric dataset cases also offer **Open prompt in Playground**.
 
@@ -47,4 +57,4 @@ The controller samples every 250 ms. A transient allocation can cross the total 
 
 Open **Request traces**, turn on **Record API calls**, then run one case. Switch between **List** and **Swimlanes**. The latter aligns up to twelve recent requests on a common time axis. Select one to inspect the queue, preparation, model interval, native prefill and decode, recovery, first public event, and delivery when recorded. The containing model interval can overlap its child phases. Historical records show the measurements available at capture. A named application key can set the per-request trace header. Reading the resulting journal requires the owner credential. [API contract](api.md)
 
-Use **⌘,** to open Settings, Tab to move between controls, and Escape to dismiss a sheet. The responsive sidebar collapses on small displays. Both displays follow the system's appearance. [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/settings)
+Use **⌘,** to open Settings, Tab to move between controls, and Escape to dismiss a sheet. The responsive sidebar collapses on small displays. The same appearance preference applies in the browser and native workspace. [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/settings)
