@@ -18,6 +18,16 @@ def measured(monkeypatch):
     timing = json.loads(
         (lint.EVIDENCE / "agent-throughput-first-timing.json").read_text()
     )
+    installed = json.loads(
+        (lint.EVIDENCE / "recurrent-profile-investigation.json").read_text()
+    )["profiles"]["installed-control"]
+    report["recurrent_control"] = dict(
+        trials=installed["trials"],
+        manifest_sha256=lint.CONTROL_MANIFEST_SHA256,
+        native_sha256=json.loads(lint.gate.PEERS.read_text())["arms"]["evon"][
+            "native_sha256"
+        ],
+    )
     # Regrade the archived collection here to test the terminal-error contract.
     monkeypatch.setattr(
         lint, "RECURRENT_GROUPS", {"regression": (27131, 84137)}
@@ -95,3 +105,15 @@ def test_cannot_substitute_an_unmeasured_pass(measured, field):
         lint.RECURRENT_GROUPS["confirmation"] = (39017, 67283)
     with pytest.raises(ValueError):
         lint.inspect_workloads(report, timing)
+
+
+def test_token_inflation_cannot_pass_a_slower_job_rate(measured):
+    lint, report, timing = measured
+    report["recurrent"] = json.loads(
+        (lint.EVIDENCE / "agent-verified-history-pilot.json").read_text()
+    )
+    rate, failures = lint.inspect_workloads(report, timing)
+    assert rate > 100
+    assert any(
+        "30.43 correct jobs/min, installed floor 32.73" in f for f in failures
+    )
