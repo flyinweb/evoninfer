@@ -257,3 +257,32 @@ def test_pooled_agent_trials_keep_failures_and_refuse_mismatched_inputs(
     stock[0]["cases"][0]["input_sha256"] = "different-input"
     with pytest.raises(ValueError, match="fingerprints"):
         pool_trials(stock, pinned)
+
+
+def test_bfcl_failure_location_keeps_argument_values_out_of_evidence(
+    monkeypatch,
+):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "scripts")
+    )
+    from bfcl_holdout import failed_turn
+
+    journey = [[["search(query='private')"], []], [["open(id=42)"], []]]
+    oracle = [["search(query='private')"], ["inspect(id=42)"]]
+    expected = {
+        "user_turn": 2,
+        "observed_tools": [["open"], []],
+        "reference_tools": ["inspect"],
+    }
+    assert (
+        failed_turn({"error_message": "missing for turn 1"}, journey, oracle)
+        == expected
+    )
+    assert (
+        failed_turn({"execution_result": [{}, {}]}, journey, oracle) == expected
+    )
+    assert (
+        failed_turn({"error_message": "missing for turn 7"}, journey, oracle)
+        is None
+    )
+    assert failed_turn({"valid": True}, journey, oracle) is None

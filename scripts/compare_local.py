@@ -74,7 +74,7 @@ def main():
     parser.add_argument(
         "--performance-gate",
         action="store_true",
-        help="Run the fixed eight-seed promotion protocol with upstream cartridge caching.",
+        help="Run all preregistered promotion cohorts with upstream cartridge caching.",
     )
     parser.add_argument(
         "--qwen4-m2max-bundle",

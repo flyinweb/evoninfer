@@ -139,30 +139,55 @@ export function updateRun(s) {
   form.querySelector('[type="submit"]').disabled =
     !s.d.online || (code && !s.ws.code_available);
 }
+function runCase(c) {
+  return html`<details>
+    <summary>
+      ${pill(c.passed ? 'Passed' : 'Failed', c.passed ? 'good' : 'bad')} ${c.id}
+      · ${number(c.elapsed_ms / 1000, 2)} s
+    </summary>
+    <p>${c.detail}</p>
+    ${c.answer ? html`<p class="mono xs">${c.answer}</p>` : ''}${(c.turns || []).map((t) => html`<span class="pill ${t.correct ? 'good' : 'bad'}">Turn ${t.turn}</span> `)}${(c.requests || []).map((t) => (t.traced ? btn('Inspect ' + t.id.slice(4, 14), 'trace', 'trace', 'flat', t.id) : html`<div class="xs muted">Request ${t.id || 'ID unavailable'} · tracing off</div>`))}
+  </details>`;
+}
+
 export function runDetail(r) {
   show(
     r.name,
-    html`${kv('Status', r.status)}${kv('Passed / planned', r.passed + ' / ' + r.total)}${kv('Started', date(r.started))}${kv('Reasoning', r.effort)}
+    html`${kv('Status', html`<span data-run-status>${r.status}</span>`)}${kv('Passed / planned', html`<span data-run-score aria-live="polite">${r.passed} / ${r.total}</span>`)}${kv('Started', date(r.started))}${kv('Reasoning', r.effort)}
       <details>
         <summary>Reproducibility</summary>
         <p class="mono xs">Run ${r.id}<br />SHA-256 ${r.digest}</p>
       </details>
-      ${r.cases.length ? '' : empty('Waiting for the first case', 'Case results appear as they complete.')}${r.cases.map(
-        (c) =>
-          html`<details>
-            <summary>
-              ${pill(c.passed ? 'Passed' : 'Failed', c.passed ? 'good' : 'bad')}
-              ${c.id} · ${number(c.elapsed_ms / 1000, 2)} s
-            </summary>
-            <p>${c.detail}</p>
-            ${c.answer ? html`<p class="mono xs">${c.answer}</p>` : ''}${(c.turns || []).map((t) => html`<span class="pill ${t.correct ? 'good' : 'bad'}">Turn ${t.turn}</span> `)}${(c.requests || []).map((t) => (t.traced ? btn('Inspect ' + t.id.slice(4, 14), 'trace', 'trace', 'flat', t.id) : html`<div class="xs muted">Request ${t.id || 'ID unavailable'} · tracing off</div>`))}
-          </details>`,
-      )}
+      <div data-run-cases="${r.id}" data-count="${r.cases.length}">
+        ${r.status === 'running' && !r.cases.length ? empty('Waiting for the first case', 'Case results appear as they complete.') : ''}${r.cases.map(runCase)}
+      </div>
       <div class="actions">
         ${r.status === 'running' ? btn('Cancel evaluation', 'cancel', 'close', 'danger', r.id) : ''}${btn('Refresh result', 'run', 'refresh', '', r.id)}
       </div>`,
   );
 }
+
+export function updateOpenRun(runs) {
+  const cases = dialog.open && dialog.querySelector('[data-run-cases]');
+  if (!cases) return;
+  const run = runs.find((item) => item.id === cases.dataset.runCases);
+  const count = Number(cases.dataset.count);
+  const status = dialog.querySelector('[data-run-status]');
+  if (!run || status.textContent !== 'running' || run.cases.length < count)
+    return;
+  if (run.cases.length === count && run.status === 'running') return;
+  cases.querySelector('.empty')?.remove();
+  for (const item of run.cases.slice(count)) {
+    cases.insertAdjacentHTML('beforeend', String(runCase(item)));
+  }
+  cases.dataset.count = run.cases.length;
+  status.textContent = run.status;
+  dialog.querySelector('[data-run-score]').textContent =
+    run.passed + ' / ' + run.total;
+  if (run.status !== 'running')
+    dialog.querySelector('[data-action="cancel"]')?.remove();
+}
+
 import { detail as phaseTimeline } from './timeline.js';
 
 function human(key) {

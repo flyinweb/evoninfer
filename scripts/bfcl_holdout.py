@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import secrets
 import subprocess
 import sys
@@ -60,6 +61,29 @@ def expressions_for(batch, allowed):
     return expressions, positions, observations
 
 
+def failed_turn(result, journey, oracle):
+    """Locate the official grader's first failure and list the public tool names."""
+    executions = result.get("execution_result") or result.get(
+        "details", {}
+    ).get("execution_result")
+    matched = re.search(r"for turn (\d+)", result.get("error_message", ""))
+    if matched:
+        index = int(matched[1])
+    elif isinstance(executions, list) and executions:
+        index = len(executions) - 1
+    else:
+        return None
+    if not 0 <= index < min(len(journey), len(oracle)):
+        return None
+    return {
+        "user_turn": index + 1,
+        "observed_tools": [
+            [call.partition("(")[0] for call in step] for step in journey[index]
+        ],
+        "reference_tools": [call.partition("(")[0] for call in oracle[index]],
+    }
+
+
 def evaluate(row, oracle, functions, client, simulate, grade):
     """Keep each conversation and the official evaluator in a fresh simulation scope."""
     history, journey = [], []
@@ -97,9 +121,13 @@ def evaluate(row, oracle, functions, client, simulate, grade):
             for (cid, name, _), value in zip(batch, observations, strict=True):
                 history.append(tool_result(cid, name, value))
         else:
-            return False, "Tool step limit reached"
+            return False, "Tool step limit reached", {"user_turn": len(journey)}
     result = grade(journey, oracle, row, "multi_turn_base", scope)
-    return bool(result["valid"]), result.get("error_type", "")
+    return (
+        bool(result["valid"]),
+        result.get("error_type", ""),
+        failed_turn(result, journey, oracle),
+    )
 
 
 def main():
@@ -169,7 +197,7 @@ def main():
         )
         started = time.monotonic()
         try:
-            valid, detail = evaluate(
+            valid, detail, location = evaluate(
                 row,
                 answers[row["id"]],
                 functions,
@@ -178,7 +206,11 @@ def main():
                 multi_turn_checker,
             )
         except (ValueError, OSError, RuntimeError, KeyError, TypeError) as exc:
-            valid, detail = False, type(exc).__name__ + ": " + str(exc)[:190]
+            valid, detail, location = (
+                False,
+                type(exc).__name__ + ": " + str(exc)[:190],
+                None,
+            )
         fingerprint = json.dumps(
             [row, functions, answers[row["id"]]], sort_keys=True
         ).encode()
@@ -190,6 +222,7 @@ def main():
                 reason=detail,
                 seconds=round(time.monotonic() - started, 3),
                 requests=len(client.requests),
+                **({"failed_turn": location} if location else {}),
             )
         )
         report = dict(

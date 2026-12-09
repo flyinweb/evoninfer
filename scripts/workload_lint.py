@@ -21,7 +21,18 @@ from evoninfer.client import Client
 from evoninfer.connection import Connection
 
 EVIDENCE = gate.ROOT / "docs/evidence"
-RECURRENT_SEEDS = (27131, 84137)
+CONTROL_MANIFEST_SHA256 = (
+    "e153cae196024f66ce0581de35fbc32bcf445a68633280f6021fb9521006e22b"
+)
+RECURRENT_GROUPS = {
+    "regression": (27131, 84137),
+    "confirmation": (39017, 67283),
+}
+
+
+def recurrent_seeds():
+    """List all registered single-client seeds in measurement order."""
+    return tuple(seed for seeds in RECURRENT_GROUPS.values() for seed in seeds)
 
 
 def evaluator_digest():
@@ -144,7 +155,58 @@ def inspect_workloads(report, timing):
             if c["passed"] and not actual[i]["passed"]
         )
     trials = report["recurrent"]["trials"]
-    if [t["seed"] for t in trials] != list(RECURRENT_SEEDS):
+    rate, errors = check_recurrent(trials)
+    failures.extend(errors)
+    control = report["recurrent_control"]
+    stock_hash = json.loads(gate.PEERS.read_text())["arms"]["evon"][
+        "native_sha256"
+    ]
+    if (control["manifest_sha256"], control["native_sha256"]) != (
+        CONTROL_MANIFEST_SHA256,
+        stock_hash,
+    ):
+        raise ValueError(
+            "Single-client control differs from the pinned installed release"
+        )
+    baseline = control["trials"]
+    _, control_errors = check_recurrent(baseline)
+    if control_errors:
+        failures.extend(
+            "Installed control: " + reason for reason in control_errors
+        )
+    older = json.loads(
+        (EVIDENCE / "recurrent-profile-investigation.json").read_text()
+    )["profiles"]["installed-control"]["trials"]
+    for group, seeds in RECURRENT_GROUPS.items():
+        rows = [t for t in trials if t["seed"] in seeds]
+        cohort_rate, jobs = recurrent_rates(rows)
+        _, floor = recurrent_rates([t for t in baseline if t["seed"] in seeds])
+        known = [t for t in older if t["seed"] in seeds]
+        if {t["seed"] for t in known} == set(seeds):
+            floor = max(floor, recurrent_rates(known)[1])
+        if cohort_rate < 100:
+            failures.append(
+                f"Single-client {group} end-to-end {cohort_rate:.2f} tok/s, required 100"
+            )
+        if jobs < floor:
+            failures.append(
+                f"Single-client {group} {jobs:.2f} correct jobs/min, installed floor {floor:.2f}"
+            )
+    return rate, list(dict.fromkeys(failures))
+
+
+def recurrent_rates(rows):
+    """Pool all generated tokens and correct tickets over the same wall clock."""
+    elapsed = sum(t["elapsed_s"] for t in rows)
+    return sum(t["output_tokens"] for t in rows) / elapsed, 60 * sum(
+        t["passed"] for t in rows
+    ) / elapsed
+
+
+def check_recurrent(trials):
+    """Validate every receipt, clock and protocol setting in a recurrent arm."""
+    failures = []
+    if [t["seed"] for t in trials] != list(recurrent_seeds()):
         raise ValueError("Incomplete single-client holdout")
     tokens = 0
     elapsed = 0
@@ -169,6 +231,14 @@ def inspect_workloads(report, timing):
             or t["requested_jobs"] != 16
             or t["reasoning"] != "low"
             or t["response_contract"] != "two-labels"
+            or t["user_hint_width"] != 32
+            or t["completed_turns_before_hint"] != 1
+            or t["first_tool_verify_cap"] != 0
+            or t["same_tenant_across_seeds"] is not False
+            or t["moe_mode"] is not None
+            or t["passed"] != sum(c["passed"] is True for c in cases)
+            or t["runbook_sha256"]
+            != sha(gate.ROOT / "scripts/fixtures/recurrent-runbook.txt")
             or not math.isfinite(t["elapsed_s"])
             or t["elapsed_s"] <= 0
         ):
@@ -194,12 +264,7 @@ def inspect_workloads(report, timing):
             raise ValueError("Invalid single-client token accounting")
         tokens += t["output_tokens"]
         elapsed += t["elapsed_s"]
-    rate = tokens / elapsed
-    if rate < 100:
-        failures.append(
-            f"Single-client end-to-end {rate:.2f} tok/s, required 100"
-        )
-    return rate, list(dict.fromkeys(failures))
+    return tokens / elapsed, failures
 
 
 def sha(path):
@@ -209,7 +274,7 @@ def sha(path):
 
 
 def measure(args, timing):
-    """Run three real evaluators through the selected local serving profile."""
+    """Run three real evaluators and a matched single-client release control."""
     executable = config.build_dir() / "native/bin/nano"
     bundle = args.bundle.resolve()
     artifacts = {p.name: sha(p) for p in bundle.iterdir() if p.is_file()}
@@ -235,6 +300,15 @@ def measure(args, timing):
             "hardware",
         )
     }
+    control_dir = args.installed_engine.expanduser().resolve().parent
+    manifest = control_dir / "SHA256SUMS"
+    if sha(manifest) != CONTROL_MANIFEST_SHA256:
+        raise ValueError("Supply the pinned installed EvonInfer 0.1.0 engine")
+    for line in manifest.read_text().splitlines():
+        digest, name = line.split("  ", 1)
+        if sha(control_dir / name) != digest:
+            raise ValueError("Installed control checksum mismatch for " + name)
+    control_native = sha(control_dir / "libexec/native/bin/nano")
     meta["evaluator_sha256"] = evaluator_digest()
     gates = {
         "suites": [
@@ -252,7 +326,11 @@ def measure(args, timing):
             "--compact-report",
             "--user-hint-width",
             "32",
-            *[arg for seed in RECURRENT_SEEDS for arg in ("--seed", str(seed))],
+            *[
+                arg
+                for seed in recurrent_seeds()
+                for arg in ("--seed", str(seed))
+            ],
         ],
         "bfcl": [
             "bfcl_holdout.py",
@@ -260,6 +338,7 @@ def measure(args, timing):
             str(args.bfcl_checkout.resolve()),
         ],
     }
+    gates["recurrent_control"] = gates["recurrent"]
     args.evidence.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
@@ -296,6 +375,17 @@ def measure(args, timing):
                 "--agent-profile",
                 "throughput",
             ]
+            if key == "recurrent_control":
+                env.pop("EVONINFER_BUILD")
+                command = [
+                    str(control_dir / "evoninfer"),
+                    "serve",
+                    "--port",
+                    str(port),
+                    "--context",
+                    "16384",
+                ]
+            print(f"Measuring {key}", flush=True)
             url = f"http://127.0.0.1:{port}/v1"
             with server(command, env, directory / "service.log") as proc:
                 endpoint = Connection(url, token)
@@ -333,6 +423,11 @@ def measure(args, timing):
                     check=True,
                 )
                 meta[key] = json.loads(dest.read_text())
+                if key == "recurrent_control":
+                    meta[key].update(
+                        manifest_sha256=CONTROL_MANIFEST_SHA256,
+                        native_sha256=control_native,
+                    )
             temp = args.evidence.with_suffix(".partial")
             temp.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
             temp.replace(args.evidence)
@@ -349,6 +444,13 @@ def main(argv=None):
     p.add_argument("--measure", action="store_true")
     p.add_argument("--bundle", type=Path)
     p.add_argument("--bfcl-checkout", type=Path)
+    p.add_argument(
+        "--installed-engine",
+        type=Path,
+        default=Path.home()
+        / "Library/Application Support/evoninfer/engines/0.1.0/evoninfer",
+        help="Path to the pinned EvonInfer 0.1.0 launcher used for the matched single-client control.",
+    )
     args = p.parse_args(argv)
     if args.measure and not (args.bundle and args.bfcl_checkout):
         p.error("Set --bundle and --bfcl-checkout to measure")
