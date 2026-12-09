@@ -15,6 +15,109 @@ ROUTES = {
 MAX_RESPONSE = 8 * 1024 * 1024
 
 
+def _valid_turn(turn):
+    if not isinstance(turn, dict) or set(turn) - {
+        "seq",
+        "input",
+        "prompt",
+        "text",
+        "calls",
+        "state",
+        "error",
+        "committed",
+        "usage",
+        "finish",
+        "elapsed",
+    }:
+        return False
+    message = turn.get("input")
+    calls = turn.get("calls")
+    return (
+        type(turn.get("seq")) is int
+        and turn["seq"] > 0
+        and isinstance(turn.get("text"), str)
+        and type(turn.get("committed")) is bool
+        and turn.get("state")
+        in ("Complete", "Length limit", "Failed", "Stopped", "Interrupted")
+        and (
+            message is None
+            or (
+                isinstance(message, dict)
+                and message.get("role") in ("user", "tool")
+                and isinstance(message.get("content"), str)
+                and not set(message)
+                - {"role", "content", "name", "tool_call_id"}
+            )
+        )
+        and isinstance(calls, list)
+        and all(
+            isinstance(c, dict)
+            and isinstance(c.get("id"), str)
+            and isinstance(c.get("function"), dict)
+            and all(
+                isinstance(c["function"].get(k), str)
+                for k in ("name", "arguments")
+            )
+            for c in calls
+        )
+    )
+
+
+def session(handler, store, endpoint, method):
+    """Keep the current local conversation per endpoint across client launches."""
+    key = "playground:" + endpoint
+    if method == "GET":
+        return dict(
+            endpoint=endpoint,
+            **store.setting(key, {"revision": 0, "session": None}),
+        )
+    if method != "PUT":
+        raise RequestError("Unsupported conversation operation", 405)
+    body = handler.body(MAX_RESPONSE)
+    if body.get("endpoint") != endpoint:
+        raise RequestError("The selected inference endpoint changed", 409)
+    data = body.get("session")
+    if (
+        type(body.get("revision")) is not int
+        or not isinstance(data, dict)
+        or not isinstance(data.get("user"), str)
+        or not re.fullmatch(r"studio-[0-9a-f-]{36}", data["user"])
+        or not isinstance(data.get("turns"), list)
+        or any(not _valid_turn(t) for t in data["turns"])
+        or not isinstance(data.get("options"), dict)
+        or set(data) != {"user", "turns", "options"}
+        or set(data["options"])
+        - {
+            "endpoint",
+            "system",
+            "model",
+            "limit",
+            "effort",
+            "stream",
+            "trace",
+            "format",
+            "agent",
+        }
+    ):
+        raise RequestError("Invalid Playground conversation")
+    with store.connection() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            "SELECT value FROM settings WHERE key=?", (key,)
+        ).fetchone()
+        revision = json.loads(row[0])["revision"] if row else 0
+        if body["revision"] != revision:
+            raise RequestError(
+                "This conversation changed in another window. Reload to continue.",
+                409,
+            )
+        db.execute(
+            "INSERT OR REPLACE INTO settings(key,value) VALUES (?,?)",
+            (key, json.dumps(dict(revision=revision + 1, session=data))),
+        )
+    return {"revision": revision + 1}
+
+
 def generate(handler, connection, route):
     """Preserve upstream status, request identity and SSE frame delivery."""
     body = handler.body()

@@ -4,6 +4,10 @@
 
 Across 32 matched two-call CI tickets on this Mac, the integrated server delivered 11.71 correct jobs per minute and completed 32/32. Stock v0.3.75 delivered 3.50 and completed 25/32. All previous passes were retained. The 234.8% improvement applies to this four-client workload. Single-client performance, other tasks and native numerical parity have independent measurements. [Results and evidence](qualification.md)
 
+## Local model provisioning
+
+The shared Studio host reads an offline file lock, sizes the selected volumes and binds approval to the exact choice, revision, transfer estimate and applicable engine settings. Source reuse is checked by digest. Each setup job holds a process lock and the native server retains its separate model ownership lease. The desktop app carries a native worker and pinned dependency launcher. Its model process monitors the owning Studio through an inherited pipe. [Setup and recovery](model-setup.md) · [Distributed-client measurement](evidence/model-setup.json)
+
 ## Reproducible system
 
 | Layer | Tested configuration |
@@ -28,7 +32,7 @@ The comparison builds the stock engine separately and uses the adapter and defau
 
 **Speculative decoding.** DFlash2 proposes candidate tokens. The target verifies them and commits the accepted prefix. Eligible repeated tool returns can also propose text derived from earlier verified turns of the same conversation. The first tool return has its own conservative policy. The native merge retains stock history-copy widths and reserves a wider rollback window for explicitly configured local hints. Target checks constrain speculative acceptance. Numerical equivalence across batched GPU kernels, recurrent restoration and delivered task quality still require testing. [Native verifier](../native/nanoattention/src/mega/dflash2.zig) · [History proposals](../src/evoninfer/engine/proposals.py)
 
-**Delivery and diagnostics.** The API serves local authorized clients, validates a completed generation, and converts it into Chat or Responses wire objects and streaming events. Optional measurements associate one request ID with admission, preparation, native prefill and decode, delivery, token counts, slot and available memory/cache counters. The wait before the first content event includes completed-turn validation. The desktop and web client read the same server diagnostics. Unified memory, Metal allocated bytes and macOS wired memory can overlap. Summing them would double count. [API reference](api.md) · [Architecture and data boundaries](architecture.md)
+**Delivery and diagnostics.** The API serves local authorized clients, streams committed model text to Chat and Responses clients, and validates the final result and tool calls. Optional measurements associate one request ID with admission, preparation, native prefill and decode, delivery, token counts, slot and available memory/cache counters. The first content event can precede the end of decode. Structured JSON and tool arguments require final validation. The desktop and web client read the same server diagnostics. Unified memory, Metal allocated bytes and macOS wired memory can overlap. Summing them would double count. [API reference](api.md) · [Architecture and data boundaries](architecture.md)
 
 ## Experiment design
 
@@ -62,6 +66,26 @@ The installed 96 GiB reference machine selected a 72 GiB engine budget. A post-e
 Three independent checkpoint-probe repeats measured the repeated-eight and rotating-256 schedules at 48.38/50.27, 26.02/27.62 and 15.42/17.61 microseconds respectively. The absolute rates varied across processes. All three measured a higher median for the rotating schedule. These are GPU timings for a custom single projection, with synthetic routing and no full-model speed claim. [Repeat samples](evidence/weight-traffic-repeats.json)
 
 A third experiment embedded actual gate codes, BF16 scales and BF16 biases from expert 19 into Metal constant arrays. The control used a device buffer and the same dot-product body, fixed width, synthetic token and output layout. Five independent processes measured three warmup rounds followed by 15 alternating timed rounds, each with 32 GPU dispatches. Both paths produced bit-identical outputs at 8, 64 and 512 rows. The median paired latency reduction was −0.07%, 0.09% and 8.55% respectively. At the full 512 × 2,048 shape, four of five process medians favored embedded values and the other was 1.10% slower. The buffered and embedded medians across process medians were 5.529 and 5.031 microseconds. For that matrix the Metal source grew from 700 to 1,833,322 bytes, embedding 589,824 bytes of weights and metadata. These figures concern an isolated warm projection. The experiment did not establish how the compiler encoded constants, or measure full-model throughput, compilation at scale or instruction-cache pressure. The production model keeps buffered weights. [Full-width checkpoint literals and per-process samples](evidence/checkpoint-literals.json) · [Reproduce with the `--literals` option](../scripts/weight_traffic.swift)
+
+### Model-specific Metal execution
+
+The local Qwen4 compiler targets the exact 38-core M2 Max configuration, including model-specific arithmetic dimensions, real draft coefficients and archive consumption by the API worker. [Qwen4 compiler and measured agent results](qwen4-m2max.md)
+
+On a default-worker diagnostic with 2,049 input tokens and one generated token, the expert gate/up prefill kernel accounted for 35.71% of measured GPU encoder time, and the expert down kernel accounted for 7.77%. With one input token and 16 generated tokens, the two busiest expert gate/up buckets accounted for 7.98% and 7.14%. The draft convolution that can embed its weights ran 220 times and accounted for 0.35%. These synchronized encoder-boundary measurements include startup dispatches and perturb execution. Their shares identify target kernels to optimize. The agent timing comparison includes the complete application, routing and occasional recovery. [Kernel names, counts and timings](evidence/qwen4-m2max.json)
+
+### Whole-library archive control
+
+In the earlier M2 Max control, the Qwen4 runtime's 19 shader files supplied 878 compute entry points. Metal archived every entry with the same arithmetic settings and ordinary compute descriptors used by the production backend. The initial archive occupied 38,925,984 bytes (37.12 MiB). A fresh process created all 878 pipelines with `failOnBinaryArchiveMiss` enabled. Another process received archive-miss errors for all 878 when given an empty archive. The source library also includes kernels for other model paths. The archive contains GPU pipelines. Quantized checkpoint weights remain in model buffers. This test covers compilation and pipeline creation. The 878-entry control had no timed agent runs. The model-specific builds above have separate end-to-end measurements. [Archive and control results](evidence/metal-pipeline-archive.json) · [Probe source](../scripts/metal_pipeline_archive.swift)
+
+Run these commands from the repository root on Apple silicon. Use a new output path for each build. Each invocation starts a separate process.
+
+```sh
+swift scripts/metal_pipeline_archive.swift build native/nanoattention/src/mega /tmp/evoninfer-pipelines.metallib
+swift scripts/metal_pipeline_archive.swift check native/nanoattention/src/mega /tmp/evoninfer-pipelines.metallib
+swift scripts/metal_pipeline_archive.swift empty-control native/nanoattention/src/mega
+```
+
+The installed model already uses bucketed expert verification when eligible. Its paired Agent trials and observed route group sizes are recorded separately. [Installed expert-mode results](qualification.md#expert-verification-on-the-installed-engine)
 
 ## Diagnosed failures and corrections
 

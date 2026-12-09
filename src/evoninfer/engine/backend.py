@@ -7,6 +7,7 @@ import time
 from evoninfer import telemetry
 from evoninfer.engine import json_output
 from evoninfer.engine.proposals import edit_proposal
+from evoninfer.engine.text_stream import CommittedText
 from evoninfer.vendor import qwen4_adapter
 from evoninfer.vendor import qwen4_tool_protocol as protocol
 
@@ -18,9 +19,9 @@ class NonFiniteGeneration(RuntimeError):
 class LoggedSession(qwen4_adapter.NativeSession):
     """Capture native process diagnostics when a generation fails."""
 
-    def request(self, payload):
+    def request(self, payload, *, on_token=None):
         try:
-            result = super().request(payload)
+            result = super().request(payload, on_token=on_token)
             telemetry.native_phases(result)
             return result
         except Exception as exc:
@@ -184,12 +185,28 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
 
     def execute(self, plan):
         started = time.monotonic()
+        live = None
+        if (
+            plan.get("emit_delta")
+            and not json_output.requested(plan["payload"])
+            and not (
+                plan["tools"] and os.environ.get("NANO_RECOVER_TOOLS") == "1"
+            )
+        ):
+            live = CommittedText(
+                self.tokenizer,
+                self.eos,
+                plan["thinking_prefilled"],
+                plan["emit_delta"],
+            )
+            plan = dict(plan, on_token=live.token)
         try:
             first = super().execute(plan)
         except NonFiniteGeneration:
             if (
                 self.closed
                 or plan.get("decode_options", {}).get("verify_cap") == 1
+                or (live is not None and live.published)
             ):
                 raise
             # The failed worker was discarded before any visible event or tool call.
@@ -203,6 +220,7 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 suffix=plan["ids"],
                 decode_options={"verify_cap": 1},
             )
+            retry.pop("on_token", None)
             measurement = telemetry.ACTIVE.get()
             if measurement is None:
                 first = super().execute(retry)
@@ -347,5 +365,12 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 stats[key] += second["nanoattention"].get(key, 0)
         for key in ("cache_after", "kv_valid_bytes"):
             stats[key] = second["nanoattention"][key]
+        for key in (
+            "qwen4_m2max_archive_hits",
+            "qwen4_m2max_archive_misses",
+            "qwen4_m2max_embedded",
+        ):
+            if key in second["nanoattention"]:
+                stats[key] = second["nanoattention"][key]
         result["nanoattention"] = stats
         return result

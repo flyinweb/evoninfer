@@ -1040,26 +1040,39 @@ kernel void df_grouped_dyn_conv(
 }
 
 // Vectorized 4-channel grouped 2-tap dynamic convolution (p.n % 4 == 0, p.dim % 4 == 0, 4-aligned arena & aligned base_w).
+#ifdef EVONINFER_QWEN4_M2MAX_LITERALS
+// Implemented by the model-specific compiler from the five draft layers.
+inline float4 qwen4_m2max_conv_weight(device const uchar*, ulong, uint, uint);
+#endif
 kernel void df_grouped_dyn_conv_vec4(
     device float *arena [[buffer(0)]],
     device const uchar *base_w [[buffer(1)]],
     constant MK &p [[buffer(8)]],
     uint gid [[thread_position_in_grid]]) {
-    const uint n4 = p.n / 4u;
+#ifdef EVONINFER_QWEN4_M2MAX
+    constexpr uint hidden = 2048u, group_size = 16u, tap_count = 2u, groups = 128u;
+#else
+    const uint hidden = p.n, group_size = p.dim, tap_count = p.taps, groups = p.heads;
+#endif
+    const uint n4 = hidden / 4u;
     const uint r = gid / n4;
     const uint c4 = gid % n4;
     if (r >= p.rows) return;
     const uint stage = p.kind;
-    const uint g = (c4 * 4u) / p.dim;
+    const uint g = (c4 * 4u) / group_size;
     const uint xs4 = p.xs / 4u;
     const uint ys4 = p.ys / 4u;
     float4 acc = float4(0.0f);
-    for (uint off = 0u; off < p.taps; ++off) {
+    for (uint off = 0u; off < tap_count; ++off) {
         if (r >= off) {
             const float4 v = reinterpret_cast<device const float4 *>(arena + ulong(p.x) + ulong(p.row0 + r - off) * p.xs)[c4];
-            const uint base_idx4 = ((stage * p.taps + off) * p.n) / 4u + c4;
+            const uint base_idx4 = ((stage * tap_count + off) * hidden) / 4u + c4;
+#ifdef EVONINFER_QWEN4_M2MAX_LITERALS
+            const float4 bw = qwen4_m2max_conv_weight(base_w, p.w, p.dtype, base_idx4);
+#else
             const float4 bw = mk_fast_load4(base_w, p.w, p.dtype, base_idx4);
-            const uint dyn_idx = (stage * p.taps + off) * p.heads + g;
+#endif
+            const uint dyn_idx = (stage * tap_count + off) * groups + g;
             const float dw = arena[ulong(p.z) + ulong(p.row0 + r) * p.zs + dyn_idx];
             acc += bw * v;
             acc += dw * v;

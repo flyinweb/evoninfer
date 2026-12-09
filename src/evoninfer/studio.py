@@ -11,16 +11,25 @@ import time
 from http.cookies import SimpleCookie
 from pathlib import Path
 
-from evoninfer import code_eval, datasets, keys, playground, preferences
+from evoninfer import (
+    code_eval,
+    datasets,
+    keys,
+    playground,
+    preferences,
+    setup_plan,
+)
 from evoninfer.config import (
     api_key,
     configured_api_url,
     explicit_api_key,
+    local_secret,
     state_dir,
 )
 from evoninfer.connection import Connection
 from evoninfer.evaluation import Runs
 from evoninfer.http import Handler, LoopbackServer, RequestError
+from evoninfer.setup import Setup
 from evoninfer.store import Store
 
 STATIC = Path(__file__).parent / "static"
@@ -31,6 +40,8 @@ ASSETS = {
     "views.js",
     "dialogs.js",
     "settings.js",
+    "setup.js",
+    "setup.css",
     "timeline.js",
     "playground.js",
     "playground-protocol.js",
@@ -99,6 +110,9 @@ class StudioHandler(Handler):
 
     def do_POST(self):
         self.dispatch("POST")
+
+    def do_PUT(self):
+        self.dispatch("PUT")
 
     def do_DELETE(self):
         self.dispatch("DELETE")
@@ -174,6 +188,53 @@ class StudioHandler(Handler):
     def action(self, method, route):
         store = self.server.store
         conn = self.server.connection
+        if route == "/api/setup" or route.startswith("/api/setup/"):
+            setup = self.server.setup
+            if route == "/api/setup/local" and method == "POST":
+                local_url = store.setting(
+                    "local_endpoint", "http://127.0.0.1:18767/v1"
+                )
+                if not local_url.startswith(
+                    ("http://127.0.0.1:", "http://localhost:", "http://[::1]:")
+                ):
+                    raise PermissionError(
+                        "The saved local endpoint must use a loopback address"
+                    )
+                conn.configure(local_url, self.server.local_key())
+                return {"url": conn.credentials()[0]}
+            if not setup.local():
+                if route == "/api/setup" and method == "GET":
+                    return {"local": False}
+                raise PermissionError(
+                    "Select your local engine to manage setup"
+                )
+            if method == "GET" and route == "/api/setup":
+                return {
+                    "local": True,
+                    **setup_plan.overview(store),
+                    "job": setup.status(),
+                    "endpoint": conn.credentials()[0],
+                }
+            if method == "GET" and route == "/api/setup/job":
+                return {"job": setup.status()}
+            if method == "POST" and route == "/api/setup/review":
+                return dict(
+                    setup_plan.review(store, conn, self.body(8192)),
+                    confirmation=secrets.token_hex(16),
+                )
+            if method == "POST" and route == "/api/setup/folder":
+                from evoninfer.setup_runtime import choose_folder
+
+                return {"folder": choose_folder()}
+            if method == "POST" and route == "/api/setup/start":
+                return setup.start(self.body(8192))
+            if method == "POST" and route == "/api/setup/pause":
+                return setup.pause(self.body(1024).get("id"))
+            raise RequestError("Unknown setup operation", 404)
+        if route == "/api/playground/session":
+            return playground.session(
+                self, store, conn.credentials()[0], method
+            )
         if route == "/api/keys" or re.fullmatch(
             r"/api/keys/[0-9a-f]{16}", route
         ):
@@ -225,7 +286,7 @@ class StudioHandler(Handler):
                     "Connect to your local evoninfer engine first"
                 )
             if route == "/api/local-key":
-                return {"key": api_key()}
+                return {"key": self.server.local_key()}
             if route == "/api/unload":
                 return conn.request("/evoninfer/unload", "POST", {})
             secret = self.body(2048).get("key")
@@ -355,6 +416,7 @@ class StudioServer(LoopbackServer):
                 "Set a dedicated key for the remote inference endpoint"
             )
         self.connection = Connection(address, api_key())
+        self.setup = Setup(self.store, self.connection)
         self.runner = Runs(
             self.store, *self.connection.credentials(), allow_code
         )
@@ -369,6 +431,13 @@ class StudioServer(LoopbackServer):
         with os.fdopen(fd, "w") as out:
             json.dump({"credential": self.admin}, out)
 
+    @staticmethod
+    def local_key():
+        """Resolve the local owner even if Studio started with a remote credential."""
+        if (configured_api_url() or "").startswith("https://"):
+            return local_secret("api.key")
+        return api_key()
+
     def launch_url(self):
         return (
             f"http://127.0.0.1:{self.server_port}/#ticket="
@@ -376,6 +445,8 @@ class StudioServer(LoopbackServer):
         )
 
     def server_close(self):
+        if hasattr(self, "setup"):
+            self.setup.close()
         super().server_close()
         if hasattr(self, "instance"):
             with contextlib.suppress(OSError):

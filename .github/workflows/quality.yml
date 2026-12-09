@@ -37,6 +37,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with: { python-version: '3.12' }
+      - name: Install Zig and Lean for the bundled engine
+        env:
+          ZIG_SHA256: b607e9b9234790a008116ae5bdb71c6243b84b9fb42a53a9e70fde41c06c536a
+        run: |
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/zig.tar.xz" https://ziglang.org/download/0.17.0/zig-aarch64-macos-0.17.0.tar.xz
+          echo "$ZIG_SHA256  $RUNNER_TEMP/zig.tar.xz" | shasum -a 256 -c -
+          mkdir "$RUNNER_TEMP/evoninfer-zig"
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP/evoninfer-zig" --strip-components=1
+          echo "$RUNNER_TEMP/evoninfer-zig" >> "$GITHUB_PATH"
+          brew install elan
+          elan toolchain install "$(cat native/nanoattention/proofs/lean-toolchain)"
+      - run: make native
       - run: make desktop
       - run: shasum -a 256 -c *.sha256
         working-directory: dist

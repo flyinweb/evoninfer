@@ -1,0 +1,175 @@
+.setup-heading {
+  margin-bottom: 1.2rem;
+}
+.setup-steps {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0 0 1.5rem;
+  border-bottom: 1px solid var(--line, #dce1e9);
+}
+.setup-steps span {
+  padding: 0.45rem 0 0.7rem;
+  color: var(--muted, #606878);
+  font-weight: 550;
+}
+.setup-steps [aria-current='step'] {
+  color: var(--text, #182335);
+  box-shadow: inset 0 -2px #3666d6;
+}
+.setup-card,
+.setup-detail {
+  max-width: 64rem;
+}
+.setup-card h2,
+.setup-welcome h2 {
+  margin: 0;
+}
+.setup-title,
+.setup-welcome {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.setup-title p,
+.setup-welcome p {
+  margin: 0.3rem 0 0;
+  color: var(--muted, #606878);
+}
+.setup-glyph {
+  color: #365eaa;
+  background: #e8effc;
+  border-radius: 14px;
+  width: 3.3rem;
+  height: 3.3rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.setup-glyph .ico {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.setup-welcome {
+  padding: 1.2rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.setup-welcome .actions {
+  margin-left: auto;
+}
+.setup-recommend {
+  padding: 0.85rem 1rem;
+  border-left: 3px solid #6082c6;
+  background: var(--surface-alt, #f3f6fb);
+  border-radius: 0 8px 8px 0;
+}
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
+  margin: 1.1rem 0;
+}
+.setup-grid .field {
+  margin: 0;
+}
+.setup-grid input,
+.setup-grid select {
+  width: 100%;
+}
+.setup-toggle {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  font-weight: 550;
+  margin: 0.8rem 0;
+}
+.setup-toggle input {
+  width: 1rem;
+  height: 1rem;
+}
+.setup-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 0.75rem;
+  margin: 1.15rem 0;
+}
+.setup-stats > div {
+  border-top: 1px solid var(--line, #dce1e9);
+  padding: 0.65rem 0;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+.setup-stats strong {
+  font-size: 1.08rem;
+}
+.setup-stats span,
+.setup-stats small,
+.setup-note,
+.setup-grid small {
+  color: var(--muted, #606878);
+  font-size: 0.82rem;
+}
+.setup-detail {
+  border-bottom: 1px solid var(--line, #dce1e9);
+  padding: 1rem 0.25rem;
+}
+.setup-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.setup-detail code,
+.setup-card code {
+  overflow-wrap: anywhere;
+}
+.setup-detail table {
+  font-size: 0.85rem;
+}
+.setup-selected {
+  background: var(--surface-alt, #f3f6fb);
+}
+.setup-facts {
+  margin: 0.75rem 0;
+}
+.setup-facts > div {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: 0.7rem;
+  padding: 0.5rem 0;
+}
+.setup-facts dd {
+  margin: 0;
+}
+.setup-card .actions {
+  margin-top: 1.1rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  .setup-grid {
+    grid-template-columns: 1fr;
+  }
+  .setup-facts > div {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+  .setup-steps {
+    gap: 0.85rem;
+  }
+  .setup-welcome .actions {
+    margin-left: 0;
+  }
+}
+
+.setup-storage {
+  display: flex;
+  align-items: end;
+  gap: 0.7rem;
+  margin: 0.75rem 0;
+  flex-wrap: wrap;
+}
+.setup-storage .field {
+  flex: 1 1 16rem;
+}
+.setup-storage .btn {
+  margin-bottom: 0.25rem;
+}

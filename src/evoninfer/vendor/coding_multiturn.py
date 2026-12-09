@@ -249,18 +249,32 @@ class NativeSession:
             raise
         return self
 
-    def request(self, payload):
+    def request(self, payload, *, on_token=None):
         if self.process is None or self.process.poll() is not None:
             raise ProtocolError("native session is not running")
         result = queue.Queue(maxsize=1)
         def exchange():
             try:
-                self.process.stdin.write(json.dumps(payload, separators=(",", ":")) + "\n")
+                request = dict(payload, stream=True) if on_token is not None else payload
+                self.process.stdin.write(json.dumps(request, separators=(",", ":")) + "\n")
                 self.process.stdin.flush()
-                line = self.process.stdout.readline()
-                if not line:
-                    raise ProtocolError("native session ended before response")
-                result.put((True, json.loads(line)))
+                committed = []
+                while True:
+                    line = self.process.stdout.readline()
+                    if not line:
+                        raise ProtocolError("native session ended before response")
+                    frame = json.loads(line)
+                    if "delta" not in frame:
+                        if on_token is not None and committed != frame.get("tokens"):
+                            raise ProtocolError("native stream disagrees with committed tokens")
+                        result.put((True, frame))
+                        break
+                    token = frame["delta"]
+                    if (on_token is None or frame.get("id") != payload["id"] or
+                            type(token) is not int or token < 0 or len(committed) >= payload["max_tokens"]):
+                        raise ProtocolError("invalid native token event")
+                    committed.append(token)
+                    on_token(token)
             except BaseException as error:
                 result.put((False, error))
         worker = threading.Thread(target=exchange, daemon=True)

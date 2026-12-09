@@ -242,6 +242,48 @@
 .pg-resultbody {
   padding: 18px 21px;
 }
+.pg-resultbody > h2 {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+.pg-transcript {
+  max-height: clamp(240px, 48vh, 650px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pg-turn {
+  display: grid;
+  gap: 12px;
+  padding: 9px 5px 17px 0;
+}
+.pg-turn + .pg-turn {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.pg-user-message {
+  justify-self: end;
+  max-width: 90%;
+  padding: 9px 13px;
+  background: var(--tint);
+  border-radius: 14px 14px 4px 14px;
+  overflow-wrap: anywhere;
+}
+.pg-user-message p {
+  white-space: pre-wrap;
+  margin: 4px 0 0;
+}
+.pg-user-message b,
+.pg-assistant .pg-responsehead b {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pg-assistant {
+  min-width: 0;
+}
+.pg-resultbody > button {
+  margin-top: 12px;
+}
 .pg-responsehead,
 .pg-inspecttop,
 .pg-codebar {
@@ -275,8 +317,7 @@
     BlinkMacSystemFont,
     Geist,
     sans-serif;
-  max-height: 28rem;
-  overflow: auto;
+  overflow-wrap: anywhere;
 }
 .pg-answer p {
   margin: 10px 0;

@@ -10,7 +10,8 @@ import uuid
 
 from evoninfer import config, keys, responses, telemetry
 from evoninfer.http import Handler, LoopbackServer, RequestError
-from evoninfer.vendor import codegraff_adapter, qwen4_adapter
+from evoninfer.streaming import GenerationFrames
+from evoninfer.vendor import qwen4_adapter
 
 
 def _model(model, context):
@@ -305,7 +306,7 @@ class ApiHandler(Handler):
                 plan = backend.prepare(payload)
             m.data["prepare_ms"] = round(m.ms() - tick, 3)
             if payload.get("stream"):
-                self._stream(backend, plan, route, payload, body, m, headers)
+                self._stream(backend, plan, route, body, m, headers)
             else:
                 result = m.execute(backend, plan)
                 m.attach(result)
@@ -322,7 +323,7 @@ class ApiHandler(Handler):
         finally:
             backend.gate.release()
 
-    def _stream(self, backend, plan, route, payload, body, m, headers):
+    def _stream(self, backend, plan, route, body, m, headers):
         self.send_response(200)
         for k, v in {
             **headers,
@@ -334,66 +335,53 @@ class ApiHandler(Handler):
             self.send_header(k, v)
         self.end_headers()
         self.stream_started = True
-        results = queue.Queue(maxsize=1)
+        results = queue.SimpleQueue()
+        frames = GenerationFrames(route, body, m.enabled)
+        if hasattr(backend, "stream_plan"):
+            plan = backend.stream_plan(
+                plan, lambda field, text: results.put(("delta", (field, text)))
+            )
 
         def execute():
             try:
-                results.put((True, m.execute(backend, plan)))
+                results.put(("done", m.execute(backend, plan)))
             except Exception as error:
-                results.put((False, error))
+                results.put(("error", error))
 
-        worker = threading.Thread(target=execute, daemon=True)
-        worker.start()
-        try:
-            while True:
-                try:
-                    ok, value = results.get(timeout=2)
-                    break
-                except queue.Empty:
-                    self.wfile.write(b": processing\n\n")
-                    self.wfile.flush()
-            if not ok:
-                raise value
-            m.attach(value)
-            if route == "/v1/responses":
-                frames = responses.stream_frames(
-                    responses.response(value, body)
-                )
-            else:
-
-                def chat_frames():
-                    for event in codegraff_adapter.sse_events(
-                        value,
-                        payload.get("stream_options", {}).get(
-                            "include_usage", False
-                        ),
-                    ):
-                        if not m.enabled:
-                            event.pop("nanoattention", None)
-                        yield (
-                            "data: "
-                            + json.dumps(event, ensure_ascii=False)
-                            + "\n\n"
-                        ).encode()
-                    yield b"data: [DONE]\n\n"
-
-                frames = chat_frames()
-            delivery_start = telemetry.clock()
-            for frame in frames:
+        def deliver(items, *, mark=False):
+            for frame in items:
                 self.wfile.write(frame)
-                if "first_event_ms" not in m.data:
-                    self.wfile.flush()
+                self.wfile.flush()
+                if mark and "first_event_ms" not in m.data:
                     m.data["first_event_ms"] = m.ms()
                     moment = telemetry.clock()
                     m.interval("first_event", moment, moment)
-            self.wfile.flush()
+
+        deliver(frames.start())
+        worker = threading.Thread(target=execute, daemon=True)
+        worker.start()
+        finished = False
+        try:
+            while not finished:
+                try:
+                    kind, value = results.get(timeout=2)
+                except queue.Empty:
+                    deliver([b": processing\n\n"])
+                    continue
+                if kind == "delta":
+                    deliver(frames.delta(*value), mark=True)
+                else:
+                    finished = True
+                    if kind == "error":
+                        raise value
+                    m.attach(value)
+                    with m.span("delivery"):
+                        deliver(frames.finish(value), mark=True)
             m.data["delivery_ms"] = m.ms()
         finally:
-            if "delivery_start" in locals():
-                m.interval("delivery", delivery_start, telemetry.clock())
-            if worker.is_alive():
+            if not finished:
                 backend.abort()
-                worker.join()
+            worker.join()
 
 
 def create_server(port, backend, key, store):

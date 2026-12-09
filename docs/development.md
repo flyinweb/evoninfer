@@ -40,6 +40,7 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 | `EVONINFER_HOME` | `~/.evoninfer` | Owner-only state and local API credential |
 | `EVONINFER_API_URL` | Last local endpoint, then `http://127.0.0.1:18767/v1` | Client target |
 | `EVONINFER_API_KEY` | Generated local secret | Explicit server or remote credential |
+| `serve --qwen4-m2max-bundle DIRECTORY` | Off | Load a locally compiled Qwen4/DFlash2 profile for the 38-core, 96 GiB M2 Max. [Build and inspect a profile](qwen4-m2max.md) |
 | `NANO_TARGET_DIR` / `NANO_DRAFT_DIR` | Pinned models under the state directory | Existing checkpoint directories |
 | `serve --total-mib` | 0, automatic | Budget for the API and native worker. Automatic uses 75% of installed RAM, 72 GiB on the 96 GiB reference host. |
 | `serve --metal-limit-mib` / `EVONINFER_METAL_LIMIT_MIB` | 0, automatic | Model buffer allocation ceiling subordinate to the device working-set recommendation and the engine budget. |
@@ -59,7 +60,7 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 
 ## Desktop distribution
 
-Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its own runtime, UI, font and fixtures. Running inference on the same machine requires the independently installed engine and weights.
+Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its Studio host, UI, font, fixtures, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
 
 For a public release, sign the application and nested executable with the maintainer's Developer ID, enable the hardened runtime, notarize the distribution and staple the ticket. Test on a second clean Mac. Credentials and release authority stay with the maintainer. [Tauri macOS distribution](https://v2.tauri.app/distribute/macos-application-bundle/)
 

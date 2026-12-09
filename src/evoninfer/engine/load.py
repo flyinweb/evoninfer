@@ -9,16 +9,17 @@ from evoninfer.engine import backend, protocol, sessions
 from evoninfer.vendor import qwen4_adapter
 
 
-def create(context, maximum, effort, slots):
+def create(context, maximum, effort, slots, use_draft=True):
     """Load the local tokenizer and configure one lazily started native process."""
-    target, draft = config.model_path("target"), config.model_path("draft")
+    target = config.model_path("target")
+    draft = config.model_path("draft") if use_draft else None
     binary = config.build_dir() / "native/bin/nano"
     for path in [
         binary,
         config.native_library(),
         target / "config.json",
         target / "chat_template.jinja",
-        draft / "config.json",
+        *([draft / "config.json"] if draft is not None else []),
     ]:
         if not path.is_file():
             raise ValueError(

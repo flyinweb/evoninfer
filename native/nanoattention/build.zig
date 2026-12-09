@@ -21,6 +21,7 @@ fn addMetalSdk(b: *std.Build, module: *std.Build.Module, sdk: ?[]const u8) void 
     }
     module.linkFramework("Foundation", .{});
     module.linkFramework("Metal", .{});
+    if (module.resolved_target.?.result.os.tag == .macos) module.linkFramework("IOKit", .{});
     module.linkFramework("CoreGraphics", .{});
     module.linkFramework("ImageIO", .{});
 }

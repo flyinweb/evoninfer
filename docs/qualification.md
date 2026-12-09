@@ -2,6 +2,43 @@
 
 Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified memory running macOS 26.6.2. The four-client comparison uses clean stock nanoattention v0.3.75 and the integrated v0.3.75 native engine. Detailed records preserve the binary and checkpoint revisions, input hashes, individual grades and timing.
 
+## Qwen4 on the 38-core M2 Max
+
+Two specialized Metal builds ran the pinned Qwen4 target and DFlash2 draft through the same API, native binary and tuned evoninfer settings as the control. The first build fixed expert projection shapes and draft convolution dimensions. The second also compiled ten BF16 coefficient tables copied from the draft. Capturing ordinary agent and long-prefix traffic produced 131 pipeline entry points. Short numerical probes added three, the alternative expert verifier added five, and the quality suites added three. Both final archives strictly reloaded all 142. The GPU also returned the expected bits for all 81,920 embedded coefficients and all 8,192 words in the unknown-offset control. [Build and verification instructions](qwen4-m2max.md)
+
+Each initial arm ran 16 recurrent two-turn tickets per seed (2609 and 2610) and eight separate tickets per seed with four concurrent clients (2621 and 2622). Each fresh worker received a separate untimed warm-up ticket. The order of the three builds reversed on the second seed. The production DFlash2 adaptive verification policy was enabled. Totals below divide total output or total passes by total wall time across both seeds.
+
+| Build | Single passes | Single end-to-end tok/s | Single correct/min | Four-client passes | Four-client correct/min |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Default | 32/32 | 88.23 | 48.37 | 16/16 | 12.94 |
+| Fixed dimensions, buffered weights | 32/32 | 85.17 | 20.34 | 15/16 | 11.64 |
+| Fixed dimensions, embedded draft weights | 32/32 | 95.99 | 42.68 | 16/16 | 15.69 |
+
+The embedded arm gained 21.2% in four-client correct throughput over the same tuned control on this pair. In the single stream it produced 4,318 tokens versus 3,502 for the default on the same 32 tickets. Generating more tokens raised the token-rate comparison while increasing total task time. The buffered arm repeated a tool call after receiving the result on ticket 4 (zero-based) of seed 2621. [Measurements and per-case grades](evidence/qwen4-m2max.json)
+
+Two additional seeds used the expanded archive with strict runtime lookup, the same shader and coefficient digests and matching controls on the rebuilt worker. Mode 0 is the default expert verifier. Within each row, both builds received identical seeded inputs.
+
+| Four-client sample | Default correct/min | Embedded correct/min | Default passes | Embedded passes | Change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial seeds 2621, 2622, mode 0 | 12.94 | 15.69 | 16/16 | 16/16 | +21.2% |
+| Holdout seeds 2801, 2802, mode 0 | 9.14 | 14.88 | 16/16 | 16/16 | +62.8% |
+| All four seeds, mode 0 | 10.71 | 15.27 | 32/32 | 32/32 | +42.6% |
+| Holdout seeds 2801, 2802, alternative verifier (mode 1) | 11.04 | 13.38 | 15/16 | 16/16 | +21.2% |
+
+The default mode-0 worker recovered from a numerical failure on seed 2801. Including that recovery measures the user's wall time. Dropping seed 2801 from both arms gives a 20.7% improvement on the other three seeds. Both embedded holdout workers used precompiled pipelines throughout the measured requests, with 129 distinct hits in mode 0 and 134 in mode 1. The wider task set, the stable 40% gate and the single-stream 100 tok/s gate remain open. [Per-seed wall time, retries and archive counters](evidence/qwen4-m2max.json)
+
+**Numerical controls.** Each comparison checked 1,986,560 FP32 words and 52 generated token IDs over four real-model requests. With single-row verification the three fresh inputs (1, 129 and 2,053 tokens) matched bit for bit across both specialized builds and the repeated control. On the 13-token continuation, even two unmodified control workers differed by up to 0.3811 in prefill logits and 0.1903 in final logits. With adaptive verification the largest default-to-embedded difference reached 1.6556. Every generated ID matched on these probes. Full-logit equivalence on continuation remains an open issue. [Per-phase differences and reference hashes](evidence/qwen4-m2max.json)
+
+**Why single-client ticket throughput fell.** All 816 extra completion tokens in the original embedded run came from seed 2610. The first ticket added 111 tokens after the tool returned. Each of the next 15 added 27 tokens when calling the tool and 20 when reporting its result. The original traces retained token counts. A separate four-worker replay compared the generated IDs and counted reasoning tokens on the first four tickets of the same seed. The two default runs passed 3/4 and 4/4. Both embedded runs passed 4/4. [Historical request counts and replay grades](evidence/qwen4-agent-trajectory.json)
+
+In the first default/embedded pair, both workers produced the same 59-token tool call and consumed the same 1,402-token prompt after the tool returned. Their first difference was reasoning token 43. The first answer used 148 reasoning tokens on the default build and 112 on the embedded build. Each used another 17 completion tokens and delivered identical text. Both builds also diverged on a repeat of their own first request under adaptive verification. A fresh single-row replay of that first prompt produced the same 61 token IDs on all four workers. [Token positions, prompt digests and fixed-input controls](evidence/qwen4-agent-trajectory.json)
+
+Swapping the first ticket's conversation history changed the next tool call from 67 tokens to 148 on the same embedded worker under single-row verification. The default worker reproduced both outputs token for token with the corresponding histories. A small early change can therefore alter the cost of later tickets even when the user sees the same answer. The original token IDs and live scores at the point of divergence were unavailable. [History replay results](evidence/qwen4-agent-trajectory.json)
+
+**Broader quality checks.** The 139-pipeline strict archive returned HTTP 502 on all eight GSM8K prompts because the short-prompt BF16 matrix path was absent. Capturing the ordinary worker identified three missing entry points. The final 142-entry archive passed 8/8 GSM8K prompts, matching the default. Both arms scored 9/12 unit tests on the Aider transpose exercise and therefore failed the exercise. The final embedded arm passed the selected ten-turn ledger and final audit. The default completed nine of ten intermediate states and passed the audit. The final strict worker reported zero pipeline misses throughout all three suites. [Bundled kernel list](../scripts/fixtures/qwen4-m2max-kernels.txt) · [Original failures and corrected results](evidence/qwen4-m2max.json)
+
+The same final archive passed a separate four-client smoke run (4/4, 135 pipeline hits, zero misses). Python and browser tests passed 94/94 plus seven subtests. Six Rust tests and the Lean binding checks passed. With a 4 GiB test buffer ceiling the generic native kernel suite passed 191/203 on this checkout and 192/203 on a freshly built `80d0ca2` control. Eleven failed groups overlapped. The remaining Wave 14 group also failed once in four isolated control runs with the original failing seed. The candidate passed those four isolated repeats. The full native correctness gate remains open. [Test identities and repeat results](evidence/qwen4-m2max.json)
+
 ## Installed service verification
 
 Four matched seeds on the installed service completed 32/32 exact two-turn CI tickets with four clients at 10.643 correct jobs/min. The recorded stock controls completed 25/32 at 3.499 correct jobs/min. All stock passes and all input hashes matched, for a 204.2% increase in this workload. Each seed reset and warmed the native worker. The API process remained live. Stock controls were reused from the earlier paired runs. This comparison measures correct work under concurrency. [Installed results and per-case timing](evidence/production-agents.json)
@@ -47,6 +84,21 @@ Seeds 131 and 133 individually passed 16/16 at 107.23 and 100.22 end-to-end tok/
 Four new seeds each ran 32 successive two-call tickets with the same compact prompt, history proposal policy and frozen runbook. Both builds passed all 128 tickets. The conventional grid took 536.06 s, or 14.33 correct/min, and produced 25,737 output tokens at 48.01 end-to-end tok/s. The experimental 1,024-token first checkpoint took 480.77 s, or 15.97 correct/min, and produced 17,083 tokens at 35.53 end-to-end tok/s. For the last 28 tickets of every conversation, all 112 passed at 48.00 and 33.76 end-to-end tok/s respectively. The shorter grid retained five numerical recovery events against ten in the conventional run. It restored a 1,024-token static prefix once across the four short-grid seeds. Output lengths varied and a single trial per seed does not isolate the source of the job-rate change. [Conventional grid](evidence/long-agent-grid.json) · [Short first checkpoint](evidence/long-agent-short-root.json)
 
 A separate controlled 1,416-token document check restored the opening 1,024 tokens. Warm B took 1.064 s in prefill against 3.143 s for identical cold B. The default grid restored zero at that length. The 6,186-token variant restored 6,144 tokens in 0.219 s against 12.801 s cold. Every response returned the same correct marker. [Request counters and binary hashes](evidence/short-prefix.json)
+
+## Expert verification on the installed engine
+
+Two fresh seeds per workload compared the default bucketed expert verifier (mode 0) with the alternative grouped path (mode 1). Both used the same installed binary, weights and sampling settings. Each timed trial had a new tenant. The modes ran in reverse order on the second seed after a separate warm-up for each. Each single-client conversation continued for 16 tickets. The concurrent trial ran eight independent tickets per seed with four clients and compared every case's input hash. P95 uses the nearest rank across all tickets in each arm. [Per-ticket results and protocol](evidence/expert-verification.json)
+
+| Workload and verifier | Correct tickets | Output tokens | End-to-end tok/s | Correct tickets/min | P95 ticket |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Single client, default | 32/32 | 9,626 | 101.29 | 20.20 | 6.31 s |
+| Single client, alternative | 32/32 | 4,805 | 81.63 | 32.62 | 5.65 s |
+| Four clients, default | 15/16 | 937 | 11.14 | 10.70 | 23.36 s |
+| Four clients, alternative | 16/16 | 913 | 11.50 | 12.10 | 21.60 s |
+
+The two default single-client trials reached 101.53 and 101.11 end-to-end tok/s. The existing six-seed trial with the same compact reporting contract measured 86.08 tok/s and passed 96/96. On the two new seeds, the alternative generated 50.1% fewer tokens while preserving every task grade. Correct tickets per minute rose 61.5%. With four clients the gain was 13.0%. The additional pass recovered a repeated tool call after the observation. Output trajectories varied across modes, so these comparisons measure task completion as well as kernel execution. Production continues to select mode 0 by default. [Earlier six-seed trial](evidence/recurrent-compact.json) · [Reproduction flags](evaluation.md)
+
+An independent, untimed two-ticket conversation sampled the last MoE layer with the default verifier. Across 46 observed rounds, the runtime formed 1,612 groups from 2,504 expert/row pairs, or 1.55 pairs per group. This observes an existing weight-reuse opportunity in the production path. Measuring actual DRAM traffic requires hardware counters. [Routing sample](evidence/expert-verification.json) · [Native grouping](../native/nanoattention/src/mega/exec.zig)
 
 ## Packaged model quality
 

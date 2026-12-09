@@ -61,6 +61,10 @@ The recurrent workload uses the immutable [runbook fixture](../scripts/fixtures/
 
 The recurrent harness sends two real requests per ticket through one continuing conversation. A pass needs the exact tool and arguments, a final answer, the unique correct status and the unique fresh receipt. User-turn proposals are an explicit experiment. Use `--user-hint-width 32` to test them, `--hint-warmup 3` to delay them for three completed observations, and `--capture-failures` to inspect text from these synthetic cases. The default uses the server's normal policy.
 
+Use `--moe-mode 0` to select the default bucketed expert verifier and `--moe-mode 1` to select its alternative grouped path on eligible rows. The option applies to each request in the run. For a paired comparison, warm both modes, give each the same seeds and a fresh conversation scope, and reverse their order on the second seed. Compare correct tickets per minute alongside output-token throughput, since the generated lengths can differ.
+
+The four-client harness accepts the same option. For example, `python -m evoninfer.benchmark --moe-mode 0 --seed 2621 --jobs 8 --clients 4 --reference-lines 160 --output mode0.json` grades eight two-turn tickets. Supplying a mode creates a fresh tenant for that invocation and allows prefix sharing among its four clients. Select mode 1 with the same seed and compare the case input hashes and individual passes.
+
 ## Independent multi-turn tasks
 
 The optional BFCL runner loads six published rows directly from the pinned Gorilla repository. It uses the official in-memory vehicle, travel, trading and ticket simulations and the upstream multi-turn state and response checker. Stock and integrated servers use the same rows, tool schemas, output limit and reasoning setting. Every row has a SHA-256 fingerprint. This six-case diagnostic covers part of one category. [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) · [Pinned source and fixtures](https://github.com/ShishirPatil/gorilla/tree/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard)

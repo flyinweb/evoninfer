@@ -44,9 +44,17 @@ pub fn buildProgram(gpa: std.mem.Allocator, a: std.mem.Allocator, directory: []c
 }
 
 pub fn load(gpa: std.mem.Allocator, a: std.mem.Allocator, directory: []const u8, knobs: Knobs, context: u32, options: frontend.Options) !*Loaded {
+    return loadWithDraft(gpa, a, directory, knobs, context, options, null);
+}
+
+pub fn loadWithDraft(gpa: std.mem.Allocator, a: std.mem.Allocator, directory: []const u8, knobs: Knobs, context: u32, options: frontend.Options, draft: ?[]const u8) !*Loaded {
     const config = try readFile(a, try std.fs.path.join(a, &.{ directory, "config.json" }));
     const model_type = try exec.modelType(a, config);
-    const ctx = try gpu.openForModel(model_type);
+    const targeted = std.c.getenv("EVONINFER_QWEN4_M2MAX_BUNDLE") != null or std.c.getenv("EVONINFER_QWEN4_M2MAX_CAPTURE") != null;
+    const ctx = if (targeted) blk: {
+        if (!std.mem.eql(u8, model_type, "qwen4_moe") or draft == null or knobs.dflash_quant != 0) return error.Qwen4M2MaxProfileMismatch;
+        break :blk try gpu.openQwen4M2Max(a, directory, draft.?);
+    } else try gpu.openForModel(model_type);
     errdefer ctx.deinit();
     const store = try gpa.create(weights.Store);
     errdefer gpa.destroy(store);

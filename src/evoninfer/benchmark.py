@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import random
+import secrets
 import time
 from pathlib import Path
 
@@ -23,7 +24,7 @@ def common_checkpoint(left, right, block):
     return common // block * block
 
 
-def _job(url, key, seed, index, lines):
+def _job(url, key, seed, index, lines, scope, moe_mode):
     rng = random.Random(seed * 100000 + index)
     ticket = f"Q-{rng.randrange(1000000):06d}"
     receipt = f"{rng.getrandbits(40):010x}"
@@ -57,7 +58,9 @@ def _job(url, key, seed, index, lines):
     fingerprint = hashlib.sha256(
         json.dumps([messages, tool, status, receipt], sort_keys=True).encode()
     ).hexdigest()
-    client = Client(url, key, "bench-" + str(seed), effort="off", metrics=True)
+    client = Client(
+        url, key, scope, effort="off", metrics=True, moe_mode=moe_mode
+    )
     start = time.monotonic()
     try:
         msg = client.turn(messages, tool, 256)
@@ -101,12 +104,19 @@ def _job(url, key, seed, index, lines):
     )
 
 
-def measure(url, key, seed, jobs, clients, lines):
+def measure(url, key, seed, jobs, clients, lines, *, moe_mode=None):
     """Evaluate identical seeded transactions under a bounded concurrency level."""
+    scope = f"bench-{seed}"
+    if moe_mode is not None:
+        # Isolate matched arms while keeping reuse between clients in each arm.
+        scope += "-" + secrets.token_hex(8)
     tick = time.monotonic()
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
         records = list(
-            pool.map(lambda i: _job(url, key, seed, i, lines), range(jobs))
+            pool.map(
+                lambda i: _job(url, key, seed, i, lines, scope, moe_mode),
+                range(jobs),
+            )
         )
     elapsed = time.monotonic() - tick
     requests = [r for job in records for r in job["requests"] if "usage" in r]
@@ -114,6 +124,7 @@ def measure(url, key, seed, jobs, clients, lines):
     decode = sum(r["metrics"].get("decode_seconds", 0) for r in requests)
     passed = sum(row["passed"] for row in records)
     return dict(
+        **({"moe_mode": moe_mode} if moe_mode is not None else {}),
         seed=seed,
         jobs=jobs,
         clients=clients,
@@ -140,6 +151,12 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=1208)
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument("--clients", type=int, default=4)
+    p.add_argument(
+        "--moe-mode",
+        choices=(0, 1, 2),
+        type=int,
+        help="Benchmark a native expert verification path in a fresh tenant shared by this run's clients.",
+    )
     p.add_argument("--reference-lines", type=int, default=0)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args(argv)
@@ -157,7 +174,13 @@ def main(argv=None):
     if url.startswith("https://") and not explicit_api_key():
         p.error("Set the key for the selected remote endpoint")
     data = measure(
-        url, api_key(), args.seed, args.jobs, args.clients, args.reference_lines
+        url,
+        api_key(),
+        args.seed,
+        args.jobs,
+        args.clients,
+        args.reference_lines,
+        moe_mode=args.moe_mode,
     )
     args.output.write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps({k: v for k, v in data.items() if k != "cases"}, indent=2))

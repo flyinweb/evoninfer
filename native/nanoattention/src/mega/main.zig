@@ -254,7 +254,7 @@ fn runMain(init: std.process.Init) !void {
     bench_input.preset = preset_label;
 
     if (std.mem.eql(u8, command, "inspect")) return inspect(gpa, a, directory, common);
-    const loaded = try loader.load(gpa, a, directory, common.knobs, common.context, common.options);
+    const loaded = try loader.loadWithDraft(gpa, a, directory, common.knobs, common.context, common.options, draft_dir);
     defer {
         loaded.deinit();
         gpa.destroy(loaded);

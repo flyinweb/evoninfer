@@ -43,6 +43,8 @@ def probe(tmp_path_factory):
             "Foundation",
             "-framework",
             "Metal",
+            "-framework",
+            "IOKit",
             str(ROOT / "native/nanoattention/src/metal.m"),
             str(ROOT / "tests/native_memory_probe.m"),
             str(pages),

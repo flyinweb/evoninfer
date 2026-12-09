@@ -12,6 +12,78 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 @pytest.mark.browser
+def test_live_conversation_survives_reload_and_inspector_eviction(
+    system, monkeypatch
+):
+    import threading
+
+    release = threading.Event()
+    execute = system.backend.execute
+    received = []
+    monkeypatch.setattr(
+        system.backend, "stream_plan", lambda p, emit: (p, emit), raising=False
+    )
+
+    def generate(plan):
+        body, emit = plan
+        received.append(body)
+        emit("content", "4")
+        if not release.wait(5):
+            raise TimeoutError("The browser never painted the partial answer")
+        return execute(body)
+
+    monkeypatch.setattr(system.backend, "execute", generate)
+    with sync_playwright() as pw:
+        executable = os.environ.get("CHROMIUM_PATH") or (
+            CHROME if Path(CHROME).is_file() else pw.chromium.executable_path
+        )
+        if not Path(executable).is_file():
+            pytest.skip("Install Chromium with playwright install chromium")
+        browser = pw.chromium.launch(executable_path=executable, headless=True)
+        page = browser.new_page()
+        page.goto(system.studio.launch_url())
+        page.locator("#pg-prompt").fill("First message")
+        page.get_by_role("button", name="Send request").click()
+        page.locator(".pg-answer").get_by_text("4", exact=True).wait_for()
+        assert page.get_by_role("button", name="Stop receiving").is_visible()
+        release.set()
+        page.get_by_role("button", name="Send request").wait_for()
+        for i in range(2, 14):
+            page.locator("#pg-prompt").fill(f"Message {i}")
+            page.get_by_role("button", name="Send request").click()
+            page.get_by_role("button", name="Send request").wait_for()
+        assert page.locator(".pg-turn").count() == 13
+        assert (
+            page.get_by_label("Inspected request").locator("option").count()
+            == 13
+        )
+        page.reload()
+        page.locator(".pg-transcript").wait_for()
+        assert page.locator(".pg-turn").count() == 13
+        assert page.locator(".pg-answer").count() == 13
+        page.locator("#pg-prompt").fill("Continue")
+        page.get_by_role("button", name="Send request").click()
+        page.get_by_role("button", name="Send request").wait_for()
+        assert len(received[-1]["messages"]) == 27
+        assert received[-1]["user"] == received[0]["user"]
+        assert received[-1]["messages"][:2] == [
+            {"role": "user", "content": "First message"},
+            {"role": "assistant", "content": "42"},
+        ]
+        page.get_by_role("button", name="New session").click()
+        page.get_by_label("Your message").wait_for()
+        page.reload()
+        page.get_by_label("Your message").wait_for()
+        assert page.locator(".pg-turn").count() == 0
+        page.locator("#pg-prompt").fill("Fresh")
+        page.get_by_role("button", name="Send request").click()
+        page.get_by_role("button", name="Send request").wait_for()
+        assert len(received[-1]["messages"]) == 1
+        assert received[-1]["user"] != received[0]["user"]
+        browser.close()
+
+
+@pytest.mark.browser
 @pytest.mark.parametrize("viewport", [(1360, 900), (390, 844)])
 def test_studio_workflow(system, viewport):
     system.store.set("local_endpoint", system.url)

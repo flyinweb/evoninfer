@@ -5,6 +5,7 @@ const std = @import("std");
 const metal = @import("weights").metal;
 
 extern fn fm_open([*:0]const u8) ?*anyopaque;
+extern fn fm_open_qwen4_m2max([*:0]const u8, [*:0]const u8, [*:0]const u8) ?*anyopaque;
 extern fn fm_error() [*:0]const u8;
 extern fn fm_dispatch(*anyopaque, [*:0]const u8, [*]const *anyopaque, usize, *const anyopaque, usize, usize, usize) c_int;
 extern fn fm_dispatch_indirect(*anyopaque, [*:0]const u8, [*]const *anyopaque, usize, *const anyopaque, usize, *anyopaque, usize, usize) c_int;
@@ -191,6 +192,18 @@ pub fn openForModel(model_type: []const u8) !metal.Context {
         return openSource(lfm_source);
     }
     return openSource(source);
+}
+
+pub fn openQwen4M2Max(a: std.mem.Allocator, target: []const u8, draft: []const u8) !metal.Context {
+    const target_z = try a.dupeSentinel(u8, target, 0);
+    defer a.free(target_z);
+    const draft_z = try a.dupeSentinel(u8, draft, 0);
+    defer a.free(draft_z);
+    const handle = fm_open_qwen4_m2max(source, target_z, draft_z) orelse {
+        std.debug.print("Qwen4 M2 Max: {s}\n", .{std.mem.span(fm_error())});
+        return error.MetalFailure;
+    };
+    return .{ .handle = handle };
 }
 
 pub fn open() !metal.Context {

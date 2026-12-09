@@ -59,11 +59,20 @@ class Client:
     """Run a single case with a unique user scope and optional trace correlation."""
 
     def __init__(
-        self, url, key, user, effort="off", cancel=None, metrics=False
+        self,
+        url,
+        key,
+        user,
+        effort="off",
+        cancel=None,
+        metrics=False,
+        *,
+        moe_mode=None,
     ):
         self.url = endpoint(url)
         self.key, self.user, self.effort = key, user, effort
         self.metrics = metrics
+        self.moe_mode = moe_mode
         self.cancel = cancel
         self.requests = []
         self.http = urllib.request.build_opener(
@@ -83,6 +92,8 @@ class Client:
         )
         if tools:
             body["tools"] = tools
+        if self.moe_mode is not None:
+            body["nanoattention_options"] = {"moe_mode": self.moe_mode}
         req = urllib.request.Request(
             self.url + "/chat/completions",
             data=json.dumps(body).encode(),

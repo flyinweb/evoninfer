@@ -21,6 +21,16 @@ def _read(args):
 
 
 @lru_cache(maxsize=1)
+def os_build():
+    """Read the macOS build used for Metal archive compatibility."""
+    return (
+        _read(["/usr/sbin/sysctl", "-n", "kern.osversion"])
+        if sys.platform == "darwin"
+        else ""
+    )
+
+
+@lru_cache(maxsize=1)
 def identity():
     """Return stable identifiers; serial numbers and user identifiers are omitted."""
     chip = platform.processor() or platform.machine()

@@ -51,6 +51,10 @@ typedef struct {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLLibrary> library;
+    id<MTLBinaryArchive> q4_archive;
+    FILE *q4_trace;
+    bool q4_strict, q4_literals;
+    uint32_t q4_archive_hits, q4_archive_misses;
     NSMutableDictionary *pipelines;
     FMPipelineCacheEntry pipeline_cache[FM_PIPELINE_CACHE_SIZE];
     id<MTLCommandBuffer> command;
@@ -75,6 +79,10 @@ static void fail(NSString *message) {
     snprintf(fm_error_text, sizeof(fm_error_text), "%s", message.UTF8String ?: "Metal failure");
 }
 const char *fm_error(void) { return fm_error_text; }
+#include "qwen4_m2max.h"
+uint32_t fm_qwen4_m2max_hits(FMContext *c) { return c->q4_archive_hits; }
+uint32_t fm_qwen4_m2max_misses(FMContext *c) { return c->q4_archive_misses; }
+bool fm_qwen4_m2max_literals(FMContext *c) { return c->q4_literals; }
 static int model_buffer_fits(FMContext *c, size_t length) {
     uint64_t limit = c->model_buffer_limit;
     if (!limit) return 1;
@@ -308,7 +316,7 @@ static int attach_owner_monitor(void) {
     pthread_detach(thread);
     return 1;
 }
-void *fm_open(const char *source) {
+static void *fm_open_model(const char *source, const char *target, const char *draft) {
     FMContext *c = calloc(1, sizeof(*c));
     if (!c) return NULL;
     if (!attach_owner_monitor()) { fail(@"Engine owner unavailable"); free(c); return NULL; }
@@ -344,8 +352,17 @@ void *fm_open(const char *source) {
         if (options.languageVersion < MTLLanguageVersion3_2)
             options.languageVersion = MTLLanguageVersion3_2;
     }
-    c->library = [c->device newLibraryWithSource:[NSString stringWithUTF8String:source]
-                                       options:options error:&error];
+    NSString *librarySource = [NSString stringWithUTF8String:source];
+    if (target) {
+#if TARGET_OS_OSX
+        librarySource = q4_source(c, librarySource, [NSString stringWithUTF8String:target], [NSString stringWithUTF8String:draft]);
+#else
+        fail(@"The Qwen4 M2 Max profile requires macOS");
+        librarySource = nil;
+#endif
+    }
+    if (!librarySource) { [options release]; goto bad; }
+    c->library = [c->device newLibraryWithSource:librarySource options:options error:&error];
     [options release];
     if (!c->library || !c->queue) {
         fail(error.localizedDescription ?: @"Cannot create Metal library/queue");
@@ -356,9 +373,15 @@ void *fm_open(const char *source) {
     c->pipelines = [[NSMutableDictionary alloc] init];
     return c;
 bad:
+    if (c->q4_trace) fclose(c->q4_trace);
+    [c->q4_archive release];
     profile_destroy(c->profile);
     [c->library release]; [c->queue release]; [c->device release];
     [c->pool drain]; free(c); return NULL;
+}
+void *fm_open(const char *source) { return fm_open_model(source, NULL, NULL); }
+void *fm_open_qwen4_m2max(const char *source, const char *target, const char *draft) {
+    return fm_open_model(source, target, draft);
 }
 
 static id<MTLComputeCommandEncoder> encoder_for(FMContext *c,
@@ -503,6 +526,8 @@ void fm_close(void *opaque) {
     fm_d2_cleanup_owner(opaque);
     for (size_t i = 0; i < FM_PIPELINE_CACHE_SIZE; ++i) free(c->pipeline_cache[i].name);
     [c->pipelines release]; [c->library release];
+    if (c->q4_trace) fclose(c->q4_trace);
+    [c->q4_archive release];
     [c->queue release]; [c->device release];
     [c->pool drain]; free(c);
 }
@@ -552,15 +577,25 @@ static int dispatch_common_impl(void *opaque, const char *name, void *const *buf
             id<MTLFunction> f = [c->library newFunctionWithName:key];
             if (!f) { fail([@"Missing Metal kernel: " stringByAppendingString:key]); return 0; }
             NSError *error = nil;
-            if (c->replay) {
+            if (c->replay || c->q4_archive) {
                 MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
                 d.computeFunction = f;
-                d.supportIndirectCommandBuffers = YES;
-                pipeline = [c->device newComputePipelineStateWithDescriptor:d options:MTLPipelineOptionNone reflection:nil error:&error];
+                d.supportIndirectCommandBuffers = c->replay != NULL;
+                if (c->q4_archive) {
+                    d.binaryArchives = @[c->q4_archive];
+                    pipeline = [c->device newComputePipelineStateWithDescriptor:d options:MTLPipelineOptionFailOnBinaryArchiveMiss reflection:nil error:&error];
+                    if (pipeline) ++c->q4_archive_hits;
+                    else ++c->q4_archive_misses;
+                }
+                if (!pipeline && !c->q4_strict) {
+                    d.binaryArchives = @[];
+                    pipeline = [c->device newComputePipelineStateWithDescriptor:d options:MTLPipelineOptionNone reflection:nil error:&error];
+                }
                 [d release];
             } else pipeline = [c->device newComputePipelineStateWithFunction:f error:&error];
             [f release];
             if (!pipeline) { fail(error.localizedDescription); return 0; }
+            if (c->q4_trace) { fprintf(c->q4_trace, "%s\n", name); fflush(c->q4_trace); }
             c->pipelines[key] = pipeline;
             [pipeline release];
         }

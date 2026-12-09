@@ -3,11 +3,13 @@ import * as v from './views.js';
 import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
 import * as pg from './playground.js';
+import * as onboarding from './setup.js';
 
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
 const pages = {
   playground: pg.page,
+  setup: onboarding.page,
   overview: v.overview,
   datasets: v.library,
   runs: v.runList,
@@ -65,6 +67,7 @@ function render() {
   document.getElementById('sidebar').innerHTML = String(side);
   document.getElementById('topbar').innerHTML = String(top);
   main.innerHTML = String(pages[s.page](s));
+  if (s.page === 'playground') pg.restoreScroll(s.play);
   const select = document.getElementById('category');
   if (select) select.value = s.category;
   document.title =
@@ -84,12 +87,14 @@ async function sync(foreground = true) {
   if (d.online && !d.external) {
     traces = (await api('traces')).items;
   }
-  if (seq !== serial) return;
   const changedConnection = s.ws.url && s.ws.url !== ws.url;
+  const saved =
+    !s.ws.url || changedConnection ? await api('playground/session') : null;
+  if (seq !== serial || (saved && saved.endpoint !== ws.url)) return;
   const onlineChanged = s.d.online !== d.online;
-  if (changedConnection) {
+  if (saved) {
     s.play.controller?.abort();
-    s.play = pg.newSession();
+    s.play = pg.restoreConversation(saved);
   }
   Object.assign(s, { ws, d, traces });
   if (!s.dirty) {
@@ -110,6 +115,8 @@ function navigate(page, push = true) {
   if (!Object.hasOwn(pages, page)) page = 'playground';
   dlg.close();
   s.page = page;
+  if (page === 'setup')
+    onboarding.open(s, { api, render, notice }).catch(errors);
   if (push && location.hash !== '#' + page)
     history.pushState(null, '', '#' + page);
   document.body.classList.remove('menu-open');
@@ -118,6 +125,10 @@ function navigate(page, push = true) {
   window.scrollTo(0, 0);
 }
 async function act(action, id, el) {
+  if (action.startsWith('setup-')) {
+    await onboarding.action(action, s, { api, render, navigate, notice, sync });
+    return;
+  }
   if (action === 'menu') {
     document.body.classList.toggle(
       window.matchMedia('(max-width: 759px)').matches
@@ -227,7 +238,8 @@ async function act(action, id, el) {
     const item = (await api('datasets/' + dataset)).cases[Number(index)];
     if (!item?.prompt) throw Error('This case has no individual prompt.');
     if (s.play.busy) throw Error('Finish the active Playground request first.');
-    s.play = pg.newSession();
+    s.play.mode = 'compose';
+    s.play.selected = 0;
     s.play.prompt = item.prompt;
     navigate('playground');
     document.getElementById('pg-prompt').focus();
@@ -362,6 +374,8 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   try {
+    if (el.closest('#setup-options'))
+      await onboarding.update(s, { api, render }, el);
     if (el.id === 'category') {
       s.category = el.value;
       document.querySelector('#matches').innerHTML = String(v.matches(s));
@@ -435,10 +449,6 @@ document.addEventListener('submit', async (e) => {
         key: fd.get('key'),
       });
       form.elements.key.value = '';
-      if (s.ws.url !== fd.get('url')?.trim().replace(/\/$/, '')) {
-        s.play.controller?.abort();
-        s.play = pg.newSession();
-      }
       await sync();
       notice('Connected to inference server.');
     }
@@ -518,6 +528,7 @@ async function start() {
   }
   s.page = Object.hasOwn(pages, hash) ? hash : 'playground';
   await sync();
+  if (s.page === 'setup') await onboarding.open(s, { api, render, notice });
   setInterval(() => {
     if (!document.hidden) sync(false).catch(() => {});
   }, 5000);

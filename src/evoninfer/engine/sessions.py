@@ -233,6 +233,11 @@ class ConversationPool:
             self.slot_cost = max(self.slot_cost, delta)
         self.memory = memory
 
+    def stream_plan(self, request, emit):
+        """Attach a request-scoped output callback to the selected slot."""
+        index, plan = request
+        return index, dict(plan, emit_delta=emit)
+
     def execute(self, request):
         index, plan = request
         slot = self.slots[index]
@@ -317,7 +322,7 @@ class SlotView:
         self.transport = self.pool.native
         return self
 
-    def request(self, payload):
+    def request(self, payload, *, on_token=None):
         if self.transport is not self.pool.native:
             raise RuntimeError("Native conversation expired")
         payload = dict(payload, slot=self.index)
@@ -329,7 +334,11 @@ class SlotView:
             count, scope = self.pool.prefix_plan.get(self.index, (0, ""))
             if 0 < count < len(payload["tokens"]):
                 payload.update(static_prefix=count, prefix_scope=scope)
-        result = self.transport.request(payload)
+        result = (
+            self.transport.request(payload, on_token=on_token)
+            if on_token is not None
+            else self.transport.request(payload)
+        )
         self.pool.observe_native(result)
         return result
 

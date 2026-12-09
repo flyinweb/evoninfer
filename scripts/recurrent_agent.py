@@ -47,7 +47,7 @@ class VerificationPolicy(urllib.request.BaseHandler):
         elif self.first_tool_cap and role == "tool" and completed == 1:
             options["verify_cap"] = self.first_tool_cap
         if options:
-            data["nanoattention_options"] = options
+            data.setdefault("nanoattention_options", {}).update(options)
             request.data = json.dumps(data).encode()
         return request
 
@@ -65,6 +65,7 @@ def measure(
     compact=False,
     first_tool_cap=0,
     shared_scope=None,
+    moe_mode=None,
 ):
     """Grade both turns and count all generated tokens over full wall time."""
     client = Client(
@@ -73,6 +74,7 @@ def measure(
         shared_scope or ("recurrent-" + secrets.token_hex(8)),
         effort=effort,
         metrics=True,
+        moe_mode=moe_mode,
     )
     if hint_width or first_tool_cap:
         client.http.add_handler(
@@ -208,6 +210,7 @@ def measure(
         first_tool_verify_cap=first_tool_cap,
         same_tenant_across_seeds=shared_scope is not None,
         response_contract="two-labels" if compact else "original",
+        moe_mode=moe_mode,
         phases=phases,
         seed=seed,
         concurrency=1,
@@ -231,6 +234,12 @@ def main():
     p.add_argument("--jobs", type=int, default=16)
     p.add_argument("--seed", type=int, action="append")
     p.add_argument("--effort", choices=("off", "low"), default="low")
+    p.add_argument(
+        "--moe-mode",
+        choices=(0, 1, 2),
+        type=int,
+        help="Select the native expert verification path for every turn. Omit to use the service default.",
+    )
     p.add_argument("--output", required=True, type=Path)
     p.add_argument(
         "--user-hint-width", type=int, choices=(0, 8, 16, 24, 32), default=0
@@ -289,6 +298,7 @@ def main():
             args.compact_report,
             args.first_tool_cap,
             scope,
+            moe_mode=args.moe_mode,
         )
         results.append(result)
         print(

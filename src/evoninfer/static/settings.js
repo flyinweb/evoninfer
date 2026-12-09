@@ -92,7 +92,10 @@ export function settings(s) {
   </nav>`;
   const form =
     pane === 'engine'
-      ? html`<h2>Local inference</h2>
+      ? html`<div class="actions">
+            <h2>Local inference</h2>
+            ${btn('Model setup', 'navigate', 'layers', '', 'setup')}
+          </div>
           <div class="settings-group">
             ${['port', 'context', 'max_tokens', 'slots'].map((k) => field(k, p))}${choose('effort', 'Reasoning effort', 'Default for requests without an explicit effort.', ['off', 'low', 'high', 'xhigh'], p)}
           </div>`

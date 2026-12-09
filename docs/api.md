@@ -40,7 +40,7 @@ for part in stream:
         print(part.choices[0].delta.content, end="")
 ```
 
-The current server validates a complete generated turn before emitting content events. SSE heartbeat comments keep connections active during generation. `first_event_ms` measures the first delivered content-protocol event. It is distinct from native time to first token. Code requiring token-immediate display must account for this delivery behavior.
+The engine streams target-committed text during decode. Chat delivers content and reasoning in separate fields. Responses delivers typed text deltas. The final event reconciles the transmitted prefix with the completed answer. Tool arguments and validated JSON are published after parsing. Heartbeat comments keep idle connections alive during prefill. `first_event_ms` measures the first generated payload written to the connection, with a terminal frame as the fallback for an empty answer.
 
 Install [Pi](https://github.com/earendil-works/pi) and run `uv run --locked evoninfer pi -- --thinking off`. This uses the installed binary, writes a private provider profile under `EVONINFER_HOME/pi` and leaves existing Pi settings intact. The client's tool permissions are controlled by Pi. The live verification script restricts the tool set to `read` and checks a randomly generated file receipt.
 

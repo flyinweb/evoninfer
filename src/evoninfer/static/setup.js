@@ -1,0 +1,539 @@
+import { html, icon, btn, number, progress } from './ui.js';
+
+const gib = (n) =>
+  Number.isFinite(n)
+    ? n === 0
+      ? '0 B'
+      : Math.abs(n) < 2 ** 20
+        ? number(n) + ' B'
+        : Math.abs(n) < 2 ** 30
+          ? number(n / 2 ** 20, 2) + ' MiB'
+          : number(n / 2 ** 30, 2) + ' GiB'
+    : 'Unknown';
+const intents = {
+  serve: 'Prepare and start',
+  download: 'Download files only',
+  verify: 'Test running engine',
+};
+const workloads = {
+  agent: 'Coding & agents',
+  long: 'Long conversations',
+  parallel: 'Concurrent agents',
+};
+const shapes = { agent: [8192, 1], long: [16384, 1], parallel: [8192, 4] };
+let sequence = 0,
+  poll;
+function metric(label, value, hint) {
+  return html`<div>
+    <small>${label}</small
+    ><strong>${value}</strong>${hint ? html`<span>${hint}</span>` : ''}
+  </div>`;
+}
+function field(label, name, choices, value) {
+  return html`<label class="field"
+    >${label}<select name="${name}">
+      ${Object.entries(choices).map(([key, text]) => html`<option value="${key}" ${key === value ? 'selected' : ''}>${text}</option>`)}
+    </select></label
+  >`;
+}
+function messages(p) {
+  return html`${p.blocks.map((msg) => html`<p class="note warn">${msg}</p>`)}${p.notes.map((msg) => html`<p class="setup-note">${msg}</p>`)}`;
+}
+function estimate(p) {
+  if (p.choice.intent === 'verify')
+    return html`<p>
+      Run a streamed response and a read-only tool fixture through
+      <code>${p.endpoint}</code>. The current engine supplies its active
+      configuration.
+    </p>`;
+  return html`<div class="setup-stats">
+    ${metric('Model download', gib(p.download), 'Missing file bytes')}
+    ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
+    ${metric('Weight files', gib(p.weights), p.choice.draft ? 'Target and DFlash2' : 'Target only')}
+    ${metric('Engine budget', gib(p.budget), gib(p.headroom) + ' after weight files')}
+  </div>`;
+}
+function variants(o, c) {
+  return html`<details class="setup-detail">
+    <summary>Compare all ${o.variants.length} weight packages</summary>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Weight format</th>
+            <th>Files</th>
+            <th>Reader</th>
+            <th>Availability</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${o.variants.map(
+            (v) =>
+              html`<tr class="${v.name === c.variant ? 'setup-selected' : ''}">
+                <td>${v.name}</td>
+                <td>${gib(v.weight_bytes)}</td>
+                <td>${v.reader}</td>
+                <td>
+                  ${v.status === 'release' ? 'Native Q4 worker' : v.status === 'reference' ? 'Numerical reference · download' : 'Candidate · download'}
+                </td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>
+  </details>`;
+}
+function files(p) {
+  return p.snapshots.map(
+    (snapshot) =>
+      html`<details class="setup-detail">
+        <summary>${snapshot.name} · ${snapshot.files.length} files</summary>
+        <p>
+          <a
+            href="https://huggingface.co/${snapshot.repository}/tree/${snapshot.revision}"
+            target="_blank"
+            rel="noreferrer"
+            >${snapshot.repository}</a
+          ><br /><code>${snapshot.revision}</code>
+        </p>
+        <p>
+          Model directory · ${gib(snapshot.free_bytes)} free on this volume<br /><code
+            >${snapshot.directory}</code
+          >
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Size</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${snapshot.files.map(
+                (f) =>
+                  html`<tr>
+                    <td>
+                      <details>
+                        <summary>${f.path}</summary>
+                        <code>${f.digest}</code
+                        >${f.source ? html`<br /><code>${f.source}</code>` : ''}
+                      </details>
+                    </td>
+                    <td>${gib(f.size)}</td>
+                    <td>
+                      ${f.copy ? 'Verify and link or copy' : f.verified ? 'Verified locally' : f.source ? 'Verify existing file' : f.partial ? 'Resume download' : 'Download'}
+                    </td>
+                  </tr>`,
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>`,
+  );
+}
+function storageField(name, label, value, mac) {
+  return html`<div class="setup-storage">
+    <label class="field"
+      >${label}<input
+        type="text"
+        name="${name}"
+        value="${value || ''}"
+        placeholder="${name === 'library' ? 'Default model library' : 'Search configured locations'}"
+        spellcheck="false"
+        autocomplete="off" /></label
+    >${mac ? btn('Choose folder…', 'setup-folder-' + name, null, '') : ''}
+  </div>`;
+}
+function options(x) {
+  const o = x.data,
+    c = x.choice,
+    p = x.plan;
+  const suggested = p?.suggested || o;
+  return html`<section class="card inset setup-card">
+      <div class="setup-title">
+        <span class="setup-glyph">${icon('cpu')}</span>
+        <div>
+          <h2>${o.host.chip}</h2>
+          <p>
+            ${gib(o.host.ram_bytes)} unified memory ·
+            ${o.host.gpu_cores ? o.host.gpu_cores + ' GPU cores · ' : ''}${o.host.os}
+            · ${o.host.arch} · Memory pressure ${o.pressure}
+          </p>
+        </div>
+      </div>
+      <p class="setup-recommend">
+        <b>Recommended · ${suggested.recommended}</b> · ${suggested.reason}
+        ${c.intent !== 'verify' && c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
+      </p>
+      <form id="setup-options">
+        <div class="setup-grid">
+          ${field('Setup action', 'intent', intents, c.intent)}
+          ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
+          ${c.intent === 'verify' ? '' : html`<label class="setup-toggle"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
+          ${
+            c.intent === 'serve'
+              ? html`${field('Workload', 'workload', workloads, c.workload)}
+                  ${field('Inference kernel', 'kernel', { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
+                  <label class="field"
+                    >Context window (tokens)<input
+                      name="context"
+                      type="number"
+                      min="128"
+                      max="1048576"
+                      value="${c.context}"
+                  /></label>
+                  <label class="field"
+                    >Concurrent conversations<input
+                      name="slots"
+                      type="number"
+                      min="1"
+                      max="8"
+                      value="${c.slots}"
+                  /></label>
+                  <label class="field"
+                    >Engine budget (MiB)<input
+                      name="total_mib"
+                      type="number"
+                      min="0"
+                      max="${Math.floor(o.host.ram_bytes / 2 ** 20)}"
+                      value="${c.total_mib}"
+                    /><small>Zero uses 75% of physical memory.</small></label
+                  >`
+              : ''
+          }
+        </div>
+        ${
+          c.intent === 'verify'
+            ? ''
+            : html`<details class="setup-detail" ${x.storageOpen ? 'open' : ''}>
+                <summary>Model storage and existing weights</summary>
+                ${storageField('library', 'Install library', c.library, o.host.os.startsWith('macOS '))}
+                ${storageField('source_folder', 'Reuse weights from', c.source_folder, o.host.os.startsWith('macOS '))}
+                <p class="setup-note">
+                  An explicit install library receives its own evoninfer-models
+                  folder. A complete source snapshot can be used in place with
+                  the default library.
+                </p>
+              </details>`
+        }
+      </form>
+      ${p ? html`${estimate(p)}${p.blocks.map((m) => html`<p class="note warn">${m}</p>`)}` : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}
+      <div class="actions">
+        <button
+          type="button"
+          class="btn primary"
+          data-action="setup-review"
+          ${!p ? 'disabled' : ''}
+        >
+          Review configuration ${icon('arrow')}</button
+        >${c.intent === 'serve' && p?.blocks.length ? btn('Switch to download only', 'setup-download', null, '') : ''}
+        ${btn('Connection settings', 'navigate', null, 'flat', 'connection')}
+      </div>
+    </section>
+    ${variants(o, c)}`;
+}
+function review(x) {
+  const p = x.plan,
+    c = p.choice,
+    o = x.data;
+  return html`<section class="card inset setup-card">
+    <h2>
+      ${c.intent === 'verify' ? 'Verify the running engine' : c.variant + (c.draft ? ' + DFlash2' : '')}
+    </h2>
+    <p class="sub">${intents[c.intent]}</p>
+    ${estimate(p)}
+    ${
+      c.intent === 'serve'
+        ? html`<dl class="setup-facts">
+            <div>
+              <dt>Kernel</dt>
+              <dd>${p.kernel}</dd>
+            </div>
+            <div>
+              <dt>Context and concurrency</dt>
+              <dd>${number(c.context)} tokens · ${c.slots} conversation(s)</dd>
+            </div>
+            <div>
+              <dt>Full-model evidence</dt>
+              <dd>
+                ${p.peak ? gib(p.peak) + ' historical peak on the 96 GiB M2 Max at 16,384 tokens / up to eight slots' : 'Pending for this configuration'}
+              </dd>
+            </div>
+            <div>
+              <dt>Runtime</dt>
+              <dd>
+                ${o.runtime_dependencies ? 'The included launcher prepares locked Python dependencies. First use may download runtime files in addition to the model.' : 'Use the installed inference runtime.'}
+                The engine started here closes with its owning Studio.
+              </dd>
+            </div>
+          </dl>`
+        : ''
+    }
+    ${c.intent === 'serve' ? html`<p class="setup-note">Disk prefix cache growth limit · ${gib(p.prefix_disk_bytes)}. This allowance is separate from the installation size.</p>` : ''}
+    ${messages(p)}${files(p)}
+    ${p.experimental ? html`<label class="setup-toggle"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
+    <div class="actions">
+      ${btn('Back to choices', 'setup-back', null, '')}<button
+        class="btn primary"
+        data-action="setup-confirm"
+        ${p.blocks.length || x.pending ? 'disabled' : ''}
+      >
+        ${c.intent === 'verify' ? 'Run verification' : c.intent === 'serve' ? (p.download ? 'Download and start' : 'Use existing weights and start') : p.download ? 'Download ' + gib(p.download) : 'Verify existing files'}
+      </button>
+    </div>
+  </section>`;
+}
+function jobView(x) {
+  const j = x.job,
+    r = j.result;
+  return html`<section
+    class="card inset setup-card"
+    aria-label="Setup progress"
+  >
+    <div class="setup-title">
+      <span class="setup-glyph"
+        >${icon(j.state === 'ready' ? 'check' : 'layers')}</span
+      >
+      <div>
+        <h2>${j.stage}</h2>
+        <p>
+          ${intents[j.choice.intent]} ·
+          ${j.choice.intent === 'verify' ? 'Current engine' : j.choice.variant}
+        </p>
+      </div>
+    </div>
+    <div role="status">
+      <p>${j.detail}</p>
+      ${j.total ? html`${progress(j.completed, j.total, 'Selected file progress')}<small>${gib(j.completed)} of ${gib(j.total)} processed</small>` : ''}
+    </div>
+    ${
+      r
+        ? html`<div class="setup-stats">
+              ${metric('First visible token', number(r.ttft_ms) + ' ms', 'Short streaming check')}${metric('Agent fixture', r.agent, number(r.tool_requests) + ' API calls')}${metric('Accounted peak', gib(r.peak_bytes), 'Engine lifetime')}
+            </div>
+            <p>First response · <strong>${r.text}</strong></p>
+            ${html`<p>Active kernel · ${r.kernel || 'Unreported by this engine'}</p>`}
+            ${r.profile?.context ? html`<p>Active configuration · ${number(r.profile.context)} tokens · ${r.profile.slots} conversation(s) · DFlash2 ${typeof r.profile.dflash === 'boolean' ? (r.profile.dflash ? 'on' : 'off') : 'unreported'}</p>` : ''}`
+        : ''
+    }
+    <div class="actions">
+      ${j.state === 'running' ? btn(x.pausing ? 'Pause requested' : 'Pause setup', 'setup-pause', null, '') : btn(j.state === 'ready' ? 'Review choices' : 'Review and retry', 'setup-back', null, '')}
+      ${j.state === 'ready' && r ? btn('Open Playground', 'setup-playground', 'arrow', 'primary') : ''}
+    </div>
+  </section>`;
+}
+export function page(s) {
+  const x = s.setup || {},
+    step = x.step || 'choose';
+  const heading = html`<div class="setup-heading">
+    <h1>Model setup</h1>
+    <p class="sub">Qwen4-35B-A3B on your Mac</p>
+  </div>`;
+  if (!x.data)
+    return html`${heading}
+      <p role="status">
+        ${x.error || 'Checking this Mac and the local model library…'}
+      </p>`;
+  if (!x.data.local)
+    return html`${heading}
+      <section class="card inset">
+        <h2>Connected to a different engine</h2>
+        <p>Choose this Mac’s local endpoint to manage its files and runtime.</p>
+        ${btn('Set up this Mac', 'setup-local', 'cpu', 'primary')}
+        ${btn('Open connection', 'navigate', 'plug', '', 'connection')}
+      </section>`;
+  return html`${heading}
+    <nav class="setup-steps" aria-label="Setup stages">
+      ${[
+        ['choose', 'Choose'],
+        ['review', 'Review'],
+        ['progress', 'Prepare & verify'],
+      ].map(
+        ([id, label]) =>
+          html`<span aria-current="${step === id ? 'step' : 'false'}"
+            >${label}</span
+          >`,
+      )}
+    </nav>
+    ${step === 'review' && x.plan ? review(x) : step === 'progress' && x.job ? jobView(x) : options(x)}`;
+}
+function paint(s, ux) {
+  if (s.page === 'setup') ux.render();
+}
+async function price(s, ux) {
+  const x = s.setup,
+    ticket = ++sequence;
+  x.plan = null;
+  x.error = '';
+  try {
+    const plan = await ux.api('setup/review', 'POST', x.choice);
+    if (ticket !== sequence) return;
+    x.plan = plan;
+  } catch (e) {
+    if (ticket === sequence) x.error = e.message;
+  }
+  if (ticket === sequence) paint(s, ux);
+}
+function watch(s, ux) {
+  clearTimeout(poll);
+  if (s.setup?.job?.state !== 'running') return;
+  poll = setTimeout(async () => {
+    try {
+      const result = await ux.api('setup/job');
+      if (result.job) s.setup.job = result.job;
+      paint(s, ux);
+    } catch (e) {
+      ux.notice(e.message);
+    }
+    watch(s, ux);
+  }, 900);
+}
+export async function open(s, ux) {
+  const old = s.setup || {};
+  const ticket = ++sequence;
+  const data = await ux.api('setup');
+  if (ticket !== sequence || s.page !== 'setup') return;
+  if (!data.local) {
+    s.setup = { data };
+    paint(s, ux);
+    return;
+  }
+  const same = old.data?.endpoint === data.endpoint;
+  const job = data.job;
+  const saved =
+    same && old.choice ? old.choice : job?.choice || data.last_ready?.choice;
+  const selected = data.recommended;
+  const choice = saved
+    ? { ...saved }
+    : {
+        variant: selected,
+        intent: s.d.online
+          ? 'verify'
+          : data.native && selected === 'MLX Q4'
+            ? 'serve'
+            : 'download',
+        draft: data.draft_recommended,
+        kernel: 'auto',
+        workload: 'agent',
+        context: 8192,
+        slots: 1,
+        total_mib: data.budget_mib,
+      };
+  s.setup = {
+    data,
+    choice,
+    job,
+    step:
+      job?.state === 'running' || (job && (!same || old.step === 'progress'))
+        ? 'progress'
+        : 'choose',
+  };
+  if (s.setup.step === 'choose') await price(s, ux);
+  else paint(s, ux);
+  watch(s, ux);
+}
+export async function update(s, ux, el) {
+  const x = s.setup,
+    c = x.choice,
+    name = el.name;
+  if (!name) return;
+  x.storageOpen = Boolean(
+    document.querySelector('#setup-options details[open]'),
+  );
+  c[name] =
+    el.type === 'checkbox'
+      ? el.checked
+      : el.type === 'number'
+        ? Number(el.value)
+        : el.value;
+  if (name === 'workload') [c.context, c.slots] = shapes[c.workload];
+  if (name === 'variant' && c.variant !== 'MLX Q4') {
+    c.draft = false;
+    c.kernel = 'auto';
+  }
+  await price(s, ux);
+  document.querySelector('#setup-options [name="' + name + '"]')?.focus();
+}
+export async function action(id, s, ux) {
+  const x = s.setup;
+  if (id === 'setup-folder-library' || id === 'setup-folder-source_folder') {
+    const { folder } = await ux.api('setup/folder', 'POST', {});
+    if (folder) {
+      x.choice[id.slice(13)] = folder;
+      x.storageOpen = true;
+      await price(s, ux);
+    }
+    return;
+  }
+  if (id === 'setup-playground') {
+    await ux.sync();
+    ux.navigate('playground');
+    return;
+  }
+  if (id === 'setup-local') {
+    await ux.api('setup/local', 'POST', {});
+    await ux.sync();
+    await open(s, ux);
+    return;
+  }
+  if (id === 'setup-recommend' && x.plan) {
+    const tip = x.plan.suggested;
+    Object.assign(x.choice, {
+      variant: tip.recommended,
+      draft: tip.draft_recommended,
+      kernel: 'auto',
+    });
+    await price(s, ux);
+  }
+  if (id === 'setup-download') {
+    x.choice.intent = 'download';
+    x.step = 'choose';
+    await price(s, ux);
+  }
+  if (id === 'setup-back') {
+    x.step = 'choose';
+    x.pausing = false;
+    await price(s, ux);
+  }
+  if (id === 'setup-review') {
+    if (!x.plan) return;
+    x.step = 'review';
+    paint(s, ux);
+    document.querySelector('#main h2')?.scrollIntoView({ block: 'nearest' });
+  }
+  if (id === 'setup-confirm') {
+    if (x.pending || !x.plan || x.plan.blocks.length) return;
+    const accept_trial =
+      document.querySelector('#setup-trial')?.checked || false;
+    if (x.plan.experimental && !accept_trial)
+      throw Error(
+        'Acknowledge the experimental configuration before starting.',
+      );
+    x.pending = true;
+    try {
+      x.job = await ux.api('setup/start', 'POST', {
+        choice: x.plan.choice,
+        token: x.plan.token,
+        confirmation: x.plan.confirmation,
+        accept_trial,
+      });
+      x.step = 'progress';
+      x.pausing = false;
+      watch(s, ux);
+    } catch (e) {
+      x.step = 'choose';
+      await price(s, ux);
+      throw e;
+    } finally {
+      x.pending = false;
+      paint(s, ux);
+    }
+  }
+  if (id === 'setup-pause' && !x.pausing) {
+    await ux.api('setup/pause', 'POST', { id: x.job.id });
+    x.pausing = true;
+    paint(s, ux);
+  }
+}

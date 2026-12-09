@@ -35,6 +35,7 @@ export const groups = [
   [
     '',
     [
+      ['setup', 'Model setup', 'layers'],
       ['settings', 'Settings', 'settings'],
       ['connection', 'Connection', 'plug'],
       ['guide', 'Quick start', 'book'],

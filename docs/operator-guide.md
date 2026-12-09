@@ -1,18 +1,22 @@
 # Operating evoninfer
 
+## Choose a local model configuration
+
+Open **Model setup**, choose an action and review the pinned files before confirming. A running service can be tested in place. [Setup, storage choices and recovery](model-setup.md)
+
 ## Start and connect
 
 Open the macOS client or run `evoninfer console` for the same workspace in a browser. Use **Settings → Access** to choose an endpoint. The default local API is `http://127.0.0.1:18767/v1`. Multiple clients can share one model server. The first managed server acquires the model's host-wide ownership lock before loading the tokenizer or any weight. A second server reports the collision even if it uses another port or state directory.
 
 ## Use the Playground
 
-The home screen opens a fresh conversation. Type a message or load **GSM8K**, **Code** or **Agent tool**. Choose **Send request** or press Command-Enter. A follow-up replays this session's history. **New session** clears the in-window conversation. Prompts, raw requests and generated text live in page memory. The request journal stores performance metadata.
+Playground opens the current conversation for the selected inference server. Type a message or load **GSM8K**, **Code** or **Agent tool**. Choose **Send request** or press Command-Enter. Replies appear as the model generates text. The transcript shows each message and tool result in order. Follow-ups include the completed message history. Refreshing, reopening the client or switching back to this server restores the saved conversation. **New session** starts an empty conversation with a new model session ID.
 
 For a two-turn agent example, send the **Agent tool** preset. When the model calls `read_ci_run` for `Q-104`, choose **Return fixture result** to return a local sample receipt. The second answer comes from a separate model call with its own request ID. The control never executes generated commands. Click **GSM8K** again to cycle through the bundled questions. Individual text and numeric dataset cases also offer **Open prompt in Playground**.
 
 Open **Request options** to choose the endpoint, model ID, output limit, reasoning effort, output format, system instructions, streaming and this request's trace switch. **API debug** accepts an editable OpenAI JSON body. Its endpoint selector chooses the route. The exact body controls streaming and model parameters in this mode.
 
-**API inspector** can show the draft or any of the last twelve requests in this window. **Copy cURL** exports the selected body with a shell environment variable for the key. **Response** shows JSON or received SSE frames. **Trace** shows the record with the same request ID, including available queue, prefill, decode and delivery phases. For a JSON reply, **Show raw** and **Show formatted** switch between wire text and a readable representation. **Copy body** always copies the original text. External servers may omit evoninfer tracing. **Stop receiving** disconnects the client. The server can finish an already running native turn. Local model text is delivered after validation. Browser wall time includes transport and differs from native decode time.
+**API inspector** can show the draft or any of the last twelve requests in this window. **Copy cURL** exports the selected body with a shell environment variable for the key. **Response** shows JSON or received SSE frames. **Trace** shows the record with the same request ID, including available queue, prefill, decode and delivery phases. For a JSON reply, **Show raw** and **Show formatted** switch between wire text and a readable representation. **Copy body** always copies the original text. External servers may omit evoninfer tracing. **Stop receiving** disconnects the client. The server can finish an already running native turn. Tool calls and JSON answers appear after validation. Interrupted turns stay visible and are excluded from follow-up context. The raw inspector and reasoning display last for the current window. Browser wall time includes transport and differs from native decode time.
 
 ## Manage credentials
 

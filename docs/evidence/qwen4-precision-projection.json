@@ -1,0 +1,57 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "source_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "shard": "model-00011-of-00033.safetensors",
+  "tensor": "model.language_model.layers.0.mlp.experts.gate_up_proj",
+  "expert_indices": [
+    0,
+    127,
+    255
+  ],
+  "rows_per_expert": 512,
+  "columns": 2048,
+  "input_vectors": 32,
+  "bf16_sample_bytes": 6291456,
+  "sample_sha256": "2cfc3ec791302e38ccb7c22f8a9d1339168904b472ce8e6db10a53101047cad4",
+  "chip": "Apple M2 Max",
+  "macos": "26.6.2",
+  "mlx": "0.32.5",
+  "gpu_device": "Device(gpu, 0)",
+  "results": [
+    {
+      "bits": 2,
+      "group_size": 64,
+      "packed_bytes": 983040,
+      "relative_output_l2": 0.42013102769851685,
+      "warm_one_row_median_us": 582.583
+    },
+    {
+      "bits": 3,
+      "group_size": 64,
+      "packed_bytes": 1376256,
+      "relative_output_l2": 0.20174729824066162,
+      "warm_one_row_median_us": 241.375
+    },
+    {
+      "bits": 4,
+      "group_size": 64,
+      "packed_bytes": 1769472,
+      "relative_output_l2": 0.09637754410505295,
+      "warm_one_row_median_us": 221.666
+    },
+    {
+      "bits": 6,
+      "group_size": 64,
+      "packed_bytes": 2555904,
+      "relative_output_l2": 0.02351248636841774,
+      "warm_one_row_median_us": 221.583
+    },
+    {
+      "bits": 8,
+      "group_size": 64,
+      "packed_bytes": 3342336,
+      "relative_output_l2": 0.007691632956266403,
+      "warm_one_row_median_us": 194.709
+    }
+  ]
+}

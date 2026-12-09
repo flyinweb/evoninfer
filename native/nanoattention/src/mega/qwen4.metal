@@ -1,3 +1,14 @@
+// The independent Qwen4/M2 Max build fixes these dimensions after verifying
+// the two checkpoint revisions. The normal library uses each dispatch's ABI.
+template<uint Fixed>
+inline uint qwen4_m2max_dimension(uint actual) {
+#ifdef EVONINFER_QWEN4_M2MAX
+    return Fixed;
+#else
+    return actual;
+#endif
+}
+
 // Qwen4-MoE kernels: per-group RMSNorm, GatedResidual hyper-connections + stream-mean
 // capture, SplitMix64 PLE hashing + gated dilated conv1d, FP32 top-k softmax routing +
 // 3D MLX affine Q4 MoE, QSA block-sparse attention, and deferred-commit GDN tape.
@@ -7629,7 +7640,9 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted_bn32(device const uchar *g_buf 
     constant MK &p = mx.p;
     constant MKMat &mg = mx.mat[0];
     constant MKMat &mu = mx.mat[1];
-    const uint m = mg.m;
+    const uint hidden = qwen4_m2max_dimension<2048u>(p.n);
+    const uint expert_width = qwen4_m2max_dimension<512u>(mg.m);
+    const uint m = expert_width;
     const uint n_tiles = (m + 31u) / 32u;
     const uint tile_id = tgid / n_tiles;
     const uint y_col = (tgid % n_tiles) * 32u;
@@ -7661,7 +7674,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted_bn32(device const uchar *g_buf 
 
     device const float *xa[2];
     MK_UNROLL for (uint i = 0u; i < 2u; ++i)
-        xa[i] = x_sorted + ulong(t_start + min(16u * sm_id + 8u * i + sm, t_cnt - 1u)) * p.n + sn;
+        xa[i] = x_sorted + ulong(t_start + min(16u * sm_id + 8u * i + sm, t_cnt - 1u)) * hidden + sn;
 
     // 128 threads: is_u = lid>>6 (0=G, 1=U), loc = lid&63 -> row_u = loc>>1 (0..31), col_u = (loc&1)*16 (0,16)
     const uint is_u = lid >> 6u;
@@ -7669,11 +7682,11 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted_bn32(device const uchar *g_buf 
     const uint row_u = loc >> 1u;
     const uint col_u = (loc & 1u) * 16u;
     const uint o_safe = min(y_col + row_u, m - 1u);
-    const uint row_groups = p.n >> 6u;
-    const ulong ew = ulong(m) * (p.n >> 1u);
+    const uint row_groups = hidden >> 6u;
+    const ulong ew = ulong(m) * (hidden >> 1u);
     const ulong esb = ulong(m) * row_groups * 2ul;
     const device uchar *src_buf = is_u ? u_buf : g_buf;
-    const device uchar *wp = src_buf + (is_u ? mu.w : mg.w) + ulong(eid) * ew + ulong(o_safe) * (p.n >> 1u) + (col_u >> 1u);
+    const device uchar *wp = src_buf + (is_u ? mu.w : mg.w) + ulong(eid) * ew + ulong(o_safe) * (hidden >> 1u) + (col_u >> 1u);
     const uint half_u = lane & 1u, r_base = lane & ~1u;
     const ulong sbo = ulong(eid) * esb + ulong(o_safe) * row_groups * 2ul;
     const device uchar *sbp = src_buf + (is_u ? ((half_u == 0u) ? mu.s : mu.b) : ((half_u == 0u) ? mg.s : mg.b)) + sbo;
@@ -7683,7 +7696,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted_bn32(device const uchar *g_buf 
     float v0 = m1_ld_pbf16(sbp);
     float sc = simd_shuffle(v0, r_base), bi = simd_shuffle(v0, r_base + 1u);
 
-    for (uint k0 = 0u; k0 < p.n; k0 += 64u) {
+    for (uint k0 = 0u; k0 < hidden; k0 += 64u) {
         // Sub-step 0: k0..k0+31
         {
             threadgroup float4 *d = reinterpret_cast<threadgroup float4 *>(Ws + is_u * WTILE + row_u * LDW + col_u);
@@ -7727,7 +7740,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted_bn32(device const uchar *g_buf 
             m1_unpack_u32_f4(d + 0u, cw1.x, sc, bi);
             m1_unpack_u32_f4(d + 2u, cw1.y, sc, bi);
         }
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < hidden) {
             cw0 = m1_ld_u2_pu4(wp + ulong((k0 + 64u) >> 1u));
             cw1 = m1_ld_u2_pu4(wp + ulong((k0 + 96u) >> 1u));
             const float v = m1_ld_pbf16(sbp + ulong((k0 + 64u) >> 6u) * 2ul);
@@ -7763,7 +7776,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted_bn32(device const uchar *g_buf 
                 }
             }
         }
-        if (k0 + 64u < p.n) threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (k0 + 64u < hidden) threadgroup_barrier(mem_flags::mem_threadgroup);
     }
 
     if (active_sm) {
@@ -7991,13 +8004,16 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted_2s_bn16_db(
     constant MK &p [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
     uint lid [[thread_position_in_threadgroup]], uint simd [[simdgroup_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]]) {
+    const uint expert_width = qwen4_m2max_dimension<512u>(p.n);
+    const uint hidden = qwen4_m2max_dimension<2048u>(p.m);
+    const uint routes_per_token = qwen4_m2max_dimension<8u>(p.heads);
     // Wave 20: 100% Pure FP32 BM=32, BN=16, BK=32, 2 SIMDs, 4.6 KB double-buf Ws (6 TGs/core!), 1 sb/64K, simdgroup_load(B)
     constexpr uint LDW = 36u, WTILE = 16u * LDW;
     alignas(16) threadgroup float Ws[2u * WTILE];
-    const uint n_tiles = (p.m + 15u) / 16u;
+    const uint n_tiles = (hidden + 15u) / 16u;
     const uint tile_id = tgid / n_tiles;
     const uint y_col = (tgid % n_tiles) * 16u;
-    if (tile_id >= group_buf[0] || y_col >= p.m) return;
+    if (tile_id >= group_buf[0] || y_col >= hidden) return;
 
     const uint max_tiles = p.pad_k;
     const uint eid = group_buf[1u + tile_id];
@@ -8009,17 +8025,17 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted_2s_bn16_db(
     const bool active_sm = (sm_id == 0u) || (t_cnt > 16u);
     const bool need_i1 = (t_cnt > 16u * sm_id + 8u);
 
-    const uint row_groups = p.n >> 6u;
-    const ulong ew = ulong(p.m) * (p.n >> 1u), esb = ulong(p.m) * row_groups * 2ul;
+    const uint row_groups = expert_width >> 6u;
+    const ulong ew = ulong(hidden) * (expert_width >> 1u), esb = ulong(hidden) * row_groups * 2ul;
     const uint qid = lane / 4u, sm = (qid & 4u) + (lane / 2u) % 4u, sn = (qid & 2u) * 2u + (lane % 2u) * 2u;
 
     device const float *xa[2];
     MK_UNROLL for (uint i = 0u; i < 2u; ++i)
-        xa[i] = arena + p.x + ulong(p.row0) * p.xs + ulong(t_start + min(16u * sm_id + 8u * i + sm, t_cnt - 1u)) * p.n + sn;
+        xa[i] = arena + p.x + ulong(p.row0) * p.xs + ulong(t_start + min(16u * sm_id + 8u * i + sm, t_cnt - 1u)) * expert_width + sn;
 
     const uint row_u = lid >> 2u, col_u = (lid & 3u) * 8u;
-    const uint o_safe = min(y_col + row_u, p.m - 1u);
-    const device uchar *dwp = dw + p.w + ulong(eid) * ew + ulong(o_safe) * (p.n >> 1u) + (col_u >> 1u);
+    const uint o_safe = min(y_col + row_u, hidden - 1u);
+    const device uchar *dwp = dw + p.w + ulong(eid) * ew + ulong(o_safe) * (expert_width >> 1u) + (col_u >> 1u);
     const uint lir = lane & 3u, r_base = lane & ~3u;
     const device uchar *sbp = ((lir == 0u) ? (ds + p.s) : (db + p.b)) + ulong(eid) * esb + ulong(o_safe) * row_groups * 2ul;
 
@@ -8033,7 +8049,7 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted_2s_bn16_db(
     float sc = simd_shuffle(v0, r_base), bi = simd_shuffle(v0, r_base + 1u);
     m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + row_u * LDW + col_u), cw0, sc, bi);
 
-    for (uint k0 = 0u; k0 < p.n; k0 += 64u) {
+    for (uint k0 = 0u; k0 < expert_width; k0 += 64u) {
         threadgroup_barrier(mem_flags::mem_threadgroup);
         if (active_sm) {
             threadgroup const float *wt = Ws;
@@ -8058,7 +8074,7 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted_2s_bn16_db(
             }
         }
         m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + WTILE + row_u * LDW + col_u), cw1, sc, bi);
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < expert_width) {
             cw0 = m1_ld_u1_pu4(dwp + ulong((k0 + 64u) >> 1u));
             cw1 = m1_ld_u1_pu4(dwp + ulong((k0 + 96u) >> 1u));
             const float v = (lir < 2u) ? m1_ld_pbf16(sbp + ulong((k0 + 64u) >> 6u) * 2ul) : 0.0f;
@@ -8087,12 +8103,12 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted_2s_bn16_db(
                 }
             }
         }
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < expert_width) {
             m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + row_u * LDW + col_u), cw0, sc, bi);
         }
     }
 
-    const bool even_m = ((p.m & 1u) == 0u);
+    const bool even_m = ((hidden & 1u) == 0u);
     if (active_sm) {
         MK_UNROLL for (uint i = 0u; i < 2u; ++i) {
             if (i == 1u && !need_i1) break;
@@ -8101,16 +8117,16 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted_2s_bn16_db(
                 const uint pair = group_buf[1u + 3u * max_tiles + t_start + rl];
                 const uint r_i = pair >> 8u, slot_i = pair & 0xffu;
                 const uint row_sm = p.row0 + r_i;
-                const float rw = arena[p.z + ulong(row_sm) * p.zs + p.heads + slot_i];
-                device float *dst = moe_down_tmp + (ulong(r_i) * p.heads + slot_i) * p.m;
+                const float rw = arena[p.z + ulong(row_sm) * p.zs + routes_per_token + slot_i];
+                device float *dst = moe_down_tmp + (ulong(r_i) * routes_per_token + slot_i) * hidden;
                 MK_UNROLL for (uint j = 0u; j < 2u; ++j) {
                     const uint o = y_col + 8u * j + sn;
                     const float2 val = float2(C[i][j].thread_elements()[0] * rw, C[i][j].thread_elements()[1] * rw);
-                    if (even_m && (o + 1u < p.m)) {
+                    if (even_m && (o + 1u < hidden)) {
                         *reinterpret_cast<device float2 *>(dst + o) = val;
                     } else {
-                        if (o < p.m) dst[o] = val.x;
-                        if (o + 1u < p.m) dst[o + 1u] = val.y;
+                        if (o < hidden) dst[o] = val.x;
+                        if (o + 1u < hidden) dst[o + 1u] = val.y;
                     }
                 }
             }
@@ -13892,25 +13908,27 @@ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
     constant MK &p = mx.p;
     constant MKMat &mg = mx.mat[0];
     constant MKMat &mu = mx.mat[1];
+    const uint hidden = qwen4_m2max_dimension<2048u>(p.n);
+    const uint expert_width = qwen4_m2max_dimension<512u>(p.m);
     const uint uid = tgid.y;
     if (uid >= group_buf[CNT_IDX]) return;
 
     device const uint *task = group_buf + ulong(TASK_OFF) + ulong(uid) * 6ul;
     const uint eid = task[0];
-    const ulong row_wb = ulong(p.n >> 1u);
-    const ulong row_elems = ulong(p.m) * row_wb;
-    const ulong sb_stride = ulong(p.n >> 6u) * 2ul;
+    const ulong row_wb = ulong(hidden >> 1u);
+    const ulong row_elems = ulong(expert_width) * row_wb;
+    const ulong sb_stride = ulong(hidden >> 6u) * 2ul;
     const ulong eid_w = ulong(eid) * row_elems;
-    const ulong eid_sb = ulong(eid) * ulong(p.m) * sb_stride;
+    const ulong eid_sb = ulong(eid) * ulong(expert_width) * sb_stride;
 
     if constexpr (M_FIX == 1u) {
         const uint r0 = tgid.x * 4u;
-        if (r0 >= p.m) return;
+        if (r0 >= expert_width) return;
         const uint pr = task[2];
         const uint rl = pr >> 8u, sl = pr & 0xffu;
         const device float *x_row = arena + p.x + ulong(p.row0 + rl) * p.xs;
         const uint g_in = lane >> 1u;
-        const uint k_blocks = p.n >> 10u;
+        const uint k_blocks = hidden >> 10u;
         float ga[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         float ua[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         for (uint kb = 0u; kb < k_blocks; ++kb) {
@@ -13922,7 +13940,7 @@ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
             const ulong sbk = ulong((k >> 6u) + g_in) * 2ul;
             #pragma unroll
             for (uint r = 0u; r < 4u; ++r) {
-                const uint rr = min(r0 + r, p.m - 1u);
+                const uint rr = min(r0 + r, expert_width - 1u);
                 const ulong wr = eid_w + ulong(rr) * row_wb + wk;
                 const ulong sbr = eid_sb + ulong(rr) * sb_stride + sbk;
                 const float sg = AL16 ? mk_load_bf16_al2(gs, mg.s + sbr) : m1_ld_pbf16(gs + mg.s + sbr);
@@ -13939,11 +13957,11 @@ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
                 ua[r] = fma(du, su, fma(xsum, bu, ua[r]));
             }
         }
-        device float *dst = arena + p.y + ulong(p.row0 + rl) * p.ys + ulong(sl) * p.m;
+        device float *dst = arena + p.y + ulong(p.row0 + rl) * p.ys + ulong(sl) * expert_width;
         #pragma unroll
         for (uint r = 0u; r < 4u; ++r) {
             const float vg = simd_sum(ga[r]), vu = simd_sum(ua[r]);
-            if (lane == 0u && r0 + r < p.m) dst[r0 + r] = (vg * mk_sigmoid(vg)) * vu;
+            if (lane == 0u && r0 + r < expert_width) dst[r0 + r] = (vg * mk_sigmoid(vg)) * vu;
         }
         return;
     }
@@ -13956,7 +13974,7 @@ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
     const uint c = fc >> 1u;
     const bool is_b = (c & 1u) != 0u;
     const uint col = tgid.x * 32u + simd * 8u + fr;
-    const uint col_c = min(col, p.m - 1u);
+    const uint col_c = min(col, expert_width - 1u);
 
     const ulong sb_off = eid_sb + ulong(col_c) * sb_stride;
     const device uchar *ga = gw + mg.w + eid_w + ulong(col_c) * row_wb;
@@ -13976,7 +13994,7 @@ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
     const device float *x_load = arena + p.x + ulong(p.row0 + rl_load) * p.xs + q4 * 4u;
 
     uint buf = 0u;
-    for (uint k0 = 0u; k0 < p.n; k0 += 128u) {
+    for (uint k0 = 0u; k0 < hidden; k0 += 128u) {
         threadgroup float *cur_As = As + buf * 1024u;
         const float4 v = r_valid ? *reinterpret_cast<const device float4 *>(x_load + k0) : float4(0.0f);
         cur_As[(j0 * 8u + k_lo) * 8u + r_load] = v.x;
@@ -14018,16 +14036,16 @@ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
         buf ^= 1u;
     }
 
-    if (col < p.m) {
+    if (col < expert_width) {
         if (fc + 0u < M_FIX) {
             const uint pr0 = task[2u + min(fc + 0u, M_FIX - 1u)];
             const float sg = Cg.thread_elements()[0], su = Cu.thread_elements()[0];
-            arena[p.y + ulong(p.row0 + (pr0 >> 8u)) * p.ys + ulong(pr0 & 0xffu) * p.m + col] = (sg * mk_sigmoid(sg)) * su;
+            arena[p.y + ulong(p.row0 + (pr0 >> 8u)) * p.ys + ulong(pr0 & 0xffu) * expert_width + col] = (sg * mk_sigmoid(sg)) * su;
         }
         if (fc + 1u < M_FIX) {
             const uint pr1 = task[2u + min(fc + 1u, M_FIX - 1u)];
             const float sg = Cg.thread_elements()[1], su = Cu.thread_elements()[1];
-            arena[p.y + ulong(p.row0 + (pr1 >> 8u)) * p.ys + ulong(pr1 & 0xffu) * p.m + col] = (sg * mk_sigmoid(sg)) * su;
+            arena[p.y + ulong(p.row0 + (pr1 >> 8u)) * p.ys + ulong(pr1 & 0xffu) * expert_width + col] = (sg * mk_sigmoid(sg)) * su;
         }
     }
 }
@@ -14313,6 +14331,8 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
     device const uint *group_buf [[buffer(4)]], device float *moe_down_tmp [[buffer(5)]],
     constant MK &p [[buffer(8)]], uint2 tgid [[threadgroup_position_in_grid]],
     uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]]) {
+    const uint hidden = qwen4_m2max_dimension<2048u>(p.m);
+    const uint routes_per_token = qwen4_m2max_dimension<8u>(p.heads);
     const uint uid = tgid.y;
     if (uid >= group_buf[CNT_IDX]) return;
 
@@ -14326,15 +14346,15 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
         sl[m] = pr & 0xffu;
     }
 
-    const ulong w_base = p.w + ulong(eid) * (ulong(p.m) * 256ul);
-    const ulong sb_off = ulong(eid) * ulong(p.m) * 16ul;
+    const ulong w_base = p.w + ulong(eid) * (ulong(hidden) * 256ul);
+    const ulong sb_off = ulong(eid) * ulong(hidden) * 16ul;
     const ulong s_base = p.s + sb_off;
     const ulong b_base = p.b + sb_off;
 
     if constexpr (M_FIX == 1u) {
         const uint r_in_s = lane >> 4u, q = lane & 15u, base_l = lane & ~15u;
         const uint row0 = (tgid.x * SIMDS_PER_TG + simd) * (2u * BN) + r_in_s * BN;
-        if (row0 >= p.m) return;
+        if (row0 >= hidden) return;
         const bool hi = (q >= 8u);
         const uint g_in = q >> 1u;
         const ulong g_sb = ulong(q & 7u) * 2ul;
@@ -14342,11 +14362,11 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
         float xsum, bias_corr;
         const device float4 *xp0 = reinterpret_cast<const device float4 *>(arena + p.x + ulong(p.row0 + rl[0]) * p.xs + ulong(sl[0]) * 512ul + q * 32u);
         m1_load_x32_f2(xp0, x04, x15, x26, x37, xsum, bias_corr);
-        const float rw = (q == 0u) ? arena[p.z + ulong(p.row0 + rl[0]) * p.zs + p.heads + sl[0]] : 0.0f;
-        device float *dst = moe_down_tmp + (ulong(rl[0]) * p.heads + sl[0]) * p.m;
+        const float rw = (q == 0u) ? arena[p.z + ulong(p.row0 + rl[0]) * p.zs + routes_per_token + sl[0]] : 0.0f;
+        device float *dst = moe_down_tmp + (ulong(rl[0]) * routes_per_token + sl[0]) * hidden;
         #pragma unroll
         for (uint r = 0u; r < BN; ++r) {
-            const uint rr = min(row0 + r, p.m - 1u);
+            const uint rr = min(row0 + r, hidden - 1u);
             const ulong wr = w_base + ulong(rr) * 256ul + ulong(q) * 16ul;
             const float vsb = AL16 ? mk_load_bf16_al2(hi ? db : ds, (hi ? b_base : s_base) + ulong(rr) * 16ul + g_sb)
                                    : m1_ld_pbf16((hi ? db : ds) + (hi ? b_base : s_base) + ulong(rr) * 16ul + g_sb);
@@ -14360,7 +14380,7 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
             s += simd_shuffle_xor(s, 2u);
             s += simd_shuffle_xor(s, 4u);
             s += simd_shuffle_xor(s, 8u);
-            if (q == 0u && row0 + r < p.m) dst[row0 + r] = s * rw;
+            if (q == 0u && row0 + r < hidden) dst[row0 + r] = s * rw;
         }
         return;
     }
@@ -14368,14 +14388,14 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
     if constexpr (SIMDS_PER_TG != 2u) {
         const uint r_in_s = lane >> 4u, q = lane & 15u, base_l = lane & ~15u;
         const uint row0 = (tgid.x * SIMDS_PER_TG + simd) * (2u * BN) + r_in_s * BN;
-        if (row0 >= p.m) return;
+        if (row0 >= hidden) return;
         const bool hi = (q >= 8u);
         const uint g_in = q >> 1u;
         const ulong g_sb = ulong(q & 7u) * 2ul;
         uint4 w[BN]; float sc[BN], bi[BN];
         #pragma unroll
         for (uint r = 0u; r < BN; ++r) {
-            const uint rr = min(row0 + r, p.m - 1u);
+            const uint rr = min(row0 + r, hidden - 1u);
             const ulong wr = w_base + ulong(rr) * 256ul + ulong(q) * 16ul;
             w[r] = AL16 ? *reinterpret_cast<const device uint4 *>(dw + wr) : m1_ld_u4_pu4(dw + wr);
             const float vsb = AL16 ? mk_load_bf16_al2(hi ? db : ds, (hi ? b_base : s_base) + ulong(rr) * 16ul + g_sb)
@@ -14389,8 +14409,8 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
             float xsum, bias_corr;
             const device float4 *xp = reinterpret_cast<const device float4 *>(arena + p.x + ulong(p.row0 + rl[m]) * p.xs + ulong(sl[m]) * 512ul + q * 32u);
             m1_load_x32_f2(xp, x04, x15, x26, x37, xsum, bias_corr);
-            const float rw = (q == 0u) ? arena[p.z + ulong(p.row0 + rl[m]) * p.zs + p.heads + sl[m]] : 0.0f;
-            device float *dst = moe_down_tmp + (ulong(rl[m]) * p.heads + sl[m]) * p.m;
+            const float rw = (q == 0u) ? arena[p.z + ulong(p.row0 + rl[m]) * p.zs + routes_per_token + sl[m]] : 0.0f;
+            device float *dst = moe_down_tmp + (ulong(rl[m]) * routes_per_token + sl[m]) * hidden;
             #pragma unroll
             for (uint r = 0u; r < BN; ++r) {
                 const float d = m1_dot32_u4_f32(w[r], x04, x15, x26, x37, bias_corr);
@@ -14399,7 +14419,7 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
                 s += simd_shuffle_xor(s, 2u);
                 s += simd_shuffle_xor(s, 4u);
                 s += simd_shuffle_xor(s, 8u);
-                if (q == 0u && row0 + r < p.m) dst[row0 + r] = s * rw;
+                if (q == 0u && row0 + r < hidden) dst[row0 + r] = s * rw;
             }
         }
         return;
@@ -14418,7 +14438,7 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
     ulong sb_row[2];
     #pragma unroll
     for (uint nt = 0u; nt < 2u; ++nt) {
-        const uint col_c = min(tile_col0 + nt * 8u + fr, p.m - 1u);
+        const uint col_c = min(tile_col0 + nt * 8u + fr, hidden - 1u);
         wa[nt] = dw + w_base + ulong(col_c) * 256ul;
         sb_row[nt] = ulong(col_c) * 16ul;
     }
@@ -14479,14 +14499,14 @@ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
     const uint pr1 = task[2u + min(fc + 1u, M_FIX - 1u)];
     const uint rl0 = pr0 >> 8u, sl0 = pr0 & 0xffu;
     const uint rl1 = pr1 >> 8u, sl1 = pr1 & 0xffu;
-    const float rw0 = (fc + 0u < M_FIX) ? arena[p.z + ulong(p.row0 + rl0) * p.zs + p.heads + sl0] : 0.0f;
-    const float rw1 = (fc + 1u < M_FIX) ? arena[p.z + ulong(p.row0 + rl1) * p.zs + p.heads + sl1] : 0.0f;
+    const float rw0 = (fc + 0u < M_FIX) ? arena[p.z + ulong(p.row0 + rl0) * p.zs + routes_per_token + sl0] : 0.0f;
+    const float rw1 = (fc + 1u < M_FIX) ? arena[p.z + ulong(p.row0 + rl1) * p.zs + routes_per_token + sl1] : 0.0f;
     #pragma unroll
     for (uint nt = 0u; nt < 2u; ++nt) {
         const uint col = tile_col0 + nt * 8u + fr;
-        if (col < p.m) {
-            if (fc + 0u < M_FIX) moe_down_tmp[(ulong(rl0) * p.heads + sl0) * p.m + col] = C[nt].thread_elements()[0] * rw0;
-            if (fc + 1u < M_FIX) moe_down_tmp[(ulong(rl1) * p.heads + sl1) * p.m + col] = C[nt].thread_elements()[1] * rw1;
+        if (col < hidden) {
+            if (fc + 0u < M_FIX) moe_down_tmp[(ulong(rl0) * routes_per_token + sl0) * hidden + col] = C[nt].thread_elements()[0] * rw0;
+            if (fc + 1u < M_FIX) moe_down_tmp[(ulong(rl1) * routes_per_token + sl1) * hidden + col] = C[nt].thread_elements()[1] * rw1;
         }
     }
 }
@@ -17146,7 +17166,9 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32(
     constant MK &p = mx.p;
     constant MKMat &mg = mx.mat[0];
     constant MKMat &mu = mx.mat[1];
-    const uint m = mg.m;
+    const uint hidden = qwen4_m2max_dimension<2048u>(p.n);
+    const uint expert_width = qwen4_m2max_dimension<512u>(mg.m);
+    const uint m = expert_width;
     const uint n_tiles = (m + BN - 1u) / BN;
     const uint tile_id = tgid / n_tiles;
     const uint y_col = (tgid % n_tiles) * BN;
@@ -17171,14 +17193,14 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32(
 
     device const float *xa[2];
     MK_UNROLL for (uint i = 0u; i < 2u; ++i)
-        xa[i] = x_sorted + ulong(t_start + min(16u * simd + 8u * i + sm, t_cnt - 1u)) * p.n + sn;
+        xa[i] = x_sorted + ulong(t_start + min(16u * simd + 8u * i + sm, t_cnt - 1u)) * hidden + sn;
 
     const uint is_u = lid >> 6u, loc = lid & 63u;
     const uint row_u = loc >> 2u, col_u = (loc & 3u) * 8u, o_safe = min(y_col + row_u, m - 1u);
-    const uint row_groups = p.n >> 6u;
-    const ulong ew = ulong(m) * (p.n >> 1u), esb = ulong(m) * row_groups * 2ul;
+    const uint row_groups = hidden >> 6u;
+    const ulong ew = ulong(m) * (hidden >> 1u), esb = ulong(m) * row_groups * 2ul;
     const device uchar *src_buf = is_u ? u_buf : g_buf;
-    const device uchar *wp = src_buf + (is_u ? mu.w : mg.w) + ulong(eid) * ew + ulong(o_safe) * (p.n >> 1u) + (col_u >> 1u);
+    const device uchar *wp = src_buf + (is_u ? mu.w : mg.w) + ulong(eid) * ew + ulong(o_safe) * (hidden >> 1u) + (col_u >> 1u);
     const ulong sb_o = ulong(eid) * esb + ulong(o_safe) * row_groups * 2ul;
     const uint lir = lane & 3u, r_base = lane & ~3u;
     const device uchar *sbp = src_buf + (is_u ? ((lir == 0u) ? mu.s : mu.b) : ((lir == 0u) ? mg.s : mg.b)) + sb_o;
@@ -17188,7 +17210,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32(
     float sc = simd_shuffle(v0, r_base), bi = simd_shuffle(v0, r_base + 1u);
     m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + is_u * WTILE + row_u * LDW + col_u), cw0, sc, bi);
 
-    for (uint k0 = 0u; k0 < p.n; k0 += 64u) {
+    for (uint k0 = 0u; k0 < hidden; k0 += 64u) {
         threadgroup_barrier(mem_flags::mem_threadgroup);
         if (active_sm) {
             threadgroup const float *wg = Ws, *wu = Ws + WTILE;
@@ -17220,7 +17242,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32(
             }
         }
         m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + (2u + is_u) * WTILE + row_u * LDW + col_u), cw1, sc, bi);
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < hidden) {
             cw0 = m1_ld_u1_pu4(wp + ulong((k0 + 64u) >> 1u));
             cw1 = m1_ld_u1_pu4(wp + ulong((k0 + 96u) >> 1u));
             const float v = (lir < 2u) ? m1_ld_pbf16(sbp + ulong((k0 + 64u) >> 6u) * 2ul) : 0.0f;
@@ -17256,7 +17278,7 @@ kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32(
                 }
             }
         }
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < hidden) {
             m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + is_u * WTILE + row_u * LDW + col_u), cw0, sc, bi);
         }
     }
@@ -17286,13 +17308,16 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted64_f16f32(
     constant MK &p [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
     uint lid [[thread_position_in_threadgroup]], uint simd [[simdgroup_index_in_threadgroup]],
     uint lane [[thread_index_in_simdgroup]]) {
+    const uint expert_width = qwen4_m2max_dimension<512u>(p.n);
+    const uint hidden = qwen4_m2max_dimension<2048u>(p.m);
+    const uint routes_per_token = qwen4_m2max_dimension<8u>(p.heads);
     // Wave 20: 100% Pure FP32 BM=64, BN=32, BK=32, 4 SIMDs, 9.2 KB double-buf Ws (3 TGs/core!), 1 sb/64K, simdgroup_load(B)
     constexpr uint BN = 32u, LDW = 36u, WTILE = BN * LDW;
     alignas(16) threadgroup float Ws[2u * WTILE];
-    const uint n_tiles = (p.m + BN - 1u) / BN;
+    const uint n_tiles = (hidden + BN - 1u) / BN;
     const uint tile_id = tgid / n_tiles;
     const uint y_col = (tgid % n_tiles) * BN;
-    if (tile_id >= group_buf[0] || y_col >= p.m) return;
+    if (tile_id >= group_buf[0] || y_col >= hidden) return;
 
     const uint max_tiles = p.pad_k;
     const uint eid = group_buf[1u + tile_id];
@@ -17311,12 +17336,12 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted64_f16f32(
 
     device const float *xa[2];
     MK_UNROLL for (uint i = 0u; i < 2u; ++i)
-        xa[i] = arena + p.x + ulong(p.row0) * p.xs + ulong(t_start + min(16u * simd + 8u * i + sm, t_cnt - 1u)) * p.n + sn;
+        xa[i] = arena + p.x + ulong(p.row0) * p.xs + ulong(t_start + min(16u * simd + 8u * i + sm, t_cnt - 1u)) * expert_width + sn;
 
-    const uint row_u = lid >> 2u, col_u = (lid & 3u) * 8u, o_safe = min(y_col + row_u, p.m - 1u);
-    const uint row_groups = p.n >> 6u;
-    const ulong ew = ulong(p.m) * (p.n >> 1u), esb = ulong(p.m) * row_groups * 2ul;
-    const device uchar *dwp = dw + p.w + ulong(eid) * ew + ulong(o_safe) * (p.n >> 1u) + (col_u >> 1u);
+    const uint row_u = lid >> 2u, col_u = (lid & 3u) * 8u, o_safe = min(y_col + row_u, hidden - 1u);
+    const uint row_groups = expert_width >> 6u;
+    const ulong ew = ulong(hidden) * (expert_width >> 1u), esb = ulong(hidden) * row_groups * 2ul;
+    const device uchar *dwp = dw + p.w + ulong(eid) * ew + ulong(o_safe) * (expert_width >> 1u) + (col_u >> 1u);
     const uint lir = lane & 3u, r_base = lane & ~3u;
     const device uchar *sbp = ((lir == 0u) ? (ds + p.s) : (db + p.b)) + ulong(eid) * esb + ulong(o_safe) * row_groups * 2ul;
 
@@ -17325,7 +17350,7 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted64_f16f32(
     float sc = simd_shuffle(v0, r_base), bi = simd_shuffle(v0, r_base + 1u);
     m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + row_u * LDW + col_u), cw0, sc, bi);
 
-    for (uint k0 = 0u; k0 < p.n; k0 += 64u) {
+    for (uint k0 = 0u; k0 < expert_width; k0 += 64u) {
         threadgroup_barrier(mem_flags::mem_threadgroup);
         if (active_sm) {
             threadgroup const float *wt = Ws;
@@ -17353,7 +17378,7 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted64_f16f32(
             }
         }
         m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + WTILE + row_u * LDW + col_u), cw1, sc, bi);
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < expert_width) {
             cw0 = m1_ld_u1_pu4(dwp + ulong((k0 + 64u) >> 1u));
             cw1 = m1_ld_u1_pu4(dwp + ulong((k0 + 96u) >> 1u));
             const float v = (lir < 2u) ? m1_ld_pbf16(sbp + ulong((k0 + 64u) >> 6u) * 2ul) : 0.0f;
@@ -17385,12 +17410,12 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted64_f16f32(
                 }
             }
         }
-        if (k0 + 64u < p.n) {
+        if (k0 + 64u < expert_width) {
             m1_unpack_u32_f4(reinterpret_cast<threadgroup float4 *>(Ws + row_u * LDW + col_u), cw0, sc, bi);
         }
     }
 
-    const bool even_m = ((p.m & 1u) == 0u);
+    const bool even_m = ((hidden & 1u) == 0u);
     if (active_sm) {
         MK_UNROLL for (uint i = 0u; i < 2u; ++i) {
             if (i == 1u && !need_i1) break;
@@ -17399,16 +17424,16 @@ kernel void mk_mlx_moe_down_q4_prefill_sorted64_f16f32(
             const uint pair = group_buf[1u + 3u * max_tiles + t_start + rl];
             const uint r_i = pair >> 8u, slot_i = pair & 0xffu;
             const uint row_sm = p.row0 + r_i;
-            const float rw = arena[p.z + ulong(row_sm) * p.zs + p.heads + slot_i];
-            device float *dst = moe_down_tmp + (ulong(r_i) * p.heads + slot_i) * p.m;
+            const float rw = arena[p.z + ulong(row_sm) * p.zs + routes_per_token + slot_i];
+            device float *dst = moe_down_tmp + (ulong(r_i) * routes_per_token + slot_i) * hidden;
             MK_UNROLL for (uint j = 0u; j < 4u; ++j) {
                 const uint o = y_col + 8u * j + sn;
                 const float2 val = float2(C[i][j].thread_elements()[0] * rw, C[i][j].thread_elements()[1] * rw);
-                if (even_m && (o + 1u < p.m)) {
+                if (even_m && (o + 1u < hidden)) {
                     *reinterpret_cast<device float2 *>(dst + o) = val;
                 } else {
-                    if (o < p.m) dst[o] = val.x;
-                    if (o + 1u < p.m) dst[o + 1u] = val.y;
+                    if (o < hidden) dst[o] = val.x;
+                    if (o + 1u < hidden) dst[o + 1u] = val.y;
                 }
             }
         }

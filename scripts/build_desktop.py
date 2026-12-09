@@ -38,7 +38,7 @@ def main():
     def run(cmd, cwd=ROOT):
         subprocess.run([str(i) for i in cmd], cwd=cwd, env=env, check=True)
 
-    # The client never loads model weights or inference-only libraries.
+    # Keep inference in a separate process from the Studio host.
     excluded = [
         "evoninfer.engine",
         "evoninfer.api",
@@ -88,6 +88,14 @@ def main():
     run([resources / "evoninfer-client-host", "selftest"])
     if args.host_only:
         return
+    run(
+        [
+            sys.executable,
+            ROOT / "scripts/bundle_setup_engine.py",
+            resources,
+            work,
+        ]
+    )
     run([sys.executable, ROOT / "scripts/desktop_licenses.py"])
     run(["npm", "ci", "--no-audit", "--no-fund"], DESKTOP)
     run(

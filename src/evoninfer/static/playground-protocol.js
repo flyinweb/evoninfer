@@ -50,7 +50,77 @@ export function newSession() {
     busy: false,
     controller: null,
     options: false,
+    revision: 0,
+    follow: true,
   };
+}
+const savedOptions = [
+  'endpoint',
+  'system',
+  'model',
+  'limit',
+  'effort',
+  'stream',
+  'trace',
+  'format',
+  'agent',
+];
+export function replyMessage(r) {
+  return {
+    role: 'assistant',
+    content: r.text,
+    ...(r.calls.length ? { tool_calls: r.calls } : {}),
+  };
+}
+export function conversation(p) {
+  return {
+    user: p.user,
+    options: Object.fromEntries(savedOptions.map((key) => [key, p[key]])),
+    turns: p.runs.map((r) => ({
+      seq: r.seq,
+      input: r.input,
+      prompt: r.input ? undefined : r.prompt,
+      text: r.text,
+      calls: r.calls.filter(Boolean).map(({ id, type, function: fn }) => ({
+        id,
+        type,
+        function: { name: fn.name, arguments: fn.arguments },
+      })),
+      state: r.done ? r.state : 'Interrupted',
+      error: r.error,
+      committed: !!r.committed,
+      usage: r.usage,
+      finish: r.finish,
+      elapsed: r.elapsed,
+    })),
+  };
+}
+export function restoreConversation(record) {
+  const p = newSession();
+  p.revision = record.revision;
+  const data = record.session;
+  if (!data) return p;
+  p.user = data.user;
+  for (const key of savedOptions)
+    if (Object.hasOwn(data.options, key)) p[key] = data.options[key];
+  p.runs = data.turns.map((r) => ({ ...r, done: true }));
+  for (const r of [...p.runs].reverse())
+    if (r.input && r.committed) p.history.push(r.input, replyMessage(r));
+  return p;
+}
+export function debugPrompt(body) {
+  if (typeof body.input === 'string') return body.input;
+  const items = body.messages ?? body.input;
+  if (Array.isArray(items)) {
+    const last = items.at(-1);
+    if (typeof last?.content === 'string') return last.content;
+    if (Array.isArray(last?.content))
+      return (
+        last.content.map((part) => part?.text || '').join('') ||
+        'Custom API request'
+      );
+  }
+  return 'Custom API request';
 }
 export function makeBody(p, model, observation = false, external = false) {
   if (p.mode === 'json' && !observation) {
@@ -174,6 +244,23 @@ function processEvent(run, text) {
     );
   if (run.endpoint === 'responses') {
     if (obj.type === 'response.output_text.delta') run.text += obj.delta;
+    if (obj.type === 'response.reasoning_summary_text.delta')
+      run.reasoning += obj.delta;
+    if (
+      obj.type === 'response.output_item.added' &&
+      obj.item?.type === 'function_call'
+    ) {
+      run.calls.push({
+        id: obj.item.call_id,
+        itemId: obj.item.id,
+        type: 'function',
+        function: { name: obj.item.name, arguments: obj.item.arguments || '' },
+      });
+    }
+    if (obj.type === 'response.function_call_arguments.delta') {
+      const call = run.calls.find((c) => c.itemId === obj.item_id);
+      if (call) call.function.arguments += obj.delta;
+    }
     if (
       obj.type === 'response.completed' ||
       obj.type === 'response.incomplete'

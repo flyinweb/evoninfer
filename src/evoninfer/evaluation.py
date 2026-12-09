@@ -14,7 +14,8 @@ from evoninfer.config import state_dir
 from evoninfer.store import now_ms
 
 
-def _grade(client, case):
+def grade_case(client, case):
+    """Score one bundled or custom case through the selected client."""
     kind = case["kind"]
     if kind == "inventory":
         result = inventory.inventory_case(client, case["seed"])
@@ -211,7 +212,7 @@ class Runs:
                 )
                 start = time.monotonic()
                 try:
-                    score = _grade(client, case)
+                    score = grade_case(client, case)
                 except InterruptedError:
                     break
                 except Exception as error:

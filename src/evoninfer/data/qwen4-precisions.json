@@ -1,0 +1,115 @@
+{
+  "model": "qwen4-35b-a3b",
+  "as_of": "2026-12-09",
+  "draft_weight_bytes": 790326352,
+  "variants": [
+    {
+      "name": "GGUF UD-IQ1_S",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+      "files": "UD-IQ1_S/*.gguf",
+      "weight_bytes": 21272334624,
+      "status": "candidate",
+      "reader": "libllama"
+    },
+    {
+      "name": "GGUF UD-IQ2_XXS",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+      "files": "UD-IQ2_XXS/*.gguf",
+      "weight_bytes": 23396782368,
+      "status": "candidate",
+      "reader": "libllama"
+    },
+    {
+      "name": "MLX Q3 text",
+      "repository": "mlx-community/Qwen4-35B-A3B-3bit-text",
+      "revision": "4516e87f30a760cf71d80a71b3f36fbdd866242a",
+      "files": "*.safetensors",
+      "weight_bytes": 24324861839,
+      "status": "candidate",
+      "reader": "mlx-lm"
+    },
+    {
+      "name": "MLX Q3",
+      "repository": "mlx-community/Qwen4-35B-A3B-3bit",
+      "revision": "1eb06ea4deb54f888e9b32d5680a4516db8401f4",
+      "files": "*.safetensors",
+      "weight_bytes": 25218044006,
+      "status": "candidate",
+      "reader": "mlx-lm"
+    },
+    {
+      "name": "GGUF Q2_K",
+      "repository": "ggml-org/Qwen4-35B-A3B-GGUF",
+      "revision": "a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11",
+      "files": "Qwen4-35B-A3B-Q2_K-*.gguf",
+      "weight_bytes": 27864673920,
+      "status": "candidate",
+      "reader": "libllama"
+    },
+    {
+      "name": "MLX Q4 text",
+      "repository": "mlx-community/Qwen4-35B-A3B-4bit-text",
+      "revision": "a273992c21ffb7ce7fdfd67c360a6497d5bb364f",
+      "files": "*.safetensors",
+      "weight_bytes": 31261776175,
+      "status": "candidate",
+      "reader": "mlx-lm"
+    },
+    {
+      "name": "MLX Q4",
+      "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+      "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+      "files": "*.safetensors",
+      "weight_bytes": 32154957785,
+      "status": "release",
+      "reader": "nanoattention"
+    },
+    {
+      "name": "GGUF UD-Q5_K_M",
+      "repository": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+      "files": "UD-Q5_K_M/*.gguf",
+      "weight_bytes": 42378167072,
+      "status": "candidate",
+      "reader": "libllama"
+    },
+    {
+      "name": "MLX Q6 text",
+      "repository": "mlx-community/Qwen4-35B-A3B-6bit-text",
+      "revision": "fecea25b27ab18ee40217e20f1e5277ec10cf472",
+      "files": "*.safetensors",
+      "weight_bytes": 45135604314,
+      "status": "candidate",
+      "reader": "mlx-lm"
+    },
+    {
+      "name": "MLX Q6",
+      "repository": "mlx-community/Qwen4-35B-A3B-6bit",
+      "revision": "019909c5435af1b764de1d342cfd710d1e90fbcb",
+      "files": "*.safetensors",
+      "weight_bytes": 46028786415,
+      "status": "candidate",
+      "reader": "mlx-lm"
+    },
+    {
+      "name": "MLX Q8",
+      "repository": "mlx-community/Qwen4-35B-A3B-8bit",
+      "revision": "b53e4e4ca4baad8b669c019e3d84f5235bbc3f91",
+      "files": "*.safetensors",
+      "weight_bytes": 59883154624,
+      "status": "candidate",
+      "reader": "mlx-vlm"
+    },
+    {
+      "name": "Original BF16",
+      "repository": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "files": "*.safetensors",
+      "weight_bytes": 113646722552,
+      "status": "reference",
+      "reader": "BF16 source"
+    }
+  ]
+}

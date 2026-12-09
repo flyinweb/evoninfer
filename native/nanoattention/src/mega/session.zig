@@ -15,6 +15,9 @@ extern "c" fn read(c_int, [*]u8, usize) isize;
 extern "c" fn fm_model_allocated(*anyopaque) u64;
 extern "c" fn fm_model_recommended(*anyopaque) u64;
 extern "c" fn fm_model_admission_limit(*anyopaque) u64;
+extern "c" fn fm_qwen4_m2max_hits(*anyopaque) u32;
+extern "c" fn fm_qwen4_m2max_misses(*anyopaque) u32;
+extern "c" fn fm_qwen4_m2max_literals(*anyopaque) bool;
 
 /// Soft-cancellation flag set by SIGUSR1 so an adapter can stop an in-flight decode
 /// (client abort or stop-sequence match) without killing the session process or losing
@@ -118,6 +121,9 @@ pub const Response = struct {
     hint_rounds: usize = 0,
     hint_accepted: usize = 0,
     expert_routes: dflash2.RouteStats = .{},
+    qwen4_m2max_archive_hits: u32 = 0,
+    qwen4_m2max_archive_misses: u32 = 0,
+    qwen4_m2max_embedded: u32 = 0,
     prefill_forwards: usize,
     dispatches: u64,
     prefill_logits: ?[]const f32,
@@ -685,6 +691,9 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
         .hint_rounds = hint_rounds,
         .hint_accepted = hint_accepted,
         .expert_routes = routes,
+        .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+        .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+        .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),
         .prefill_forwards = forwards,
         .dispatches = dispatches,
         .prefill_logits = prefill_copy,

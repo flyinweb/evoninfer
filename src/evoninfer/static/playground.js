@@ -9,11 +9,15 @@ import {
   curlCommand,
   fixtureFor,
   receive,
+  conversation,
+  restoreConversation,
+  replyMessage,
+  debugPrompt,
 } from './playground-protocol.js';
 
-export { newSession };
+export { newSession, restoreConversation };
 const modelFor = (s) => s.play.model || s.d.model || 'qwen4-35b-a3b';
-const current = (p) => p.runs.find((r) => r.seq === p.selected);
+const current = (p) => p.runs.find((r) => r.seq === p.selected && r.body);
 const pretty = (obj) => JSON.stringify(obj, null, 2);
 function options(items, value) {
   return items.map(
@@ -158,66 +162,84 @@ ${p.system}</textarea>
     </div>
   </form>`;
 }
-function output(p) {
-  const r = p.runs[0];
-  const pendingTool = fixtureFor({ calls: p.history.at(-1)?.tool_calls || [] });
-  if (!r)
-    return html`<div class="pg-empty">
-      ${icon('runs')}
-      <div>
-        <b>Generation output</b>
-        <p>Send a message to see the model’s reply here.</p>
-      </div>
-    </div>`;
-  return html`<div class="pg-resultbody">
-    <div class="pg-responsehead">
-      <h2>Generation output</h2>
-      <span class="pg-state">${r.state}</span>
+function turn(r) {
+  const tool = r.input?.role === 'tool';
+  return html`<div class="pg-user-message">
+      <b>${tool ? 'Tool result' : r.input ? 'You' : 'API debug'}</b>
+      <p>${r.input?.content ?? r.prompt ?? 'Custom API request'}</p>
     </div>
-    ${
-      r.prompt
-        ? html`<details class="pg-sent">
-            <summary>Sent message</summary>
-            <p>${r.prompt}</p>
-          </details>`
-        : ''
-    }
-    ${
-      r.reasoning
-        ? html`<details>
-            <summary>Reasoning</summary>
-            <pre>${r.reasoning}</pre>
-          </details>`
-        : ''
-    }
-    ${r.text ? html`<div class="pg-answer">${formattedAnswer(r.text)}</div>` : ''}
-    ${r.calls.filter(Boolean).map(
-      (c) =>
-        html`<div class="pg-call">
-          <strong>${icon('braces')}${c.function.name}</strong>
-          <pre>${c.function.arguments}</pre>
-        </div>`,
-    )}
-    ${p.mode === 'compose' && pendingTool && !p.busy ? html`<button type="button" class="btn" data-pg="observe">${icon('arrow')}Return fixture result</button>` : ''}
-    ${r.error ? html`<p class="pg-error" role="alert">${r.error}</p>` : ''}
-    <div class="pg-metrics">
-      ${r.finish ? html`<span>Finish <b>${r.finish}</b></span>` : ''}${
+    <div class="pg-assistant">
+      <div class="pg-responsehead">
+        <b>Assistant</b><span class="pg-state">${r.state}</span>
+      </div>
+      ${
+        r.reasoning
+          ? html`<details class="pg-thought">
+              <summary>Reasoning</summary>
+              <pre>${r.reasoning}</pre>
+            </details>`
+          : ''
+      }
+      ${r.text ? html`<div class="pg-answer">${formattedAnswer(r.text)}</div>` : ''}
+      ${r.calls.filter(Boolean).map(
+        (c) =>
+          html`<div class="pg-call">
+            <strong>${icon('braces')}${c.function.name}</strong>
+            <pre>${c.function.arguments}</pre>
+          </div>`,
+      )}
+      ${r.error ? html`<p class="pg-error" role="alert">${r.error}</p>` : ''}
+      ${
         r.usage
-          ? html`<span
+          ? html`<div class="pg-metrics">
+              <span
                 >Input
                 <b
                   >${number(r.usage.prompt_tokens ?? r.usage.input_tokens)}</b
                 ></span
-              ><span
+              >
+              <span
                 >Output
                 <b
                   >${number(r.usage.completion_tokens ?? r.usage.output_tokens)}</b
                 ></span
-              >`
+              >
+              ${r.elapsed != null ? html`<span>Wall time <b>${number(r.elapsed / 1000, 2)} s</b></span>` : ''}
+            </div>`
           : ''
-      }${r.elapsed != null ? html`<span>Wall time <b>${number(r.elapsed / 1000, 2)} s</b></span>` : ''}
+      }
+    </div>`;
+}
+function output(p) {
+  if (!p.runs.length) return '';
+  const tool = fixtureFor({ calls: p.history.at(-1)?.tool_calls || [] });
+  return html`<div class="pg-resultbody">
+    <h2>Conversation</h2>
+    <div
+      class="pg-transcript"
+      tabindex="0"
+      role="region"
+      aria-label="Conversation messages"
+    >
+      ${[...p.runs].reverse().map((r) => html`<article class="pg-turn" data-turn="${r.seq}">${turn(r)}</article>`)}
     </div>
+    ${p.mode === 'compose' && tool && !p.busy ? html`<button type="button" class="btn" data-pg="observe">${icon('arrow')}Return fixture result</button>` : ''}
   </div>`;
+}
+export function restoreScroll(p) {
+  const log = document.querySelector('.pg-transcript');
+  if (log) log.scrollTop = p.follow ? log.scrollHeight : p.scrollTop || 0;
+}
+function updateTurn(s, r) {
+  const el = document.querySelector('[data-turn="' + r.seq + '"]');
+  if (!el) return;
+  const open = el.querySelector('.pg-thought')?.open;
+  el.innerHTML = String(turn(r));
+  if (open && el.querySelector('.pg-thought'))
+    el.querySelector('.pg-thought').open = true;
+  restoreScroll(s.play);
+  if (s.play.selected === r.seq && s.play.inspector === 'response')
+    partial(s, false);
 }
 function inspected(s) {
   const p = s.play,
@@ -273,7 +295,7 @@ function inspector(s) {
       <h2>API inspector</h2>
       <select id="pg-scope" aria-label="Inspected request">
         <option value="0">Current draft</option>
-        ${p.runs.map((r) => html`<option value="${r.seq}" ${r.seq === p.selected ? 'selected' : ''}>Request ${r.seq} · ${r.state}</option>`)}
+        ${p.runs.filter((r) => r.body).map((r) => html`<option value="${r.seq}" ${r.seq === p.selected ? 'selected' : ''}>Request ${r.seq} · ${r.state}</option>`)}
       </select>
     </div>
     <div class="pg-route">
@@ -330,17 +352,34 @@ export function page(s) {
         ${icon('plus')}New session
       </button>
     </div>
-    ${!s.d.online ? html`<div class="note warn">The inference server is offline. ${btn('Open connection', 'navigate', 'plug', 'flat', 'connection')}</div>` : ''}
+    ${
+      !s.d.online
+        ? html`<section class="card setup-welcome">
+            <span class="setup-glyph">${icon('cpu')}</span>
+            <div>
+              <h2>Set up inference</h2>
+              <p class="sub">
+                Choose a Qwen4 configuration for this Mac or connect an existing
+                engine.
+              </p>
+            </div>
+            <div class="actions">
+              ${btn('Set up local inference', 'navigate', null, 'primary', 'setup')}${btn('Open connection', 'navigate', null, '', 'connection')}
+            </div>
+          </section>`
+        : ''
+    }
     <div class="pg-layout">
       <div class="pg-column">
-        ${composer(s)}
         <section
           class="card pg-output"
           id="pg-output"
-          aria-label="Generation result"
+          aria-label="Conversation"
+          ${p.runs.length ? '' : 'hidden'}
         >
           ${output(p)}
         </section>
+        ${composer(s)}
       </div>
       <section
         class="card pg-inspector"
@@ -363,8 +402,7 @@ function partial(s, includeOutput = true) {
     box.querySelector('[data-pg="' + pg + '"]')?.focus({ preventScroll: true });
   const wire = box.querySelector('.pg-wire');
   if (wire) wire.scrollTop = scroll;
-  if (includeOutput)
-    document.getElementById('pg-output').innerHTML = String(output(s.play));
+  if (includeOutput) restoreScroll(s.play);
 }
 async function retrieve(s, r, api) {
   if (!r.recorded || !/^req_[a-f0-9]{32}$/.test(r.id || '')) {
@@ -388,7 +426,7 @@ async function retrieve(s, r, api) {
   r.traceNote =
     'The server could not provide this trace. Check access in Request traces.';
 }
-async function send(s, { render, api }, observation) {
+async function send(s, { render, api, notice }, observation) {
   const p = s.play;
   if (p.busy) return;
   if (!s.d.online) throw Error('Connect an inference server before sending.');
@@ -424,11 +462,8 @@ async function send(s, { render, api }, observation) {
     url: s.ws.url,
     body,
     trace: p.trace,
-    prompt: composed
-      ? tool
-        ? 'Local tool result · ' + tool.content
-        : p.prompt
-      : '',
+    input: composed ? userTurn : null,
+    prompt: composed ? '' : debugPrompt(body),
     state: 'Sending',
     text: '',
     wire: '',
@@ -441,7 +476,12 @@ async function send(s, { render, api }, observation) {
   p.busy = true;
   p.selected = r.seq;
   p.runs.unshift(r);
-  p.runs.splice(12);
+  if (p.runs[12]) {
+    const old = p.runs[12];
+    for (const key of ['body', 'wire', 'formatted', 'traceData'])
+      delete old[key];
+  }
+  p.follow = true;
   render();
   let queued = false;
   const update = () => {
@@ -449,12 +489,16 @@ async function send(s, { render, api }, observation) {
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
-        if (!r.done && s.page === 'playground') partial(s);
+        if (!r.done && s.play === p && s.page === 'playground')
+          updateTurn(s, r);
       });
     }
   };
   const start = performance.now();
+  let saved = false;
   try {
+    await save(p, r.url, api);
+    saved = true;
     const response = await fetch('/api/playground/' + r.endpoint, {
       method: 'POST',
       credentials: 'same-origin',
@@ -476,11 +520,8 @@ async function send(s, { render, api }, observation) {
         : 'Complete';
     if (composed) {
       if (!observation) p.prompt = '';
-      p.history.push(userTurn, {
-        role: 'assistant',
-        content: r.text,
-        ...(r.calls.length ? { tool_calls: r.calls } : {}),
-      });
+      r.committed = true;
+      p.history.push(userTurn, replyMessage(r));
     }
   } catch (error) {
     r.state = controller.signal.aborted ? 'Stopped' : 'Failed';
@@ -490,19 +531,45 @@ async function send(s, { render, api }, observation) {
   } finally {
     r.elapsed = performance.now() - start;
     r.done = true;
+    if (saved && s.play === p) {
+      try {
+        await save(p, r.url, api);
+      } catch (error) {
+        notice(error.message);
+      }
+    }
     p.busy = false;
     p.controller = null;
+    if (s.play !== p) return;
     if (s.page === 'playground') {
       render();
       document.getElementById('pg-live').textContent =
         'Request ' + r.seq + ' ' + r.state.toLowerCase() + '.';
     }
     await retrieve(s, r, api);
-    if (s.page === 'playground') partial(s);
+    if (s.play === p && s.page === 'playground') partial(s);
   }
+}
+async function save(p, endpoint, api) {
+  const result = await api('playground/session', 'PUT', {
+    endpoint,
+    revision: p.revision,
+    session: conversation(p),
+  });
+  p.revision = result.revision;
 }
 export function bind(s, callbacks) {
   const { render, notice } = callbacks;
+  document.addEventListener(
+    'scroll',
+    (e) => {
+      const el = e.target;
+      if (!el.matches?.('.pg-transcript')) return;
+      s.play.scrollTop = el.scrollTop;
+      s.play.follow = el.scrollHeight - el.clientHeight - el.scrollTop < 24;
+    },
+    true,
+  );
   document.addEventListener('submit', (e) => {
     if (e.target.id === 'pg-form') {
       e.preventDefault();
@@ -604,7 +671,16 @@ ${text}</textarea>
         return;
       }
       if (action === 'new') {
-        s.play = newSession();
+        const fresh = newSession();
+        fresh.revision = p.revision;
+        p.busy = true;
+        try {
+          await save(fresh, s.ws.url, callbacks.api);
+        } finally {
+          p.busy = false;
+        }
+        if (s.play !== p) return;
+        s.play = fresh;
         render();
         document.getElementById('pg-prompt').focus();
         return;

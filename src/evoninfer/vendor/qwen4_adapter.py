@@ -265,7 +265,10 @@ class Qwen4Backend(base.Backend):
                 )
                 if final:
                     request.update(plan.get("decode_options", {}))
-                response = self.worker.request(request)
+                if final and plan.get("on_token") is not None:
+                    response = self.worker.request(request, on_token=plan["on_token"])
+                else:
+                    response = self.worker.request(request)
                 generated = self._check_native(response, request, before)
                 before = response["cache_after"]
                 prefill_seconds += response["prefill_seconds"]
@@ -355,6 +358,9 @@ class Qwen4Backend(base.Backend):
                     hint_rounds=response.get("hint_rounds", 0),
                     hint_accepted=response.get("hint_accepted", 0),
                     expert_routes=response.get("expert_routes", {}),
+                    qwen4_m2max_archive_hits=response.get("qwen4_m2max_archive_hits", 0),
+                    qwen4_m2max_archive_misses=response.get("qwen4_m2max_archive_misses", 0),
+                    qwen4_m2max_embedded=response.get("qwen4_m2max_embedded", 0),
                     effective_max_tokens=plan["budget"],
                     sampling="greedy",
                 ),

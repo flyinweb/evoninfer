@@ -68,6 +68,21 @@ def _open(port):
     webbrowser.open(url)
 
 
+def _watch_setup_owner():
+    descriptor = os.environ.pop("EVONINFER_SETUP_LIFELINE_FD", None)
+    if descriptor is None:
+        return
+    fd = int(descriptor)
+    os.set_inheritable(fd, False)
+
+    def watch():
+        with os.fdopen(fd, "rb") as pipe:
+            pipe.read(1)
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _inference(args):
     from evoninfer import preferences
     from evoninfer.api import create_server
@@ -76,15 +91,24 @@ def _inference(args):
     from evoninfer.instance import model_lease
     from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
 
+    _watch_setup_owner()
     store = Store()
     profile = preferences.launch(store, args)
     with model_lease(config.model_path("target")):
+        if args.qwen4_m2max_bundle is not None:
+            bundle = args.qwen4_m2max_bundle.expanduser().resolve()
+            if not (bundle / "manifest.json").is_file():
+                raise ValueError(
+                    f"No compiled Qwen4 M2 Max profile at {bundle}"
+                )
+            os.environ["EVONINFER_QWEN4_M2MAX_BUNDLE"] = str(bundle)
         os.environ["EVONINFER_ENGINE_OWNER_PID"] = str(os.getpid())
         backend = create(
             profile["context"],
             profile["max_tokens"],
             profile["effort"],
             profile["slots"],
+            not args.no_draft,
         )
         total = effective_limit(profile["total_mib"], identity()["ram_bytes"])
         remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
@@ -94,7 +118,7 @@ def _inference(args):
         guard = MemoryGuard(backend, total, profile["idle_seconds"])
         guard.weight_bytes = sum(
             p.stat().st_size
-            for role in ("target", "draft")
+            for role in (("target",) if args.no_draft else ("target", "draft"))
             for p in config.model_path(role).glob("*.safetensors")
         )
         backend.guard = guard
@@ -102,7 +126,13 @@ def _inference(args):
             server = create_server(
                 profile["port"], backend, config.api_key(), store
             )
-            backend.profile = profile
+            backend.profile = dict(
+                profile,
+                dflash=not args.no_draft,
+                kernel="Qwen4 M2 Max Metal archive"
+                if args.qwen4_m2max_bundle
+                else "NanoAttention Metal · affine Q4",
+            )
             url = f"http://127.0.0.1:{server.server_port}/v1"
             store.set("local_endpoint", url)
             print(
@@ -234,6 +264,17 @@ def main(argv=None):
     )
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p = cmds.add_parser("serve", help="Start the native inference API")
+    p.add_argument(
+        "--qwen4-m2max-bundle",
+        metavar="DIRECTORY",
+        type=Path,
+        help="Load a local Qwen4/DFlash2 Metal profile for the 38-core, 96 GiB M2 Max",
+    )
+    p.add_argument(
+        "--no-draft",
+        action="store_true",
+        help="Run target-only Q4 decoding without allocating DFlash2",
+    )
     p.add_argument("--port", type=int)
     p.add_argument("--context", type=int)
     p.add_argument("--max-tokens", type=int)
@@ -247,7 +288,7 @@ def main(argv=None):
     p.add_argument(
         "--total-mib",
         type=int,
-        help="Total engine memory budget in MiB, 0 for 75% of RAM",
+        help="Total engine memory budget in MiB, 0 for 75%% of RAM",
     )
     p.add_argument(
         "--idle-seconds",
@@ -271,9 +312,29 @@ def main(argv=None):
     cmds.add_parser(
         "key", help="Print the local API credential for an authorized client"
     )
-    cmds.add_parser(
-        "models", help="Download the pinned target and draft checkpoints"
-    ).add_argument("action", choices=["fetch"])
+    model_commands = cmds.add_parser(
+        "models", help="Manage Qwen4-35B-A3B weights"
+    ).add_subparsers(dest="action", required=True)
+    model_commands.add_parser(
+        "fetch", help="Download the pinned release target and draft"
+    )
+    p = model_commands.add_parser(
+        "precisions", help="Compare Qwen4 weight formats offline"
+    )
+    p.add_argument(
+        "--ram-gib", type=int, help="Physical RAM in GiB (default: this host)"
+    )
+    p.add_argument(
+        "--total-mib",
+        type=int,
+        default=0,
+        help="Planning budget in MiB (default: 75%% of RAM)",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="Include exact byte counts and artifact revisions",
+    )
     p = cmds.add_parser("datasets", help="List, export or import datasets")
     p.add_argument(
         "action",
@@ -310,7 +371,17 @@ def main(argv=None):
         elif args.cmd == "key":
             print(config.api_key())
         elif args.cmd == "models":
-            _fetch()
+            if args.action == "fetch":
+                _fetch()
+            else:
+                from evoninfer import precision
+
+                report = precision.plan(args.ram_gib, args.total_mib)
+                print(
+                    json.dumps(report, indent=2)
+                    if args.json
+                    else precision.display(report)
+                )
         elif args.cmd == "pi":
             return _pi(args)
         elif args.cmd == "datasets":

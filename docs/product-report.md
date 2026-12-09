@@ -6,6 +6,8 @@ evoninfer gives a developer a local workspace for testing an agent against a rea
 
 ![The default Playground after a two-turn CI tool exchange on the reference Mac](assets/studio-playground.png)
 
+Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compiler. On four matched four-client seeds, the embedded profile served 15.27 correct jobs per minute against 10.71 for the tuned default, with 32/32 passes in both arms. Removing the seed that triggered a default-worker recovery gave a 20.7% gain. The same candidate took longer to complete the single-client workload. The operator can switch profiles at service startup and inspect archive usage in request measurements. [Hardware-specific results and limitations](qualification.md#qwen4-on-the-38-core-m2-max)
+
 ## Audience and acceptance
 
 | User | Job to complete | Observable success |
@@ -17,6 +19,8 @@ evoninfer gives a developer a local workspace for testing an agent against a rea
 | Maintainer | Review a change and make a release decision | Requirements have stable issue IDs and acceptance criteria. The release board records open quality and distribution gates. Each published measurement identifies the build, inputs and score. |
 
 ## Client experience
+
+**Guided local inference.** Model setup compares 12 pinned weight packages, presents costs before confirmation and lets users prepare files on an external volume, launch Q4 or verify an existing engine. Installation completes with a streamed answer and a verified agent tool receipt. [Operator workflow](model-setup.md)
 
 **First launch.** Open the app or browser console directly into Playground. Type a message, load a pinned GSM8K question, or try the two-turn CI tool example. The API inspector exposes the exact payload, cURL export, response events and correlated execution timeline. **API debug** accepts raw Chat Completions and Responses bodies. Connection settings accept a local endpoint or an HTTPS server and its key. The client tests the endpoint before saving the in-process connection. The companion prebuilt arm64 engine can serve existing weights or fetch the pinned checkpoints. It requires uv and avoids the native build toolchain. [Quick start](../README.md)
 

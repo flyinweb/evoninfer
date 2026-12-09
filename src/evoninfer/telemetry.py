@@ -11,7 +11,8 @@ from evoninfer.store import now_ms
 GAUGES = set(
     """metal_allocated_bytes metal_recommended_bytes resident_slots admission_capacity
 kv_allocated_bytes kv_valid_bytes prefix_storage_bytes prefix_budget_bytes prefix_disk_bytes
-prefix_disk_limit parked_ring_bytes shared_arena_bytes shared_ring_workspace_bytes""".split()
+prefix_disk_limit parked_ring_bytes shared_arena_bytes shared_ring_workspace_bytes
+qwen4_m2max_archive_hits qwen4_m2max_archive_misses qwen4_m2max_embedded""".split()
 )
 COUNTERS = set(
     """reused_prefix_tokens new_prefill_tokens prefill_seconds decode_seconds

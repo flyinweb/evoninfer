@@ -139,7 +139,7 @@ def chat_payload(body):
     return result
 
 
-def response(result, request):
+def response(result, request, *, response_id=None, message_id=None):
     """Build the SDK response object from one completed native call."""
     choice = result["choices"][0]
     message = choice["message"]
@@ -150,7 +150,7 @@ def response(result, request):
         output.append(
             dict(
                 type="message",
-                id="msg_" + uuid.uuid4().hex,
+                id=message_id or "msg_" + uuid.uuid4().hex,
                 role="assistant",
                 status=status,
                 content=[
@@ -174,7 +174,7 @@ def response(result, request):
         )
     usage = result["usage"]
     return dict(
-        id="resp_" + uuid.uuid4().hex,
+        id=response_id or "resp_" + uuid.uuid4().hex,
         object="response",
         created_at=result["created"],
         model=result["model"],
@@ -211,8 +211,8 @@ def response(result, request):
     )
 
 
-def events(obj):
-    """Yield ordered Responses events for text and function calls."""
+def opening(obj):
+    """Open the response before the first decoded token."""
     started = dict(
         obj,
         status="in_progress",
@@ -222,31 +222,62 @@ def events(obj):
     )
     yield "response.created", {"response": started}
     yield "response.in_progress", {"response": started}
+
+
+def text_opening(item, part, index=0):
+    """Introduce a message and its text part before the first delta."""
+    yield (
+        "response.output_item.added",
+        dict(
+            output_index=index,
+            item=dict(item, status="in_progress", content=[]),
+        ),
+    )
+    yield (
+        "response.content_part.added",
+        dict(
+            output_index=index,
+            item_id=item["id"],
+            content_index=0,
+            part=dict(part, text=""),
+        ),
+    )
+
+
+def events(obj, *, opened=False, sent_text=""):
+    """Finish each item, emitting only text that has yet to reach the client."""
+    if not opened:
+        yield from opening(obj)
     for i, item in enumerate(obj["output"]):
-        shell = dict(item, status="in_progress")
-        if item["type"] == "message":
-            shell["content"] = []
-        else:
-            shell["arguments"] = ""
-        yield "response.output_item.added", dict(output_index=i, item=shell)
         fields = dict(output_index=i, item_id=item["id"])
         if item["type"] == "message":
+            if not sent_text:
+                yield from text_opening(item, item["content"][0], i)
             for j, part in enumerate(item["content"]):
                 loc = dict(fields, content_index=j)
-                yield (
-                    "response.content_part.added",
-                    dict(loc, part=dict(part, text="")),
-                )
-                yield (
-                    "response.output_text.delta",
-                    dict(loc, delta=part["text"], logprobs=[]),
-                )
+                if not part["text"].startswith(sent_text):
+                    raise ValueError(
+                        "Delivered text differs from final response"
+                    )
+                tail = part["text"][len(sent_text) :]
+                if tail:
+                    yield (
+                        "response.output_text.delta",
+                        dict(loc, delta=tail, logprobs=[]),
+                    )
                 yield (
                     "response.output_text.done",
                     dict(loc, text=part["text"], logprobs=[]),
                 )
                 yield "response.content_part.done", dict(loc, part=part)
         else:
+            yield (
+                "response.output_item.added",
+                dict(
+                    output_index=i,
+                    item=dict(item, status="in_progress", arguments=""),
+                ),
+            )
             yield (
                 "response.function_call_arguments.delta",
                 dict(fields, delta=item["arguments"]),
@@ -259,14 +290,20 @@ def events(obj):
     yield "response." + obj["status"], {"response": obj}
 
 
+def frame(sequence, name, data):
+    """Serialize one numbered Responses event."""
+    return (
+        "event: "
+        + name
+        + "\ndata: "
+        + json.dumps(
+            dict(data, type=name, sequence_number=sequence), ensure_ascii=False
+        )
+        + "\n\n"
+    ).encode()
+
+
 def stream_frames(result):
     """Encode typed OpenAI Responses stream frames."""
     for sequence, (name, data) in enumerate(events(result)):
-        data.update(type=name, sequence_number=sequence)
-        yield (
-            "event: "
-            + name
-            + "\ndata: "
-            + json.dumps(data, ensure_ascii=False)
-            + "\n\n"
-        ).encode()
+        yield frame(sequence, name, data)
