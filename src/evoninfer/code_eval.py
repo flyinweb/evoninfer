@@ -42,21 +42,34 @@ def runtime():
     """Resolve an isolated grading interpreter independently of the UI host."""
     if sys.platform != "darwin" or not Path("/usr/bin/sandbox-exec").is_file():
         return None
-    if not getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve(), Path(sys.base_prefix).resolve()
-    try:
-        python = subprocess.check_output(
-            ["/usr/bin/xcrun", "-f", "python3"], text=True, timeout=3
-        ).strip()
-        path = Path(python).resolve()
-        metadata = subprocess.check_output(
-            [str(path), "-I", "-S", "-c", "import sys; print(sys.base_prefix)"],
-            text=True,
-            timeout=3,
-        )
-        return path, Path(metadata.strip()).resolve()
-    except (OSError, subprocess.SubprocessError):
-        return None
+    path, prefix = Path(sys.executable).resolve(), Path(sys.base_prefix)
+    if getattr(sys, "frozen", False):
+        try:
+            python = subprocess.check_output(
+                ["/usr/bin/xcrun", "-f", "python3"], text=True, timeout=3
+            ).strip()
+            path = Path(python).resolve()
+            metadata = subprocess.check_output(
+                [
+                    str(path),
+                    "-I",
+                    "-S",
+                    "-c",
+                    "import sys; print(sys.base_prefix)",
+                ],
+                text=True,
+                timeout=3,
+            )
+            prefix = Path(metadata.strip())
+        except (OSError, subprocess.SubprocessError):
+            return None
+    prefix = prefix.resolve()
+    # Framework launchers execute the app binary. Authorize and launch that
+    # single executable directly under the existing grading profile.
+    app = (prefix / "Resources/Python.app/Contents/MacOS/Python").resolve()
+    if app.is_relative_to(prefix) and app.is_file():
+        path = app
+    return path, prefix
 
 
 def _execute(command, work):

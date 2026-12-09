@@ -370,7 +370,7 @@ cli._serve(create_server(a.port,b,config.api_key(),Store()))
         service.start(req)
     try:
         service.start(dict(req, accept_trial=True))
-        service.thread.join(12)
+        service.thread.join(45)
         job = service.status()
         assert job["state"] == "ready", job
         assert job["result"]["profile"] == dict(

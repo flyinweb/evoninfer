@@ -1,6 +1,8 @@
 """Exercise the Playground over authenticated Studio and inference sockets."""
 
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
@@ -43,6 +45,37 @@ def test_generate_and_correlate_recording(system, route, stream):
             assert response.json()["choices"][0]["message"]["content"] == "42"
         trace = client.get("/api/traces/" + request_id).json()
         assert trace["id"] == request_id and trace["route"] == "/v1/" + route
+
+
+def test_trace_lookup_waits_for_the_completed_reply_to_be_recorded(
+    system, monkeypatch
+):
+    writing, release = threading.Event(), threading.Event()
+    record = system.store.record
+
+    def delayed_record(table, item):
+        if table == "traces":
+            writing.set()
+            assert release.wait(5)
+        record(table, item)
+
+    monkeypatch.setattr(system.store, "record", delayed_record)
+    with login(system) as client, ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            reply = client.post(
+                "/api/playground/responses",
+                json={"input": "Return 42."},
+                headers={"X-Evoninfer-Trace": "on"},
+            )
+            reply.raise_for_status()
+            assert writing.wait(3)
+            request_id = reply.headers["x-request-id"]
+            lookup = pool.submit(client.get, "/api/traces/" + request_id)
+            with pytest.raises(TimeoutError):
+                lookup.result(timeout=0.15)
+        finally:
+            release.set()
+        assert lookup.result(timeout=3).json()["id"] == request_id
 
 
 def test_generation_boundary_and_wire_errors(system):

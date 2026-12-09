@@ -158,8 +158,16 @@ class ApiHandler(Handler):
                     store.clear_traces()
                     result = {"cleared": True}
                 elif method == "GET" and route.startswith("/nano/traces/"):
+                    request_id = route.rsplit("/", 1)[-1]
+                    # The peer can finish reading the body while its handler
+                    # is still committing the delivery span to the journal.
+                    with self.server.trace_ready:
+                        self.server.trace_ready.wait_for(
+                            lambda: request_id not in self.server.recording,
+                            timeout=2,
+                        )
                     try:
-                        result = store.get("traces", route.split("/")[-1])
+                        result = store.get("traces", request_id)
                     except KeyError:
                         raise RequestError(
                             "Trace not found", 404, "not_found"
@@ -187,6 +195,9 @@ class ApiHandler(Handler):
                 if trace is None
                 else trace == "on"
             )
+            if m.enabled:
+                with self.server.trace_ready:
+                    self.server.recording.add(m.data["id"])
             headers["X-Nano-Trace"] = "on" if m.enabled else "off"
             headers["X-Evoninfer-Trace"] = headers["X-Nano-Trace"]
             if method == "GET" and route == "/v1/models":
@@ -257,6 +268,11 @@ class ApiHandler(Handler):
                     logging.getLogger(__name__).warning(
                         "Performance sample could not be stored"
                     )
+                finally:
+                    if m.enabled:
+                        with self.server.trace_ready:
+                            self.server.recording.discard(m.data["id"])
+                            self.server.trace_ready.notify_all()
             self.close_connection = True
 
     def _completion(self, route, m, headers):
@@ -389,5 +405,7 @@ def create_server(port, backend, key, store):
     server = LoopbackServer(port, ApiHandler)
     server.runtime_id = uuid.uuid4().hex
     server.credential_lock = threading.Lock()
+    server.trace_ready = threading.Condition()
+    server.recording = set()
     server.backend, server.api_key, server.store = backend, key, store
     return server

@@ -177,7 +177,8 @@ def occupied(port):
 
 def verify(conn, store, check, report):
     """Require a complete content stream and a two-turn fresh tool receipt."""
-    initial = conn.request("/nano/diagnostics")
+    # A cold macOS hardware survey can start several bounded system probes.
+    initial = conn.request("/nano/diagnostics", timeout=25)
     if initial.get("model") != config.MODEL:
         raise ValueError(
             "The connected engine did not identify the Qwen4-35B-A3B model"
@@ -240,7 +241,7 @@ def verify(conn, store, check, report):
     grade = evaluation.grade_case(client, case)
     if not grade["passed"]:
         raise ValueError("Agent verification failed. " + grade["detail"])
-    diagnostics = conn.request("/nano/diagnostics")
+    diagnostics = conn.request("/nano/diagnostics", timeout=25)
     if diagnostics.get("runtime_id") != initial.get("runtime_id"):
         raise ValueError(
             "The engine restarted during the setup check. Run verification again."

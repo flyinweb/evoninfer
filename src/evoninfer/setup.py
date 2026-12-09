@@ -238,7 +238,7 @@ class Setup:
                                     "Engine launch failed. Inspect the local setup-engine.log and check the selected memory budget."
                                 )
                             try:
-                                conn.request("/nano/diagnostics", timeout=1)
+                                conn.request("/v1/models", timeout=1)
                                 break
                             except ConnectionError:
                                 time.sleep(0.25)
