@@ -115,7 +115,11 @@
             href="https://github.com/flyinweb/evoninfer"
             aria-label="EvonWork on GitHub"
             ><svg class="icon"><use href="#i-github" /></svg></a
-          ><a class="button small" href="#start">Get started</a
+          ><a
+            class="button small"
+            href="https://github.com/flyinweb/evoninfer/releases/download/v0.1.0-preview.1/EvonWork-0.1.0-arm64.dmg"
+            aria-label="Download EvonWork for Mac"
+            >Download</a
           ><button
             class="icon-btn menu-toggle"
             type="button"
@@ -213,7 +217,11 @@
                 <span class="result-arrow" aria-hidden="true">↗</span>
               </a>
               <div class="actions">
-                <a class="button primary" href="#start">Set up your Mac</a>
+                <a
+                  class="button primary"
+                  href="https://github.com/flyinweb/evoninfer/releases/download/v0.1.0-preview.1/EvonWork-0.1.0-arm64.dmg"
+                  >Download for Mac</a
+                >
                 <a class="button quiet" href="#workspace-bot"
                   ><svg class="icon" aria-hidden="true">
                     <use href="#i-bot" /></svg
@@ -1412,16 +1420,27 @@
             <p class="kicker"><span class="rule"></span>Get started</p>
             <h2 id="start-heading">Get EvonWork<br />for Mac.</h2>
             <p class="section-lede">
-              Build the native Apple silicon app from source. The disk image
-              includes EvonBot, EvonInfer and the model setup wizard.
+              One app for your bot and your local inference server. With Qwen
+              weights on disk, chat and work with local files offline.
+            </p>
+            <div class="actions">
+              <a
+                class="button primary"
+                href="https://github.com/flyinweb/evoninfer/releases/download/v0.1.0-preview.1/EvonWork-0.1.0-arm64.dmg"
+                >Download for Mac</a
+              >
+            </div>
+            <p class="download-version">
+              0.1.0 Preview 1 · Apple silicon · macOS 15 or later · 193 MiB
             </p>
             <div class="sources">
               <a
-                href="https://github.com/flyinweb/evoninfer/blob/main/docs/development.md#local-development"
-                >Install the Mac toolchain</a
-              ><a
-                href="https://github.com/flyinweb/evoninfer/blob/main/docs/development.md#desktop-distribution"
-                >Desktop build guide</a
+                href="https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.1"
+                >Release notes</a
+              >
+              <a
+                href="https://github.com/flyinweb/evoninfer/releases/download/v0.1.0-preview.1/EvonWork-0.1.0-arm64.dmg.sha256"
+                >SHA-256 checksum</a
               >
             </div>
             <div class="share-setup" hidden>
@@ -1437,27 +1456,15 @@
             </div>
           </div>
           <div class="start-card">
-            <div class="terminal-head">
-              <span
-                ><svg class="icon"><use href="#i-code" /></svg>Build the Mac
-                app</span
-              ><button id="copy-start" class="copy" type="button">
-                <svg class="icon"><use href="#i-copy" /></svg><span>Copy</span>
-              </button>
-            </div>
-            <pre><code id="start-command">git clone https://github.com/flyinweb/evoninfer.git
-cd evoninfer
-make setup &amp;&amp; make native &amp;&amp; make desktop
-open dist</code></pre>
             <ol class="first-steps">
               <li>
-                <strong>Install the app.</strong> Open the built disk image and
-                drag EvonWork into Applications.
+                <strong>Install the app.</strong> Open the signed,
+                Apple-notarized DMG and move EvonWork to Applications.
               </li>
               <li>
                 <strong>Connect a model.</strong> In EvonInfer, choose Model
-                setup for local inference or Connection for an engine on another
-                Mac.
+                setup to download Qwen or select existing weights. Python, the
+                Metal engine and the EvonBot runtime are included.
               </li>
               <li>
                 <strong>Give it a real task.</strong> In EvonBot, open a working
@@ -1468,10 +1475,32 @@ open dist</code></pre>
               The qualified local engine uses an M2 Max with 96 GiB on macOS
               26.6.2. A smaller Mac can use an engine on another Mac.
               <a
-                href="https://github.com/flyinweb/evoninfer/blob/main/docs/compatibility.md"
+                href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.1/docs/compatibility.md"
                 >Hardware requirements</a
               >
             </p>
+            <details class="source-build">
+              <summary>Build from source</summary>
+              <div class="terminal-head">
+                <span
+                  ><svg class="icon"><use href="#i-code" /></svg>Source
+                  build</span
+                ><button id="copy-start" class="copy" type="button">
+                  <svg class="icon"><use href="#i-copy" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+              <pre><code id="start-command">git clone --branch v0.1.0-preview.1 https://github.com/flyinweb/evoninfer.git
+cd evoninfer
+make setup &amp;&amp; make native &amp;&amp; make desktop
+open dist</code></pre>
+              <div class="sources">
+                <a
+                  href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.1/docs/development.md#desktop-distribution"
+                  >Desktop build guide</a
+                >
+              </div>
+            </details>
             <div id="shared-setup" class="shared-setup">
               <h3>Set up a shared Mac</h3>
               <ol class="first-steps">

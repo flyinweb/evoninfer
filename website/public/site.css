@@ -1310,6 +1310,22 @@ td.pending {
   margin-top: 15px;
   max-width: 480px;
 }
+.download-version {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.source-build {
+  margin: 18px 0;
+}
+.source-build summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--body);
+}
+.source-build[open] summary {
+  margin-bottom: 14px;
+}
 .start-card {
   min-width: 0;
   padding: 21px 23px;

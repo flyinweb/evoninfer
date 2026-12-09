@@ -572,3 +572,18 @@ def test_site_labels_the_high_throughput_source_profile_and_its_release_status()
         warm_calls = first_turn["calls"] - cold_starts
         assert f"{first_turn['cached_tokens'] // warm_calls:,}" in page
         assert f"{first_turn['native_prefill_seconds']:.2f} s" in page
+
+
+def test_mac_downloads_use_one_versioned_github_release():
+    page = Inventory()
+    page.feed(PAGE)
+    releases = "https://github.com/flyinweb/evoninfer/releases"
+    tag = "v0.1.0-preview.1"
+    image = f"{releases}/download/{tag}/EvonWork-0.1.0-arm64.dmg"
+    assert page.links.count(image) == 3
+    assert f"{image}.sha256" in page.links
+    assert f"{releases}/tag/{tag}" in page.links
+    setup = " ".join(PAGE.split()).split('id="start"', 1)[1]
+    assert "Apple silicon · macOS 15 or later" in setup
+    assert "select existing weights" in setup
+    assert "Build from source" in setup
