@@ -107,7 +107,7 @@ def _inference(args):
                 EVONINFER_SEMANTIC_PREFIX="1",
                 EVONINFER_CONTINUATION_REPAIR="1",
                 EVONINFER_REQUEST_PROPOSALS="1",
-                NANO_DFLASH_FIRST_TOOL_EXACT="0",
+                NANO_DFLASH_FIRST_TOOL_EXACT="1",
             )
         if args.qwen4_m2max_bundle is not None:
             bundle = args.qwen4_m2max_bundle.expanduser().resolve()

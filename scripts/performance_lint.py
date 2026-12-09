@@ -19,11 +19,12 @@ STOCK = "6e5db4a76c35a301936b9e19d94f6aa572b13eef"
 GROUPS = {
     "development": (1208, 1209, 1217, 1301),
     "holdout": (91219, 81373, 40729, 28301),
+    "confirmation": (61147, 73919, 59281, 46073),
 }
 SEEDS = tuple(seed for group in GROUPS.values() for seed in group)
 GAIN = 1.40
 PROTOCOL = {
-    "version": 1,
+    "version": 2,
     "jobs": 8,
     "clients": 4,
     "reference_lines": 160,
@@ -211,7 +212,7 @@ def locked_weight_digest():
 
 
 def main(argv=None):
-    """Return zero only when both measured suites satisfy every release limit."""
+    """Return zero only when every cohort satisfies its release limits."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, default=EVIDENCE)
     args = parser.parse_args(argv)

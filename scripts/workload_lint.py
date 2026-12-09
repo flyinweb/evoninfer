@@ -21,7 +21,15 @@ from evoninfer.client import Client
 from evoninfer.connection import Connection
 
 EVIDENCE = gate.ROOT / "docs/evidence"
-RECURRENT_SEEDS = (27131, 84137)
+RECURRENT_GROUPS = {
+    "regression": (27131, 84137),
+    "confirmation": (39017, 67283),
+}
+
+
+def recurrent_seeds():
+    """List all registered single-client seeds in measurement order."""
+    return tuple(seed for seeds in RECURRENT_GROUPS.values() for seed in seeds)
 
 
 def evaluator_digest():
@@ -144,7 +152,7 @@ def inspect_workloads(report, timing):
             if c["passed"] and not actual[i]["passed"]
         )
     trials = report["recurrent"]["trials"]
-    if [t["seed"] for t in trials] != list(RECURRENT_SEEDS):
+    if [t["seed"] for t in trials] != list(recurrent_seeds()):
         raise ValueError("Incomplete single-client holdout")
     tokens = 0
     elapsed = 0
@@ -169,6 +177,14 @@ def inspect_workloads(report, timing):
             or t["requested_jobs"] != 16
             or t["reasoning"] != "low"
             or t["response_contract"] != "two-labels"
+            or t["user_hint_width"] != 32
+            or t["completed_turns_before_hint"] != 1
+            or t["first_tool_verify_cap"] != 0
+            or t["same_tenant_across_seeds"] is not False
+            or t["moe_mode"] is not None
+            or t["passed"] != sum(c["passed"] is True for c in cases)
+            or t["runbook_sha256"]
+            != sha(gate.ROOT / "scripts/fixtures/recurrent-runbook.txt")
             or not math.isfinite(t["elapsed_s"])
             or t["elapsed_s"] <= 0
         ):
@@ -195,10 +211,15 @@ def inspect_workloads(report, timing):
         tokens += t["output_tokens"]
         elapsed += t["elapsed_s"]
     rate = tokens / elapsed
-    if rate < 100:
-        failures.append(
-            f"Single-client end-to-end {rate:.2f} tok/s, required 100"
+    for group, seeds in RECURRENT_GROUPS.items():
+        rows = [trial for trial in trials if trial["seed"] in seeds]
+        cohort_rate = sum(t["output_tokens"] for t in rows) / sum(
+            t["elapsed_s"] for t in rows
         )
+        if cohort_rate < 100:
+            failures.append(
+                f"Single-client {group} end-to-end {cohort_rate:.2f} tok/s, required 100"
+            )
     return rate, list(dict.fromkeys(failures))
 
 
@@ -252,7 +273,11 @@ def measure(args, timing):
             "--compact-report",
             "--user-hint-width",
             "32",
-            *[arg for seed in RECURRENT_SEEDS for arg in ("--seed", str(seed))],
+            *[
+                arg
+                for seed in recurrent_seeds()
+                for arg in ("--seed", str(seed))
+            ],
         ],
         "bfcl": [
             "bfcl_holdout.py",

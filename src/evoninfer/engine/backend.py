@@ -68,6 +68,10 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 payload, messages=[instruction, *payload["messages"]]
             )
         phase = False
+        proposals_enabled = os.environ.get("EVONINFER_REQUEST_PROPOSALS") == "1"
+        request_proposals = (
+            proposals_enabled and json_output.greedy_tool_document(payload)
+        )
         if (
             isinstance(payload, dict)
             and payload.get("tools")
@@ -107,6 +111,7 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 elif (
                     not recurring
                     and os.environ.get("NANO_DFLASH_FIRST_TOOL_EXACT") == "1"
+                    and not request_proposals
                     and "verify_cap" not in options
                     and not options.get("lookup_width")
                 ):
@@ -152,12 +157,7 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                         )
                     )
         plan = super().prepare(payload)
-        if (
-            os.environ.get("EVONINFER_REQUEST_PROPOSALS") == "1"
-            and plan["tools"]
-            and payload.get("temperature") == 0
-            and not plan["decode_options"]
-        ):
+        if request_proposals and not plan["decode_options"]:
             proposal = request_proposal(plan)
             if proposal:
                 ids = self.tokenizer.encode(proposal, add_special_tokens=False)[
@@ -169,7 +169,15 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             plan.get("decode_options", {}).get("hint_width")
             and "hint_ids" not in plan["decode_options"]
         ):
-            hint = edit_proposal(plan)
+            structured_history = (
+                proposals_enabled
+                and bool(plan["tools"])
+                and payload.get("temperature") == 0
+                and payload.get("reasoning_effort") == "low"
+            )
+            hint = edit_proposal(
+                plan, allow_structured_history=structured_history
+            )
             ids = (
                 self.tokenizer.encode(hint, add_special_tokens=False)[
                     : min(2048, plan["budget"])
@@ -187,7 +195,10 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                     "</think>", add_special_tokens=False
                 )
                 if marker != ids[:1]:
-                    ids = []
+                    if structured_history:
+                        gate_on_thought_end = False
+                    else:
+                        ids = []
             if len(ids) >= 3:
                 options["hint_ids"] = ids
                 if gate_on_thought_end:

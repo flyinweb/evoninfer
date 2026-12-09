@@ -6,6 +6,8 @@ import os
 import threading
 from collections import OrderedDict
 
+from evoninfer.engine import json_output
+
 
 def conversation_key(payload):
     """Scope resident slots to the caller and first conversation turn."""
@@ -189,7 +191,13 @@ class ConversationPool:
                         0,
                     )
                 limit = len(ids) - 1 if payload.get("user") else boundary
-                self.prefix_plan[index] = (limit, scope, boundary)
+                checkpoint = boundary
+                if (
+                    self.semantic_checkpoints
+                    and not json_output.greedy_tool_document(payload)
+                ):
+                    checkpoint = 0
+                self.prefix_plan[index] = (limit, scope, checkpoint)
         return index, plan
 
     def observe_native(self, result):
