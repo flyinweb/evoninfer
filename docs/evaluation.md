@@ -65,6 +65,24 @@ Use `--moe-mode 0` to select the default bucketed expert verifier and `--moe-mod
 
 The four-client harness accepts the same option. For example, `python -m evoninfer.benchmark --moe-mode 0 --seed 2621 --jobs 8 --clients 4 --reference-lines 160 --output mode0.json` grades eight two-turn tickets. Supplying a mode creates a fresh tenant for that invocation and allows prefix sharing among its four clients. Select mode 1 with the same seed and compare the case input hashes and individual passes.
 
+## Compare another local server
+
+The same seeded CI work orders can run against a server that implements OpenAI Chat Completions with tools. Load a model in the server, copy its model ID from its local model list, then run this command from the EvonWork checkout. The example base URL is the default local LM Studio endpoint.
+
+```sh
+uv run --locked python -m evoninfer.benchmark \
+  --url http://127.0.0.1:1234/v1 --openai-model YOUR_MODEL_ID \
+  --clients 4 --jobs 8 --seed 1208 --reference-lines 160 --output trial-1208.json
+```
+
+For servers that accept the published request fields, add `--match-reference`. This sends `max_completion_tokens=256`, the shared seed-specific `user` scope and `reasoning_effort="off"` on both turns. Use the same profile for both arms and record it with the result.
+
+The portable request sends the model ID, messages, tools, temperature zero and a 256-token output cap. If the chosen endpoint needs a bearer key, supply its own key in `EVON_BENCH_API_KEY`. The portable runner omits credentials by default and never reads the EvonInfer owner key. Select reasoning-off and a context of 16,384 in the server. Confirm that the model and template support returning structured tool calls. Inspect a failed case in the JSON for protocol, grading or inference errors.
+
+To reproduce the public comparison, use the M2 Max with 38 GPU cores and 96 GiB, macOS 26.6.2, the pinned 4-bit MLX target and BF16 DFlash2 draft. Start each arm with isolated cache state, warm up with one untimed generation, then measure eight tickets with four callers for each of seeds 1208, 1209, 1217 and 1301. Alternate arm order if running a new pair. Pool total passes divided by total wall minutes across seeds. Compare the input hashes and individual passes against the [recorded control](evidence/qualified-agents.json). Record the server version, model revision, weight format, draft, reasoning policy, context, prompt template, hardware and warm-up with the results. A different GGUF quantization, target-only decode or unknown reasoning policy belongs in a separately labeled run.
+
+A pass requires the exact tool name and ticket, followed by a JSON object with the observed status and receipt. The wall clock includes failed tickets. Server-reported token totals and decode timing can be unavailable on other endpoints. Case grades and correct jobs per minute use only the tool exchange and elapsed wall time. The recurrent single-client experiment has its own runbook and should be compared within that workload.
+
 ## Independent multi-turn tasks
 
 The optional BFCL runner loads six published rows directly from the pinned Gorilla repository. It uses the official in-memory vehicle, travel, trading and ticket simulations and the upstream multi-turn state and response checker. Stock and integrated servers use the same rows, tool schemas, output limit and reasoning setting. Every row has a SHA-256 fingerprint. This six-case diagnostic covers part of one category. [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) · [Pinned source and fixtures](https://github.com/ShishirPatil/gorilla/tree/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard)

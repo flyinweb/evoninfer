@@ -1,5 +1,7 @@
 # EvonWork
 
+[EvonWork for Mac](https://evonwork.vercel.app/) · [Agent benchmarks](https://evonwork.vercel.app/#agent-lab) · [Local AI on macOS](https://evonwork.vercel.app/#compare)
+
 EvonWork is a Mac and web client with two workspaces. **EvonBot** works with your files, tools and conversations using the DeepSeek Harness runtime. **EvonInfer** runs and manages inference with a streaming Playground, model setup, evaluations, hardware diagnostics and an OpenAI-compatible API.
 
 | EvonBot · agent workspace | EvonInfer · server workspace |

@@ -69,7 +69,18 @@ def test_expert_mode_is_sent_on_both_turns(scripts, mode):
 
 
 def test_matched_expert_modes_use_separate_cache_scopes(monkeypatch):
-    def job(url, key, seed, index, lines, scope, mode):
+    def job(
+        url,
+        key,
+        seed,
+        index,
+        lines,
+        scope,
+        mode,
+        external_model,
+        reference_request,
+    ):
+        assert external_model is None and not reference_request
         return dict(scope=scope, mode=mode, passed=True, wall_s=1, requests=[])
 
     monkeypatch.setattr(benchmark, "_job", job)
@@ -100,3 +111,118 @@ def test_bfcl_keeps_literal_values_and_rejects_unknown_arguments(scripts):
         {"type": "list", "items": {"type": "bool"}},
         {"list": "array", "bool": "boolean"},
     ) == {"type": "array", "items": {"type": "boolean"}}
+
+
+@pytest.mark.parametrize(
+    ("key", "reference_request"),
+    [("", False), ("peer-only-key", False), ("", True)],
+)
+def test_portable_endpoint_grades_same_tickets_without_native_credentials(
+    key, reference_request, tmp_path, monkeypatch
+):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Thread
+
+    observed = []
+    monkeypatch.setenv("EVONINFER_API_KEY", "unused-owner-secret")
+    monkeypatch.setenv("EVON_BENCH_API_KEY", key)
+
+    class Peer(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(
+                self.rfile.read(int(self.headers["Content-Length"]))
+            )
+            observed.append((body, dict(self.headers)))
+            messages = body["messages"]
+            if messages[-1]["role"] == "tool":
+                answer = {
+                    "role": "assistant",
+                    "content": messages[-1]["content"],
+                }
+            else:
+                ticket = messages[-1]["content"].split()[3].rstrip(".")
+                answer = {
+                    "role": "assistant",
+                    "tool_calls": [
+                        {
+                            "id": "lookup_1",
+                            "type": "function",
+                            "function": {
+                                "name": "read_ci_run",
+                                "arguments": json.dumps({"ticket": ticket}),
+                            },
+                        }
+                    ],
+                }
+            reply = json.dumps(
+                {"choices": [{"message": answer, "finish_reason": "stop"}]}
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(reply)))
+            self.end_headers()
+            self.wfile.write(reply)
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Peer) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            dest = tmp_path / "trial.json"
+            benchmark.main(
+                [
+                    "--url",
+                    f"http://127.0.0.1:{server.server_port}/v1",
+                    *(["--match-reference"] if reference_request else []),
+                    "--openai-model",
+                    "peer-qwen",
+                    "--jobs",
+                    "1",
+                    "--clients",
+                    "1",
+                    "--reference-lines",
+                    "160",
+                    "--output",
+                    str(dest),
+                ]
+            )
+        finally:
+            server.shutdown()
+            thread.join()
+    assert len(observed) == 2
+    for body, headers in observed:
+        if reference_request:
+            assert body["max_completion_tokens"] == 256
+            assert body["reasoning_effort"] == "off"
+            assert body["user"] == "bench-1208"
+        else:
+            assert set(body) == {
+                "model",
+                "temperature",
+                "max_tokens",
+                "messages",
+                "tools",
+            }
+            assert body["max_tokens"] == 256
+        assert body["model"] == "peer-qwen"
+        assert headers.get("Authorization") == (
+            "Bearer " + key if key else None
+        )
+        assert not any(name.lower().startswith("x-nano") for name in headers)
+    result = json.loads(dest.read_text())
+    assert result["passed"] == 1
+    assert result["output_tokens"] is result["decode_tps"] is None
+    assert result["end_to_end_tps"] is None
+    reference = (
+        Path(__file__).parents[1] / "docs/evidence/qualified-agents.json"
+    )
+    assert (
+        result["cases"][0]["input_sha256"]
+        == json.loads(reference.read_text())["trials"][0]["stock"]["cases"][0][
+            "input_sha256"
+        ]
+    )
+    assert "unused-owner-secret" not in dest.read_text()
+    assert "peer-only-key" not in dest.read_text()

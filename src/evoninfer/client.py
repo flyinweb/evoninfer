@@ -68,11 +68,13 @@ class Client:
         metrics=False,
         *,
         moe_mode=None,
+        external_model=None,
     ):
         self.url = endpoint(url)
         self.key, self.user, self.effort = key, user, effort
         self.metrics = metrics
         self.moe_mode = moe_mode
+        self.external_model = external_model
         self.cancel = cancel
         self.requests = []
         self.http = urllib.request.build_opener(
@@ -83,13 +85,18 @@ class Client:
         if self.cancel and self.cancel():
             raise InterruptedError("Run cancelled")
         body = dict(
-            model=MODEL,
+            model=self.external_model or MODEL,
             messages=msgs,
             temperature=0,
-            max_completion_tokens=cap,
-            user=self.user,
-            reasoning_effort=self.effort,
         )
+        if self.external_model is None or self.effort is not None:
+            body.update(
+                max_completion_tokens=cap,
+                user=self.user,
+                reasoning_effort=self.effort,
+            )
+        else:
+            body["max_tokens"] = cap
         if tools:
             body["tools"] = tools
         if self.moe_mode is not None:
@@ -99,7 +106,7 @@ class Client:
             data=json.dumps(body).encode(),
             headers={
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + self.key,
+                **({"Authorization": "Bearer " + self.key} if self.key else {}),
                 **({"X-Nano-Trace": "on"} if self.metrics else {}),
             },
         )
@@ -110,7 +117,7 @@ class Client:
                     dict(
                         id=response.headers.get("X-Request-ID"),
                         traced=response.headers.get("X-Nano-Trace") == "on",
-                        usage=r["usage"],
+                        usage=r.get("usage") or {},
                         **(
                             {
                                 "metrics": {

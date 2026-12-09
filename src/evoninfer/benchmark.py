@@ -5,6 +5,7 @@ import concurrent.futures
 import hashlib
 import json
 import math
+import os
 import random
 import secrets
 import time
@@ -24,7 +25,17 @@ def common_checkpoint(left, right, block):
     return common // block * block
 
 
-def _job(url, key, seed, index, lines, scope, moe_mode):
+def _job(
+    url,
+    key,
+    seed,
+    index,
+    lines,
+    scope,
+    moe_mode,
+    external_model=None,
+    reference_request=False,
+):
     rng = random.Random(seed * 100000 + index)
     ticket = f"Q-{rng.randrange(1000000):06d}"
     receipt = f"{rng.getrandbits(40):010x}"
@@ -59,7 +70,13 @@ def _job(url, key, seed, index, lines, scope, moe_mode):
         json.dumps([messages, tool, status, receipt], sort_keys=True).encode()
     ).hexdigest()
     client = Client(
-        url, key, scope, effort="off", metrics=True, moe_mode=moe_mode
+        url,
+        key,
+        scope,
+        effort="off" if external_model is None or reference_request else None,
+        metrics=external_model is None,
+        moe_mode=moe_mode,
+        external_model=external_model,
     )
     start = time.monotonic()
     try:
@@ -92,7 +109,7 @@ def _job(url, key, seed, index, lines, scope, moe_mode):
         if observed_value != expected:
             raise ValueError("Receipt or status mismatch")
         passed, reason = True, None
-    except (ValueError, KeyError, TypeError, OSError) as error:
+    except (ValueError, KeyError, TypeError, IndexError, OSError) as error:
         passed, reason = False, type(error).__name__ + ": " + str(error)[:120]
     return dict(
         index=index,
@@ -104,7 +121,18 @@ def _job(url, key, seed, index, lines, scope, moe_mode):
     )
 
 
-def measure(url, key, seed, jobs, clients, lines, *, moe_mode=None):
+def measure(
+    url,
+    key,
+    seed,
+    jobs,
+    clients,
+    lines,
+    *,
+    moe_mode=None,
+    external_model=None,
+    reference_request=False,
+):
     """Evaluate identical seeded transactions under a bounded concurrency level."""
     scope = f"bench-{seed}"
     if moe_mode is not None:
@@ -114,17 +142,44 @@ def measure(url, key, seed, jobs, clients, lines, *, moe_mode=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=clients) as pool:
         records = list(
             pool.map(
-                lambda i: _job(url, key, seed, i, lines, scope, moe_mode),
+                lambda i: _job(
+                    url,
+                    key,
+                    seed,
+                    i,
+                    lines,
+                    scope,
+                    moe_mode,
+                    external_model,
+                    reference_request,
+                ),
                 range(jobs),
             )
         )
     elapsed = time.monotonic() - tick
     requests = [r for job in records for r in job["requests"] if "usage" in r]
-    output = sum(r["usage"]["completion_tokens"] for r in requests)
-    decode = sum(r["metrics"].get("decode_seconds", 0) for r in requests)
+    counts = [r["usage"].get("completion_tokens") for r in requests]
+    output = (
+        sum(counts) if all(type(n) is int and n >= 0 for n in counts) else None
+    )
+    if external_model is not None and not counts:
+        output = None
+    decode = sum(
+        r.get("metrics", {}).get("decode_seconds", 0) for r in requests
+    )
     passed = sum(row["passed"] for row in records)
     return dict(
         **({"moe_mode": moe_mode} if moe_mode is not None else {}),
+        **(
+            {
+                "request_profile": "qualification"
+                if reference_request
+                else "portable-chat",
+                "model": external_model,
+            }
+            if external_model is not None
+            else {}
+        ),
         seed=seed,
         jobs=jobs,
         clients=clients,
@@ -133,9 +188,11 @@ def measure(url, key, seed, jobs, clients, lines, *, moe_mode=None):
         wall_s=elapsed,
         correct_per_minute=60 * passed / elapsed,
         output_tokens=output,
-        end_to_end_tps=output / elapsed,
+        end_to_end_tps=output / elapsed if output is not None else None,
         decode_tps=output / decode
-        if decode and all("decode_seconds" in r["metrics"] for r in requests)
+        if output is not None
+        and decode
+        and all("decode_seconds" in r.get("metrics", {}) for r in requests)
         else None,
         p95_job_s=sorted(r["wall_s"] for r in records)[
             math.ceil(0.95 * jobs) - 1
@@ -148,6 +205,16 @@ def main(argv=None):
     """Write one comparable, credential-free JSON measurement."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--url")
+    p.add_argument(
+        "--openai-model",
+        help="Model ID on another Chat Completions endpoint. Requires --url. "
+        "Set EVON_BENCH_API_KEY only if that server requires a key.",
+    )
+    p.add_argument(
+        "--match-reference",
+        action="store_true",
+        help="With --openai-model, send the published user scope, completion cap and explicit reasoning-off setting.",
+    )
     p.add_argument("--seed", type=int, default=1208)
     p.add_argument("--jobs", type=int, default=8)
     p.add_argument("--clients", type=int, default=4)
@@ -166,21 +233,34 @@ def main(argv=None):
         and 0 <= args.reference_lines <= 1000
     ):
         p.error("Use 1–512 jobs, 1–16 clients and 0–1000 reference lines")
-    url = (
-        args.url
-        or configured_api_url()
-        or Store().setting("local_endpoint", "http://127.0.0.1:18767/v1")
-    )
-    if url.startswith("https://") and not explicit_api_key():
-        p.error("Set the key for the selected remote endpoint")
+    if args.match_reference and args.openai_model is None:
+        p.error("--match-reference requires --openai-model")
+    if args.openai_model is not None:
+        if not args.openai_model.strip() or not args.url:
+            p.error("--openai-model needs a model ID and an explicit --url")
+        if args.moe_mode is not None:
+            p.error("--moe-mode applies to the native benchmark only")
+        url = args.url
+        key = os.environ.get("EVON_BENCH_API_KEY", "")
+    else:
+        url = (
+            args.url
+            or configured_api_url()
+            or Store().setting("local_endpoint", "http://127.0.0.1:18767/v1")
+        )
+        if url.startswith("https://") and not explicit_api_key():
+            p.error("Set the key for the selected remote endpoint")
+        key = api_key()
     data = measure(
         url,
-        api_key(),
+        key,
         args.seed,
         args.jobs,
         args.clients,
         args.reference_lines,
         moe_mode=args.moe_mode,
+        external_model=args.openai_model,
+        reference_request=args.match_reference,
     )
     args.output.write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps({k: v for k, v in data.items() if k != "cases"}, indent=2))
