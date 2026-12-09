@@ -229,7 +229,7 @@ def render(name, output):
         canvas.saveState()
         canvas.setFillColor(GREEN)
         canvas.setFont("StudioBold", 8)
-        canvas.drawString(20 * mm, A4[1] - 14 * mm, "evoninfer  /  STUDIO")
+        canvas.drawString(20 * mm, A4[1] - 14 * mm, "EvonWork  /  EvonInfer")
         canvas.setStrokeColor(RULE)
         canvas.line(20 * mm, A4[1] - 17 * mm, A4[0] - 20 * mm, A4[1] - 17 * mm)
         canvas.setFillColor(MUTED)

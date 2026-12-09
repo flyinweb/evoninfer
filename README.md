@@ -1,14 +1,14 @@
-# evoninfer
+# EvonWork
 
-Work with a local agent in **Bot** or operate its inference engine in **Server**. Both workspaces run in the macOS app and in a browser. Bot embeds DeepSeek Harness and uses your selected inference server. Server provides the Playground, model setup, datasets, hardware diagnostics and OpenAI-compatible API.
+EvonWork is a Mac and web client with two workspaces. **EvonBot** works with your files, tools and conversations using the DeepSeek Harness runtime. **EvonInfer** runs and manages inference with a streaming Playground, model setup, evaluations, hardware diagnostics and an OpenAI-compatible API.
 
-![Server mode with a completed tool exchange and a floating request timeline](docs/assets/server-refract.png)
+![EvonInfer mode with a completed tool exchange and a floating request timeline](docs/assets/server-refract.png)
 
-[Bot workspace](docs/assets/bot-refract.png) · [Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
+[EvonBot workspace](docs/assets/bot-refract.png) · [Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
 
 ## Quick start
 
-Install [uv](https://docs.astral.sh/uv/) and open Studio from a source checkout.
+Install [uv](https://docs.astral.sh/uv/) and open EvonWork from a source checkout.
 
 ```sh
 git clone https://github.com/flyinweb/evoninfer.git
@@ -16,7 +16,7 @@ cd evoninfer
 uv run --locked --no-dev --extra bot evoninfer console
 ```
 
-On first launch, choose **Server → Model setup** to start local inference, or **Server → Connection** to connect an existing endpoint. Then choose **Bot → Open workspace**, select a working folder and send a task. For example, ask Bot to read a file in that folder and summarize it. The macOS app includes the Harness runtime. Source users can omit the Bot extra to run the Server console alone. [Desktop build guide](docs/development.md#desktop-distribution) · [Bot guide](docs/operator-guide.md#work-in-bot)
+On first launch, choose **EvonInfer → Model setup** to start local inference, or **EvonInfer → Connection** to connect an existing endpoint. Then choose **EvonBot → Open workspace**, select a working folder and send a task. For example, ask EvonBot to read a file in that folder and summarize it. The macOS app includes the Harness runtime. Source users can omit the EvonBot extra to run the EvonInfer console alone. [Desktop build guide](docs/development.md#desktop-distribution) · [EvonBot guide](docs/operator-guide.md#work-in-evonbot)
 
 Existing installations can keep using the `nanoagent` command and their existing local library. Fresh installations use `evoninfer` and store private state in `~/.evoninfer`. [Upgrade and compatibility](docs/development.md#upgrading-an-earlier-local-build)
 
@@ -24,20 +24,20 @@ Existing installations can keep using the `nanoagent` command and their existing
 
 | What you want to run | Current 0.1.0 build |
 | --- | --- |
-| Playground and Studio connected to another inference server | The desktop app targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
-| Bundled Bot runtime | The upstream Apple silicon wheel targets macOS 14+. The integration is exercised on the reference M2 Max and can use a separately hosted inference endpoint. |
+| Playground and EvonWork connected to another inference server | The desktop app targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
+| Bundled EvonBot runtime | The upstream Apple silicon wheel targets macOS 14+. The integration is exercised on the reference M2 Max and can use a separately hosted inference endpoint. |
 | Qwen4-35B-A3B 4-bit with DFlash2 on this Mac | The prebuilt arm64 engine declares macOS 26.6.2 as its minimum. Real-model tests cover a 38-core GPU M2 Max with 96 GiB unified memory on macOS 26.6.2. Other chips and memory sizes are unqualified. |
 | Experimental model-specific Metal build | Available from source for that exact M2 Max configuration. Each compiled archive is tied to its macOS build and pinned checkpoints. |
 
-The two weight sets occupy **30.68 GiB** on disk. A reference evaluation reached **61.08 GiB** of accounted engine memory. Smaller Macs can run Studio against a separate engine. [Compatibility and memory sizing](docs/compatibility.md)
+The two weight sets occupy **30.68 GiB** on disk. A reference evaluation reached **61.08 GiB** of accounted engine memory. Smaller Macs can run EvonWork against a separate engine. [Compatibility and memory sizing](docs/compatibility.md)
 
 To compare precisions of the same Qwen4-35B-A3B on a prospective Mac, run `uv run --locked evoninfer models precisions --ram-gib 32` from the source checkout. The offline planner shows each variant's pinned weight-file size, the space those files leave under the chosen memory budget and its qualification status. [Precision and hardware design](docs/qwen4-precision.md)
 
-## Open Studio
+## Open EvonWork
 
-The mode switch remembers your choice. Open **Server → Playground** to resume the current API conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
+The mode switch remembers your choice. Open **EvonInfer → Playground** to resume the current API conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
 
-**Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **evoninfer** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
+**Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **EvonWork** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
 
 If you already run a compatible server, open **Connection**, enter its `/v1` base URL and key, then select **Test & connect**. A local developer build uses an ad-hoc signature. Public distribution signing is tracked in the [release board](project/STATUS.md).
 
@@ -63,9 +63,9 @@ uv run --locked --extra inference evoninfer models fetch
 uv run --locked --extra inference evoninfer serve
 ```
 
-The default API base URL is `http://127.0.0.1:18767/v1`. Each operator gets a private API key. The local Studio discovers the last endpoint started with the same state directory. To use another port, pass `--port` to `serve`. Run `evoninfer doctor` for setup diagnostics and `evoninfer selftest` to verify bundled fixtures.
+The default API base URL is `http://127.0.0.1:18767/v1`. Each operator gets a private API key. The local EvonWork discovers the last endpoint started with the same state directory. To use another port, pass `--port` to `serve`. Run `evoninfer doctor` for setup diagnostics and `evoninfer selftest` to verify bundled fixtures.
 
-Agents that repeatedly send a shared tool catalog can start the engine with `evoninfer serve --prefix-first-tokens 1024`. The first 1,024 tokens must match within the same caller scope. Studio shows restored tokens and prefill time for each recorded request. [Cache settings](docs/development.md#configuration)
+Agents that repeatedly send a shared tool catalog can start the engine with `evoninfer serve --prefix-first-tokens 1024`. The first 1,024 tokens must match within the same caller scope. EvonWork shows restored tokens and prefill time for each recorded request. [Cache settings](docs/development.md#configuration)
 
 ## Use an API or agent harness
 

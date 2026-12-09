@@ -1,6 +1,6 @@
 # Third-party notices
 
-Original integration, server, Studio, evaluators and documentation use Apache-2.0. The following distributed components retain their upstream terms.
+Original integration, server, EvonWork, evaluators and documentation use Apache-2.0. The following distributed components retain their upstream terms.
 
 | Component | Source revision | Use and notices |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Original integration, server, Studio, evaluators and documentation use Apache-2.
 | MFlashKV | [Batch interface at d9abc9d](https://github.com/MiniMax-AI/MFlashKV/tree/d9abc9d4d152347b2ddcc4bfca6352596f69c326) | The APFS transport compiles the batch interface and implements local storage operations. [MIT license](LICENSES/MFlashKV-MIT.txt). |
 | GSM8K | [OpenAI grade-school-math at 3101c7d](https://github.com/openai/grade-school-math/tree/3101c7d5072418e28b9008a6636bde82a006892c) | Eight indexed test prompts and numeric references. [MIT license](LICENSES/GSM8K-MIT.txt). |
 | Aider Polyglot and Exercism | [Python exercises at 7e0611e](https://github.com/Aider-AI/polyglot-benchmark/tree/7e0611e77b54e2dea774cdc0aa00cf9f7ed6144f) | Exercise descriptions, starter modules and test cases for Transpose, Wordy and Bowling. [Exercism license](LICENSES/Exercism-MIT.txt). |
-| Geist | [Fontsource variable Geist 5.3.1](https://www.npmjs.com/package/@fontsource-variable/geist/v/5.3.1) | Studio self-hosts the Latin variable font. [SIL Open Font License](LICENSES/Geist-OFL.txt). |
+| Geist | [Fontsource variable Geist 5.3.1](https://www.npmjs.com/package/@fontsource-variable/geist/v/5.3.1) | EvonWork self-hosts the Latin variable font. [SIL Open Font License](LICENSES/Geist-OFL.txt). |
 
 The macOS bundle includes the project notices, CPython and PyInstaller notices and a component index generated from its locked Cargo dependency graph under `Contents/Resources/licenses`. A build dependency can appear in this conservative inventory. See [desktop packaging](scripts/build_desktop.py).
 

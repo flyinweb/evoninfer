@@ -141,7 +141,7 @@ fn main() {
                 .unwrap_or_else(|| WebviewUrl::App("startup-error.html".into()));
             let origin = address.map(|url| url.origin());
             let window = WebviewWindowBuilder::new(app, "studio", url)
-                .title("evoninfer")
+                .title("EvonWork")
                 .inner_size(1280.0, 850.0)
                 .min_inner_size(720.0, 500.0)
                 .on_navigation(move |url| {
@@ -159,7 +159,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Could not initialize evoninfer");
+        .expect("Could not initialize EvonWork");
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
             if let Some(host) = handle.try_state::<Host>() {

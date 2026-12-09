@@ -53,12 +53,14 @@ def binding(token, address, key):
 def configure_model(gateway, model, context, maximum, documents):
     """Build a Cordis profile overlay consumed by the complete web application."""
     return [
+        {"id": "ui-brand-official", "disabled": True},
+        {"insert": [{"id": "evonbot-ui", "name": "@evoninfer/evonbot-ui"}]},
         {
             "id": "llm-pi-ai",
             "config": {
                 "providers": {
                     "evoninfer": {
-                        "displayName": "evoninfer",
+                        "displayName": "EvonInfer",
                         "api": "openai-completions",
                         "baseURL": f"http://127.0.0.1:{gateway.port}/_model/v1",
                         "apiKeyEnv": "EVONINFER_BOT_MODEL_TOKEN",
@@ -126,7 +128,7 @@ class Bot:
             or not 1 <= port <= 65535
             or not isinstance(token, str)
         ):
-            raise ValueError("Invalid Bot connection record")
+            raise ValueError("Invalid EvonBot connection record")
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/_control/{command}",
             data=json.dumps(
@@ -189,7 +191,7 @@ class Bot:
             cmd = executable()
             if cmd is None or importlib.util.find_spec("aiohttp") is None:
                 raise RequestError(
-                    "Install the Bot extra or open the packaged Mac app.", 503
+                    "Install the bot extra or open EvonWork on your Mac.", 503
                 )
             self.root.mkdir(parents=True, mode=0o700, exist_ok=True)
             if folder.strip():
@@ -205,7 +207,8 @@ class Bot:
             except BlockingIOError:
                 lease.close()
                 raise RequestError(
-                    "Another Studio is starting Bot. Try again shortly.", 409
+                    "Another EvonWork client is starting EvonBot. Try again shortly.",
+                    409,
                 ) from None
             self.lease = lease
             self.starting = True
@@ -228,7 +231,7 @@ class Bot:
             )
             if not models or not isinstance(models[0].get("id"), str):
                 raise ValueError(
-                    "Select an available inference model in Server mode."
+                    "Select an available inference model in EvonInfer."
                 )
             model = models[0]["id"]
             profile = {}
@@ -244,6 +247,16 @@ class Bot:
             gateway.start()
             home = self.root / "harness"
             home.mkdir(mode=0o700, exist_ok=True)
+            # Install the bundled client plugin into the private web profile.
+            # Frozen builds extract to a fresh resource directory on each launch.
+            plugins = home / "profiles" / "web" / "node_modules" / "@evoninfer"
+            plugins.mkdir(parents=True, mode=0o700, exist_ok=True)
+            link = plugins / "evonbot-ui.next"
+            link.unlink(missing_ok=True)
+            link.symlink_to(
+                Path(__file__).with_name("evonbot_ui"), target_is_directory=True
+            )
+            link.replace(plugins / "evonbot-ui")
             documents = self.root / "documents"
             # The pinned workspace controller resolves this first-use directory
             # with realpath and stores its canonical target in the registry.
@@ -325,7 +338,7 @@ class Bot:
                     raise RuntimeError("Harness did not finish starting.")
             if not launch:
                 raise RuntimeError(
-                    "DeepSeek Harness exited before opening the workspace."
+                    "EvonBot exited before opening the workspace."
                 )
             location = urlsplit(launch[0])
             if not parse_qs(location.query).get("token"):
@@ -436,7 +449,9 @@ class Bot:
             port, data = self._control("entry")
             return port, data["ticket"]
         except (OSError, ValueError, KeyError) as error:
-            raise RequestError("Open the Bot workspace first.", 409) from error
+            raise RequestError(
+                "Open the EvonBot workspace first.", 409
+            ) from error
 
     def close(self):
         self.closing = True

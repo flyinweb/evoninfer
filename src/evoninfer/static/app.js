@@ -54,7 +54,7 @@ async function api(path, method = 'GET', body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await r.json();
-  if (!r.ok) throw Error(data.error?.message || 'Studio request failed');
+  if (!r.ok) throw Error(data.error?.message || 'EvonWork request failed');
   return data;
 }
 function notice(message) {
@@ -91,7 +91,7 @@ function render() {
   if (inBot) {
     paintBot(s, api, bindLens);
     bindLens();
-    document.title = 'Bot workspace · evoninfer';
+    document.title = 'EvonBot · EvonWork';
     return;
   }
   main.innerHTML = String(pages[s.page](s));
@@ -105,7 +105,7 @@ function render() {
     (s.page === 'overview'
       ? 'Workspace'
       : v.groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)[1]) +
-    ' · evoninfer';
+    ' · EvonWork';
 }
 async function sync(foreground = true) {
   const seq = ++serial;
@@ -192,7 +192,7 @@ async function act(action, id, el) {
   if (action === 'bot-reconnect') {
     if (
       window.confirm(
-        'Reconnect Bot to the selected inference server? This ends active Bot tasks and keeps saved conversations.',
+        'Reconnect EvonBot to the selected inference server? This ends active EvonBot tasks and keeps saved conversations.',
       )
     )
       await openBot(s, api, bindLens, true);
@@ -712,7 +712,7 @@ start().catch((e) => {
       <div class="card inset">
         <h2>Start a secure session</h2>
         <p class="sub">
-          Launch evoninfer from Applications, or reopen a running web console
+          Launch EvonWork from Applications, or reopen a running web console
           with the CLI.
         </p>
         <pre>evoninfer open</pre>

@@ -1,4 +1,4 @@
-# evoninfer technical report
+# EvonInfer technical report
 
 **Release candidate 0.1.0 · Client revision December 9, 2026 · Apple M2 Max, 96 GiB unified memory**
 
@@ -6,13 +6,13 @@ Across 32 matched two-call CI tickets on this Mac, the integrated server deliver
 
 ## Local model provisioning
 
-The shared Studio host reads an offline file lock, sizes the selected volumes and binds approval to the exact choice, revision, transfer estimate and applicable engine settings. Source reuse is checked by digest. Each setup job holds a process lock and the native server retains its separate model ownership lease. The desktop app carries a native worker and pinned dependency launcher. Its model process monitors the owning Studio through an inherited pipe. [Setup and recovery](model-setup.md) · [Distributed-client measurement](evidence/model-setup.json)
+The shared EvonWork host reads an offline file lock, sizes the selected volumes and binds approval to the exact choice, revision, transfer estimate and applicable engine settings. Source reuse is checked by digest. Each setup job holds a process lock and the native server retains its separate model ownership lease. The desktop app carries a native worker and pinned dependency launcher. Its model process monitors the owning EvonWork through an inherited pipe. [Setup and recovery](model-setup.md) · [Distributed-client measurement](evidence/model-setup.json)
 
-## Bot, Server and native controls
+## EvonBot, EvonInfer and native controls
 
-Both modes share a Refract shell in Chromium and the native Tauri WebKit view. A stationary canvas supplies the scene and the movable inspector rim. Changes to appearance and workspace mode persist in the Studio library. The native frame policy permits the authenticated agent frame and pins the main window to Studio. The server gallery includes a real two-call CI example and a raw Responses request for GSM8K. [Design and screenshots](design/README.md) · [WebKit integration test](../tests/test_bot.py)
+Both modes share a Refract shell in Chromium and the native Tauri WebKit view. A stationary canvas supplies the scene and the movable inspector rim. Changes to appearance and workspace mode persist in the EvonWork library. The native frame policy permits the authenticated agent frame and pins the main window to EvonWork. The server gallery includes a real two-call CI example and a raw Responses request for GSM8K. [Design and screenshots](design/README.md) · [WebKit integration test](../tests/test_bot.py)
 
-The packaged Bot embeds the full `0.2.2rc2` standalone DeepSeek Harness web profile. Its private provider route uses the selected inference service. On the 16,384-token Qwen engine, the pinned Pi adapter can reduce its estimated reply allowance to one token after reserving a 4,096-token margin. For this local tool route the gateway can request up to 1,024 tokens within the configured output ceiling. Only a context-length rejection before generation triggers a smaller reservation. The engine still checks the exact tokenized prompt. Tool arguments are validated by the serving adapter and Harness controls execution and approvals. The file receipt test exercises the actual agent loop and saved thread. Its latency is specific to that task. [Reproduce the file test](../scripts/verify_bot.py) · [Measured result](evidence/bot-workspace.json)
+The packaged EvonBot embeds the full `0.2.2rc2` standalone DeepSeek Harness web profile. Its private provider route uses the selected inference service. On the 16,384-token Qwen engine, the pinned Pi adapter can reduce its estimated reply allowance to one token after reserving a 4,096-token margin. For this local tool route the gateway can request up to 1,024 tokens within the configured output ceiling. Only a context-length rejection before generation triggers a smaller reservation. The engine still checks the exact tokenized prompt. Tool arguments are validated by the serving adapter and Harness controls execution and approvals. The file receipt test exercises the actual agent loop and saved thread. Its latency is specific to that task. [Reproduce the file test](../scripts/verify_bot.py) · [Measured result](evidence/bot-workspace.json)
 
 ## Reproducible system
 

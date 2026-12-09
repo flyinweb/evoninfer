@@ -127,13 +127,13 @@ def package(output):
     files["licenses/rust/index.json"] = json.dumps(
         components, indent=2
     ).encode()
-    files["START-HERE.txt"] = b"""evoninfer local engine for Apple silicon
+    files["START-HERE.txt"] = b"""EvonInfer local engine for Apple silicon
 
 1. Install uv and keep this extracted folder in a writable location.
 2. Run ./evoninfer models fetch to download the pinned target and draft.
    Existing weights can be selected with NANO_TARGET_DIR and NANO_DRAFT_DIR.
 3. Run ./evoninfer serve. The default base is http://127.0.0.1:18767/v1.
-4. Open evoninfer. Connection can use the local server's key.
+4. Open EvonWork. Connection can use the local server's key.
    Run ./evoninfer key to display it privately. Keep the terminal and key private.
 5. Run ./evoninfer console to open the web client, or ./evoninfer selftest to check fixtures.
 

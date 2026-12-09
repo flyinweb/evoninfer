@@ -280,6 +280,23 @@ function wireView(text, label) {
 ${text.slice(0, limit)}</pre>
     ${text.length > limit ? html`<p class="pg-help">Showing the first 24,576 characters. The copy action includes the complete payload.</p>` : ''}`;
 }
+function inspectorHeading(p) {
+  return html`<div class="pg-inspecttop">
+    <h2>API inspector</h2>
+    <select id="pg-scope" aria-label="Inspected request">
+      <option value="0">Current draft</option>
+      ${p.runs.filter((r) => r.body).map((r) => html`<option value="${r.seq}" ${r.seq === p.selected ? 'selected' : ''}>Request ${r.seq} · ${r.state}</option>`)}
+    </select>
+    <button
+      class="btn icon pg-close-inspector"
+      type="button"
+      aria-label="Close inspector"
+      data-action="inspector"
+    >
+      ${icon('close')}
+    </button>
+  </div>`;
+}
 function inspector(s) {
   const p = s.play,
     r = current(p);
@@ -288,22 +305,7 @@ function inspector(s) {
     request = inspected(s);
   } catch {}
   const wire = r?.wire || '';
-  return html`<div class="pg-inspecttop">
-      <h2>API inspector</h2>
-      <select id="pg-scope" aria-label="Inspected request">
-        <option value="0">Current draft</option>
-        ${p.runs.filter((r) => r.body).map((r) => html`<option value="${r.seq}" ${r.seq === p.selected ? 'selected' : ''}>Request ${r.seq} · ${r.state}</option>`)}
-      </select>
-      <button
-        class="btn icon pg-close-inspector"
-        type="button"
-        aria-label="Close inspector"
-        data-action="inspector"
-      >
-        ${icon('close')}
-      </button>
-    </div>
-    <div class="pg-route">
+  return html`<div class="pg-route">
       <b>POST</b><code>/v1/${r?.endpoint || p.endpoint}</code>
     </div>
     <div class="pg-tabs" aria-label="Inspector views">
@@ -422,7 +424,7 @@ export function page(s) {
         aria-label="API inspector"
         ${s.inspectorOpen ? '' : 'hidden'}
       >
-        ${handle()}
+        ${handle()} ${inspectorHeading(p)}
         <div id="pg-inspect-content">${inspector(s)}</div>
       </section>
     </div>
@@ -457,7 +459,7 @@ function partial(s, includeOutput = true) {
 async function retrieve(s, r, api) {
   if (!r.recorded || !/^req_[a-f0-9]{32}$/.test(r.id || '')) {
     r.traceNote = r.trace
-      ? 'The endpoint did not report a recorded evoninfer trace.'
+      ? 'The endpoint did not report a recorded EvonInfer trace.'
       : 'Recording was off for this call.';
     return;
   }
@@ -592,7 +594,17 @@ async function send(s, { render, api, notice }, observation) {
     p.controller = null;
     if (s.play !== p) return;
     if (s.page === 'playground') {
-      preserveInspectorFocus(render);
+      // Complete the conversation without replacing its inspector or moving
+      // keyboard focus away from the request the operator is inspecting.
+      document.getElementById('pg-output').innerHTML = String(output(p));
+      document.getElementById('pg-form').outerHTML = String(composer(s));
+      document.querySelector('.pg-window-tools [data-pg="new"]').disabled =
+        false;
+      const option = document.querySelector(
+        `#pg-scope option[value="${r.seq}"]`,
+      );
+      if (option) option.textContent = `Request ${r.seq} · ${r.state}`;
+      partial(s);
       document.getElementById('pg-live').textContent =
         'Request ' + r.seq + ' ' + r.state.toLowerCase() + '.';
     }

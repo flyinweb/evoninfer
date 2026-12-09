@@ -39,7 +39,7 @@ function welcome(s) {
   return html`<section class="bot-welcome">
     <div class="bot-intro">
       <div class="bot-mark">${icon('agent')}</div>
-      <h1>Bot workspace</h1>
+      <h1>EvonBot</h1>
       <p>
         Work with files, review changes and pick up a conversation where you
         left off.
@@ -63,19 +63,19 @@ function welcome(s) {
               />
               <p class="sub">
                 Choose an existing folder or use the private workspace.
-                Additional folders can be opened inside Bot.
+                Additional folders can be opened inside EvonBot.
               </p>`
           : html`<p class="sub">
-                The desktop app includes DeepSeek Harness. For the web client,
-                install the Bot runtime with this command.
+                EvonWork includes EvonBot. For the web client, install the agent
+                runtime with this command.
               </p>
               <pre>uv run --extra bot evoninfer console</pre>`
       }
       <p class="bot-error" role="status">
-        ${error || state.error || (state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open Bot.' : '')}
+        ${error || state.error || (state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
       </p>
       <div class="actions">
-        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('Server setup', 'navigate', 'layers', '', 'setup') : ''}
+        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('EvonInfer setup', 'navigate', 'layers', '', 'setup') : ''}
       </div>
     </div>
   </section>`;
@@ -105,7 +105,7 @@ export function paintBot(s, api, onLens) {
           <iframe
             id="bot-client"
             src="/bot/frame"
-            title="Agent workspace"
+            title="EvonBot"
             allow="clipboard-write"
             referrerpolicy="no-referrer"
           ></iframe>

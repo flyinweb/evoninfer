@@ -1,4 +1,4 @@
-# Operating evoninfer
+# Operating EvonInfer
 
 ## Choose a local model configuration
 
@@ -8,13 +8,15 @@ Open **Model setup**, choose an action and review the pinned files before confir
 
 Open the macOS client or run `evoninfer console` for the same workspace in a browser. Use **Settings → Access** to choose an endpoint. The default local API is `http://127.0.0.1:18767/v1`. Multiple clients can share one model server. The first managed server acquires the model's host-wide ownership lock before loading the tokenizer or any weight. A second server reports the collision even if it uses another port or state directory.
 
-## Work in Bot
+<a id="work-in-bot"></a>
 
-Use **Server → Model setup** for a local model or **Server → Connection** for an existing endpoint. Switch to **Bot**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch shows the upstream preview notice. A DeepSeek account and global Node installation are optional when using evoninfer's inference connection.
+## Work in EvonBot
+
+Use **EvonInfer → Model setup** for a local model or **EvonInfer → Connection** for an existing endpoint. Switch to **EvonBot**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch shows the upstream preview notice. A DeepSeek account and global Node installation are optional when using EvonInfer's inference connection.
 
 Type a request in **New Session**. Ask about an actual file in the chosen folder. Expand the completed step to inspect the tool result, or switch to **Trajectory**. Use the Harness sidebar to reopen conversations, add workspaces, manage plugins and open automation tasks. **Workspace Write** applies the upstream approval policy. Review requested actions in the agent UI. Starting an upstream plugin or enabling another provider can require its own credentials or dependencies.
 
-Switch to **Server** while the agent works and back to **Bot** to continue. The current editor stays mounted during a mode change. Harness saves completed conversations in the private Studio library. **Model activity** displays the model, request IDs, HTTP status and wall time for the last 40 completed calls in memory. Turn off **Record timings for this workspace** to clear that list. **Server → Settings → Recording** separately controls the engine's persistent trace journal.
+Switch to **EvonInfer** while the agent works and back to **EvonBot** to continue. The current editor stays mounted during a mode change. Harness saves completed conversations in the private EvonWork library. **Model activity** displays the model, request IDs, HTTP status and wall time for the last 40 completed calls in memory. Turn off **Record timings for this workspace** to clear that list. **EvonInfer → Settings → Recording** separately controls the engine's persistent trace journal.
 
 If you change the inference connection, **Reconnect workspace** starts the agent with the selected endpoint and retains its saved conversations. Reconnecting ends active agent tasks. The desktop app includes the standalone runtime and native helpers. In a source checkout, use `uv run --locked --extra bot evoninfer console`. Optional Office conversion resources are separate upstream downloads. [DeepSeek Harness runtime](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/python/sdk-runtime/README.md)
 
@@ -28,7 +30,7 @@ For a two-turn agent example, send the **Agent tool** preset. When the model cal
 
 Open **Request options** to choose the endpoint, model ID, output limit, reasoning effort, output format, system instructions, streaming and this request's trace switch. **API debug** accepts an editable OpenAI JSON body. Its endpoint selector chooses the route. The exact body controls streaming and model parameters in this mode.
 
-**API inspector** can show the draft or any of the last twelve requests in this window. **Copy cURL** exports the selected body with a shell environment variable for the key. **Response** shows JSON or received SSE frames. **Trace** shows the record with the same request ID, including available queue, prefill, decode and delivery phases. For a JSON reply, **Show raw** and **Show formatted** switch between wire text and a readable representation. **Copy body** always copies the original text. External servers may omit evoninfer tracing. **Stop receiving** disconnects the client. The server can finish an already running native turn. Tool calls and JSON answers appear after validation. Interrupted turns stay visible and are excluded from follow-up context. The raw inspector and reasoning display last for the current window. Browser wall time includes transport and differs from native decode time.
+**API inspector** can show the draft or any of the last twelve requests in this window. **Copy cURL** exports the selected body with a shell environment variable for the key. **Response** shows JSON or received SSE frames. **Trace** shows the record with the same request ID, including available queue, prefill, decode and delivery phases. For a JSON reply, **Show raw** and **Show formatted** switch between wire text and a readable representation. **Copy body** always copies the original text. External servers may omit EvonInfer tracing. **Stop receiving** disconnects the client. The server can finish an already running native turn. Tool calls and JSON answers appear after validation. Interrupted turns stay visible and are excluded from follow-up context. The raw inspector and reasoning display last for the current window. Browser wall time includes transport and differs from native decode time.
 
 ## Manage credentials
 
@@ -51,7 +53,7 @@ Open **Settings → Memory & cache**. Values are in MiB. **Save settings** store
 
 The controller samples every 250 ms. A transient allocation can cross the total threshold between observations. On a breach the controller stops the worker and protects the API against repeated reloads. Adjust the saved budget and restart the engine to recover. Critical system pressure prevents new generations and can release an idle worker. CPU, display and other applications also use the Mac's physical memory. The engine budget covers this server and its worker.
 
-**Hardware & cache** shows the whole-host GPU counter separately from the evoninfer memory account. Swap is system-wide and may remain high after a model is unloaded. A stale sample from an earlier worker is excluded from live native readings. A process-exit watcher reclaims the child on forced controller exit. A graceful shutdown stops admission, cancels in-flight native work and reaps the child. Closing only the desktop client leaves a separately started API available.
+**Hardware & cache** shows the whole-host GPU counter separately from the EvonInfer memory account. Swap is system-wide and may remain high after a model is unloaded. A stale sample from an earlier worker is excluded from live native readings. A process-exit watcher reclaims the child on forced controller exit. A graceful shutdown stops admission, cancels in-flight native work and reaps the child. Closing only the desktop client leaves a separately started API available.
 
 ## Follow one request
 

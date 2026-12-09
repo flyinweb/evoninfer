@@ -4,7 +4,7 @@ Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified 
 
 ## Qwen4 on the 38-core M2 Max
 
-Two specialized Metal builds ran the pinned Qwen4 target and DFlash2 draft through the same API, native binary and tuned evoninfer settings as the control. The first build fixed expert projection shapes and draft convolution dimensions. The second also compiled ten BF16 coefficient tables copied from the draft. Capturing ordinary agent and long-prefix traffic produced 131 pipeline entry points. Short numerical probes added three, the alternative expert verifier added five, and the quality suites added three. Both final archives strictly reloaded all 142. The GPU also returned the expected bits for all 81,920 embedded coefficients and all 8,192 words in the unknown-offset control. [Build and verification instructions](qwen4-m2max.md)
+Two specialized Metal builds ran the pinned Qwen4 target and DFlash2 draft through the same API, native binary and tuned EvonInfer settings as the control. The first build fixed expert projection shapes and draft convolution dimensions. The second also compiled ten BF16 coefficient tables copied from the draft. Capturing ordinary agent and long-prefix traffic produced 131 pipeline entry points. Short numerical probes added three, the alternative expert verifier added five, and the quality suites added three. Both final archives strictly reloaded all 142. The GPU also returned the expected bits for all 81,920 embedded coefficients and all 8,192 words in the unknown-offset control. [Build and verification instructions](qwen4-m2max.md)
 
 Each initial arm ran 16 recurrent two-turn tickets per seed (2609 and 2610) and eight separate tickets per seed with four concurrent clients (2621 and 2622). Each fresh worker received a separate untimed warm-up ticket. The order of the three builds reversed on the second seed. The production DFlash2 adaptive verification policy was enabled. Totals below divide total output or total passes by total wall time across both seeds.
 
@@ -124,7 +124,7 @@ With the optional 1,024-token opening checkpoint, four completed four-client see
 | Official OpenAI SDK | Models listed. Normal and streamed Chat and Responses passed. Explicit JSON-object format passed on both APIs. |
 | Pi harness | A real read-only tool recovered a freshly generated file receipt from a temporary workspace. |
 | Long prefix | All three answers were correct. Cold A prefill 11.206 s, warm B 0.204 s with 6,144 aligned tokens restored, identical cold B 12.280 s. |
-| Python and browser | All 77 local tests passed, including the API, Studio, same-timestamp package upgrades and Chromium at 1360 × 900 and 390 × 844. The Playground workflow tests both protocols, a two-turn tool call, cancellation, disabled tracing, wire errors and UTF-8 split across events. |
+| Python and browser | All 77 local tests passed, including the API, EvonWork, same-timestamp package upgrades and Chromium at 1360 × 900 and 390 × 844. The Playground workflow tests both protocols, a two-turn tool call, cancellation, disabled tracing, wire errors and UTF-8 split across events. |
 | Fusion and Lean | Six Rust tests passed, and the native build completed the Lean binding checks. |
 | Clean checkout | Source build produced the arm64 native binary. Python installation and bundled fixture verification passed. |
 | Native stock v0.3.75 | 182/192 passed. Ten test groups failed on this GPU. |

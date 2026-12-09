@@ -1,6 +1,6 @@
 # Set up Qwen4 on a Mac
 
-Open **Model setup** in the sidebar. An offline Playground also offers **Set up local inference**. The same wizard serves the macOS app and the web console. It inspects the machine running the local Studio host. A Studio connected to a remote endpoint offers an explicit **Set up this Mac** action.
+Open **Model setup** in the sidebar. An offline Playground also offers **Set up local inference**. The same wizard serves the macOS app and the web console. It inspects the machine running the local EvonWork host. A EvonWork connected to a remote endpoint offers an explicit **Set up this Mac** action.
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
@@ -30,6 +30,6 @@ Choose the final action on the review screen. A second window can observe or pau
 
 **Engine ready** requires a complete event stream containing the expected answer and a correct two-turn agent exchange using a fresh receipt. The result records the first visible token delay and the engine's reported peak. **Open Playground** returns to the current conversation. **Files ready** confirms snapshot integrity for download-only work.
 
-Closing the Studio that started an engine releases that engine. Studio can attach to an independently managed API for background service. Each locally launched engine still uses the machine-wide model ownership lock. Engine startup diagnostics are written to the private state directory in setup-engine.log.
+Closing the EvonWork that started an engine releases that engine. EvonWork can attach to an independently managed API for background service. Each locally launched engine still uses the machine-wide model ownership lock. Engine startup diagnostics are written to the private state directory in setup-engine.log.
 
 The distributed client on the reference Mac verified 19 local files with zero model bytes downloaded. With the worker initially unloaded, the first visible answer arrived in 6.976 seconds. The two tool turns passed and the test released the worker. [Recorded setup measurements](evidence/model-setup.json)

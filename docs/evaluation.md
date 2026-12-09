@@ -21,7 +21,7 @@ uv run --locked evoninfer run long-iteration
 uv run --locked evoninfer run aider-python --allow-code-tests
 ```
 
-In Studio, select **Datasets**, choose a card and click **Run evaluation**. Each result shows completed cases, individual duration, grade, request IDs and availability of traces. Cancellation applies between model calls. A newly started coordinator labels a previous abandoned run interrupted. Code grading requires explicit opt-in. Built-ins can be exported and inspected; custom import accepts only declarative exact-text and numeric cases.
+In EvonWork, select **Datasets**, choose a card and click **Run evaluation**. Each result shows completed cases, individual duration, grade, request IDs and availability of traces. Cancellation applies between model calls. A newly started coordinator labels a previous abandoned run interrupted. Code grading requires explicit opt-in. Built-ins can be exported and inspected; custom import accepts only declarative exact-text and numeric cases.
 
 ## Custom schema
 

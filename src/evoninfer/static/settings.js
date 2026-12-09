@@ -140,7 +140,7 @@ export function settings(s) {
         <label class="setting-row"
           ><span
             ><b>Color appearance</b
-            ><small>Choose the Refract palette for Studio.</small></span
+            ><small>Choose the Refract palette for EvonWork.</small></span
           ><select id="workspace-tone">
             ${[
               ['dark', 'Dark'],

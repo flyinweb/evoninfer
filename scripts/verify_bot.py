@@ -83,11 +83,11 @@ def verify(options):
                 agent.get_by_text(
                     re.compile(r"Completed in .+")
                 ).first.wait_for()
-                page.get_by_role("button", name="Server", exact=True).click()
+                page.get_by_role("button", name="EvonInfer", exact=True).click()
                 page.get_by_role(
                     "heading", name="Playground", exact=True
                 ).wait_for()
-                page.get_by_role("button", name="Bot", exact=True).click()
+                page.get_by_role("button", name="EvonBot", exact=True).click()
                 agent.get_by_text(receipt, exact=False).last.wait_for()
                 page.reload()
                 agent.get_by_text(receipt, exact=False).last.wait_for()

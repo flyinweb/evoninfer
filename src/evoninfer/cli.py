@@ -253,14 +253,14 @@ def main(argv=None):
     )
     parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
-    p = cmds.add_parser("console", help="Open Studio in a browser")
+    p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p.add_argument("--api-url")
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--allow-code-tests", action="store_true")
     p.add_argument("--desktop", action="store_true", help=argparse.SUPPRESS)
     p = cmds.add_parser(
-        "open", help="Open a fresh login link for running Studio"
+        "open", help="Open a fresh login link for a running EvonWork client"
     )
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p = cmds.add_parser("serve", help="Start the native inference API")

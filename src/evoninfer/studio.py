@@ -164,9 +164,7 @@ class StudioHandler(Handler):
                 )
                 return
             if not self.server.sessions.valid(self.headers):
-                raise RequestError(
-                    "Open Studio from the app or use evoninfer open.", 401
-                )
+                raise RequestError("Open EvonWork or use evoninfer open.", 401)
             if route == "/bot/frame" and method == "GET":
                 port, ticket = self.server.bot.entry()
                 host = (
@@ -178,8 +176,8 @@ class StudioHandler(Handler):
                 frame = (
                     '<!doctype html><html lang="en"><meta charset="utf-8">'
                     '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                    '<script defer src="/bot-frame.js"></script><title>Bot workspace</title><link rel="stylesheet" href="/bot-frame.css">'
-                    f'<iframe title="DeepSeek Harness workspace" src="{origin}/_entry?ticket={ticket}" '
+                    '<script defer src="/bot-frame.js"></script><title>EvonBot · EvonWork</title><link rel="stylesheet" href="/bot-frame.css">'
+                    f'<iframe title="EvonBot workspace" src="{origin}/_entry?ticket={ticket}" '
                     'sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups" '
                     'allow="clipboard-write" referrerpolicy="no-referrer"></iframe></html>'
                 )
@@ -216,7 +214,7 @@ class StudioHandler(Handler):
             elif isinstance(exc, (ValueError, TypeError)):
                 error = RequestError(str(exc), 400)
             else:
-                error = RequestError("Studio operation failed", 500)
+                error = RequestError("EvonWork operation failed", 500)
             self.error_json(error)
 
     def action(self, method, route):
@@ -234,7 +232,7 @@ class StudioHandler(Handler):
         if route == "/api/settings/mode" and method == "POST":
             mode = self.body(1024).get("mode")
             if mode not in ("bot", "server"):
-                raise ValueError("Choose Bot or Server")
+                raise ValueError("Choose EvonBot or EvonInfer")
             store.set("studio_mode", mode)
             return {"mode": mode}
         if route == "/api/settings/tone" and method == "POST":

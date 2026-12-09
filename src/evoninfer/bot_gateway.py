@@ -20,6 +20,7 @@ from aiohttp import (
     web,
 )
 
+from evoninfer import bot_brand
 from evoninfer.bot import binding
 from evoninfer.config import validate_secret
 
@@ -43,7 +44,7 @@ REQUEST_HEADERS = (
     "Range",
     "If-None-Match",
 )
-SHELL_ASSETS = {"harness-theme.css", "harness-theme.js"}
+SHELL_ASSETS = {"harness-theme.css", "harness-theme.js", "brand.svg"}
 
 
 def describe_functions(tools):
@@ -107,7 +108,7 @@ class BotGateway:
     def start(self):
         self.thread.start()
         if not self.started.wait(10) or self.failure:
-            raise RuntimeError("The Bot connection could not start")
+            raise RuntimeError("The EvonBot connection could not start")
 
     def close(self):
         if self.thread.is_alive():
@@ -269,7 +270,7 @@ class BotGateway:
             raise web.HTTPNotFound()
         if self.connection.credentials() != (self.endpoint, self.key):
             raise web.HTTPConflict(
-                text="The inference connection changed. Reopen Bot."
+                text="The inference connection changed. Reopen EvonBot."
             )
         headers = {
             "Authorization": "Bearer " + validate_secret(self.key),
@@ -432,12 +433,7 @@ class BotGateway:
                 and req.path == "/"
                 and remote.content_type == "text/html"
             ):
-                source = await remote.text()
-                source = source.replace(
-                    "</head>",
-                    '<link rel="stylesheet" href="/_evoninfer/harness-theme.css"><script defer src="/_evoninfer/harness-theme.js"></script></head>',
-                    1,
-                )
+                source = bot_brand.page(await remote.text())
                 return web.Response(
                     text=source,
                     content_type="text/html",
@@ -448,9 +444,32 @@ class BotGateway:
                         + " ".join(sorted(self.parents)),
                     },
                 )
+            if (
+                req.method == "GET"
+                and req.path == "/plugins/"
+                and remote.status == 200
+                and remote.content_type
+                in {"text/javascript", "application/javascript"}
+                and "Content-Encoding" not in remote.headers
+            ):
+                # Normal built-in module groups are under 6 MiB. Stream larger
+                # third-party groups without retaining the whole bundle in RAM.
+                source = bytearray()
+                async for chunk in remote.content.iter_chunked(65536):
+                    source.extend(chunk)
+                    if len(source) > 12 * 1024**2:
+                        return await self._stream(req, remote, prefix=source)
+                return web.Response(
+                    body=bot_brand.modules(bytes(source)),
+                    content_type=remote.content_type,
+                    headers={
+                        "Cache-Control": "no-store",
+                        "X-Content-Type-Options": "nosniff",
+                    },
+                )
             return await self._stream(req, remote)
 
-    async def _stream(self, req, remote):
+    async def _stream(self, req, remote, prefix=None):
         headers = {
             k: remote.headers[k]
             for k in RESPONSE_HEADERS
@@ -460,6 +479,8 @@ class BotGateway:
         response = web.StreamResponse(status=remote.status, headers=headers)
         await response.prepare(req)
         try:
+            if prefix:
+                await response.write(prefix)
             async for chunk in remote.content.iter_any():
                 await response.write(chunk)
             await response.write_eof()

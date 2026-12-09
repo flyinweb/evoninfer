@@ -2,7 +2,7 @@
 
 ## Local development
 
-Studio and its SDK tests require Python 3.11+ on macOS or Linux. Install [uv](https://docs.astral.sh/uv/) and use `uv sync --locked`. Run `uv run --locked --extra bot evoninfer console` for both web workspaces. The server and code grader require Apple silicon macOS for the validated release configuration. On other systems Studio can connect to a remote inference server using its HTTPS endpoint and dedicated key.
+EvonWork and its SDK tests require Python 3.11+ on macOS or Linux. Install [uv](https://docs.astral.sh/uv/) and use `uv sync --locked`. Run `uv run --locked --extra bot evoninfer console` for both web workspaces. The server and code grader require Apple silicon macOS for the validated release configuration. On other systems EvonWork can connect to a remote inference server using its HTTPS endpoint and dedicated key.
 
 Install Apple Command Line Tools, Rust with Cargo, Zig 0.17.0 and Lean 4.35.0 with Lake. Verify `zig version`, `lake --version`, `cargo --version` and `xcrun --show-sdk-path`. The Lean toolchain is pinned in `native/nanoattention/proofs/lean-toolchain`. With elan, run `elan toolchain install leanprover/lean4:v4.35.0`. Add the executables to PATH before building. [Zig downloads](https://ziglang.org/download/) · [Rust](https://rustup.rs/) · [Lean installation](https://lean-lang.org/install/)
 
@@ -24,7 +24,7 @@ uv run --locked --extra inference evoninfer serve
 | API, scheduling, schema, persistence and grading | `make test` |
 | Web workflows, agent sessions and mobile layout | `uv run playwright install chromium` then `uv run --locked --extra bot pytest -m browser` |
 | Native WebKit workspace and isolated navigation | On macOS run `uv run --locked --extra bot pytest tests/test_bot.py -k webkit` |
-| Bot file tool, local Qwen and conversation recovery | Start the model service, install Chromium, then run `uv run --locked --extra bot python scripts/verify_bot.py --output bot-result.json` |
+| EvonBot file tool, local Qwen and conversation recovery | Start the model service, install Chromium, then run `uv run --locked --extra bot python scripts/verify_bot.py --output bot-result.json` |
 | Code style | `make lint` |
 | Native Rust, Lean, Metal and kernel reference suite | `make native-test` |
 | Real SDK, Pi and prefix parity | `uv run --locked --extra inference python scripts/verify_live.py --pi --prefix --output live.json` |
@@ -62,11 +62,11 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 
 Run `make desktop-toolbar-test` in a signed-in macOS session to exercise both AppKit toolbar actions against a real WebKit view. The test uses a local HTML fixture.
 
-To verify the Bot integration with a local test backend, install Chromium with `uv run playwright install chromium` and run `uv run --locked --extra bot pytest tests/test_bot.py`. On macOS this also compiles a small AppKit driver that opens the full Harness workspace inside WebKit. To measure an already-running Qwen engine, run `uv run --locked --extra bot python scripts/verify_bot.py --output bot-result.json`. The live test creates a temporary workspace, writes an unpredictable receipt, asks the agent to read it and checks the conversation after a mode change and reload.
+To verify the EvonBot integration with a local test backend, install Chromium with `uv run playwright install chromium` and run `uv run --locked --extra bot pytest tests/test_bot.py`. On macOS this also compiles a small AppKit driver that opens the full Harness workspace inside WebKit. To measure an already-running Qwen engine, run `uv run --locked --extra bot python scripts/verify_bot.py --output bot-result.json`. The live test creates a temporary workspace, writes an unpredictable receipt, asks the agent to read it and checks the conversation after a mode change and reload.
 
 ## Desktop distribution
 
-Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its Studio host, UI, font, fixtures, the pinned Harness executable and its native helpers, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
+Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness executable and its native helpers, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
 
 For a public release, sign the application and nested executable with the maintainer's Developer ID, enable the hardened runtime, notarize the distribution and staple the ticket. Test on a second clean Mac. Credentials and release authority stay with the maintainer. [Tauri macOS distribution](https://v2.tauri.app/distribute/macos-application-bundle/)
 
@@ -74,8 +74,8 @@ For a public release, sign the application and nested executable with the mainta
 
 | Symptom | Action |
 | --- | --- |
-| Dashboard asks to open a workspace | Launch the desktop app or run `evoninfer open --port PORT` against a running web Studio. |
-| Connection test returns 401 | Use the selected server's own key. Check the `/v1` URL and restart Studio after changing a credential supplied by the environment. |
+| Dashboard asks to open a workspace | Launch the desktop app or run `evoninfer open --port PORT` against a running web EvonWork. |
+| Connection test returns 401 | Use the selected server's own key. Check the `/v1` URL and restart EvonWork after changing a credential supplied by the environment. |
 | Console or API port is already occupied | Select `--port` on the affected command. The desktop host picks an ephemeral port. |
 | GPU counters show dashes | Complete one generation and refresh diagnostics. External OpenAI-compatible endpoints may expose only models. |
 | Model files or native components are missing | Run `evoninfer doctor`, verify paths, and build or fetch the indicated component. |
@@ -85,6 +85,6 @@ For a public release, sign the application and nested executable with the mainta
 
 ## Upgrading an earlier local build
 
-The distribution, desktop application, Python package and preferred command are named **evoninfer**. Existing `nanoagent` commands remain available. A new installation creates `~/.evoninfer`. If the older `~/.nanoagent` directory already exists and the new directory is absent, evoninfer opens the old directory in place. This preserves datasets, runs, credentials, Pi settings and downloaded weights. Set `EVONINFER_HOME` to select a different private directory.
+The desktop application is **EvonWork**. Its workspaces are **EvonBot** and **EvonInfer**. The Python package and command are named `evoninfer`. Existing `nanoagent` commands remain available. A new installation creates `~/.evoninfer`. If the older `~/.nanoagent` directory already exists and the new directory is absent, EvonInfer opens the old directory in place. This preserves datasets, runs, credentials, Pi settings and downloaded weights. Set `EVONINFER_HOME` to select a different private directory.
 
-The original `NANOAGENT_HOME`, `NANOAGENT_API_URL`, `NANOAGENT_BUILD` and `NANOATTENTION_API_KEY` environment variables remain supported. Explicit evoninfer settings take priority. The checkpoint and cache settings used by the native runtime retain their documented names.
+The original `NANOAGENT_HOME`, `NANOAGENT_API_URL`, `NANOAGENT_BUILD` and `NANOATTENTION_API_KEY` environment variables remain supported. Explicit EvonInfer settings take priority. The checkpoint and cache settings used by the native runtime retain their documented names.

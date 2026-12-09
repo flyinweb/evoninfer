@@ -265,16 +265,33 @@ def test_harness_reads_workspace_and_restores_thread(
         page.get_by_role("button", name="Open workspace", exact=True).click()
         agent = page.frame_locator("#bot-client").frame_locator("iframe")
         notice = agent.get_by_role("button", name="Continue", exact=True)
+        assert "EvonBot" in agent.get_by_role("dialog").inner_text()
         notice.click()
+        assert (
+            agent.locator('[data-slot="sidebar.brand.name"]').inner_text()
+            == "EvonBot"
+        )
+        agent.locator(
+            '[data-slot="conversation.hero.brand.mark"] img[alt=""]'
+        ).wait_for()
+        assert (
+            agent.locator("html").evaluate("el => el.ownerDocument.title")
+            == "EvonBot"
+        )
         editor = agent.locator("[contenteditable=true]").first
         editor.fill("Read receipt.txt and give me the receipt.")
-        page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="EvonInfer", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
-        page.get_by_role("button", name="Bot", exact=True).click()
+        page.get_by_role("button", name="EvonBot", exact=True).click()
         assert "receipt.txt" in editor.inner_text()
         editor.press("Enter")
         agent.get_by_text(receipt, exact=True).last.wait_for()
         assert observations and len(budgets) >= 2
+        assert (
+            agent.locator("html")
+            .evaluate("el => el.ownerDocument.title")
+            .endswith("EvonBot")
+        )
         page.reload()
         agent.get_by_text(receipt, exact=True).last.wait_for()
         page.get_by_role("button", name="Model activity").click()
@@ -345,3 +362,16 @@ def test_runtime_exits_when_its_owner_pipe_closes(tmp_path):
                 import signal
 
                 os.killpg(guard.pid, signal.SIGKILL)
+
+
+def test_branding_is_limited_to_the_shipped_framework_ui():
+    from evoninfer.bot_brand import modules
+
+    layout = b"window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-ui-layout`,factory:()=>{const title=`DeepSeek Harness`}});"
+    custom = b"window.__ModuleLoader__.load({id:`@third/notes`,factory:()=>{const text=`DeepSeek Harness is the upstream project`}});"
+    transcript = b'{"role":"user","content":"DeepSeek Harness"}'
+    assert (
+        modules(layout + b"\n" + custom)
+        == layout.replace(b"DeepSeek Harness", b"EvonBot") + b"\n" + custom
+    )
+    assert modules(transcript) == transcript

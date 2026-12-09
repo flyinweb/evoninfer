@@ -1,6 +1,6 @@
 # Qwen4 on the 38-core M2 Max
 
-This experimental compiler builds a local Metal pipeline archive for the 96 GiB, 38-core Apple M2 Max, the pinned Qwen4-35B-A3B affine 4-bit checkpoint and its BF16 DFlash2 draft. A worker can use the archive through the ordinary evoninfer API. The installed service uses its standard profile by default. [Measurements](qualification.md#qwen4-on-the-38-core-m2-max)
+This experimental compiler builds a local Metal pipeline archive for the 96 GiB, 38-core Apple M2 Max, the pinned Qwen4-35B-A3B affine 4-bit checkpoint and its BF16 DFlash2 draft. A worker can use the archive through the ordinary EvonInfer API. The installed service uses its standard profile by default. [Measurements](qualification.md#qwen4-on-the-38-core-m2-max)
 
 ## What the compiler fixes
 
@@ -26,7 +26,7 @@ uv run --locked python scripts/compile_qwen4_m2max.py --weights embedded --outpu
 uv run --locked --extra inference evoninfer serve --qwen4-m2max-bundle "$run/embedded"
 ```
 
-Choose `--weights buffered` and a fresh output directory to compare fixed dimensions with ordinary buffered draft weights. For measurements against standard evoninfer, run the same worker without a bundle. Keep authorization, checkpoint, context, reasoning level and inputs identical.
+Choose `--weights buffered` and a fresh output directory to compare fixed dimensions with ordinary buffered draft weights. For measurements against standard EvonInfer, run the same worker without a bundle. Keep authorization, checkpoint, context, reasoning level and inputs identical.
 
 ### Add a workload
 

@@ -1,11 +1,13 @@
-# evoninfer changelog
+# EvonInfer changelog
 
 ## 0.1.0 release candidate · December 2026
 
-- Redesigned Server and Bot for the Mac and browser with Refract materials, light and dark appearances, keyboard-operated inspectors and persistent mode selection.
+- Named the client **EvonWork**, the agent **EvonBot** and the inference workspace **EvonInfer**. Existing CLI commands, API routes and local library paths remain compatible.
+
+- Redesigned EvonInfer and EvonBot for the Mac and browser with Refract materials, light and dark appearances, keyboard-operated inspectors and persistent mode selection.
 - Added the full DeepSeek Harness workspace with local Qwen inference, file tools, approvals, recoverable conversations and optional per-call activity.
 - Integrated the pinned nanoattention Metal engine, inferd admission queue and MFlashKV batch interface for local multi-conversation inference.
-- Added the macOS Studio client and browser console with a shared library, four bundled suites, private local state, hardware diagnostics and request-level timing.
+- Added the macOS EvonWork client and browser console with a shared library, four bundled suites, private local state, hardware diagnostics and request-level timing.
 - Added OpenAI-compatible Chat and stateless Responses, Pi configuration, scoped prefix restoration and reproducible correctness-weighted benchmarks.
 - Added an optional short first checkpoint for same-scope tool catalogs, followed by the original 2,048-token cache grid. The native counter exposes the configured memory budget before the first cache fill.
 - Named the application, package, command, provider and diagnostic routes `evoninfer`. Existing `nanoagent` commands and private state continue to work.

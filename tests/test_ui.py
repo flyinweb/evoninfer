@@ -6,7 +6,7 @@ import shlex
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
@@ -42,16 +42,19 @@ def test_live_conversation_survives_reload_and_inspector_eviction(
         browser = pw.chromium.launch(executable_path=executable, headless=True)
         page = browser.new_page()
         page.goto(system.studio.launch_url())
-        page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="EvonInfer", exact=True).click()
         page.locator("#pg-prompt").fill("First message")
         page.get_by_role("button", name="Send request").click()
         page.locator(".pg-answer").get_by_text("4", exact=True).wait_for()
         assert page.get_by_role("button", name="Stop receiving").is_visible()
         scope = page.get_by_label("Inspected request")
         scope.focus()
+        expect(scope).to_be_focused()
+        scope.evaluate("el => window.selectedRequestControl = el")
         release.set()
         page.get_by_role("button", name="Send request").wait_for()
-        assert scope.evaluate("el => document.activeElement === el")
+        expect(scope).to_be_focused()
+        assert scope.evaluate("el => el === window.selectedRequestControl")
         for i in range(2, 14):
             page.locator("#pg-prompt").fill(f"Message {i}")
             page.get_by_role("button", name="Send request").click()
@@ -104,10 +107,10 @@ def test_studio_workflow(system, viewport):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
-        page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="EvonInfer", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
-        assert page.title().endswith("evoninfer")
-        assert page.locator("#sidebar .brand b").text_content() == "evoninfer"
+        assert page.title().endswith("EvonWork")
+        assert page.locator("#sidebar .brand b").text_content() == "EvonWork"
         assert "ticket=" not in page.url
         assert page.evaluate(
             "document.documentElement.scrollWidth <= innerWidth"

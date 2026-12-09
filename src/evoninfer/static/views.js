@@ -65,7 +65,7 @@ export function navigation(s) {
     );
   const side = html`<div class="brand">
       <img src="/brand.svg" alt="" />
-      <div><b>evoninfer</b><small>Inference Studio</small></div>
+      <div><b>EvonWork</b><small>EvonInfer</small></div>
     </div>
     ${groups.slice(0, 2).map(
       ([title, items]) =>
@@ -75,7 +75,7 @@ export function navigation(s) {
     <div class="sidefoot">
       ${nav(groups[2][1])}
       <div class="build">
-        <span class="build-mark"></span>Inference Studio
+        <span class="build-mark"></span>EvonInfer
         <span>v${s.ws.version}</span>
       </div>
     </div>`;
@@ -94,7 +94,7 @@ export function navigation(s) {
         aria-label="Toggle navigation"
       >
         ${icon('sidebar')}</button
-      ><span class="crumb-parent">evoninfer</span
+      ><span class="crumb-parent">EvonWork</span
       ><span aria-hidden="true">/</span><strong>${label}</strong>
     </div>
     <nav class="mode-switch" aria-label="Workspace mode">
@@ -104,7 +104,7 @@ export function navigation(s) {
         data-id="bot"
         aria-pressed="${bot}"
       >
-        ${icon('agent')}Bot
+        ${icon('agent')}EvonBot
       </button>
       <button
         type="button"
@@ -112,7 +112,7 @@ export function navigation(s) {
         data-id="server"
         aria-pressed="${!bot}"
       >
-        ${icon('server')}Server
+        ${icon('server')}EvonInfer
       </button>
     </nav>
     <div class="top-status">
@@ -458,7 +458,7 @@ export function connection(s, embedded = false) {
       /></label>
       <p class="muted xs">
         Use HTTP on loopback or HTTPS for a remote server. A supplied key stays
-        in this Studio process until it closes.
+        in this EvonWork session until it closes.
       </p>
       <div class="sectionhead">
         <button class="btn primary" type="submit">Test & connect</button>
