@@ -38,6 +38,7 @@ class ConversationPool:
         self.native_factory = native_factory
         self.native = None
         self.starts = 0
+        self.warmed_worker = None
         self.slots = []
         for index in range(count):
             settings = dict(kwargs)
@@ -51,6 +52,9 @@ class ConversationPool:
         self.prefix_cache = os.environ.get("NANO_PREFIX_CACHE") == "1" and fused
         self.prefix_plan = {}
         self.prefix_marker = None
+        self.semantic_checkpoints = (
+            os.environ.get("EVONINFER_SEMANTIC_PREFIX") == "1"
+        )
         self.memory = {}
         self.slot_cost = 0
         if fused:
@@ -152,42 +156,40 @@ class ConversationPool:
         self.current = self.slots[index]
         plan = self.current.prepare(payload)
         if self.prefix_cache:
-            self.prefix_plan[index] = (0, "")
+            self.prefix_plan[index] = (0, "", 0)
             ids = plan["ids"]
             if plan["reset"] and len(ids) > 1 and not plan.get("images"):
                 scope = hashlib.sha256(
                     json.dumps(payload.get("user"), sort_keys=True).encode()
                 ).hexdigest()
-                # Explicit local user scopes may share matching document/history blocks.
-                # Anonymous callers share only rendered system and tool instructions.
-                limit = len(ids) - 1
-                if not payload.get("user"):
-                    if self.prefix_marker is None:
-                        self.prefix_marker = self.current.tokenizer.encode(
-                            "<|im_start|>user\n", add_special_tokens=False
-                        )
-                    marker = self.prefix_marker
-                    first_role = next(
+                if self.prefix_marker is None:
+                    self.prefix_marker = self.current.tokenizer.encode(
+                        "<|im_start|>user\n", add_special_tokens=False
+                    )
+                marker = self.prefix_marker
+                first_role = next(
+                    (
+                        m.get("role")
+                        for m in payload["messages"]
+                        if m.get("role") not in ("system", "developer")
+                    ),
+                    None,
+                )
+                # Only the rendered instructions before the first user turn can
+                # be a cross-conversation checkpoint for anonymous clients.
+                boundary = 0
+                if first_role == "user" and marker:
+                    boundary = next(
                         (
-                            m.get("role")
-                            for m in payload["messages"]
-                            if m.get("role") not in ("system", "developer")
+                            i
+                            for i, token in enumerate(ids)
+                            if token == marker[0]
+                            and ids[i : i + len(marker)] == marker
                         ),
-                        None,
+                        0,
                     )
-                    limit = (
-                        next(
-                            (
-                                i
-                                for i in range(len(ids) - len(marker) + 1)
-                                if ids[i : i + len(marker)] == marker
-                            ),
-                            0,
-                        )
-                        if first_role == "user"
-                        else 0
-                    )
-                self.prefix_plan[index] = (limit, scope)
+                limit = len(ids) - 1 if payload.get("user") else boundary
+                self.prefix_plan[index] = (limit, scope, boundary)
         return index, plan
 
     def observe_native(self, result):
@@ -203,6 +205,7 @@ class ConversationPool:
             )
         }
         for k in (
+            "supports_prefix_boundary",
             "static_prefix_reused",
             "prefix_storage_bytes",
             "inferd_core_linked",
@@ -289,6 +292,7 @@ class ConversationPool:
         if self.native is not transport:
             return
         self.native = None
+        self.warmed_worker = None
         self.memory = {}
         self.slot_cost = 0
         self.awaiting_tools.clear()
@@ -331,9 +335,20 @@ class SlotView:
             and payload.get("reset")
             and payload.get("id") != 0
         ):
-            count, scope = self.pool.prefix_plan.get(self.index, (0, ""))
-            if 0 < count < len(payload["tokens"]):
+            count, scope, boundary = self.pool.prefix_plan.get(
+                self.index, (0, "", 0)
+            )
+            # A large prompt can span native frames. Keep at least one live
+            # token for the logits row, including on the first frame.
+            count = min(count, len(payload["tokens"]) - 1)
+            if count > 0:
                 payload.update(static_prefix=count, prefix_scope=scope)
+                if (
+                    self.pool.semantic_checkpoints
+                    and self.pool.memory.get("supports_prefix_boundary")
+                    and 0 < boundary <= count
+                ):
+                    payload["prefix_boundary"] = boundary
         result = (
             self.transport.request(payload, on_token=on_token)
             if on_token is not None

@@ -1,6 +1,7 @@
 """Build speculative proposals from verified turns of the same conversation."""
 
 import difflib
+import json
 import re
 
 
@@ -132,3 +133,40 @@ def edit_proposal(plan):
             )
         best_score, best = score, candidate
     return best
+
+
+def request_proposal(plan):
+    """Propose protocol text already present in a greedy tool request."""
+    if plan["thinking_prefilled"]:
+        return ""
+    messages = plan["reordered_messages"]
+    last = messages[-1]
+    if last["role"] == "tool":
+        text = last.get("content")
+        if not isinstance(text, str) or not 2 <= len(text) <= 4096:
+            return ""
+        # The target checks every proposed row. Never return observation text
+        # directly, including for a tool whose result is itself valid JSON.
+        try:
+            document = json.loads(text)
+        except (ValueError, RecursionError):
+            return ""
+        if isinstance(document, (dict, list)):
+            return text.strip()
+    if last["role"] == "user" and len(plan["tools"]) == 1:
+        function = plan["tools"][0]["function"]
+        name = function["name"]
+        required = function.get("parameters", {}).get("required", [])
+        if isinstance(name, str) and re.fullmatch(
+            r"[A-Za-z_][A-Za-z_0-9.-]{0,63}", name
+        ):
+            prefix = f"<tool_call>\n<function={name}>\n"
+            if (
+                isinstance(required, list)
+                and len(required) == 1
+                and isinstance(required[0], str)
+                and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.-]{0,63}", required[0])
+            ):
+                prefix += f"<parameter={required[0]}>\n"
+            return prefix
+    return ""

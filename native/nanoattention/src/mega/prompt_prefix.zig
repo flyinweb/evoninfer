@@ -294,20 +294,26 @@ pub const Cache = struct {
         };
     }
 
-    pub fn blockLength(position: usize, batch: usize, first: usize) usize {
-        if (position == 0) return first;
-        if (position < batch) return batch - position;
-        return batch;
+    /// Keep the regular grid for long histories and add one reusable boundary
+    /// at the end of a rendered system/tool prefix. Tiny tails do not justify
+    /// copying the recurrent state a second time.
+    pub fn blockLength(position: usize, batch: usize, first: usize, boundary: usize) usize {
+        const regular = if (position == 0) first else batch - (position % batch);
+        if (boundary >= first and boundary > position) {
+            const tail = boundary - position;
+            if (tail >= 128 and tail < regular) return tail;
+        }
+        return regular;
     }
 
-    pub fn restore(self: *Cache, eng: *exec.Engine, draft: *dflash2.Draft, ids: []const u32, scope: []const u8, first: usize) !Match {
+    pub fn restore(self: *Cache, eng: *exec.Engine, draft: *dflash2.Draft, ids: []const u32, scope: []const u8, first: usize, boundary: usize) !Match {
         self.tick += 1;
         self.last_disk_tokens = 0;
         var matched: Match = .{};
         var path: [max_entries]usize = undefined;
         var depth: usize = 0;
         while (depth < path.len) {
-            const size = blockLength(matched.count, eng.batch, first);
+            const size = blockLength(matched.count, eng.batch, first, boundary);
             if (size > ids.len - matched.count) break;
             const block = ids[matched.count..][0..size];
             const digest = self.hash(matched.node, scope, block);
@@ -344,7 +350,7 @@ pub const Cache = struct {
                         self.removeBranch(index);
                         eng.reset();
                         draft.reset();
-                        return self.restore(eng, draft, ids, scope, first);
+                        return self.restore(eng, draft, ids, scope, first, boundary);
                     }
                     self.disk_reads += 1;
                     self.read_bytes += staging[i].data.len * @sizeOf(f32);
@@ -600,10 +606,17 @@ test "prefix APFS checksum spans multiple page waves and an unaligned tail" {
 }
 
 test "an optional first checkpoint rejoins full prefill batch boundaries" {
-    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(0, 2048, 2048));
-    try std.testing.expectEqual(@as(usize, 512), Cache.blockLength(0, 2048, 512));
-    try std.testing.expectEqual(@as(usize, 1536), Cache.blockLength(512, 2048, 512));
-    try std.testing.expectEqual(@as(usize, 1024), Cache.blockLength(1024, 2048, 1024));
-    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(2048, 2048, 512));
-    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(4096, 2048, 512));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(0, 2048, 2048, 0));
+    try std.testing.expectEqual(@as(usize, 512), Cache.blockLength(0, 2048, 512, 0));
+    try std.testing.expectEqual(@as(usize, 1536), Cache.blockLength(512, 2048, 512, 0));
+    try std.testing.expectEqual(@as(usize, 1024), Cache.blockLength(1024, 2048, 1024, 0));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(2048, 2048, 512, 0));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(4096, 2048, 512, 0));
+}
+
+test "instruction boundary keeps the following grid aligned" {
+    try std.testing.expectEqual(@as(usize, 1189), Cache.blockLength(2048, 2048, 2048, 3237));
+    try std.testing.expectEqual(@as(usize, 859), Cache.blockLength(3237, 2048, 2048, 3237));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(4096, 2048, 2048, 3237));
+    try std.testing.expectEqual(@as(usize, 2048), Cache.blockLength(2048, 2048, 2048, 2052));
 }

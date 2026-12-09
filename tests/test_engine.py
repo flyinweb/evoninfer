@@ -482,10 +482,12 @@ class ServiceChecks(unittest.TestCase):
             ]
         }
         i, _ = pool.prepare(base)
-        count, anon = pool.prefix_plan[i]
+        count, anon, boundary = pool.prefix_plan[i]
+        self.assertEqual(boundary, 9000)
         self.assertEqual(count, 9000)
         i, _ = pool.prepare(dict(base, user="one"))
-        count, first = pool.prefix_plan[i]
+        count, first, boundary = pool.prefix_plan[i]
+        self.assertEqual(boundary, 9000)
         self.assertEqual(count, len(ids) - 1)
         self.assertNotEqual(first, anon)
         i, _ = pool.prepare(dict(base, user="two"))
@@ -641,3 +643,33 @@ class ServiceChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_request_proposals_contain_only_generic_protocol_or_supplied_observation():
+    from evoninfer.engine.proposals import request_proposal
+
+    plan = {
+        "thinking_prefilled": False,
+        "reordered_messages": [{"role": "user", "content": "Look up Zurich."}],
+        "tools": [
+            {
+                "function": {
+                    "name": "lookup",
+                    "parameters": {"required": ["city"]},
+                }
+            }
+        ],
+    }
+    assert (
+        request_proposal(plan)
+        == "<tool_call>\n<function=lookup>\n<parameter=city>\n"
+    )
+    assert request_proposal(dict(plan, thinking_prefilled=True)) == ""
+    assert request_proposal(dict(plan, tools=plan["tools"] * 2)) == ""
+    tool = dict(
+        plan,
+        reordered_messages=[{"role": "tool", "content": '{"city":"Zurich"}'}],
+    )
+    assert request_proposal(tool) == '{"city":"Zurich"}'
+    tool["reordered_messages"][0]["content"] = "Read a document."
+    assert request_proposal(tool) == ""

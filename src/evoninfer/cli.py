@@ -102,6 +102,13 @@ def _inference(args):
     store = Store()
     profile = preferences.launch(store, args)
     with model_lease(config.model_path("target")):
+        if args.agent_profile == "throughput":
+            os.environ.update(
+                EVONINFER_SEMANTIC_PREFIX="1",
+                EVONINFER_CONTINUATION_REPAIR="1",
+                EVONINFER_REQUEST_PROPOSALS="1",
+                NANO_DFLASH_FIRST_TOOL_EXACT="0",
+            )
         if args.qwen4_m2max_bundle is not None:
             bundle = args.qwen4_m2max_bundle.expanduser().resolve()
             if not (bundle / "manifest.json").is_file():
@@ -136,6 +143,7 @@ def _inference(args):
             backend.profile = dict(
                 profile,
                 dflash=not args.no_draft,
+                agent_profile=args.agent_profile,
                 kernel="Qwen4 M2 Max Metal archive"
                 if args.qwen4_m2max_bundle
                 else "NanoAttention Metal · affine Q4",
@@ -271,6 +279,12 @@ def main(argv=None):
     )
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p = cmds.add_parser("serve", help="Start the native inference API")
+    p.add_argument(
+        "--agent-profile",
+        choices=("default", "throughput"),
+        default="default",
+        help="Enable measured cache checkpoints, target-verified proposals and bounded format repair.",
+    )
     p.add_argument(
         "--qwen4-m2max-bundle",
         metavar="DIRECTORY",

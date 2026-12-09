@@ -6,7 +6,7 @@ import time
 
 from evoninfer import telemetry
 from evoninfer.engine import json_output
-from evoninfer.engine.proposals import edit_proposal
+from evoninfer.engine.proposals import edit_proposal, request_proposal
 from evoninfer.engine.text_stream import CommittedText
 from evoninfer.vendor import qwen4_adapter
 from evoninfer.vendor import qwen4_tool_protocol as protocol
@@ -45,6 +45,15 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("worker_factory", LoggedSession)
         super().__init__(*args, **kwargs)
+
+    def _warm(self):
+        # All slot views share one Metal worker and one pipeline cache.
+        pool = getattr(self.worker, "pool", None)
+        if pool is not None and pool.warmed_worker is self.worker.transport:
+            return
+        super()._warm()
+        if pool is not None:
+            pool.warmed_worker = self.worker.transport
 
     def visible_content(self, payload, parsed, stopped):
         return json_output.content(payload, parsed, stopped=stopped)
@@ -143,7 +152,23 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                         )
                     )
         plan = super().prepare(payload)
-        if plan.get("decode_options", {}).get("hint_width"):
+        if (
+            os.environ.get("EVONINFER_REQUEST_PROPOSALS") == "1"
+            and plan["tools"]
+            and payload.get("temperature") == 0
+            and not plan["decode_options"]
+        ):
+            proposal = request_proposal(plan)
+            if proposal:
+                ids = self.tokenizer.encode(proposal, add_special_tokens=False)[
+                    : plan["budget"]
+                ]
+                if len(ids) >= 3:
+                    plan["decode_options"] = {"hint_ids": ids, "hint_width": 16}
+        if (
+            plan.get("decode_options", {}).get("hint_width")
+            and "hint_ids" not in plan["decode_options"]
+        ):
             hint = edit_proposal(plan)
             ids = (
                 self.tokenizer.encode(hint, add_special_tokens=False)[
@@ -253,11 +278,30 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             )
             if remaining >= 32 and (malformed or duplicates):
                 correction = "Use the observation already present to answer the original request. Return only JSON. Omit presentation markup and commentary."
+                repair_messages = [*history]
+                retain_context = (
+                    os.environ.get("EVONINFER_CONTINUATION_REPAIR") == "1"
+                )
+                if retain_context:
+                    # The previous answer is already in the slot. Link the rejected
+                    # duplicate to a local notice so the repair cannot run it again.
+                    repair_messages.append(message)
+                    if duplicates:
+                        repair_messages.append(
+                            dict(
+                                role="tool",
+                                tool_call_id=message["tool_calls"][0]["id"],
+                                content="Duplicate call was not executed. Use the preceding tool result.",
+                            )
+                        )
+                repair_messages.append(dict(role="user", content=correction))
                 repair = dict(
                     payload,
-                    messages=[*history, dict(role="user", content=correction)],
-                    tools=[],
-                    tool_choice="none",
+                    messages=repair_messages,
+                    tools=payload.get("tools", []) if retain_context else [],
+                    tool_choice=payload.get("tool_choice", "auto")
+                    if retain_context
+                    else "none",
                     max_tokens=remaining,
                 )
                 if "max_completion_tokens" in repair:

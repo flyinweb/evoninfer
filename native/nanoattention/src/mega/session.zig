@@ -43,6 +43,7 @@ pub const Request = struct {
     id: u32 = 0,
     slot: u32 = 0,
     static_prefix: u32 = 0,
+    prefix_boundary: u32 = 0,
     prefix_scope: []const u8 = "",
     tokens: []const u32,
     images: []const []const u8 = &.{},
@@ -94,6 +95,7 @@ pub const Response = struct {
     shared_arena_bytes: u64 = 0,
     metal_allocated_bytes: u64 = 0,
     metal_recommended_bytes: u64 = 0,
+    supports_prefix_boundary: bool = true,
     static_prefix_reused: usize = 0,
     prefix_storage_bytes: usize = 0,
     prefix_disk_bytes: usize = 0,
@@ -202,7 +204,7 @@ pub fn parse(a: Allocator, line: []const u8) !Request {
     var fields = object.iterator();
     while (fields.next()) |field| {
         const name = field.key_ptr.*;
-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
             if (std.mem.eql(u8, name, known)) break;
         } else return error.UnknownRequestField;
     }
@@ -236,6 +238,7 @@ pub fn parse(a: Allocator, line: []const u8) !Request {
         .tokens = tokens,
         .slot = if (object.get("slot")) |v| try jsonU32(v) else 0,
         .static_prefix = if (object.get("static_prefix")) |v| try jsonU32(v) else 0,
+        .prefix_boundary = if (object.get("prefix_boundary")) |v| try jsonU32(v) else 0,
         .prefix_scope = if (object.get("prefix_scope")) |v| try jsonString(v) else "",
         .images = images,
         .max_image_tokens = if (object.get("max_image_tokens")) |v| try jsonU32(v) else vision_mod.default_max_image_tokens,
@@ -317,6 +320,7 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
         if (request.verify_cap > d.cfg.block_size or @max(request.lookup_width, request.hint_width) > exec.Engine.max_gdn_tape_rows) return error.InvalidDraftBlock;
         for (request.hint_ids) |id| if (id >= primary.program.meta.vocab) return error.InvalidDraftToken;
     }
+    if (request.prefix_boundary > request.static_prefix) return error.InvalidStaticPrefix;
     if (request.static_prefix > 0 and (!request.reset or request.images.len > 0 or request.kv_in != null or request.kv_out != null or
         primary_draft == null or !std.mem.startsWith(u8, primary.program.meta.model_type, "qwen4") or request.static_prefix >= request.tokens.len or
         request.prefix_scope.len > 128))
@@ -417,13 +421,13 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
         var split: usize = 0;
         if (request.static_prefix >= first) {
             const prefix = prompt_tokens[0..request.static_prefix];
-            const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first);
+            const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first, request.prefix_boundary);
             cached_prefix = matched.count;
             split = matched.count;
             var parent = matched.node;
             var admit = true;
             while (split < prefix.len) {
-                const size = PrefixCache.blockLength(split, primary.batch, first);
+                const size = PrefixCache.blockLength(split, primary.batch, first, request.prefix_boundary);
                 if (size > prefix.len - split) break;
                 const block = prefix[split..][0..size];
                 split += size;
