@@ -2,23 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="theme-color" content="#10131c" />
-    <title>EvonWork — A private agent for your Mac</title>
+    <title>EvonWork — 100% local AI for Mac. 100% open source.</title>
     <meta
       name="description"
-      content="Work with local Qwen, real file tools and per-request traces. Explore EvonWork for Apple silicon Macs, compare measured agent workloads and reproduce the results."
+      content="Run Qwen on your Mac with a fully open-source client and inference engine. Explore EvonWork for Apple silicon Macs, compare measured agent workloads and reproduce the results."
     />
     <link rel="canonical" href="https://evonwork.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EvonWork" />
     <meta
       property="og:title"
-      content="EvonWork — A private agent for your Mac"
+      content="EvonWork — 100% local AI for Mac. 100% open source."
     />
     <meta
       property="og:description"
-      content="A local Qwen workspace for files and tools, with public agent benchmarks and request-level traces."
+      content="100% local inference. 100% open source. Work with Qwen, file tools and request traces on your Mac."
     />
     <meta property="og:url" content="https://evonwork.vercel.app/" />
     <meta
@@ -29,7 +32,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="EvonWork for Mac, with a preview of the EvonInfer Playground."
+      content="EvonWork for Mac. 100% local. 100% open source. A recorded tool exchange in the EvonInfer Playground."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
@@ -98,9 +101,12 @@
         >
         <nav id="navigation" aria-label="Main">
           <a href="#product">Product</a><a href="#agent-lab">Agent lab</a
-          ><a href="#compare">Compare</a
+          ><a href="#compare">Compare</a><a href="#open-source">Open source</a
           ><a href="https://github.com/flyinweb/evoninfer/tree/main/docs"
             >Docs</a
+          >
+          <a class="compact-repo" href="https://github.com/flyinweb/evoninfer"
+            >GitHub</a
           >
         </nav>
         <div class="nav-actions">
@@ -117,34 +123,39 @@
             aria-expanded="false"
             aria-label="Open navigation"
           >
-            <svg class="icon"><use href="#i-menu" /></svg>
+            <svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>
           </button>
         </div>
       </div>
     </header>
+    <div class="menu-scrim" hidden></div>
     <main id="main">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="shell hero-inner">
           <div class="hero-copy">
             <p class="kicker">
-              <span class="signal-mark" aria-hidden="true"></span>On-device AI
-              workspace
+              <span class="signal-mark" aria-hidden="true"></span>Agent
+              workspace for Mac
             </p>
             <h1 id="hero-heading">
-              A private agent<br /><span>for your Mac.</span>
+              100% local.<br /><span>100% open source.</span>
             </h1>
             <p class="intro">
-              Give EvonBot a folder and a task. Qwen works with your files and
-              tools on Apple silicon. Open EvonInfer to see how each request
-              ran.
+              Run Qwen entirely on your Mac. Give EvonBot a folder and a task,
+              then follow every model call in EvonInfer.
             </p>
             <div class="actions">
               <a class="button primary" href="#start">Get started</a
               ><a class="button quiet" href="#agent-lab"
-                ><svg class="icon"><use href="#i-trace" /></svg>Explore agent
+                ><svg class="icon"><use href="#i-trace" /></svg>Agent
                 benchmarks</a
               >
             </div>
+            <a class="hero-source" href="#open-source"
+              ><svg class="icon" aria-hidden="true">
+                <use href="#i-github" /></svg
+              >Source code and licenses <span aria-hidden="true">↗</span></a
+            >
           </div>
           <div class="hero-art">
             <picture
@@ -368,6 +379,10 @@
             attempts stay on the clock.
           </p>
           <div class="bench" data-tabs>
+            <label class="compact-workload picker" for="workload-choice">
+              <span>Benchmark workload</span>
+              <select id="workload-choice"></select>
+            </label>
             <div
               class="bench-tabs"
               aria-label="Benchmark workloads"
@@ -794,6 +809,12 @@
           The performance column uses the same four-client CI workload
           throughout. A pending result has no numeric score.
         </p>
+        <label class="project-filter picker" for="project-choice"
+          ><span>Compare EvonWork with</span
+          ><select id="project-choice">
+            <option value="">All projects</option>
+          </select></label
+        >
         <div class="compare-table">
           <table>
             <caption class="sr">
@@ -815,7 +836,10 @@
                   model slots and per-call traces.
                 </td>
                 <td>
-                  <strong>10.26–10.64</strong><small>32/32 each run</small>
+                  <strong>10.26–10.64</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>32/32 each run</small>
                 </td>
                 <td><a href="#agent-lab">Agent lab</a></td>
               </tr>
@@ -828,7 +852,10 @@
                   reference Mac.
                 </td>
                 <td>
-                  <strong>3.50</strong><small>25/32 matched tickets</small>
+                  <strong>3.50</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>25/32 matched tickets</small>
                 </td>
                 <td>
                   <a
@@ -954,6 +981,52 @@
           >
         </div>
       </section>
+      <section
+        id="open-source"
+        class="section source-section"
+        aria-labelledby="source-heading"
+      >
+        <div class="shell source-layout">
+          <div>
+            <p class="kicker"><span class="rule"></span>Open source</p>
+            <h2 id="source-heading">See what runs<br />on your Mac.</h2>
+            <p class="section-lede">
+              The Mac client, EvonBot, EvonInfer and the benchmark harness are
+              fully open source. You can build them, inspect a request and
+              repeat a published run.
+            </p>
+            <p class="source-scope">
+              100% private inference in local mode. Prompts and model responses
+              stay on your Mac. If you choose a remote model server or a network
+              tool, it receives the data you send to it.
+            </p>
+          </div>
+          <div class="source-links">
+            <a href="https://github.com/flyinweb/evoninfer"
+              ><strong>Explore the source</strong
+              ><span>Client, inference engine and model setup</span
+              ><i aria-hidden="true">↗</i></a
+            >
+            <a
+              href="https://github.com/flyinweb/evoninfer/tree/main/docs/evidence"
+              ><strong>Inspect the benchmark records</strong
+              ><span>Case results, timing and failed work orders</span
+              ><i aria-hidden="true">↗</i></a
+            >
+            <a href="https://github.com/flyinweb/evoninfer/blob/main/LICENSE"
+              ><strong>Apache License 2.0</strong
+              ><span>Permissions for original EvonWork code</span
+              ><i aria-hidden="true">↗</i></a
+            >
+            <a
+              href="https://github.com/flyinweb/evoninfer/blob/main/THIRD_PARTY_NOTICES.md"
+              ><strong>Upstream notices and model terms</strong
+              ><span>Vendored components, datasets and separate weights</span
+              ><i aria-hidden="true">↗</i></a
+            >
+          </div>
+        </div>
+      </section>
       <section id="start" class="section start" aria-labelledby="start-heading">
         <div class="shell start-layout">
           <div>
@@ -971,6 +1044,17 @@
                 href="https://github.com/flyinweb/evoninfer/blob/main/docs/development.md#desktop-distribution"
                 >Desktop build guide</a
               >
+            </div>
+            <div class="share-setup" hidden>
+              <button id="share-setup" class="button quiet" type="button">
+                Share Mac setup</button
+              ><input
+                id="setup-link"
+                type="url"
+                readonly
+                aria-label="Mac setup link"
+                hidden
+              />
             </div>
           </div>
           <div class="start-card">
@@ -1056,6 +1140,25 @@ open dist</code></pre>
         </div>
       </div>
       <div class="viewer-content"><img id="viewer-image" alt="" /></div>
+      <div class="viewer-pager" aria-label="Screenshot navigation">
+        <button
+          type="button"
+          class="pager-step"
+          id="viewer-prev"
+          aria-label="Previous screenshot"
+        >
+          <span aria-hidden="true">‹</span> Previous
+        </button>
+        <span id="viewer-position" role="status" aria-live="polite"></span>
+        <button
+          type="button"
+          class="pager-step"
+          id="viewer-next"
+          aria-label="Next screenshot"
+        >
+          Next <span aria-hidden="true">›</span>
+        </button>
+      </div>
     </dialog>
     <div id="status" class="sr" role="status"></div>
   </body>

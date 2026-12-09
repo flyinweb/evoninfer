@@ -123,7 +123,7 @@ def website():
 
 @pytest.mark.browser
 def test_mac_website_controls_and_compact_window(website):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 
     with sync_playwright() as driver:
         browser = driver.chromium.launch()
@@ -154,8 +154,8 @@ def test_mac_website_controls_and_compact_window(website):
                 == "true"
             )
             page.keyboard.press("Escape")
-            assert not page.get_by_role("dialog").is_visible()
-            assert capture.evaluate("e => e === document.activeElement")
+            expect(page.get_by_role("dialog")).to_be_hidden()
+            expect(capture).to_be_focused()
             page.set_viewport_size({"width": 430, "height": 830})
             page.get_by_role("button", name="Open navigation").click()
             page.get_by_role("navigation").get_by_role(
@@ -166,6 +166,137 @@ def test_mac_website_controls_and_compact_window(website):
             assert page.evaluate(
                 "document.documentElement.scrollWidth === innerWidth"
             )
+            assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    ("engine", "device", "width", "height"),
+    [
+        ("webkit", "iPhone 13", 390, 844),
+        ("chromium", "Pixel 7", 412, 915),
+        ("chromium", "iPhone SE", 320, 568),
+        ("webkit", "iPhone 13", 844, 390),
+    ],
+)
+def test_mobile_site_touch_history_and_screenshot_size(
+    website, engine, device, width, height
+):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser_type = getattr(driver, engine)
+        if (
+            engine == "webkit"
+            and not Path(browser_type.executable_path).exists()
+        ):
+            pytest.skip(
+                "Install the Playwright WebKit browser for iPhone coverage"
+            )
+        browser = browser_type.launch()
+        try:
+            profile = {
+                **driver.devices[device],
+                "viewport": {"width": width, "height": height},
+            }
+            page = browser.new_page(**profile)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(website)
+            menu = page.get_by_role("button", name="Open navigation")
+            assert menu.bounding_box()["height"] >= 44
+            menu.tap()
+            expect(page.get_by_role("navigation")).to_be_visible()
+            page.go_back()
+            expect(menu).to_be_visible()
+            expect(page.get_by_role("navigation")).to_be_hidden()
+            menu.tap()
+            page.get_by_role("navigation").get_by_role(
+                "link", name="Product", exact=True
+            ).tap()
+            expect(page.locator("#product-heading")).to_be_focused()
+            page.get_by_role("tab", name="Request traces").tap()
+            capture = page.locator("#workspace-trace [data-expand]")
+            img = capture.locator("img")
+            img.scroll_into_view_if_needed()
+            size = img.evaluate(
+                "(e) => [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight]"
+            )
+            assert size[2] and abs(size[0] / size[1] - size[2] / size[3]) < 0.02
+            capture.tap()
+            viewer = page.get_by_role("dialog")
+            expect(viewer).to_be_visible()
+            expect(page.locator("#viewer-position")).to_have_text("3 of 4")
+            page.get_by_role("button", name="Next screenshot").tap()
+            expect(page.locator("#viewer-position")).to_have_text("4 of 4")
+            page.get_by_role("button", name="Previous screenshot").tap()
+            page.get_by_role("button", name="Actual size").tap()
+            content = page.locator(".viewer-content")
+            assert content.evaluate(
+                "e => e.scrollWidth > e.clientWidth && e.scrollHeight > e.clientHeight"
+            )
+            content.evaluate("e => e.scrollTo(200, 150)")
+            assert content.evaluate("e => e.scrollLeft > 0 && e.scrollTop > 0")
+            close = page.get_by_role("button", name="Close screenshot")
+            box = close.bounding_box()
+            assert box["width"] >= 44 and box["height"] >= 44
+            assert box["x"] + box["width"] <= width + 1 and box["y"] >= 0
+            page.go_back()
+            expect(viewer).to_be_hidden()
+            expect(capture).to_be_focused()
+            expect(page).to_have_url(website + "/#workspace-trace")
+            page.go_forward()
+            expect(viewer).to_be_visible()
+            close.tap()
+            expect(viewer).to_be_hidden()
+            menu.tap()
+            page.get_by_role("navigation").get_by_role(
+                "link", name="Agent lab"
+            ).tap()
+            choice = page.get_by_role("combobox", name="Benchmark workload")
+            expect(choice).to_be_visible()
+            assert choice.bounding_box()["height"] >= 44
+            choice.select_option("prefix")
+            expect(page.locator("#prefix")).to_be_visible()
+            choice.select_option("energy")
+            expect(page.locator("#energy")).to_be_visible()
+            page.go_back()
+            expect(choice).to_have_value("prefix")
+            page.reload()
+            expect(choice).to_have_value("prefix")
+            menu.tap()
+            page.get_by_role("navigation").get_by_role(
+                "link", name="Compare"
+            ).tap()
+            expect(page.locator("#compare-heading")).to_be_focused()
+            if width <= 640:
+                expect(page.locator("tr.own .mobile-unit")).to_be_visible()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            compare = page.get_by_role("combobox", name="Compare EvonWork with")
+            compare.select_option(label="oMLX")
+            expect(
+                page.locator(".compare-table tbody tr:visible")
+            ).to_have_count(2)
+            assert (
+                "oMLX"
+                in page.locator(
+                    ".compare-table tbody tr:visible"
+                ).last.inner_text()
+            )
+            compare.select_option("")
+            assert page.locator(".compare-table tbody tr:visible").count() > 5
+            menu.tap()
+            page.get_by_role("navigation").get_by_role(
+                "link", name="Open source", exact=True
+            ).tap()
+            expect(page.locator("#source-heading")).to_be_focused()
+            expect(
+                page.get_by_role("link", name="Explore the source")
+            ).to_have_attribute("href", "https://github.com/flyinweb/evoninfer")
             assert not errors
         finally:
             browser.close()

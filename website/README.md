@@ -1,6 +1,18 @@
 # EvonWork website
 
-The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The product gallery uses WebP encodings of the project’s [captured client screens](../docs/assets). The glass artwork illustrates the layered EvonWork mark.
+The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The product gallery uses WebP encodings of the project’s [captured client screens](../docs/assets). The glass artwork illustrates the layered EvonWork mark. The open-source section links the client and engine, benchmark records, original license and upstream notices.
+
+## Phone navigation
+
+On a phone, **Menu** opens the section links. Tap a product screenshot for a full-screen viewer. Swipe to change images or tap **Actual size** and pan to read a trace. **Agent lab** has a native workload picker. In **Compare**, choose one project to keep its result beside EvonWork. The Mac setup link can be shared from the phone. Product panels, individual screenshots and benchmark workloads have shareable URLs, and browser Back returns to the previous view.
+
+The browser suite covers touch navigation, history, image proportions, zoom, comparison selection and portrait and landscape layouts. For both phone engines, run these commands from the repository root.
+
+```sh
+uv run playwright install chromium webkit
+uv run pytest tests/test_website.py
+```
+
 
 ## Preview
 
