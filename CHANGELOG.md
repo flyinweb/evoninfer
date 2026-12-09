@@ -1,4 +1,4 @@
-# EvonInfer changelog
+# EvonWork changelog
 
 ## 0.1.0 release candidate · December 2026
 

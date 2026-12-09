@@ -2,9 +2,11 @@
 
 EvonWork is a Mac and web client with two workspaces. **EvonBot** works with your files, tools and conversations using the DeepSeek Harness runtime. **EvonInfer** runs and manages inference with a streaming Playground, model setup, evaluations, hardware diagnostics and an OpenAI-compatible API.
 
-![EvonInfer mode with a completed tool exchange and a floating request timeline](docs/assets/server-refract.png)
+| EvonBot · agent workspace | EvonInfer · server workspace |
+| --- | --- |
+| [![EvonBot reads a file and returns its verification receipt](docs/assets/bot-refract.png)](docs/assets/bot-refract.png) | [![EvonInfer shows a completed tool exchange and its request timeline](docs/assets/server-refract.png)](docs/assets/server-refract.png) |
 
-[EvonBot workspace](docs/assets/bot-refract.png) · [Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
+[Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
 
 ## Quick start
 

@@ -1,4 +1,4 @@
-# EvonInfer product report
+# EvonWork product report
 
 **Release candidate 0.1.0 · Apple silicon · Client revision December 9, 2026**
 
@@ -14,7 +14,7 @@ Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compil
 
 | User | Job to complete | Observable success |
 | --- | --- | --- |
-| Developer trying the model | Open the client and run a small task | Server opens its Playground. A developer can send a message, return the bundled agent fixture and inspect each tool turn. The offline library also supplies graded cases. |
+| Developer trying the model | Open the client and run a small task | EvonInfer opens its Playground. A developer can send a message, return the bundled agent fixture and inspect each tool turn. The offline library also supplies graded cases. |
 | Agent integrator | Point existing code or a harness at local inference | The official OpenAI client handles documented Chat and Responses operations. An isolated Pi session calls its real read tool and returns an unpredictable receipt. |
 | Performance engineer | Explain a slowdown across turns or concurrent users | The run links cases to individual request IDs. Recorded calls expose queue, prompt preparation, decode, delivery and available cache counters. Hardware and memory belong to the selected server. |
 | Evaluation owner | Share repeatable task definitions | Declarative custom datasets round-trip through JSON. Built-ins have source provenance and hashes. The ledger records tested case identities, outcomes, timing and configuration. |
@@ -24,7 +24,7 @@ Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compil
 
 **Guided local inference.** Model setup compares 12 pinned weight packages, presents costs before confirmation and lets users prepare files on an external volume, launch Q4 or verify an existing engine. Installation completes with a streamed answer and a verified agent tool receipt. [Operator workflow](model-setup.md)
 
-**First launch.** Open the app or browser console in EvonBot. Select Server to open Playground. Type a message, load a pinned GSM8K question, or try the two-turn CI tool example. The API inspector exposes the exact payload, cURL export, response events and correlated execution timeline. **API debug** accepts raw Chat Completions and Responses bodies. Connection settings accept a local endpoint or an HTTPS server and its key. The client tests the endpoint before saving the in-process connection. The companion prebuilt arm64 engine can serve existing weights or fetch the pinned checkpoints. It requires uv and avoids the native build toolchain. [Quick start](../README.md)
+**First launch.** Open the app or browser console in EvonBot. Select **EvonInfer** to open Playground. Type a message, load a pinned GSM8K question, or try the two-turn CI tool example. The API inspector exposes the exact payload, cURL export, response events and correlated execution timeline. **API debug** accepts raw Chat Completions and Responses bodies. Connection settings accept a local endpoint or an HTTPS server and its key. The client tests the endpoint before saving the in-process connection. The companion prebuilt arm64 engine can serve existing weights or fetch the pinned checkpoints. It requires uv and avoids the native build toolchain. [Quick start](../README.md)
 
 **First diagnostic.** Select **Datasets → Agent work orders → Run evaluation**. Set the case limit to one. The run view shows the outcome, case duration and individual API calls. Enable **Request traces** before the run for detailed timings. A final JSON mismatch and a backend HTTP failure have distinct outcomes. A local inference operator can correlate the failure with native memory and prefix data in **Hardware**. [API contract](api.md) · [Hardware screen](assets/studio-hardware.png)
 

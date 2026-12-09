@@ -13,7 +13,7 @@ The December 9, 2026 snapshot of EvonInfer 0.1.0 includes the native local engin
 
 The app bundle and the main executable inside the disk image both report macOS 13.0. Its bundled client host and embedded Python library each report 11.0. Inside the engine tarball, the `nano` worker reports 26.6.2 and the scheduler library reports 11.0. All five binaries are arm64. These deployment targets come from the packaged binaries. Cross-version runtime qualification requires launching the artifact on the OS in question. [Apple bundle minimum version](https://developer.apple.com/documentation/bundleresources/information-property-list/lsminimumsystemversion) · [Model-specific build instructions](qwen4-m2max.md)
 
-The pinned EvonBot wheel targets macOS 14 or later on Apple silicon. Its main standalone binary declares a 13.5 deployment target. Use the wheel's supported target when planning an installation. The full EvonBot and EvonInfer integration has been exercised on the reference Mac. Web source installs without the optional runtime can use the Server workspace.
+The DeepSeek Harness runtime wheel bundled with EvonBot targets macOS 14 or later on Apple silicon. Its main standalone binary declares a 13.5 deployment target. Use the wheel's supported target when planning an installation. The full EvonBot and EvonInfer integration has been exercised on the reference Mac. Web source installs without the optional runtime can use the EvonInfer workspace.
 
 ## Size a local inference host
 

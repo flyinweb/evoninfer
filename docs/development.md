@@ -74,7 +74,7 @@ For a public release, sign the application and nested executable with the mainta
 
 | Symptom | Action |
 | --- | --- |
-| Dashboard asks to open a workspace | Launch the desktop app or run `evoninfer open --port PORT` against a running web EvonWork. |
+| Dashboard asks to open a workspace | Launch the desktop app or run `evoninfer open --port PORT` for a running EvonWork web client. |
 | Connection test returns 401 | Use the selected server's own key. Check the `/v1` URL and restart EvonWork after changing a credential supplied by the environment. |
 | Console or API port is already occupied | Select `--port` on the affected command. The desktop host picks an ephemeral port. |
 | GPU counters show dashes | Complete one generation and refresh diagnostics. External OpenAI-compatible endpoints may expose only models. |

@@ -1,4 +1,4 @@
-# EvonInfer technical report
+# EvonWork technical report
 
 **Release candidate 0.1.0 · Client revision December 9, 2026 · Apple M2 Max, 96 GiB unified memory**
 

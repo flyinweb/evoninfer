@@ -12,9 +12,9 @@ Open the macOS client or run `evoninfer console` for the same workspace in a bro
 
 ## Work in EvonBot
 
-Use **EvonInfer → Model setup** for a local model or **EvonInfer → Connection** for an existing endpoint. Switch to **EvonBot**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch shows the upstream preview notice. A DeepSeek account and global Node installation are optional when using EvonInfer's inference connection.
+Use **EvonInfer → Model setup** for a local model or **EvonInfer → Connection** for an existing endpoint. Switch to **EvonBot**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch introduces EvonBot’s file access and preview status. A DeepSeek account and global Node installation are optional when using EvonInfer's inference connection.
 
-Type a request in **New Session**. Ask about an actual file in the chosen folder. Expand the completed step to inspect the tool result, or switch to **Trajectory**. Use the Harness sidebar to reopen conversations, add workspaces, manage plugins and open automation tasks. **Workspace Write** applies the upstream approval policy. Review requested actions in the agent UI. Starting an upstream plugin or enabling another provider can require its own credentials or dependencies.
+Type a request in **New Session**. Ask about an actual file in the chosen folder. Expand the completed step to inspect the tool result, or switch to **Trajectory**. Use the EvonBot sidebar to reopen conversations, add workspaces, manage plugins and open automation tasks. **Workspace Write** applies the upstream approval policy. Review requested actions in the agent UI. Starting an upstream plugin or enabling another provider can require its own credentials or dependencies.
 
 Switch to **EvonInfer** while the agent works and back to **EvonBot** to continue. The current editor stays mounted during a mode change. Harness saves completed conversations in the private EvonWork library. **Model activity** displays the model, request IDs, HTTP status and wall time for the last 40 completed calls in memory. Turn off **Record timings for this workspace** to clear that list. **EvonInfer → Settings → Recording** separately controls the engine's persistent trace journal.
 
