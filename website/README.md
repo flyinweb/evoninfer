@@ -1,6 +1,14 @@
 # EvonWork website
 
-The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The opening illustrations show EvonBot handling a task on a personal MacBook or through a shared Mac mini or Mac Studio. Visitors can name the personal bot preview in the current tab. The personal performance figure links to the measured M2 Max recurrent workload. The shared view links to private HTTPS setup for a Tailscale network. The product gallery uses [recorded client screens](../docs/assets).
+The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. Visitors can name the personal MacBook bot preview. Its performance figure links to the measured M2 Max recurrent workload. In the shared illustration, select Home, Office or Train to inspect that member’s EvonBot screen. Network restores the view of all three clients and the headless inference host. The shared view links to private HTTPS setup over Tailscale. The product gallery uses [recorded client screens](../docs/assets).
+
+## Community feedback
+
+The footer links to the [GitHub issue forms](https://github.com/flyinweb/evoninfer/issues/new/choose) and the stable [Discord feedback page](https://evonwork.vercel.app/discord/). The feedback draft stays in the browser until its author copies and shares it.
+
+For the EvonWork Discord community, use one forum post per report in `#feedback`. Apply a topic tag such as Bug, Performance or Idea. Use Needs info while gathering reproduction steps. Once a GitHub issue exists, link it in the post, add a link to the public thread in the issue and mark the post Tracked. Add Fixed and the release version after verifying a fix.
+
+Create the invite for the feedback forum with unlimited uses and no expiry. Verify the destination while signed out, then publish it in [the Discord page](public/discord/index.html). The footer and the GitHub issue chooser both use that page, so invite rotation takes one edit. The page directs visitors to GitHub while a public invite is pending.
 
 ## Phone navigation
 

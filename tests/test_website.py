@@ -64,14 +64,19 @@ def test_site_links_and_mac_measurements():
         if link.startswith("#"):
             assert url.fragment in page.ids, link
         elif not url.netloc:
-            assert (PUBLIC / url.path.lstrip("/")).is_file(), link
+            asset = PUBLIC / url.path.lstrip("/")
+            if url.path.endswith("/"):
+                asset /= "index.html"
+            assert asset.is_file(), link
         elif (
             url.netloc == "github.com"
             and "/flyinweb/evoninfer/blob/main/" in url.path
         ):
             assert (ROOT / url.path.split("/blob/main/")[1]).is_file(), link
     share_image = "assets/evonwork-local-and-shared.jpg"
-    assert f'content="https://evonwork.vercel.app/{share_image}"' in PAGE
+    assert (
+        f'content="https://evonwork.vercel.app/{share_image}?v=tailnet"' in PAGE
+    )
     assert (PUBLIC / share_image).is_file()
     markup = " ".join(PAGE.split())
     hero = markup.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
@@ -213,11 +218,11 @@ def test_mac_website_controls_and_compact_window(website):
             expect(capture).to_be_focused()
             page.set_viewport_size({"width": 430, "height": 830})
             page.get_by_role("button", name="Open navigation").click()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Compare"
             ).click()
             assert page.url.endswith("#compare")
-            assert not page.get_by_role("navigation").is_visible()
+            assert not page.get_by_role("navigation", name="Main").is_visible()
             assert page.evaluate(
                 "document.documentElement.scrollWidth === innerWidth"
             )
@@ -278,6 +283,36 @@ def test_mobile_site_touch_history_and_screenshot_size(
             assert "bot-shared-mac" in shared_image.evaluate(
                 "async e => { await e.decode(); return e.currentSrc; }"
             )
+            scene = page.locator("#family-team .shared-art")
+            for view, word in (
+                ("Home", "hike"),
+                ("Office", "code review"),
+                ("Train", "meeting notes"),
+            ):
+                radio = scene.get_by_role("radio", name=view, exact=True)
+                radio.tap()
+                expect(radio).to_be_checked()
+                expect(scene).to_have_attribute(
+                    "data-network-view", view.lower()
+                )
+                expect(scene.locator(".network-description")).to_contain_text(
+                    word
+                )
+                assert "bot-shared-mac.webp" in shared_image.evaluate(
+                    "async e => { await e.decode(); return e.currentSrc; }"
+                )
+            scene.get_by_role("radio", name="Network", exact=True).tap()
+            expect(scene.locator(".network-hotspots")).to_be_visible()
+            scene.locator('.network-hotspots label[for="view-office"]').tap()
+            expect(
+                scene.get_by_role("radio", name="Office", exact=True)
+            ).to_be_checked()
+            scene.get_by_role("radio", name="Office", exact=True).focus()
+            page.keyboard.press("ArrowLeft")
+            expect(
+                scene.get_by_role("radio", name="Home", exact=True)
+            ).to_be_checked()
+            scene.get_by_role("radio", name="Network", exact=True).tap()
             page.reload()
             expect(team).to_have_attribute("aria-selected", "true")
             expect(page.locator("#family-team")).to_contain_text(
@@ -299,12 +334,12 @@ def test_mobile_site_touch_history_and_screenshot_size(
             menu = page.get_by_role("button", name="Open navigation")
             assert menu.bounding_box()["height"] >= 44
             menu.tap()
-            expect(page.get_by_role("navigation")).to_be_visible()
+            expect(page.get_by_role("navigation", name="Main")).to_be_visible()
             page.go_back()
             expect(menu).to_be_visible()
-            expect(page.get_by_role("navigation")).to_be_hidden()
+            expect(page.get_by_role("navigation", name="Main")).to_be_hidden()
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Product", exact=True
             ).tap()
             expect(page.locator("#product-heading")).to_be_focused()
@@ -346,7 +381,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             close.tap()
             expect(viewer).to_be_hidden()
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Agent lab"
             ).tap()
             choice = page.get_by_role("combobox", name="Benchmark workload")
@@ -361,7 +396,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             page.reload()
             expect(choice).to_have_value("prefix")
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Compare"
             ).tap()
             expect(page.locator("#compare-heading")).to_be_focused()
@@ -387,7 +422,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             compare.select_option("")
             assert page.locator(".compare-table tbody tr:visible").count() > 5
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Open source", exact=True
             ).tap()
             expect(page.locator("#source-heading")).to_be_focused()
@@ -395,6 +430,59 @@ def test_mobile_site_touch_history_and_screenshot_size(
                 page.get_by_role("link", name="Explore the source")
             ).to_have_attribute("href", "https://github.com/flyinweb/evoninfer")
             assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+def test_footer_feedback_links_and_private_draft(website):
+    from playwright.sync_api import expect, sync_playwright
+
+    chooser = "https://github.com/flyinweb/evoninfer/issues/new/choose"
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        try:
+            context = browser.new_context(
+                viewport={"width": 320, "height": 568},
+                permissions=["clipboard-read", "clipboard-write"],
+            )
+            page = context.new_page()
+            page.goto(website + "/#feedback")
+            channels = page.get_by_role("navigation", name="Feedback channels")
+            expect(
+                channels.get_by_role("link", name="GitHub Issues")
+            ).to_have_attribute("href", chooser)
+            channels.get_by_role("link", name="Discord feedback").click()
+            expect(page).to_have_url(website + "/discord/")
+            expect(page.get_by_role("heading", level=1)).to_have_text(
+                "Discord feedback"
+            )
+            expect(
+                page.get_by_role("link", name="Open GitHub Issues")
+            ).to_have_attribute("href", chooser)
+            draft = page.get_by_label("Your draft")
+            text = "Timed out when opening a new workspace."
+            requests = []
+            page.on("request", lambda r: requests.append(r.url))
+            draft.fill(text)
+            page.get_by_role("button", name="Copy draft").click()
+            expect(page.get_by_role("status")).to_have_text("Draft copied.")
+            assert page.evaluate("navigator.clipboard.readText()") == text
+            page.evaluate(
+                "Object.defineProperty(navigator,'clipboard',{value:undefined})"
+            )
+            page.get_by_role("button", name="Copy draft").click()
+            expect(draft).to_be_focused()
+            assert draft.evaluate(
+                "e => e.selectionEnd - e.selectionStart"
+            ) == len(text)
+            assert not requests
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            fresh = context.new_page()
+            fresh.goto(website + "/discord/")
+            expect(fresh.get_by_label("Your draft")).not_to_have_value(text)
         finally:
             browser.close()
 

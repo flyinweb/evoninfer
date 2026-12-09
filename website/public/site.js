@@ -21,6 +21,31 @@ botName.disabled = false;
 botName.addEventListener('input', showBotName);
 window.addEventListener('pageshow', showBotName);
 
+const networkFigure = document.querySelector('.shared-art');
+const networkPicker = networkFigure.querySelector('.network-picker');
+const networkPhoto = networkFigure.querySelector('img');
+const networkSource = networkFigure.querySelector('source');
+const networkHotspots = networkFigure.querySelector('.network-hotspots');
+const networkCaption = networkFigure.querySelector('.network-description');
+const overviewCaption = networkCaption.textContent.trim();
+const overviewAlt = networkPhoto.alt;
+const mobileMedia = networkSource.media;
+function showNetworkView() {
+  const choice = networkPicker.querySelector('input:checked');
+  const overview = choice.value === 'network';
+  networkFigure.dataset.networkView = choice.value;
+  networkHotspots.hidden = !overview;
+  networkSource.media = overview ? mobileMedia : 'not all';
+  networkCaption.textContent = overview
+    ? overviewCaption
+    : choice.dataset.caption;
+  networkPhoto.alt = overview ? overviewAlt : '';
+}
+networkPicker.hidden = false;
+networkPicker.addEventListener('change', showNetworkView);
+window.addEventListener('pageshow', showNetworkView);
+showNetworkView();
+
 function selections() {
   return Array.from(
     document.querySelectorAll('[data-tab][aria-selected="true"]'),

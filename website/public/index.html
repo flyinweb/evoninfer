@@ -26,13 +26,13 @@
     <meta property="og:url" content="https://evonwork.vercel.app/" />
     <meta
       property="og:image"
-      content="https://evonwork.vercel.app/assets/evonwork-local-and-shared.jpg"
+      content="https://evonwork.vercel.app/assets/evonwork-local-and-shared.jpg?v=tailnet"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="EvonBot at work on a MacBook and on a private Tailscale network centered on a Mac Studio. In both setups, Qwen runs on a Mac you control."
+      content="One personal MacBook. Three EvonBot workspaces at home, at the office and on a train, sharing one headless Mac Studio over Tailscale."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
@@ -226,38 +226,84 @@
             <figure
               class="hero-art shared-art"
               aria-label="Family and small-team workspace preview"
+              data-network-view="network"
             >
-              <picture>
-                <source
-                  media="(max-width: 700px)"
-                  srcset="/assets/bot-shared-mac-mobile.webp"
-                />
-                <img
-                  src="/assets/bot-shared-mac.webp"
-                  alt="A Mac Studio hosts Qwen for two MacBooks. EvonBot reads meeting notes and produces a team brief in the chat."
-                  width="1320"
-                  height="880"
-                  loading="lazy"
-                />
-              </picture>
-              <figcaption class="shared-legend">
-                <span><strong>Members</strong>EvonBot on each Mac</span>
-                <span><strong>Private network</strong>Tailscale</span>
-                <span
-                  ><strong>Inference host</strong>Mac mini or Mac Studio</span
-                >
+              <div class="network-photo">
+                <picture>
+                  <source
+                    media="(max-width: 700px)"
+                    srcset="/assets/bot-shared-mac-mobile.webp?v=tailnet"
+                  />
+                  <img
+                    src="/assets/bot-shared-mac.webp?v=tailnet"
+                    width="1536"
+                    height="1024"
+                    loading="lazy"
+                    alt="Three front-facing MacBooks show a weekend checklist at home, a code review at the office and a meeting brief on a train. Their private Tailscale connections converge on one headless Mac Studio."
+                  />
+                </picture>
+                <div class="network-hotspots" aria-hidden="true" hidden>
+                  <label for="view-home"></label>
+                  <label for="view-office"></label>
+                  <label for="view-train"></label>
+                </div>
+              </div>
+              <figcaption class="network-caption">
+                <fieldset class="network-picker" hidden>
+                  <legend class="sr">
+                    Explore the private network and member screens
+                  </legend>
+                  <label
+                    ><input
+                      type="radio"
+                      name="network-view"
+                      value="network"
+                      checked
+                    /><span>Network</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      id="view-home"
+                      name="network-view"
+                      value="home"
+                      data-caption="At home, EvonBot plans a Saturday hike and Sunday brunch."
+                    /><span>Home</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      id="view-office"
+                      name="network-view"
+                      value="office"
+                      data-caption="At the office, EvonBot shows the changed lines in a code review."
+                    /><span>Office</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      id="view-train"
+                      name="network-view"
+                      value="train"
+                      data-caption="On the train, EvonBot turns meeting notes into a brief."
+                    /><span>Train</span></label
+                  >
+                </fieldset>
+                <p class="network-description" aria-live="polite">
+                  One headless Mac Studio runs Qwen for all three workspaces.
+                </p>
               </figcaption>
             </figure>
             <div class="hero-details">
               <p class="intro">
-                One Mac mini or Mac Studio runs Qwen for your family or small
-                team. Each person works in EvonBot on their own Mac. Model
-                requests travel privately to the host over Tailscale.
+                Use EvonBot from home, the office or a train. Tailscale carries
+                prompts and replies over encrypted connections to the same Mac
+                mini or Mac Studio. Qwen runs on that Mac.
               </p>
               <p class="shared-access">
                 <svg class="icon" aria-hidden="true">
                   <use href="#i-stack" /></svg
-                >One model host · an application key for each person
+                >You choose who can connect. Each person gets their own key.
               </p>
               <div class="actions">
                 <a class="button primary" href="#shared-setup"
@@ -1454,6 +1500,26 @@ open dist</code></pre>
       </section>
     </main>
     <footer>
+      <section
+        id="feedback"
+        class="shell footer-feedback"
+        aria-labelledby="feedback-heading"
+      >
+        <div>
+          <h2 id="feedback-heading">Feedback</h2>
+          <p>Tell us what happened on your Mac.</p>
+        </div>
+        <nav class="feedback-links" aria-label="Feedback channels">
+          <a href="/discord/"
+            ><strong>Discord feedback</strong
+            ><span>Community help and report template</span></a
+          >
+          <a href="https://github.com/flyinweb/evoninfer/issues/new/choose"
+            ><strong>GitHub Issues</strong
+            ><span>Report a bug, a slowdown or an idea</span></a
+          >
+        </nav>
+      </section>
       <div class="shell footer-inner">
         <a class="brand" href="#main"
           ><img
