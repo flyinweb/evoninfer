@@ -241,7 +241,10 @@ def test_mobile_site_touch_history_and_screenshot_size(
             img = capture.locator("img")
             img.scroll_into_view_if_needed()
             size = img.evaluate(
-                "(e) => [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight]"
+                """async e => {
+                    await e.decode();
+                    return [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight];
+                }"""
             )
             assert size[2] and abs(size[0] / size[1] - size[2] / size[3]) < 0.02
             capture.tap()
