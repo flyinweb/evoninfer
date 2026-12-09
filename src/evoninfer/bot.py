@@ -22,6 +22,8 @@ from evoninfer.client import NoRedirect
 from evoninfer.http import RequestError
 
 VERSION = "0.2.2rc2"
+# An older live workspace can own the same library and model credential.
+WORKSPACE_PROTOCOL = 2
 LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 
 
@@ -55,6 +57,28 @@ def configure_model(gateway, model, context, maximum, documents):
     return [
         {"id": "ui-brand-official", "disabled": True},
         {"insert": [{"id": "evonbot-ui", "name": "@evoninfer/evonbot-ui"}]},
+        {
+            "insert": [
+                {
+                    "id": "evonbot-chat",
+                    "name": "@deepseek-ai/dsh-agent-preset",
+                    "config": {
+                        "id": "evon-chat",
+                        "name": "Chat",
+                        "description": "Ask questions and continue a conversation without workspace tools.",
+                        "order": 2,
+                        "plugins": [
+                            {
+                                "name": "@deepseek-ai/dsh-persona",
+                                "config": {
+                                    "prefix": "You are EvonBot. Answer the user directly in their language."
+                                },
+                            }
+                        ],
+                    },
+                }
+            ]
+        },
         {
             "id": "llm-pi-ai",
             "config": {
@@ -155,11 +179,15 @@ class Bot:
         if (self.root / "active.json").is_file():
             with contextlib.suppress(OSError, KeyError, ValueError):
                 _, active = self._control("status", timeout=0.7)
+        update = bool(active.get("ready")) and (
+            active.get("workspace_protocol") != WORKSPACE_PROTOCOL
+        )
         return {
             "available": executable() is not None
             and importlib.util.find_spec("aiohttp") is not None,
             "version": VERSION,
-            "ready": bool(active.get("ready")),
+            "ready": bool(active.get("ready")) and not update,
+            "update_required": update,
             "instance": active.get("instance", ""),
             "conflict": bool(active.get("conflict")),
             "recording": self.store.setting("bot_record_activity", True),
@@ -184,6 +212,10 @@ class Bot:
             status = self.status()
             if self.starting or status["ready"]:
                 return status
+            if status["update_required"]:
+                raise RequestError(
+                    "Reopen the workspace with this version of EvonBot.", 409
+                )
             if status["conflict"]:
                 raise RequestError(
                     "Reconnect the workspace to the selected model.", 409
@@ -445,6 +477,10 @@ class Bot:
 
     def entry(self):
         """Mint a single-use capability for the second, isolated browser origin."""
+        if self.status()["update_required"]:
+            raise RequestError(
+                "Reopen the workspace with this version of EvonBot.", 409
+            )
         try:
             port, data = self._control("entry")
             return port, data["ticket"]

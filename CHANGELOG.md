@@ -2,6 +2,8 @@
 
 ## 0.1.0 release candidate · December 2026
 
+- Expanded the workspace to fit wide displays and made the model picker and weight comparison readable in dark and light appearances.
+- Fixed silent local Qwen turns in EvonBot, added a lightweight Chat preset and distinguished incomplete streams from completed replies in Model activity.
 - Named the client **EvonWork**, the agent **EvonBot** and the inference workspace **EvonInfer**. Existing CLI commands, API routes and local library paths remain compatible.
 
 - Redesigned EvonInfer and EvonBot for the Mac and browser with Refract materials, light and dark appearances, keyboard-operated inspectors and persistent mode selection.

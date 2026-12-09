@@ -21,7 +21,7 @@ from aiohttp import (
 )
 
 from evoninfer import bot_brand
-from evoninfer.bot import binding
+from evoninfer.bot import WORKSPACE_PROTOCOL, binding
 from evoninfer.config import validate_secret
 
 LIMIT = 300 * 1024**2  # Matches the Harness document upload limit.
@@ -45,6 +45,18 @@ REQUEST_HEADERS = (
     "If-None-Match",
 )
 SHELL_ASSETS = {"harness-theme.css", "harness-theme.js", "brand.svg"}
+
+
+def output_error(code, message):
+    """Encode an OpenAI stream error the Harness adapter displays in the turn."""
+    event = {
+        "error": {
+            "message": message,
+            "type": "model_output_error",
+            "code": code,
+        }
+    }
+    return b"data: " + json.dumps(event).encode() + b"\n\n"
 
 
 def describe_functions(tools):
@@ -165,6 +177,7 @@ class BotGateway:
     def _activity(self):
         return {
             "instance": self.instance,
+            "workspace_protocol": WORKSPACE_PROTOCOL,
             "model": self.model,
             "calls": list(self.calls),
             "ready": bool(self.upstream_cookie),
@@ -297,21 +310,23 @@ class BotGateway:
                     text="Invalid inference JSON"
                 ) from error
             if isinstance(payload, dict):
-                # The ready-made title task needs only a short visible answer.
-                if not payload.get("tools"):
-                    payload.setdefault("reasoning_effort", "off")
-                else:
+                if payload.get("tools"):
+                    # Preserve the engine's tool-trained reasoning profile.
                     describe_functions(payload["tools"])
+                else:
+                    # A direct Chat or title request needs a visible answer.
+                    payload.setdefault("reasoning_effort", "off")
                 # pi-ai 1.3 reserves 4,096 tokens on top of its estimated tool
-                # catalog size. Its one-token fallback can truncate the tool
-                # call on a 16K Qwen even when the real tokenizer has room.
+                # catalog size. Small positive estimates also truncate replies.
+                # The engine validates the real prompt before generation.
+                budget = payload.get("max_tokens")
                 if (
                     payload.get("tools")
-                    and payload.get("max_tokens") == 1
-                    and self.maximum > 1
+                    and type(budget) is int
+                    and 0 < budget < min(self.maximum, 1024)
                 ):
                     fitted = payload
-                    fitted["max_tokens"] = min(self.maximum, 1024)
+                    fitted["max_tokens"] = self.maximum
                 body = json.dumps(payload, ensure_ascii=False).encode()
         started = time.monotonic()
         try:
@@ -323,10 +338,13 @@ class BotGateway:
                     headers=headers,
                     allow_redirects=False,
                 ) as remote:
+                    outcome = (
+                        "http_error" if remote.status >= 400 else "complete"
+                    )
                     if (
                         fitted
                         and remote.status == 400
-                        and fitted["max_tokens"] > 1
+                        and fitted["max_tokens"] > 64
                     ):
                         detail = await remote.read()
                         # Retry only an explicit rejection from pre-generation
@@ -336,7 +354,7 @@ class BotGateway:
                             in detail
                         ):
                             fitted["max_tokens"] = max(
-                                1, fitted["max_tokens"] // 4
+                                64, fitted["max_tokens"] // 4
                             )
                             body = json.dumps(
                                 fitted, ensure_ascii=False
@@ -347,6 +365,15 @@ class BotGateway:
                             body=detail,
                             content_type=remote.content_type,
                         )
+                    elif (
+                        local_qwen
+                        and path == "/v1/chat/completions"
+                        and remote.status == 200
+                        and remote.content_type == "text/event-stream"
+                    ):
+                        response, outcome = await self._model_stream(
+                            req, remote
+                        )
                     else:
                         response = await self._stream(req, remote)
                     if req.method == "POST" and self.recording:
@@ -354,6 +381,7 @@ class BotGateway:
                             {
                                 "route": path,
                                 "status": remote.status,
+                                "outcome": outcome,
                                 "request_id": remote.headers.get(
                                     "X-Request-ID", ""
                                 ),
@@ -367,6 +395,78 @@ class BotGateway:
             raise web.HTTPBadGateway(
                 text="Inference server unavailable"
             ) from error
+
+    async def _model_stream(self, req, remote):
+        """Forward native single-choice SSE and reject a silent assistant turn."""
+        headers = {
+            k: remote.headers[k]
+            for k in RESPONSE_HEADERS
+            if k in remote.headers
+        }
+        response = web.StreamResponse(
+            headers={**headers, "Cache-Control": "no-store"}
+        )
+        await response.prepare(req)
+        visible = finished = done = False
+        outcome = "interrupted"
+        message = "The model connection ended before the reply finished. Send your message again."
+        try:
+            # Native GenerationFrames writes one JSON data line per SSE event.
+            async for line in remote.content:
+                if line.startswith(b"data:"):
+                    data = line[5:].strip()
+                    if data == b"[DONE]":
+                        if not finished:
+                            break
+                        done = True
+                    else:
+                        event = json.loads(data)
+                        if "error" in event:
+                            await response.write(line.rstrip() + b"\n\n")
+                            outcome = "model_error"
+                            done = True
+                            break
+                        for choice in event.get("choices", []):
+                            delta = choice.get("delta", {})
+                            visible |= bool(
+                                (delta.get("content") or "").strip()
+                                or delta.get("tool_calls")
+                            )
+                            if reason := choice.get("finish_reason"):
+                                finished = True
+                                outcome = (
+                                    "length_limit"
+                                    if reason == "length"
+                                    else "complete"
+                                )
+                                if not visible:
+                                    outcome = "empty_reply"
+                                    message = (
+                                        "The model reached its output limit before answering. Shorten the conversation or increase the output budget."
+                                        if reason == "length"
+                                        else "The model returned no answer or tool call. Send your message again."
+                                    )
+                        if outcome == "empty_reply":
+                            break
+                await response.write(line)
+            if not done:
+                if outcome != "empty_reply":
+                    outcome = "interrupted"
+                await response.write(output_error(outcome, message))
+            await response.write_eof()
+        except (ConnectionResetError, BrokenPipeError):
+            # pi-ai can close its reader as soon as it sees the finish event.
+            if not finished:
+                outcome = "interrupted"
+            response.force_close()
+        except (ClientPayloadError, ValueError, asyncio.TimeoutError):
+            outcome = "interrupted"
+            try:
+                await response.write(output_error(outcome, message))
+                await response.write_eof()
+            except ConnectionError:
+                response.force_close()
+        return response, outcome
 
     async def _proxy(self, req):
         headers = {

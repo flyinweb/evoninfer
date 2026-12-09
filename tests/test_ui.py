@@ -87,6 +87,23 @@ def test_live_conversation_survives_reload_and_inspector_eviction(
         page.get_by_role("button", name="Send request").wait_for()
         assert len(received[-1]["messages"]) == 1
         assert received[-1]["user"] != received[0]["user"]
+        page.route(
+            "**/api/playground/chat/completions",
+            lambda route: route.fulfill(
+                content_type="text/event-stream",
+                body='data: {"choices":[{"delta":{"reasoning_content":"Working"}}]}\n\n'
+                'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n'
+                "data: [DONE]\n\n",
+            ),
+        )
+        page.get_by_label("Follow-up message").fill("Try this question")
+        page.get_by_role("button", name="Send request").click()
+        expect(page.get_by_role("alert")).to_contain_text("before answering")
+        assert page.locator("#pg-prompt").input_value() == "Try this question"
+        saved = page.evaluate(
+            "async () => (await fetch('/api/playground/session')).json()"
+        )
+        assert not saved["session"]["turns"][0]["committed"]
         browser.close()
 
 

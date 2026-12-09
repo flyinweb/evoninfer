@@ -21,12 +21,17 @@ export const groups = [
     [
       ['playground', 'Playground', 'code'],
       ['overview', 'Overview', 'grid'],
+    ],
+  ],
+  [
+    'Evaluation',
+    [
       ['datasets', 'Datasets', 'library'],
       ['runs', 'Evaluation runs', 'runs'],
     ],
   ],
   [
-    'Observability',
+    'Diagnostics',
     [
       ['hardware', 'Hardware & cache', 'cpu'],
       ['traces', 'Request traces', 'trace'],
@@ -67,13 +72,13 @@ export function navigation(s) {
       <img src="/brand.svg" alt="" />
       <div><b>EvonWork</b><small>EvonInfer</small></div>
     </div>
-    ${groups.slice(0, 2).map(
+    ${groups.slice(0, -1).map(
       ([title, items]) =>
         html`<div class="navgroup">${title}</div>
           ${nav(items)}`,
     )}
     <div class="sidefoot">
-      ${nav(groups[2][1])}
+      ${nav(groups.at(-1)[1])}
       <div class="build">
         <span class="build-mark"></span>EvonInfer
         <span>v${s.ws.version}</span>
@@ -94,8 +99,7 @@ export function navigation(s) {
         aria-label="Toggle navigation"
       >
         ${icon('sidebar')}</button
-      ><span class="crumb-parent">EvonWork</span
-      ><span aria-hidden="true">/</span><strong>${label}</strong>
+      >${bot ? html`<strong class="bot-context-name">EvonBot</strong>` : html`<span class="crumb-parent">EvonWork</span><span aria-hidden="true">/</span><strong>${label}</strong>`}
     </div>
     <nav class="mode-switch" aria-label="Workspace mode">
       <button

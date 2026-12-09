@@ -8,6 +8,14 @@ let current = '',
   error = '',
   autoAttempt = false;
 let activityKey = '';
+const outcomes = {
+  complete: 'Completed',
+  length_limit: 'Output limit reached',
+  empty_reply: 'No visible answer',
+  interrupted: 'Connection interrupted',
+  model_error: 'Model error',
+  http_error: 'Request failed',
+};
 function activity(s) {
   const info = s.bot || {};
   return html`<h2>Model activity</h2>
@@ -24,7 +32,7 @@ function activity(s) {
     ${
       info.calls?.length
         ? html`<ol class="bot-calls">
-            ${info.calls.slice(0, 8).map((c) => html`<li><b>${c.route.split('/').pop()}</b><span>HTTP ${c.status} · ${(c.elapsed_ms / 1000).toFixed(2)} s</span>${c.request_id ? html`<code>${c.request_id}</code>` : ''}</li>`)}
+            ${info.calls.slice(0, 8).map((c) => html`<li><b>${outcomes[c.outcome] || c.route.split('/').pop()}</b><span>HTTP ${c.status} · ${(c.elapsed_ms / 1000).toFixed(2)} s</span>${c.request_id ? html`<code>${c.request_id}</code>` : ''}</li>`)}
           </ol>`
         : html`<p class="sub">
             ${info.recording ? 'Completed model calls appear here as you work.' : 'Timing recording is off.'}
@@ -40,10 +48,7 @@ function welcome(s) {
     <div class="bot-intro">
       <div class="bot-mark">${icon('agent')}</div>
       <h1>EvonBot</h1>
-      <p>
-        Work with files, review changes and pick up a conversation where you
-        left off.
-      </p>
+      <p>Ask a question, work with files, or continue a saved conversation.</p>
     </div>
     <div class="bot-launch card">
       <h2>${starting ? 'Opening workspace…' : 'Open your workspace'}</h2>
@@ -62,8 +67,8 @@ function welcome(s) {
                 placeholder="Use a private workspace"
               />
               <p class="sub">
-                Choose an existing folder or use the private workspace.
-                Additional folders can be opened inside EvonBot.
+                Leave this blank to chat in a private workspace. Choose a folder
+                to give EvonBot access to your project files.
               </p>`
           : html`<p class="sub">
                 EvonWork includes EvonBot. For the web client, install the agent
@@ -72,10 +77,10 @@ function welcome(s) {
               <pre>uv run --extra bot evoninfer console</pre>`
       }
       <p class="bot-error" role="status">
-        ${error || state.error || (state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
+        ${error || state.error || (state.update_required ? 'An earlier EvonBot is running. Reopen it to use the updated workspace and your saved conversations.' : state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
       </p>
       <div class="actions">
-        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('EvonInfer setup', 'navigate', 'layers', '', 'setup') : ''}
+        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict || state.update_required ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.update_required ? 'Reopen workspace' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('EvonInfer setup', 'navigate', 'layers', '', 'setup') : ''}
       </div>
     </div>
   </section>`;
@@ -88,6 +93,7 @@ export function paintBot(s, api, onLens) {
       [
         info.available,
         info.conflict,
+        info.update_required,
         info.starting,
         opening,
         info.error,
@@ -141,6 +147,7 @@ export function paintBot(s, api, onLens) {
   } else if (
     info.workspace &&
     !info.conflict &&
+    !info.update_required &&
     !info.error &&
     !error &&
     s.d.online &&

@@ -44,14 +44,18 @@ def page(source):
 
 
 def modules(source):
-    """Adapt compiled UI copy without touching plugin identifiers or links."""
-    if b"DeepSeek Harness" not in source:
+    """Adapt the pinned UI modules for EvonWork's branding and window layout."""
+    if (
+        b"DeepSeek Harness" not in source
+        and b"dsh.conversation.contentWidth" not in source
+    ):
         return source
     parts = []
     offset = 0
     matches = list(MODULE.finditer(source))
     for index, match in enumerate(matches):
-        if match[1] not in PRODUCT_MODULES:
+        conversation = match[1] == b"@deepseek-ai/dsh-client-ui-conversation"
+        if not conversation and match[1] not in PRODUCT_MODULES:
             continue
         end = (
             matches[index + 1].start()
@@ -59,6 +63,27 @@ def modules(source):
             else len(source)
         )
         module = source[match.start() : end]
+        if conversation:
+            # The first drag starts at the JS default; match the 64px total
+            # gutter in harness-theme.css as well as the saved-width bound.
+            updated = module.replace(
+                b"const CONTENT_EDGE_BUDGET=176;",
+                b"const CONTENT_EDGE_BUDGET=64;",
+                1,
+            ).replace(
+                b"return Math.max(680,Math.min(columnWidth*.64,920))}",
+                b"return max}",
+                1,
+            )
+            updated = updated.replace(
+                b'"hero.headline":`Into the Unknown`',
+                b'"hero.headline":`What would you like to work on?`',
+                1,
+            )
+            if updated != module:
+                parts.extend((source[offset : match.start()], updated))
+                offset = end
+            continue
         if b"DeepSeek Harness" not in module:
             continue
         parts.append(source[offset : match.start()])

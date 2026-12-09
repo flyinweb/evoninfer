@@ -352,11 +352,13 @@ export function page(s) {
   ];
   return html`<div class="pg-heading signal-header">
       <div class="pg-title">
-        <span class="pg-engine-name">${icon('cpu')}${modelFor(s)}</span>
         <h1>Playground</h1>
-        <p class="sub">
-          ${p.runs.length ? `${p.runs.length} ${p.runs.length === 1 ? 'request' : 'requests'} in this conversation` : 'Start a conversation or try a sample task.'}
-        </p>
+        <div class="pg-context">
+          <span class="pg-engine-name">${icon('cpu')}${modelFor(s)}</span>
+          <span class="sub"
+            >${p.runs.length ? `${p.runs.length} ${p.runs.length === 1 ? 'request' : 'requests'} in this conversation` : 'New conversation'}</span
+          >
+        </div>
       </div>
       <div class="pg-window-tools">
         <button
@@ -566,6 +568,13 @@ async function send(s, { render, api, notice }, observation) {
     });
     r.state = 'Receiving';
     await receive(r, response, update);
+    if (composed && !r.text.trim() && !r.calls.some(Boolean)) {
+      throw Error(
+        r.finish === 'length' || r.finish === 'max_output_tokens'
+          ? 'The model reached the output limit before answering. Increase the output token limit or turn off reasoning, then send again.'
+          : 'The model returned no answer or tool call. Your message is ready to send again.',
+      );
+    }
     r.state =
       r.finish === 'length' || r.finish === 'max_output_tokens'
         ? 'Length limit'

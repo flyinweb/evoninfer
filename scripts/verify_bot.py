@@ -1,4 +1,4 @@
-"""Verify an actual file-tool round trip through the installed Harness web client."""
+"""Verify visible multi-turn answers or file tools through the real EvonBot UI."""
 
 import argparse
 import contextlib
@@ -8,6 +8,7 @@ import re
 import secrets
 import tempfile
 import threading
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,6 +18,56 @@ from evoninfer import config
 from evoninfer.bot import VERSION
 from evoninfer.connection import Connection
 from evoninfer.studio import StudioServer
+
+
+def check_conversation(agent, editor, scenario, receipt):
+    """Read each answer from its own assistant turn and wait for completion."""
+    if scenario == "chat":
+        agent.get_by_title("Choose the agent preset for your new task").click()
+        agent.get_by_text("Chat", exact=True).last.click()
+    prompts = (
+        [
+            (
+                "Read release.txt in this workspace using the file tool. What is its verification receipt? Reply with the receipt from the file.",
+                receipt,
+            )
+        ]
+        if scenario == "tools"
+        else [
+            (
+                "What is the capital of France? Give just the city name.",
+                "Paris",
+            ),
+            (
+                "Which river runs through that city? Give just the river name.",
+                "Seine",
+            ),
+        ]
+    )
+    turns = []
+    for number, (prompt, expected) in enumerate(prompts, 1):
+        start = time.monotonic()
+        editor.fill(prompt)
+        editor.press("Enter")
+        answer = (
+            agent.locator(
+                f'[data-chat-turn="{number}"][data-chat-flow-kind="assistant-step"]'
+            )
+            .get_by_text(re.compile(re.escape(expected), re.I))
+            .last
+        )
+        answer.wait_for(timeout=180_000)
+        agent.locator(
+            f'[data-turn-tail="{number}"][data-actions-reveal]'
+        ).wait_for()
+        turns.append(
+            {
+                "turn": number,
+                "expected": expected,
+                "visible_after_s": round(time.monotonic() - start, 2),
+            }
+        )
+    return turns, answer
 
 
 def verify(options):
@@ -48,7 +99,7 @@ def verify(options):
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=options.chromium)
                 page = browser.new_page(
-                    viewport={"width": 1440, "height": 900},
+                    viewport={"width": 1920, "height": 1080},
                     locale="en-US",
                     color_scheme="dark",
                     reduced_motion="reduce",
@@ -73,27 +124,23 @@ def verify(options):
                 )
                 agent.get_by_role("button", name="Continue", exact=True).click()
                 editor = agent.locator("[contenteditable=true]").first
-                editor.fill(
-                    "Read release.txt in this workspace using the file tool. What is its verification receipt? Reply with the receipt from the file."
+                turns, answer = check_conversation(
+                    agent, editor, options.scenario, receipt
                 )
-                editor.press("Enter")
-                agent.get_by_text(receipt, exact=False).last.wait_for(
-                    timeout=180_000
-                )
-                agent.get_by_text(
-                    re.compile(r"Completed in .+")
-                ).first.wait_for()
                 page.get_by_role("button", name="EvonInfer", exact=True).click()
                 page.get_by_role(
                     "heading", name="Playground", exact=True
                 ).wait_for()
                 page.get_by_role("button", name="EvonBot", exact=True).click()
-                agent.get_by_text(receipt, exact=False).last.wait_for()
+                answer.wait_for()
                 page.reload()
-                agent.get_by_text(receipt, exact=False).last.wait_for()
+                answer.wait_for()
                 status = studio.bot.status()
                 calls = status["calls"]
-                if len(calls) < 2 or any(c["status"] != 200 for c in calls):
+                if len(calls) < 2 or any(
+                    c["status"] != 200 or c["outcome"] != "complete"
+                    for c in calls
+                ):
                     raise RuntimeError(
                         "The two successful model calls could not be verified"
                     )
@@ -108,8 +155,13 @@ def verify(options):
                 return {
                     "harness_version": VERSION,
                     "model": status["model"],
-                    "receipt": receipt,
-                    "receipt_read_from_file": True,
+                    "scenario": options.scenario,
+                    "turns": turns,
+                    **(
+                        {"receipt": receipt, "receipt_read_from_file": True}
+                        if options.scenario == "tools"
+                        else {}
+                    ),
                     "mode_switch_restored": True,
                     "reload_restored": True,
                     "calls": calls,
@@ -131,6 +183,9 @@ def main():
     """Run a bounded verification against an existing local model."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api-url", default="http://127.0.0.1:18767/v1")
+    parser.add_argument(
+        "--scenario", choices=("tools", "chat", "agent-chat"), default="tools"
+    )
     parser.add_argument("--chromium", default=os.environ.get("CHROMIUM_PATH"))
     parser.add_argument("--output", type=Path)
     parser.add_argument("--screenshots", type=Path)

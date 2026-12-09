@@ -15,6 +15,30 @@ from evoninfer.store import Store
 from evoninfer.studio import StudioServer
 
 
+@pytest.fixture
+def contrast_ratio():
+    """Read the WCAG contrast of opaque text against its painted surface."""
+    return lambda locator: locator.evaluate(r"""element => {
+        const channels = css => css.match(/[\d.]+/g).map(Number);
+        function luminance(rgb) {
+          const [r, g, b] = rgb.map(channel => {
+            const v = channel / 255;
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        const fg = luminance(channels(getComputedStyle(element).color));
+        for (let e = element; e; e = e.parentElement) {
+          const rgba = channels(getComputedStyle(e).backgroundColor);
+          if (rgba.length === 4 && rgba[3] === 0) continue;
+          if (rgba.length === 4 && rgba[3] !== 1) throw Error("Translucent test surface");
+          const bg = luminance(rgba);
+          return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        }
+        throw Error("Missing painted surface");
+    }""")
+
+
 class ContractBackend:
     """Deterministic engine double for transport, grading and isolation tests."""
 

@@ -25,6 +25,7 @@ uv run --locked --extra inference evoninfer serve
 | Web workflows, agent sessions and mobile layout | `uv run playwright install chromium` then `uv run --locked --extra bot pytest -m browser` |
 | Native WebKit workspace and isolated navigation | On macOS run `uv run --locked --extra bot pytest tests/test_bot.py -k webkit` |
 | EvonBot file tool, local Qwen and conversation recovery | Start the model service, install Chromium, then run `uv run --locked --extra bot python scripts/verify_bot.py --output bot-result.json` |
+| Two visible replies in one EvonBot thread | Run the same verifier with `--scenario chat` for direct Q&A or `--scenario agent-chat` for the default Standard preset |
 | Code style | `make lint` |
 | Native Rust, Lean, Metal and kernel reference suite | `make native-test` |
 | Real SDK, Pi and prefix parity | `uv run --locked --extra inference python scripts/verify_live.py --pi --prefix --output live.json` |

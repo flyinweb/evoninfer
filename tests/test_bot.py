@@ -67,7 +67,9 @@ def test_modes_and_preferences_require_studio_session(system):
         )
 
 
-def test_real_harness_gateway_and_shared_identity(system, tmp_path):
+def test_real_harness_gateway_and_shared_identity(
+    system, tmp_path, monkeypatch
+):
     bot = start_bot(system, tmp_path)
     second = Bot(system.store, system.studio.connection, 23456)
     gateway = bot.gateway
@@ -121,6 +123,21 @@ def test_real_harness_gateway_and_shared_identity(system, tmp_path):
         second.record(False)
         assert not gateway.recording and not second.status()["calls"]
         second.record(True)
+    activity = gateway._activity
+    monkeypatch.setattr(
+        gateway,
+        "_activity",
+        lambda: {
+            k: v for k, v in activity().items() if k != "workspace_protocol"
+        },
+    )
+    assert second.status()["update_required"] and not second.status()["ready"]
+    with pytest.raises(RequestError, match="Reopen"):
+        second.entry()
+    with pytest.raises(RequestError, match="Reopen"):
+        second.start(str(tmp_path))
+    assert not gateway.stop_requested.is_set()
+    monkeypatch.setattr(gateway, "_activity", activity)
     second.close()
     assert bot.status()["ready"]
     bot.close()
@@ -140,6 +157,7 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
 
     def prepare(body):
         sent.append(body["max_tokens"])
+        assert "reasoning_effort" not in body
         if body["max_tokens"] > 64:
             raise RequestError(budget_error)
         assert (
@@ -171,7 +189,7 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
         body = {
             "model": MODEL,
             "messages": [{"role": "user", "content": "Read a file"}],
-            "max_tokens": 1,
+            "max_tokens": 17,
             "tools": [tool],
         }
         with httpx.Client(headers=headers) as client:
@@ -194,9 +212,56 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
         gateway.close()
 
 
+@pytest.mark.parametrize("has_answer", [True, False])
+def test_local_chat_stream_requires_text_or_a_tool_call(
+    system, monkeypatch, has_answer
+):
+    pytest.importorskip("aiohttp")
+    from evoninfer.bot_gateway import BotGateway
+    from evoninfer.config import MODEL
+
+    execute = system.backend.execute
+
+    def reply(body):
+        assert body["reasoning_effort"] == "high"
+        result = execute(body)
+        choice = result["choices"][0]
+        choice["message"] = {
+            "role": "assistant",
+            "reasoning_content": "Checking.",
+            "content": "Paris" if has_answer else "",
+        }
+        choice["finish_reason"] = "stop" if has_answer else "length"
+        return result
+
+    monkeypatch.setattr(system.backend, "execute", reply)
+    gateway = BotGateway(system.studio.connection, MODEL)
+    gateway.start()
+    try:
+        response = httpx.post(
+            f"http://127.0.0.1:{gateway.port}/_model/v1/chat/completions",
+            headers={"Authorization": "Bearer " + gateway.model_token},
+            json={
+                "model": MODEL,
+                "messages": [{"role": "user", "content": "Which city?"}],
+                "stream": True,
+                "reasoning_effort": "high",
+            },
+        )
+        response.raise_for_status()
+        assert ('"Paris"' in response.text) == has_answer
+        assert ("[DONE]" in response.text) == has_answer
+        assert ("before answering" in response.text) != has_answer
+        assert gateway.calls[0]["outcome"] == (
+            "complete" if has_answer else "empty_reply"
+        )
+    finally:
+        gateway.close()
+
+
 @pytest.mark.browser
 def test_harness_reads_workspace_and_restores_thread(
-    system, tmp_path, monkeypatch
+    system, tmp_path, monkeypatch, contrast_ratio
 ):
     from playwright.sync_api import sync_playwright
 
@@ -258,7 +323,9 @@ def test_harness_reads_workspace_and_restores_thread(
         if not Path(chrome).is_file():
             pytest.skip("Install Chromium")
         browser = browsers.chromium.launch(executable_path=chrome)
-        page = browser.new_page(locale="en-US")
+        page = browser.new_page(
+            locale="en-US", viewport={"width": 1920, "height": 1000}
+        )
         page.set_default_timeout(30000)
         page.goto(system.studio.launch_url())
         page.get_by_label("Working folder", exact=True).fill(str(tmp_path))
@@ -279,6 +346,35 @@ def test_harness_reads_workspace_and_restores_thread(
             == "EvonBot"
         )
         editor = agent.locator("[contenteditable=true]").first
+        card = agent.locator("[data-composer-card]")
+        column = agent.locator("[data-conversation-content]").first
+        assert (
+            card.bounding_box()["width"]
+            >= column.bounding_box()["width"] * 0.92
+        )
+        agent.get_by_role("button", name="Select model", exact=False).click()
+        agent.get_by_role("menuitem", name="Model", exact=False).first.click()
+        option = agent.get_by_role(
+            "menuitemradio", name="qwen4-35b-a3b", exact=True
+        )
+        menu = agent.locator(
+            "[data-menu-material]:has([role=menuitemradio][aria-checked=true])"
+        )
+        for tone in ("light", "dark"):
+            page.locator("html").evaluate(
+                "(n, tone) => n.dataset.tone = tone", tone
+            )
+            agent.locator(f'html[data-evoninfer-tone="{tone}"]').wait_for()
+            assert option.get_attribute("aria-checked") == "true"
+            assert contrast_ratio(menu) >= 4.5
+            assert contrast_ratio(option) >= 4.5
+        option.click()
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert column.evaluate(
+            "n => n.ownerDocument.documentElement.scrollWidth <= innerWidth"
+        )
+        assert page.locator(".bot-context-name").is_visible()
+        page.set_viewport_size({"width": 1440, "height": 900})
         editor.fill("Read receipt.txt and give me the receipt.")
         page.get_by_role("button", name="EvonInfer", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()

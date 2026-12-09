@@ -1,6 +1,7 @@
 """Cover profile persistence, process ownership, footprint control and trace clocks."""
 
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -12,6 +13,27 @@ import pytest
 
 from evoninfer import instance, memory, preferences, telemetry
 from evoninfer.store import Store
+
+
+def test_server_closes_once_on_repeated_shutdown_signals(monkeypatch):
+    from evoninfer.cli import _serve
+
+    handlers = {}
+    monkeypatch.setattr(
+        signal, "signal", lambda sig, fn: handlers.update({sig: fn})
+    )
+    events = []
+
+    def stop():
+        events.append("request")
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGTERM):
+            handlers[sig](sig, None)
+
+    server = SimpleNamespace(
+        handle_request=stop, server_close=lambda: events.append("closed")
+    )
+    _serve(server, before_close=lambda: events.append("released"))
+    assert events == ["request", "closed", "released"]
 
 
 def test_profile_precedence_conflicts_and_validation(tmp_path, monkeypatch):

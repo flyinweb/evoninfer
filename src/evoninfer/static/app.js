@@ -192,7 +192,9 @@ async function act(action, id, el) {
   if (action === 'bot-reconnect') {
     if (
       window.confirm(
-        'Reconnect EvonBot to the selected inference server? This ends active EvonBot tasks and keeps saved conversations.',
+        s.bot?.update_required
+          ? 'Reopen this workspace with the updated EvonBot? Active tasks will stop. Your saved conversations will be available.'
+          : 'Reconnect EvonBot to the selected inference server? This ends active EvonBot tasks and keeps saved conversations.',
       )
     )
       await openBot(s, api, bindLens, true);

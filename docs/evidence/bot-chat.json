@@ -1,0 +1,35 @@
+{
+  "harness_version": "0.2.2rc2",
+  "model": "qwen4-35b-a3b",
+  "scenario": "chat",
+  "turns": [
+    {
+      "turn": 1,
+      "expected": "Paris",
+      "visible_after_s": 3.4
+    },
+    {
+      "turn": 2,
+      "expected": "Seine",
+      "visible_after_s": 0.82
+    }
+  ],
+  "mode_switch_restored": true,
+  "reload_restored": true,
+  "calls": [
+    {
+      "route": "/v1/chat/completions",
+      "status": 200,
+      "outcome": "complete",
+      "request_id": "req_110b081ae61d4599a7eeae7086070d43",
+      "elapsed_ms": 443
+    },
+    {
+      "route": "/v1/chat/completions",
+      "status": 200,
+      "outcome": "complete",
+      "request_id": "req_c5668de60d1d47eab17542c008291420",
+      "elapsed_ms": 2996
+    }
+  ]
+}

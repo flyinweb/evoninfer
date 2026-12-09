@@ -19,12 +19,19 @@ from evoninfer.store import Store
 
 
 def _serve(server, before_close=None):
-    stop = threading.Event()
+    stopping = False
+
+    def request_stop(_signal, _frame):
+        # The bootloader and the desktop process group may both deliver TERM.
+        # A signal can interrupt its own handler; this assignment takes no lock.
+        nonlocal stopping
+        stopping = True
+
     for name in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(name, lambda *_: stop.set())
+        signal.signal(name, request_stop)
     server.timeout = 0.5
     try:
-        while not stop.is_set():
+        while not stopping:
             server.handle_request()
     finally:
         server.server_close()

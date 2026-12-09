@@ -10,8 +10,8 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 @pytest.mark.browser
-@pytest.mark.parametrize("width", [1360, 390])
-def test_choose_review_and_verify(system, width):
+@pytest.mark.parametrize("width", [1920, 390])
+def test_choose_review_and_verify(system, width, contrast_ratio):
     system.store.set("local_endpoint", system.url)
     with sync_playwright() as p:
         executable = os.environ.get("CHROMIUM_PATH") or (
@@ -34,6 +34,20 @@ def test_choose_review_and_verify(system, width):
         action.select_option("download")
         page.get_by_label("Weight package").select_option("MLX Q3 text")
         page.get_by_text("Compare all 12 weight packages").click()
+        selection = page.locator(".setup-selected td").first
+        for tone in ("light", "dark"):
+            page.locator("html").evaluate(
+                "(n, tone) => n.dataset.tone = tone", tone
+            )
+            assert contrast_ratio(selection) >= 4.5
+            assert (
+                contrast_ratio(
+                    page.locator("select[name=variant] option:checked")
+                )
+                >= 4.5
+            )
+        card = page.locator(".setup-card").bounding_box()
+        assert width - (card["x"] + card["width"]) <= 36
         expect(
             page.get_by_role("cell", name="Numerical reference · download")
         ).to_be_visible()

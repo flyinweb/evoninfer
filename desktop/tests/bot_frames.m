@@ -76,13 +76,32 @@ int main(void) {
          "addEventListener('error',e=>report('script error '+(e.error?.name||e.target?.tagName||'unknown')),true);"
          "addEventListener('unhandledrejection',e=>report('rejection '+(e.reason?.name||'unknown')));"
          "addEventListener('DOMContentLoaded',()=>{report('DOM ready');"
-         "const check=()=>{if(top!==window && document.documentElement.lang==='en' && "
-         "document.querySelector('[contenteditable=true]')){report('workspace-ready');return true}return false};"
+         "let step=0;"
+         "if(top!==window)setTimeout(()=>{if(document.querySelector('[contenteditable=true]'))"
+         "report('picker step '+step+' brand '+!!document.querySelector('.evonbot-wordmark')+' dialog '+!!document.querySelector('[role=dialog],dialog[open]')"
+         "+' trigger '+!!document.querySelector('button[aria-label^=\"Select model\"]')+' selected '+!!document.querySelector('[role=menuitemradio][aria-checked=true]'))},3500);"
+         "const check=()=>{if(top===window || !document.querySelector('[contenteditable=true]'))return false;"
+         "const brand=document.querySelector('[data-slot=\"sidebar.brand.name\"]');"
+         "if(brand?.textContent?.trim()!=='EvonBot')return false;"
+         "const notice=[...document.querySelectorAll('[role=dialog] button,dialog[open] button')].find(b=>b.textContent.trim()==='Continue');"
+         "if(notice){notice.click();return false}"
+         "const trigger=document.querySelector('button[aria-label^=\"Select model\"]');"
+         "if(step===0 && trigger && !trigger.disabled){step=1;trigger.click();return false}"
+         "const level=[...document.querySelectorAll('[role=menuitem]')].find(b=>b.textContent.trim().startsWith('Model'));"
+         "if(step===1 && level){step=2;level.click();return false}"
+         "const row=document.querySelector('[role=menuitemradio][aria-checked=true]');"
+         "if(!row || !row.getBoundingClientRect().width)return false;"
+         "const paint=getComputedStyle(row.closest('[data-menu-material]'));"
+         "const lum=c=>{const a=c.match(/[0-9.]+/g).map(Number).slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});"
+         "return a[0]*.2126+a[1]*.7152+a[2]*.0722};"
+         "const fg=lum(getComputedStyle(row).color),bg=lum(paint.backgroundColor);"
+         "if((Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)<4.5 || paint.backgroundColor.startsWith('rgba'))return false;"
+         "report('workspace-ready');return true};"
          "if(!check()){const changes=new MutationObserver(()=>{if(check())changes.disconnect()});"
          "changes.observe(document.documentElement,{subtree:true,childList:true,attributes:true})}},{once:true});";
     [config.userContentController addUserScript:[[WKUserScript alloc]
         initWithSource:observer injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
-    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1000, 700)
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1440, 900)
         styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
     WKWebView *view = [[WKWebView alloc] initWithFrame:window.contentView.bounds configuration:config];
     window.contentView = view;
@@ -94,13 +113,13 @@ int main(void) {
     evoninfer_install_toolbar((__bridge void *)window, (__bridge void *)view);
     [view loadRequest:[NSURLRequest requestWithURL:driver.studio]];
     if (!WaitUntil(^BOOL { return driver.bot != nil; }, 55)) {
-      fputs("Agent editor did not become ready in WebKit.\n", stderr);
+      fputs("EvonBot and its readable model picker did not become ready in WebKit.\n", stderr);
       return 2;
     }
     if ([driver.bot.port isEqual:driver.studio.port]) return 3;
     [view loadRequest:[NSURLRequest requestWithURL:driver.bot]];
     if (!WaitUntil(^BOOL { return driver.rejected; }, 5)) return 4;
-    puts("WebKit opened the agent editor on the isolated port and kept top-level navigation pinned.");
+    puts("WebKit verified the EvonBot wordmark, editor, model picker contrast and isolated frame.");
   }
   return 0;
 }

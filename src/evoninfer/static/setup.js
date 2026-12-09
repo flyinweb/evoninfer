@@ -152,22 +152,20 @@ function options(x) {
     p = x.plan;
   const suggested = p?.suggested || o;
   return html`<section class="card inset setup-card">
-      <div class="setup-title">
-        <span class="setup-glyph">${icon('cpu')}</span>
-        <div>
-          <h2>${o.host.chip}</h2>
-          <p>
-            ${gib(o.host.ram_bytes)} unified memory ·
-            ${o.host.gpu_cores ? o.host.gpu_cores + ' GPU cores · ' : ''}${o.host.os}
-            · ${o.host.arch} · Memory pressure ${o.pressure}
-          </p>
-        </div>
+    <div class="setup-title">
+      <span class="setup-glyph">${icon('cpu')}</span>
+      <div>
+        <h2>${o.host.chip}</h2>
+        <p>
+          ${gib(o.host.ram_bytes)} unified memory ·
+          ${o.host.gpu_cores ? o.host.gpu_cores + ' GPU cores · ' : ''}${o.host.os}
+          · ${o.host.arch} · Memory pressure ${o.pressure}
+        </p>
       </div>
-      <p class="setup-recommend">
-        <b>Recommended · ${suggested.recommended}</b> · ${suggested.reason}
-        ${c.intent !== 'verify' && c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
-      </p>
+    </div>
+    <div class="setup-columns">
       <form id="setup-options">
+        <h3>Configuration</h3>
         <div class="setup-grid">
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
@@ -219,20 +217,35 @@ function options(x) {
               </details>`
         }
       </form>
-      ${p ? html`${estimate(p)}${p.blocks.map((m) => html`<p class="note warn">${m}</p>`)}` : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}
-      <div class="actions">
-        <button
-          type="button"
-          class="btn primary"
-          data-action="setup-review"
-          ${!p ? 'disabled' : ''}
-        >
-          Review configuration ${icon('arrow')}</button
-        >${c.intent === 'serve' && p?.blocks.length ? btn('Switch to download only', 'setup-download', null, '') : ''}
-        ${btn('Connection settings', 'navigate', null, 'flat', 'connection')}
-      </div>
-    </section>
-    ${variants(o, c)}`;
+      <section class="setup-summary" aria-label="Configuration estimate">
+        <h3>
+          ${c.intent === 'verify' ? 'Verification' : 'Estimated resources'}
+        </h3>
+        ${
+          c.intent !== 'verify'
+            ? html`<p class="setup-recommend">
+                <strong>Recommended · ${suggested.recommended}</strong
+                ><span>${suggested.reason}</span>
+                ${c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
+              </p>`
+            : ''
+        }
+        ${p ? html`${estimate(p)}${p.blocks.map((m) => html`<p class="note warn">${m}</p>`)}` : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}
+      </section>
+    </div>
+    ${variants(o, c)}
+    <div class="actions">
+      <button
+        type="button"
+        class="btn primary"
+        data-action="setup-review"
+        ${!p ? 'disabled' : ''}
+      >
+        Review configuration ${icon('arrow')}</button
+      >${c.intent === 'serve' && p?.blocks.length ? btn('Switch to download only', 'setup-download', null, '') : ''}
+      ${btn('Connection settings', 'navigate', null, 'flat', 'connection')}
+    </div>
+  </section>`;
 }
 function review(x) {
   const p = x.plan,

@@ -1,3 +1,14 @@
+// The upstream presenter can restore its own saved theme after frame load.
+// Keep its body selectors in sync with the appearance chosen in EvonWork.
+function syncTone() {
+  const tone = document.documentElement.dataset.evoninferTone;
+  if (tone)
+    document.body.toggleAttribute('data-ds-dark-theme', tone === 'dark');
+}
+new MutationObserver(syncTone).observe(document.body, {
+  attributes: true,
+  attributeFilter: ['data-ds-dark-theme'],
+});
 // Only the authenticated, direct Studio wrapper may update presentation.
 window.addEventListener('message', (e) => {
   if (
@@ -15,8 +26,5 @@ window.addEventListener('message', (e) => {
   root.dataset.evoninferMaterial =
     e.data.material === 'solid' ? 'solid' : 'system';
   // Use the upstream palette for dialogs, code, menus and form controls as well.
-  document.body.toggleAttribute(
-    'data-ds-dark-theme',
-    root.dataset.evoninferTone === 'dark',
-  );
+  syncTone();
 });
