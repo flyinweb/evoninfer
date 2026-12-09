@@ -190,6 +190,17 @@ def test_studio_settings_private_and_durable(system):
         ).is_success
         data = c.get("/api/settings").json()
         assert system.key not in str(data)
+        assert data["material"] == "system"
+        assert c.post(
+            "/api/settings/material", json={"material": "solid"}
+        ).is_success
+        assert (
+            c.post(
+                "/api/settings/material", json={"material": "unrecognized"}
+            ).status_code
+            == 400
+        )
+        assert c.get("/api/settings").json()["material"] == "solid"
         data["profile"]["total_mib"] = 65536
         assert c.post(
             "/api/settings",

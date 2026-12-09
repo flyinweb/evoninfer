@@ -72,7 +72,10 @@ export function navigation(s) {
     )}
     <div class="sidefoot">
       ${nav(groups[2][1])}
-      <div class="build">Studio / v${s.ws.version}</div>
+      <div class="build">
+        <span class="build-mark"></span>Inference Studio
+        <span>v${s.ws.version}</span>
+      </div>
     </div>`;
   const label = groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
   const top = html`<div class="crumb">
@@ -80,10 +83,13 @@ export function navigation(s) {
         class="btn icon mobilemenu"
         type="button"
         data-action="menu"
+        aria-controls="sidebar"
+        aria-expanded="${window.matchMedia('(max-width: 759px)').matches ? document.body.classList.contains('menu-open') : !document.body.classList.contains('sidebar-hidden')}"
         aria-label="Toggle navigation"
       >
         ${icon('sidebar')}</button
-      >${icon('layers')}Workspace <span>/</span><strong>${label}</strong>
+      ><span class="crumb-parent">Studio</span><span aria-hidden="true">/</span
+      ><strong>${label}</strong>
     </div>
     <div class="badge ${s.d.online ? '' : 'off'}">
       <span class="dot"></span

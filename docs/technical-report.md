@@ -8,6 +8,10 @@ Across 32 matched two-call CI tickets on this Mac, the integrated server deliver
 
 The shared Studio host reads an offline file lock, sizes the selected volumes and binds approval to the exact choice, revision, transfer estimate and applicable engine settings. Source reuse is checked by digest. Each setup job holds a process lock and the native server retains its separate model ownership lease. The desktop app carries a native worker and pinned dependency launcher. Its model process monitors the owning Studio through an inherited pipe. [Setup and recovery](model-setup.md) · [Distributed-client measurement](evidence/model-setup.json)
 
+## Playground and native controls
+
+The December 9 client uses the same session and trace interfaces in the browser and embedded WebKit view. The AppKit toolbar sends two fixed navigation events to its own web view. A cached canvas draws the masthead independently of streamed token updates. Workspace material preferences live in the authenticated local Studio store and survive a change of desktop port. The live gallery includes a two-call CI fixture and a raw Responses request for bundled GSM8K case `gsm-0`. The December 8 throughput measurements below retain their original qualification scope. [Live capture and design](design/README.md) · [Native toolbar test](../desktop/tests/workspace_toolbar.m)
+
 ## Reproducible system
 
 | Layer | Tested configuration |

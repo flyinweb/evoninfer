@@ -738,6 +738,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "evoninfer-desktop"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "libc",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1854,16 +1865,6 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "evoninfer-desktop"
-version = "0.1.0"
-dependencies = [
- "libc",
- "serde_json",
- "tauri",
- "tauri-build",
 ]
 
 [[package]]

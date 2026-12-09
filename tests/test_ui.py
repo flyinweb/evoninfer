@@ -107,6 +107,31 @@ def test_studio_workflow(system, viewport):
         assert page.evaluate(
             "document.documentElement.scrollWidth <= innerWidth"
         )
+        page.emulate_media(
+            color_scheme="dark", contrast="more", reduced_motion="reduce"
+        )
+        assert (
+            page.locator("#topbar").evaluate(
+                "el => getComputedStyle(el).backdropFilter"
+            )
+            == "none"
+        )
+        assert page.locator(".signal-field").is_hidden()
+        page.emulate_media(
+            color_scheme="light",
+            contrast="no-preference",
+            reduced_motion="no-preference",
+        )
+        if viewport[0] >= 991:
+            prompt = page.get_by_label("Your message")
+            prompt.fill("Unsent draft")
+            page.set_viewport_size({"width": 850, "height": viewport[1]})
+            page.locator("#pg-inspector").wait_for(state="hidden")
+            page.set_viewport_size(
+                {"width": viewport[0], "height": viewport[1]}
+            )
+            page.locator("#pg-inspector").wait_for()
+            assert prompt.input_value() == "Unsent draft"
 
         def go(name):
             if viewport[0] < 760:
@@ -123,6 +148,16 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("button", name="Return fixture result").wait_for()
         page.get_by_role("button", name="Return fixture result").click()
         page.locator(".pg-answer").filter(has_text="ev-104-cedar").wait_for()
+        inspector = page.get_by_role("button", name="Inspector", exact=True)
+        if viewport[0] < 991:
+            assert inspector.get_attribute("aria-expanded") == "false"
+            inspector.click()
+        page.keyboard.press("Control+Alt+0")
+        assert page.locator("#pg-inspector").is_hidden()
+        page.keyboard.press("Control+Alt+0")
+        assert page.get_by_label("Inspected request").evaluate(
+            "el => document.activeElement === el"
+        )
         page.get_by_role("button", name="Trace", exact=True).click()
         page.get_by_role("heading", name="Execution timeline").wait_for()
         page.get_by_role("button", name="Full request trace").click()
@@ -225,6 +260,22 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("button", name="Test & connect").click()
         page.get_by_text("Connected to inference server.").wait_for()
         go("Settings")
+        page.get_by_role("button", name="Appearance", exact=True).click()
+        material = page.locator("#workspace-material")
+        material.select_option("solid")
+        page.locator("html[data-material=solid]").wait_for(state="attached")
+        page.reload()
+        page.locator("html[data-material=solid]").wait_for(state="attached")
+        page.get_by_role("button", name="Appearance", exact=True).click()
+        assert material.input_value() == "solid"
+        assert (
+            page.locator("#topbar").evaluate(
+                "el => getComputedStyle(el).backdropFilter"
+            )
+            == "none"
+        )
+        material.select_option("system")
+        page.locator("html[data-material=system]").wait_for(state="attached")
         page.get_by_role("button", name="Memory & cache", exact=True).click()
         budget = page.get_by_role(
             "spinbutton", name="Total engine budget", exact=False

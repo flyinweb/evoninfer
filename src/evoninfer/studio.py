@@ -47,6 +47,8 @@ ASSETS = {
     "playground-protocol.js",
     "playground-format.js",
     "playground.css",
+    "workspace.css",
+    "signal.js",
     "style.css",
     "brand.svg",
     "geist.woff2",
@@ -253,10 +255,17 @@ class StudioHandler(Handler):
                 keys.revoke(store, route.rsplit("/", 1)[1])
                 return {"revoked": True}
             raise RequestError("Unsupported key operation", 405)
+        if route == "/api/settings/material" and method == "POST":
+            material = self.body(1024).get("material")
+            if material not in ("system", "solid"):
+                raise ValueError("Choose system or solid workspace controls")
+            store.set("workspace_material", material)
+            return {"material": material}
         if route == "/api/settings":
             if method == "GET":
                 return {
                     **preferences.read(store),
+                    "material": store.setting("workspace_material", "system"),
                     "defaults": preferences.DEFAULTS,
                     "keys": keys.catalog(store)
                     if conn.credentials()[0]

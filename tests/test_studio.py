@@ -59,6 +59,8 @@ def test_studio_assets_and_boundaries(system):
         "dialogs.js",
         "geist.woff2",
         "style.css",
+        "workspace.css",
+        "signal.js",
     ):
         assert httpx.get(system.base + "/" + name).status_code == 200
     with login(system) as c:

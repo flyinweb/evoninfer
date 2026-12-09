@@ -36,6 +36,7 @@ The shared Playground keeps a tab-local conversation and the twelve latest wire 
 | Decision | Reason | Consequence |
 | --- | --- | --- |
 | Tauri 2 with the system webview | A single implementation can cover desktop, web and offline dataset workflows. | The distributed macOS client bundles a small host. Rust is required to build it from source. |
+| System toolbar with a shared workspace | AppKit can follow the installed macOS material and accessibility settings while the browser shares the conversation and inspector code. | Two fixed actions reach only the owning WebKit view. Studio persists the workspace surface preference independently of an engine profile. |
 | Native inference as a separate process | A server can serve Pi, SDK clients and multiple Studio instances simultaneously. | The downloadable client can run on a machine without model weights. |
 | Embed the inferd queue and MFlashKV batch interface | GPU admission, slot policy and page transfer need native lifecycle and resource ownership. | Both components are pinned, compiled locally and retain their upstream notices. |
 | Reference-verified DFlash and conservative headroom | Faster output is valuable only when the task still succeeds and state can fit. | Admission can return HTTP 429. Accuracy and throughput are evaluated together. |

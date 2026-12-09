@@ -2,7 +2,9 @@
 
 Run a local agent model on Apple silicon, test its tool calls and inspect each request. The same English workspace runs in a macOS app and in a browser. The inference server runs independently and exposes OpenAI-compatible endpoints.
 
-![Playground generating a tool-assisted answer on an Apple M2 Max](docs/assets/studio-playground.png)
+![Playground generating a tool-assisted answer on an Apple M2 Max](docs/assets/playground-conversation.png)
+
+[Five design previews](docs/design/README.md) · [Dark appearance](docs/assets/playground-dark.png) · [Request swimlanes](docs/assets/studio-swimlanes.png)
 
 ## Quick start
 

@@ -4,9 +4,11 @@ import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
 import * as pg from './playground.js';
 import * as onboarding from './setup.js';
+import { drawSignal } from './signal.js';
 
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
+const wideWorkspace = window.matchMedia('(min-width: 991px)');
 const pages = {
   playground: pg.page,
   setup: onboarding.page,
@@ -24,6 +26,8 @@ const s = {
   d: { online: false },
   traces: [],
   page: 'playground',
+  inspectorOpen: wideWorkspace.matches,
+  inspectorChosen: false,
   play: pg.newSession(),
   search: '',
   category: '',
@@ -67,7 +71,10 @@ function render() {
   document.getElementById('sidebar').innerHTML = String(side);
   document.getElementById('topbar').innerHTML = String(top);
   main.innerHTML = String(pages[s.page](s));
-  if (s.page === 'playground') pg.restoreScroll(s.play);
+  if (s.page === 'playground') {
+    pg.restoreScroll(s.play);
+    drawSignal(main.querySelector('.signal-field'));
+  }
   const select = document.getElementById('category');
   if (select) select.value = s.category;
   document.title =
@@ -91,6 +98,7 @@ async function sync(foreground = true) {
   const saved =
     !s.ws.url || changedConnection ? await api('playground/session') : null;
   if (seq !== serial || (saved && saved.endpoint !== ws.url)) return;
+  document.documentElement.dataset.material = settings.material;
   const onlineChanged = s.d.online !== d.online;
   if (saved) {
     s.play.controller?.abort();
@@ -124,17 +132,45 @@ function navigate(page, push = true) {
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
+function showInspector(open, focus = false) {
+  s.inspectorOpen = open;
+  const panel = document.getElementById('pg-inspector');
+  if (!panel) return;
+  const hadFocus = panel.contains(document.activeElement);
+  panel.hidden = !open;
+  panel.closest('.pg-layout').dataset.inspector = open ? 'open' : 'closed';
+  const toggle = document.getElementById('inspector-toggle');
+  toggle.setAttribute('aria-expanded', String(open));
+  if (open && focus) document.getElementById('pg-scope')?.focus();
+  if (!open && (focus || hadFocus)) toggle.focus();
+}
+wideWorkspace.addEventListener('change', (e) => {
+  if (!s.inspectorChosen) showInspector(e.matches);
+});
 async function act(action, id, el) {
   if (action.startsWith('setup-')) {
     await onboarding.action(action, s, { api, render, navigate, notice, sync });
     return;
   }
   if (action === 'menu') {
-    document.body.classList.toggle(
-      window.matchMedia('(max-width: 759px)').matches
-        ? 'menu-open'
-        : 'sidebar-hidden',
+    const compact = window.matchMedia('(max-width: 759px)').matches;
+    const active = document.body.classList.toggle(
+      compact ? 'menu-open' : 'sidebar-hidden',
     );
+    document
+      .querySelector('.mobilemenu')
+      ?.setAttribute('aria-expanded', String(compact ? active : !active));
+    if (compact && active) document.querySelector('#sidebar .current')?.focus();
+    return;
+  }
+  if (action === 'inspector') {
+    if (modal.open) return;
+    s.inspectorChosen = true;
+    if (s.page !== 'playground') {
+      s.inspectorOpen = true;
+      navigate('playground');
+      showInspector(true, true);
+    } else showInspector(!s.inspectorOpen, true);
     return;
   }
   if (action === 'memory-settings') {
@@ -349,8 +385,12 @@ document.addEventListener('click', (e) => {
     if (
       document.body.classList.contains('menu-open') &&
       !e.target.closest('#sidebar')
-    )
+    ) {
       document.body.classList.remove('menu-open');
+      document
+        .querySelector('.mobilemenu')
+        .setAttribute('aria-expanded', 'false');
+    }
     return;
   }
   if (el.dataset.page) {
@@ -381,6 +421,21 @@ document.addEventListener('change', async (e) => {
       document.querySelector('#matches').innerHTML = String(v.matches(s));
     }
     if (el.id === 'run-dataset') dlg.updateRun(s);
+    if (el.id === 'workspace-material') {
+      el.disabled = true;
+      try {
+        const { material } = await api('settings/material', 'POST', {
+          material: el.value,
+        });
+        serial++;
+        document.documentElement.dataset.material = material;
+        s.settings.material = material;
+        notice('Workspace appearance saved.');
+      } finally {
+        el.value = s.settings.material;
+        el.disabled = false;
+      }
+    }
     if (el.id === 'trace-switch') {
       el.disabled = true;
       try {
@@ -494,7 +549,32 @@ document.addEventListener('submit', async (e) => {
   }
 });
 window.addEventListener('evoninfer-settings', () => navigate('settings'));
+window.addEventListener('evoninfer-sidebar', () => act('menu').catch(errors));
+window.addEventListener('evoninfer-inspector', () =>
+  act('inspector').catch(errors),
+);
+window.matchMedia('(max-width: 759px)').addEventListener('change', () => {
+  document.body.classList.remove('menu-open', 'sidebar-hidden');
+  document
+    .querySelector('.mobilemenu')
+    ?.setAttribute(
+      'aria-expanded',
+      String(!window.matchMedia('(max-width: 759px)').matches),
+    );
+});
 document.addEventListener('keydown', (e) => {
+  if (
+    e.key === 'Escape' &&
+    !modal.open &&
+    document.activeElement?.closest('#pg-inspector')
+  ) {
+    act('inspector').catch(errors);
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'Digit0') {
+    e.preventDefault();
+    if (!modal.open) act('inspector').catch(errors);
+  }
   if ((e.metaKey || e.ctrlKey) && e.key === ',') {
     e.preventDefault();
     navigate('settings');
@@ -502,6 +582,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.body.classList.contains('menu-open')) {
     document.body.classList.remove('menu-open');
     document.querySelector('.mobilemenu').focus();
+    document
+      .querySelector('.mobilemenu')
+      .setAttribute('aria-expanded', 'false');
   }
 });
 window.addEventListener('popstate', () =>

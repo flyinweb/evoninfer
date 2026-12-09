@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup fusion native native-test test lint studio desktop engine-package reports verify
+.PHONY: setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify
 setup:
 	uv sync --locked --extra inference
 
@@ -28,6 +28,11 @@ studio:
 
 desktop:
 	uv run --locked --group desktop python scripts/build_desktop.py
+
+desktop-toolbar-test:
+	mkdir -p .build
+	xcrun clang -fobjc-arc -mmacosx-version-min=13.0 -framework AppKit -framework WebKit desktop/src-tauri/src/workspace_toolbar.m desktop/tests/workspace_toolbar.m -o .build/toolbar-test
+	.build/toolbar-test
 
 engine-package: native
 	$(PYTHON) scripts/package_engine.py

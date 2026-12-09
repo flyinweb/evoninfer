@@ -2,7 +2,7 @@
 
 Open **Model setup** in the sidebar. An offline Playground also offers **Set up local inference**. The same wizard serves the macOS app and the web console. It inspects the machine running the local Studio host. A Studio connected to a remote endpoint offers an explicit **Set up this Mac** action.
 
-![Model setup reviewing existing Q4 and DFlash2 files on the reference Mac](assets/model-setup.png)
+![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
 ## Choose
 

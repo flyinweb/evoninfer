@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Playground design directions · evoninfer</title>
+    <link rel="stylesheet" href="directions.css" />
+    <script defer src="directions.js"></script>
+  </head>
+  <body>
+    <header class="gallery-head">
+      <div>
+        <h1>Playground design directions</h1>
+        <p>
+          Compare the same two-turn agent task on Q-104. The first view is a
+          capture of the shipping client.
+        </p>
+      </div>
+      <nav aria-label="Design directions">
+        <a href="#apple">1 · Apple Design</a><a href="#refract">2 · Refract</a
+        ><a href="#workbench">3 · Mac Design</a><a href="#guided">4 · Axiom</a
+        ><a href="#adaptive">5 · SwiftUI</a>
+      </nav>
+    </header>
+    <main>
+      <section id="apple" class="direction active" aria-label="Apple Design">
+        <img
+          class="live"
+          alt="Running Playground with a two-turn Q-104 conversation, returned receipt and a linked execution timeline"
+          src="../assets/playground-conversation.png"
+        />
+      </section>
+      <section
+        id="refract"
+        class="direction optical"
+        aria-label="Refract Liquid Glass"
+      >
+        <div class="optic-rail">
+          <span class="appmark" aria-label="evoninfer">e</span><span>⌘</span
+          ><span class="rail-on">◈</span><span>≋</span><span>◴</span>
+        </div>
+        <div class="opt-chrome">
+          <strong>evoninfer</strong><span> / </span> Playground <i></i
+          ><span class="opt-status">● &nbsp; Engine online</span>
+        </div>
+        <div class="optic-stage">
+          <div class="filament one"></div>
+          <div class="filament two"></div>
+          <div class="filament three"></div>
+          <article class="glass-thread">
+            <div class="session-tag">Conversation · Agent tool</div>
+            <h2>Agent session</h2>
+            <div class="opt-message">
+              <small>You</small>
+              <p>
+                Read CI run Q-104 with <code>read_ci_run</code>. Report its
+                status and receipt.
+              </p>
+            </div>
+            <div class="opt-tool">
+              <span>ƒ</span>
+              <div><b>read_ci_run</b><small>Q-104</small></div>
+              <em>Returned</em>
+            </div>
+            <div class="opt-answer">
+              <small>Assistant</small>
+              <h3>CI run passed.</h3>
+              <p>The tool returned receipt <code>ev-104-cedar</code>.</p>
+            </div>
+          </article>
+          <section class="lens" aria-label="Floating trace inspector">
+            <button
+              class="grip"
+              aria-label="Move inspector with drag or arrow keys"
+            >
+              <i></i>
+            </button>
+            <div class="lens-caption">
+              <span class="spark">✧</span> <span>Request 02</span>
+            </div>
+            <h3>Trace inspector</h3>
+            <div class="lens-rule"></div>
+            <div class="lens-row">
+              <span>Tool</span><code>read_ci_run</code>
+            </div>
+            <div class="lens-row"><span>Ticket</span><code>Q-104</code></div>
+            <div class="lens-row">
+              <span>Status</span><b>✓ &nbsp; Passed</b>
+            </div>
+            <div class="lens-receipt">
+              <small>Returned receipt</small><code>ev-104-cedar</code>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section
+        id="workbench"
+        class="direction workbench"
+        aria-label="Mac Design"
+      >
+        <div class="benchbar">
+          <strong>evoninfer</strong><span class="divider"></span
+          ><span>Workspace</span><b>Q-104</b
+          ><span class="bench-model">qwen4-35b-a3b</span>
+        </div>
+        <div class="bench-grid">
+          <nav class="run-tree" aria-label="Select a request">
+            <h3>Requests</h3>
+            <p>Agent session</p>
+            <button data-run="1">
+              <span>01</span><b>Tool call</b><small>read_ci_run</small>
+            </button>
+            <button data-run="2" aria-pressed="true">
+              <span>02</span><b>Tool return</b><small>Q-104</small>
+            </button>
+            <div class="tree-meta">
+              <span class="square-ok">✓</span> Session complete
+            </div>
+          </nav>
+          <div class="editor">
+            <div class="editor-tab">
+              <span>{ }</span> <b id="source-tab">tool-result.json</b>
+            </div>
+            <div class="editor-head">
+              <small>Playground / Agent session</small>
+              <h2 id="source-heading">Tool response</h2>
+            </div>
+            <pre id="source-code" aria-label="Selected JSON"><code>01   {
+02     "status": "passed",
+03     "receipt": "ev-104-cedar"
+04   }</code></pre>
+            <div class="trace-table">
+              <h3>Execution timeline</h3>
+              <div class="time-key">
+                <span>Second request</span><span>835.91 ms</span>
+              </div>
+              <div class="trace-line">
+                <span>Queue</span><i class="b-queue"></i><code>0.04 ms</code>
+              </div>
+              <div class="trace-line">
+                <span>Prepare</span><i class="b-prepare"></i
+                ><code>2.27 ms</code>
+              </div>
+              <div class="trace-line">
+                <span>Prefill</span><i class="b-prefill"></i
+                ><code>93.05 ms</code>
+              </div>
+              <div class="trace-line">
+                <span>Decode</span><i class="b-decode"></i
+                ><code>738.68 ms</code>
+              </div>
+              <div class="trace-line">
+                <span>Delivery</span><i class="b-delivery"></i
+                ><code>0.18 ms</code>
+              </div>
+            </div>
+          </div>
+          <section class="property">
+            <small>Inspector</small>
+            <h3>Request details</h3>
+            <dl>
+              <dt>Protocol</dt>
+              <dd>Chat Completions</dd>
+              <dt>Method</dt>
+              <dd>POST</dd>
+              <dt>Model</dt>
+              <dd>qwen4-35b-a3b</dd>
+              <dt>Workspace</dt>
+              <dd>Playground</dd>
+              <dt>Ticket</dt>
+              <dd>Q-104</dd>
+              <dt>Receipt</dt>
+              <dd>ev-104-cedar</dd>
+            </dl>
+          </section>
+        </div>
+      </section>
+      <section id="guided" class="direction guide" aria-label="Axiom Design">
+        <header class="guide-top">
+          <strong>evoninfer</strong
+          ><span>Playground &nbsp; / &nbsp; Agent verification</span>
+        </header>
+        <div class="guide-body">
+          <nav class="steps" aria-label="Verification steps">
+            <span class="guide-badge">Agent tool</span>
+            <h3>Verification</h3>
+            <button data-step="0">
+              <i>1</i><span>Review the request</span>
+            </button>
+            <button data-step="1"><i>2</i><span>Inspect the tool</span></button>
+            <button data-step="2" aria-pressed="true">
+              <i>3</i><span>Verify the receipt</span>
+            </button>
+          </nav>
+          <div class="guide-detail">
+            <small id="guide-index">Step 3 of 3</small>
+            <h2 id="guide-title">Verify the receipt</h2>
+            <p id="guide-copy">
+              Compare the assistant’s answer with the receipt returned by the
+              local CI fixture.
+            </p>
+            <article class="evidence">
+              <span id="evidence-label">Tool receipt</span
+              ><strong id="evidence-main">ev-104-cedar</strong>
+              <div>
+                <small id="evidence-left">Ticket Q-104</small
+                ><b id="evidence-right">✓ &nbsp; Status passed</b>
+              </div>
+            </article>
+            <p class="guide-proof" id="guide-proof">
+              The assistant returned the same status and receipt.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section
+        id="adaptive"
+        class="direction adaptive"
+        aria-label="What’s New in SwiftUI"
+      >
+        <div class="adaptive-title">
+          <strong>evoninfer</strong><span>Playground</span><i></i
+          ><code>Q-104</code>
+        </div>
+        <div class="aqua-outer">
+          <div class="aqua-orbit orbit-a"></div>
+          <div class="aqua-orbit orbit-b"></div>
+          <div class="aqua-wrap">
+            <div class="floatingbar">
+              <strong>Agent session</strong>
+              <div class="floating-actions">
+                <button data-panel="receipt" aria-expanded="false">
+                  ▣ &nbsp; Inspector</button
+                ><button
+                  data-panel="more"
+                  aria-expanded="true"
+                  aria-label="More actions"
+                >
+                  •••
+                </button>
+              </div>
+            </div>
+            <div class="aqua-menu" id="aqua-menu">
+              <span>Session actions</span
+              ><button data-panel="receipt">▣ &nbsp; Inspect receipt</button
+              ><button data-panel="request">⌘ &nbsp; Show request</button>
+            </div>
+            <article class="aqua-paper">
+              <div class="paper-label">
+                <span class="check-icon">✓</span><span>Agent tool result</span>
+              </div>
+              <h2>CI run Q-104</h2>
+              <p>Completed with a verified tool receipt.</p>
+              <dl>
+                <dt>Status</dt>
+                <dd>Passed</dd>
+                <dt>Tool</dt>
+                <dd>read_ci_run</dd>
+                <dt>Receipt</dt>
+                <dd>ev-104-cedar</dd>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

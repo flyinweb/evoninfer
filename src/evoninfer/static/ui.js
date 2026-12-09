@@ -28,6 +28,8 @@ export function html(strings, ...values) {
   );
 }
 const paths = {
+  inspector: 'M3 5h18v14H3z M15 5v14 M17 8h2m-2 3h2',
+  appearance: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 3v18 M15 6v12 M18 9v6',
   settings:
     'M10 3h4l.7 2.5 2 .9 2.3-.7 2 3.4-1.7 1.8v2.2l1.7 1.8-2 3.4-2.3-.7-2 .9L14 21h-4l-.7-2.5-2-.9-2.3.7-2-3.4 1.7-1.8v-2.2L3 9.1l2-3.4 2.3.7 2-.9z M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
   sidebar: 'M3 5h18v14H3z M9 5v14 M5 8h2m-2 3h2',

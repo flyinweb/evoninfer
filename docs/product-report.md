@@ -4,7 +4,9 @@
 
 evoninfer gives a developer a local workspace for testing an agent against a real model, inspecting a failed tool round trip and measuring what a change costs. On the local four-client CI workload, the installed service completed 32/32 tickets at 10.26 and 10.64 correct jobs per minute in two runs. The recorded stock v0.3.75 controls completed 25/32 at 3.50. The distributable product is a macOS client. The same screens work in a browser. The model server can be on the operator's Mac or at a separately configured HTTPS endpoint. [Installed measurements](evidence/production-agents.json) · [Final package repeat](evidence/production-agents-repeat.json)
 
-![The default Playground after a two-turn CI tool exchange on the reference Mac](assets/studio-playground.png)
+![The default Playground after a two-turn CI tool exchange on the reference Mac](assets/playground-conversation.png)
+
+The December 9 design update puts session actions and an on-demand inspector alongside the conversation. Operators can keep the trace visible during a tool exchange or devote the full reading area to the answer. The native client exposes both pane commands through AppKit. [Design comparison and verification](design/README.md) · [Settings](assets/studio-settings.png)
 
 Source operators on the 38-core, 96 GiB M2 Max can opt into a local Qwen4 compiler. On four matched four-client seeds, the embedded profile served 15.27 correct jobs per minute against 10.71 for the tuned default, with 32/32 passes in both arms. Removing the seed that triggered a default-worker recovery gave a 20.7% gain. The same candidate took longer to complete the single-client workload. The operator can switch profiles at service startup and inspect archive usage in request measurements. [Hardware-specific results and limitations](qualification.md#qwen4-on-the-38-core-m2-max)
 

@@ -8,6 +8,11 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 struct Host(Mutex<Option<Child>>);
 
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn evoninfer_install_toolbar(window: *mut std::ffi::c_void, webview: *mut std::ffi::c_void);
+}
+
 fn stop_host(child: &mut Child) {
     let group = -(child.id() as i32);
     // The host has a dedicated process group, including its Python bootloader.
@@ -58,14 +63,41 @@ fn main() {
                     )?;
                     application.insert(&settings, 2)?;
                 }
+                for item in menu.items()? {
+                    let Some(view) = item.as_submenu() else {
+                        continue;
+                    };
+                    if view.text()? == "View" {
+                        for (id, label, shortcut) in [
+                            ("evoninfer_sidebar", "Toggle Navigation", None),
+                            (
+                                "evoninfer_inspector",
+                                "Toggle API Inspector",
+                                Some("Cmd+Alt+0"),
+                            ),
+                        ] {
+                            view.append(&MenuItem::with_id(app, id, label, true, shortcut)?)?;
+                        }
+                        break;
+                    }
+                }
                 app.set_menu(menu)?;
                 app.on_menu_event(|app, event| {
-                    if event.id().as_ref() == "evoninfer_settings" {
-                        if let Some(window) = app.get_webview_window("studio") {
-                            let _ = window.set_focus();
-                            let _ = window
-                                .eval("window.dispatchEvent(new Event('evoninfer-settings'))");
+                    let script = match event.id().as_ref() {
+                        "evoninfer_settings" => {
+                            "window.dispatchEvent(new Event('evoninfer-settings'))"
                         }
+                        "evoninfer_sidebar" => {
+                            "window.dispatchEvent(new Event('evoninfer-sidebar'))"
+                        }
+                        "evoninfer_inspector" => {
+                            "window.dispatchEvent(new Event('evoninfer-inspector'))"
+                        }
+                        _ => return,
+                    };
+                    if let Some(window) = app.get_webview_window("studio") {
+                        let _ = window.set_focus();
+                        let _ = window.eval(script);
                     }
                 });
             }
@@ -107,7 +139,7 @@ fn main() {
                 .map(WebviewUrl::External)
                 .unwrap_or_else(|| WebviewUrl::App("startup-error.html".into()));
             let origin = address.map(|url| url.origin());
-            WebviewWindowBuilder::new(app, "studio", url)
+            let window = WebviewWindowBuilder::new(app, "studio", url)
                 .title("evoninfer")
                 .inner_size(1280.0, 850.0)
                 .min_inner_size(720.0, 500.0)
@@ -118,6 +150,11 @@ fn main() {
                     )
                 })
                 .build()?;
+            #[cfg(target_os = "macos")]
+            window.with_webview(|webview| {
+                // Tauri supplies the live NSWindow and WKWebView on the UI thread.
+                unsafe { evoninfer_install_toolbar(webview.ns_window(), webview.inner()) }
+            })?;
             Ok(())
         })
         .build(tauri::generate_context!())

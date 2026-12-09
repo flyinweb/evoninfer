@@ -60,15 +60,18 @@ function composer(s) {
     p.endpoint,
   );
   return html`<form id="pg-form" class="card pg-compose">
-    <fieldset ${p.busy ? 'disabled' : ''}>
-      <div class="pg-toolbar">
+    <div class="pg-toolbar pg-compose-head">
+      <fieldset class="pg-mode-pick" ${p.busy ? 'disabled' : ''}>
         <div class="segmented" aria-label="Input mode">
           ${button('compose', 'Message', 'agent', p.mode === 'compose')}${button('json', 'API debug', 'code', p.mode === 'json')}
         </div>
-        <span class="pg-model" title="${modelFor(s)}"
-          ><i class="legend-dot bar-decode"></i>${modelFor(s)}</span
-        >
+      </fieldset>
+      <div class="pg-sendbar">
+        <span class="pg-shortcut">⌘ / Ctrl + Enter</span>
+        ${p.busy ? html`<button type="button" class="btn" data-pg="stop">${icon('close')}Stop receiving</button>` : html`<button class="btn primary pg-send" type="submit">${icon('arrow')}Send request</button>`}
       </div>
+    </div>
+    <fieldset ${p.busy ? 'disabled' : ''}>
       ${
         p.mode === 'compose'
           ? html`<label class="pg-label" for="pg-prompt"
@@ -77,15 +80,12 @@ function composer(s) {
               <textarea
                 id="pg-prompt"
                 data-pg-field="prompt"
-                rows="5"
+                rows="3"
                 maxlength="524288"
                 placeholder="Ask a question, write code, or try an example…"
               >
 ${p.prompt}</textarea>
-              <div class="pg-presets">
-                <span>Try</span
-                >${Object.entries(examples).map(([id, e]) => html`<button type="button" class="pg-chip" data-pg="example" data-example="${id}">${icon(e.icon)}${e.label}</button>`)}
-              </div>
+              ${p.runs.length ? html`<div class="pg-presets" aria-label="Sample tasks">${Object.entries(examples).map(([id, sample]) => html`<button type="button" class="pg-chip" data-pg="example" data-example="${id}">${icon(sample.icon)}${sample.label}</button>`)}</div>` : ''}
               ${p.agent ? html`<div class="pg-tool">${icon('braces')} read_ci_run <span>Local fixture</span><button type="button" data-pg="remove-tool" aria-label="Remove fixture tool">${icon('close')}</button></div>` : ''}`
           : html`<div class="pg-debug-endpoint">${endpointControl}</div>
               <label class="pg-label" for="pg-json">Request JSON</label>
@@ -156,10 +156,6 @@ ${p.system}</textarea>
         </div>
       </details>
     </fieldset>
-    <div class="pg-sendbar">
-      <span class="pg-shortcut">⌘ / Ctrl + Enter</span>
-      ${p.busy ? html`<button type="button" class="btn" data-pg="stop">${icon('close')}Stop receiving</button>` : html`<button class="btn primary pg-send" type="submit">${icon('arrow')}Send request</button>`}
-    </div>
   </form>`;
 }
 function turn(r) {
@@ -297,6 +293,14 @@ function inspector(s) {
         <option value="0">Current draft</option>
         ${p.runs.filter((r) => r.body).map((r) => html`<option value="${r.seq}" ${r.seq === p.selected ? 'selected' : ''}>Request ${r.seq} · ${r.state}</option>`)}
       </select>
+      <button
+        class="btn icon pg-close-inspector"
+        type="button"
+        aria-label="Close inspector"
+        data-action="inspector"
+      >
+        ${icon('close')}
+      </button>
     </div>
     <div class="pg-route">
       <b>POST</b><code>/v1/${r?.endpoint || p.endpoint}</code>
@@ -338,19 +342,45 @@ function inspector(s) {
 }
 export function page(s) {
   const p = s.play;
-  return html`<div class="pg-heading">
-      <div>
+  const starters = [
+    ['agent', 'Read a CI receipt'],
+    ['code', 'Write and test Python'],
+    ['math', 'Solve a word problem'],
+  ];
+  return html`<div class="pg-heading signal-header">
+      <canvas
+        class="signal-field"
+        width="920"
+        height="176"
+        aria-hidden="true"
+      ></canvas>
+      <div class="pg-title">
+        <span class="pg-engine-name">${icon('cpu')}${modelFor(s)}</span>
         <h1>Playground</h1>
-        <p class="sub">Generate a response and inspect the API call.</p>
+        <p class="sub">
+          ${p.runs.length ? `${p.runs.length} ${p.runs.length === 1 ? 'request' : 'requests'} in this conversation` : 'Start a conversation or try a sample task.'}
+        </p>
       </div>
-      <button
-        class="btn"
-        type="button"
-        data-pg="new"
-        ${p.busy ? 'disabled' : ''}
-      >
-        ${icon('plus')}New session
-      </button>
+      <div class="pg-window-tools">
+        <button
+          class="btn"
+          id="inspector-toggle"
+          type="button"
+          data-action="inspector"
+          aria-controls="pg-inspector"
+          aria-expanded="${s.inspectorOpen}"
+        >
+          ${icon('inspector')}Inspector
+        </button>
+        <button
+          class="btn"
+          type="button"
+          data-pg="new"
+          ${p.busy ? 'disabled' : ''}
+        >
+          ${icon('plus')}New session
+        </button>
+      </div>
     </div>
     ${
       !s.d.online
@@ -369,8 +399,18 @@ export function page(s) {
           </section>`
         : ''
     }
-    <div class="pg-layout">
+    <div
+      class="pg-layout"
+      data-inspector="${s.inspectorOpen ? 'open' : 'closed'}"
+    >
       <div class="pg-column">
+        ${
+          p.runs.length || p.mode !== 'compose'
+            ? ''
+            : html`<section class="pg-starters" aria-label="Sample tasks">
+                ${starters.map(([id, hint]) => html`<button type="button" data-pg="example" data-example="${id}" aria-label="${examples[id].label}" class="pg-starter"><span class="starter-icon">${icon(examples[id].icon)}</span><strong>${examples[id].label}</strong><small>${hint}</small></button>`)}
+              </section>`
+        }
         <section
           class="card pg-output"
           id="pg-output"
@@ -385,6 +425,7 @@ export function page(s) {
         class="card pg-inspector"
         id="pg-inspector"
         aria-label="API inspector"
+        ${s.inspectorOpen ? '' : 'hidden'}
       >
         ${inspector(s)}
       </section>

@@ -58,6 +58,8 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 
 `make reports` renders the English product and technical reports as searchable PDFs in `dist/reports`. The technical PDF includes the release qualification tables.
 
+Run `make desktop-toolbar-test` in a signed-in macOS session to exercise both AppKit toolbar actions against a real WebKit view. The test uses a local HTML fixture.
+
 ## Desktop distribution
 
 Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its Studio host, UI, font, fixtures, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)

@@ -24,6 +24,7 @@ Release candidate 0.1.0 · Owner review follows local qualification. The evidenc
 | EVO-028 | Studio · Interactive Playground | The first screen sends Chat and Responses calls, replays a tool observation, exports cURL and correlates raw events with the exact trace. [Operator guide](../docs/operator-guide.md#use-the-playground) | Covered by socket and browser workflows |
 | EVO-029 | Hardware coverage · Qwen4 precision variants | Qualify the same 35B checkpoint across Mac GPU families, weight formats and memory budgets. Compare tool receipts, code and long-session regressions against Q4. [Design and acceptance measurements](../docs/qwen4-precision.md) | Offline planner, portable build and sampled Metal arithmetic verified on M2 Max. Full-model variant and second-Mac runs pending. |
 | EVO-030 | Studio · Guided local setup | Review a manual precision, storage and kernel choice, resume pinned downloads, share a job across clients, and verify a streamed answer and agent receipt. [Setup guide](../docs/model-setup.md) · [Regression tests](../tests/test_setup.py) | Verified on the reference Mac and in browser workflows. Additional serving precisions follow EVO-029. |
+| EVO-031 | Studio · Playground design and materials | Verify selectable inspector, real AppKit commands, durable appearance, a recorded agent exchange and fresh screenshots. [Design review](../docs/design/README.md) | Verified on the reference Mac and in browser workflows. |
 
 ## Next work
 

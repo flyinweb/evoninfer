@@ -6,6 +6,7 @@ const panes = [
   ['memory', 'memory', 'Memory & cache'],
   ['access', 'plug', 'Access'],
   ['recording', 'trace', 'Recording'],
+  ['appearance', 'appearance', 'Appearance'],
 ];
 const controls = {
   port: ['API port', 'Loopback listener for the local engine.', 1, 65535],
@@ -109,7 +110,43 @@ export function settings(s) {
             worker footprint every 250 ms.
           </p>`;
   let body;
-  if (pane === 'access')
+  if (pane === 'appearance')
+    body = html`<h2>Workspace appearance</h2>
+      <div class="settings-group">
+        <label class="setting-row" for="workspace-material">
+          <span
+            ><b>Control surfaces</b
+            ><small
+              >Use translucent navigation and toolbars, or choose a solid
+              surface. Your system’s accessibility settings take
+              priority.</small
+            ></span
+          >
+          <select id="workspace-material">
+            <option
+              value="system"
+              ${pref.material !== 'solid' ? 'selected' : ''}
+            >
+              Follow system
+            </option>
+            <option
+              value="solid"
+              ${pref.material === 'solid' ? 'selected' : ''}
+            >
+              Solid
+            </option>
+          </select>
+        </label>
+        <div class="setting-row">
+          <span
+            ><b>Color appearance</b
+            ><small
+              >Follows the light or dark appearance of your device.</small
+            ></span
+          ><span>System</span>
+        </div>
+      </div>`;
+  else if (pane === 'access')
     body = html`<h2>Connection & credentials</h2>
       ${connection(s, true)}
       <div class="settings-group">
@@ -227,6 +264,9 @@ export function settings(s) {
             </div>`
           : ''
       }`;
-  return html`${heading('Settings', 'Manage this Mac’s engine and your connection.')}${nav}
-    <section class="preferences">${body}</section>`;
+  return html`${heading('Settings', 'Manage your engine, workspace and connection.')}
+    <div class="settings-layout">
+      ${nav}
+      <section class="preferences">${body}</section>
+    </div>`;
 }
