@@ -1,0 +1,56 @@
+# Architecture
+
+## System boundary
+
+Studio is a client of a selected inference server. Apple silicon inference, filesystem data ownership and remote credentials each have an explicit owner.
+
+```mermaid
+flowchart LR
+  Browser[Browser] --> Studio[Loopback Studio host]
+  WebView[Tauri window] --> Studio
+  Studio --> DB[(Local datasets and evaluation journal)]
+  Studio --> API[Authenticated inference API]
+  SDK[OpenAI SDK or Pi] --> API
+  API --> Scheduler[Embedded inferd resource queue]
+  Scheduler --> Slots[Conversation slots]
+  Slots --> Metal[Zig and Metal worker]
+  Metal --> GPU[GPU and unified memory]
+  Metal --> Disk[Checksummed APFS prefix pages]
+  API --> Journal[(Server request journal)]
+```
+
+The desktop binary starts its own bundled Studio host on an ephemeral port. The native window accepts navigation to that host's origin. The window has no shell, filesystem or generic Tauri IPC permission. Closing the app terminates its child process group. Web mode starts the same host from the CLI. Closing a client leaves an independently started inference server available for other clients.
+
+## Request lifecycle
+
+1. The HTTP layer enforces the loopback authority, origin, bearer credential, body framing and size limit. It generates a request ID on the server.
+2. The adapter validates model, messages, tools and sampling options. A semaphore permit comes from the Rust library, which compiles inferd queue source directly. Waiting tool results receive bounded priority. The Python condition variable orders admitted callers and allows one active GPU owner.
+3. Conversation ownership includes the caller scope and first user turn. The controller selects a resident slot, parks an eligible tool conversation on eviction and renders a template suffix. The native worker shares immutable weights and selected workspace allocations. Each sequence owns its mutable KV, draft state and history. Compressed ring tails are restored on a slot switch.
+4. Long-prefix lookup validates the caller scope, parent digest and actual block token IDs. Only complete blocks can be restored. The final prompt token remains live for logits. APFS transport stages bounded reads and verifies checksums before restoring state. A failed branch is removed and the request recomputes the affected suffix.
+5. The target verifies draft or historical candidates and commits the agreed prefix. The API encodes Chat Completions or typed Responses events, releases its permit on every exit path and commits a redacted request measurement when enabled.
+
+## Architectural decisions
+
+| Decision | Reason | Consequence |
+| --- | --- | --- |
+| Tauri 2 with the system webview | A single implementation can cover desktop, web and offline dataset workflows. | The distributed macOS client bundles a small host. Rust is required to build it from source. |
+| Native inference as a separate process | A server can serve Pi, SDK clients and multiple Studio instances simultaneously. | The downloadable client can run on a machine without model weights. |
+| Embed the inferd queue and MFlashKV batch interface | GPU admission, slot policy and page transfer need native lifecycle and resource ownership. | Both components are pinned, compiled locally and retain their upstream notices. |
+| Reference-verified DFlash and conservative headroom | Faster output is valuable only when the task still succeeds and state can fit. | Admission can return HTTP 429. Accuracy and throughput are evaluated together. |
+| SQLite with WAL and a per-user evaluation lock | Browser, app and CLI need one consistent case catalog and run ledger. | One evaluation coordinator owns a run, while the API can admit multiple clients. |
+| Explicit per-server telemetry | A remote GPU and local client can have different memory pools. | Missing or unsupported counters render as unavailable. |
+| Timed, read-only local grading for bundled code suites | Source-code answers require executable unit tests and an explicit consent boundary. | The macOS grader requires an independent Python interpreter and sandbox support. |
+
+## Data and failure boundaries
+
+| Data | Owner | Lifetime |
+| --- | --- | --- |
+| Target and draft weights | Inference operator | Local read-only model files |
+| Conversation KV, prompts in memory, temporary prefix pages | Inference worker | Process lifetime or eviction |
+| API key / launch-ticket issuer credential | Owner-only state directory | Local file, launch credential expires with Studio |
+| Remote credential | Selected Studio process | Until reconfiguration or exit |
+| Dataset, run, case result and request references | Studio operator | Bounded SQLite retention |
+| Request ID, timings and numeric native counters | Selected inference server | Recording optional; last 500 retained |
+| Generated code module | Code grader | Temporary directory removed after grading |
+
+The process model assumes one trusted OS user. API user strings partition cache reuse; bearer credentials authorize the entire local API. Apache-2.0 covers the original integration. Vendored files retain upstream notices. See the [security policy](../SECURITY.md) and [API contract](api.md).

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "agent-tools",
+  "name": "Agent work orders",
+  "category": "agent",
+  "description": "Select the right tool, read the run state and verify a fresh receipt.",
+  "source": "Project fixtures · v1",
+  "cases": [
+    {
+      "id": "ci-1",
+      "kind": "receipt",
+      "prompt": "Read CI run Q-104 and report its status and receipt.",
+      "ticket": "Q-104",
+      "status": "passed"
+    },
+    {
+      "id": "ci-2",
+      "kind": "receipt",
+      "prompt": "Read CI run Q-218 and report its status and receipt.",
+      "ticket": "Q-218",
+      "status": "failed"
+    },
+    {
+      "id": "ci-3",
+      "kind": "receipt",
+      "prompt": "Read CI run Q-362 and report its status and receipt.",
+      "ticket": "Q-362",
+      "status": "skipped"
+    },
+    {
+      "id": "ci-4",
+      "kind": "receipt",
+      "prompt": "Read CI run Q-419 and report its status and receipt.",
+      "ticket": "Q-419",
+      "status": "passed"
+    }
+  ]
+}

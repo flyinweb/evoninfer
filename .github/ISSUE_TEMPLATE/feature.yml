@@ -1,0 +1,17 @@
+name: Feature request
+description: Propose a measurable improvement to a workflow.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: user
+    attributes: { label: User and desired outcome }
+    validations: { required: true }
+  - type: textarea
+    id: scope
+    attributes: { label: Requirements and proposed scope }
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes: { label: How should this be verified? }
+    validations: { required: true }

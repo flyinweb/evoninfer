@@ -1,0 +1,82 @@
+{
+  "recorded_date": "2026-12-08",
+  "engine_source_commit": "80d0ca2",
+  "host": "Apple M2 Max, 38 GPU cores, 96 GiB",
+  "source_parts": 19,
+  "initial_archive_sha256": "57517a346bbf49cfddd630712ced177eb001f429cc1740a7798fc5eab610965f",
+  "method": "Build one on-device Metal binary archive from every exported compute entry in the source library selected by Qwen4. In a separate process attempt to create each pipeline with failOnBinaryArchiveMiss. Timings include process startup and system compiler caches.",
+  "configuration": "Default compute descriptor, production math-mode and language-version selection; no model weights, GPU inference, ICB replay or dispatch.",
+  "first_processes": [
+    {
+      "action": "build",
+      "archive_bytes": 38925984,
+      "compute_functions": 878,
+      "exported_functions": 878,
+      "failed_functions": {},
+      "gpu": "Apple M2 Max",
+      "source_bytes": 2038494,
+      "source_sha256": "8d36af4210e135165ef329a2ad8fb31d3b477a21c60e1df4f3d6f26b40bbaf29",
+      "elapsed_s": 41.743595583,
+      "exit_status": 0
+    },
+    {
+      "action": "check",
+      "archive_bytes": 38925984,
+      "compute_functions": 878,
+      "exported_functions": 878,
+      "failed_functions": {},
+      "gpu": "Apple M2 Max",
+      "source_bytes": 2038494,
+      "source_sha256": "8d36af4210e135165ef329a2ad8fb31d3b477a21c60e1df4f3d6f26b40bbaf29",
+      "elapsed_s": 0.14214245800000214,
+      "exit_status": 0
+    }
+  ],
+  "repeat_processes": [
+    {
+      "action": "build",
+      "archive_bytes": 38925984,
+      "compute_functions": 878,
+      "exported_functions": 878,
+      "failed_functions": {},
+      "function_lookup_errors": 0,
+      "gpu": "Apple M2 Max",
+      "pipeline_errors": 0,
+      "source_bytes": 2038494,
+      "source_sha256": "8d36af4210e135165ef329a2ad8fb31d3b477a21c60e1df4f3d6f26b40bbaf29",
+      "elapsed_s": 34.85947441775352
+    },
+    {
+      "action": "check",
+      "archive_bytes": 38925984,
+      "compute_functions": 878,
+      "exported_functions": 878,
+      "failed_functions": {},
+      "function_lookup_errors": 0,
+      "gpu": "Apple M2 Max",
+      "pipeline_errors": 0,
+      "source_bytes": 2038494,
+      "source_sha256": "8d36af4210e135165ef329a2ad8fb31d3b477a21c60e1df4f3d6f26b40bbaf29",
+      "elapsed_s": 0.14145387522876263
+    },
+    {
+      "action": "empty-control",
+      "archive_bytes": 0,
+      "compute_functions": 878,
+      "exported_functions": 878,
+      "failed_functions": {
+        "df_accept_and_prepare": "AGXMetalG14X (3): Unable to find function \"df_accept_and_prepare\" (compute pipeline) in binary archives. ",
+        "df_attention": "AGXMetalG14X (3): Unable to find function \"df_attention\" (compute pipeline) in binary archives. ",
+        "df_attention_gqa4": "AGXMetalG14X (3): Unable to find function \"df_attention_gqa4\" (compute pipeline) in binary archives. "
+      },
+      "function_lookup_errors": 0,
+      "gpu": "Apple M2 Max",
+      "pipeline_errors": 878,
+      "source_bytes": 2038494,
+      "source_sha256": "8d36af4210e135165ef329a2ad8fb31d3b477a21c60e1df4f3d6f26b40bbaf29",
+      "elapsed_s": 0.07045116648077965
+    }
+  ],
+  "empty_control": "After checking the populated archive, a new process tried the same descriptors with an empty archive and failOnBinaryArchiveMiss. Three representative rejection messages are retained.",
+  "limitations": "Each process also created the Metal library from the exact runtime source. The compute descriptors use the normal execution path. These tests compile and load pipelines without running model inference, embedding model weights or measuring GPU memory traffic."
+}

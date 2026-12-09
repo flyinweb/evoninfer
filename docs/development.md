@@ -1,0 +1,84 @@
+# Build, test and release
+
+## Local development
+
+Studio and its SDK tests require Python 3.11+ on macOS or Linux. Install [uv](https://docs.astral.sh/uv/) and use `uv sync --locked`. Run `uv run evoninfer console` for web mode. The server and code grader require Apple silicon macOS for the validated release configuration. On other systems Studio can connect to a remote inference server using its HTTPS endpoint and dedicated key.
+
+Install Apple Command Line Tools, Rust with Cargo, Zig 0.17.0 and Lean 4.35.0 with Lake. Verify `zig version`, `lake --version`, `cargo --version` and `xcrun --show-sdk-path`. The Lean toolchain is pinned in `native/nanoattention/proofs/lean-toolchain`. With elan, run `elan toolchain install leanprover/lean4:v4.35.0`. Add the executables to PATH before building. [Zig downloads](https://ziglang.org/download/) · [Rust](https://rustup.rs/) · [Lean installation](https://lean-lang.org/install/)
+
+```sh
+make setup
+make native
+uv run --locked --extra inference evoninfer doctor
+uv run --locked --extra inference evoninfer models fetch
+uv run --locked --extra inference evoninfer serve
+```
+
+`make native` builds the Rust static and dynamic libraries, links the static queue policy into the native engine, compiles the Metal host and checks Lean-generated bindings. `EVONINFER_BUILD` can override the artifact directory. The checked-in configuration pins the model repositories and revisions. Download size, available unified memory and Metal headroom affect usable context and resident slots.
+
+## Validation commands
+
+| Gate | Command |
+| --- | --- |
+| Offline fixture integrity | `uv run --locked evoninfer selftest` |
+| API, scheduling, schema, persistence and grading | `make test` |
+| Web workflow and mobile layout | `uv run playwright install chromium` then `uv run pytest -m browser` |
+| Code style | `make lint` |
+| Native Rust, Lean, Metal and kernel reference suite | `make native-test` |
+| Real SDK, Pi and prefix parity | `uv run --locked --extra inference python scripts/verify_live.py --pi --prefix --output live.json` |
+| Matched performance trials | `uv run --locked --extra inference python scripts/compare_local.py --stock-checkout PATH --stock-binary PATH --output paired.json` |
+| Traceability and package audit | `make verify` |
+
+The SDK and suite exporters accept `--binary PATH` to fingerprint an operator-supplied local reference. A remote URL by itself cannot establish the running executable's identity.
+
+The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The live prefix check also needs `NANO_TARGET_DIR` or the pinned target in the default model directory. The Pi check expects `pi` on PATH. The performance harness runs one native process at a time and alternates stock/fused order across two seeds. Use an otherwise idle Mac for performance runs. Full upstream kernel findings on the tested GPU are recorded in the [technical report](technical-report.md).
+
+## Configuration
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `EVONINFER_HOME` | `~/.evoninfer` | Owner-only state and local API credential |
+| `EVONINFER_API_URL` | Last local endpoint, then `http://127.0.0.1:18767/v1` | Client target |
+| `EVONINFER_API_KEY` | Generated local secret | Explicit server or remote credential |
+| `serve --qwen4-m2max-bundle DIRECTORY` | Off | Load a locally compiled Qwen4/DFlash2 profile for the 38-core, 96 GiB M2 Max. [Build and inspect a profile](qwen4-m2max.md) |
+| `NANO_TARGET_DIR` / `NANO_DRAFT_DIR` | Pinned models under the state directory | Existing checkpoint directories |
+| `serve --total-mib` | 0, automatic | Budget for the API and native worker. Automatic uses 75% of installed RAM, 72 GiB on the 96 GiB reference host. |
+| `serve --metal-limit-mib` / `EVONINFER_METAL_LIMIT_MIB` | 0, automatic | Model buffer allocation ceiling subordinate to the device working-set recommendation and the engine budget. |
+| `serve --idle-seconds` | 900 | Unload after 15 idle minutes by default. Zero keeps the model resident. |
+| `NANO_PREFIX_HOT_MIB` | Adaptive, up to 12 GiB by default | Hot prefix budget, configurable up to 64 GiB |
+| `serve --prefix-first-tokens` / `NANO_PREFIX_FIRST_TOKENS` | 2,048 | First exact prefix checkpoint. Choose 256, 512, 1,024 or 2,048 tokens. Later checkpoints fall on multiples of 2,048. |
+| `NANO_PREFIX_DISK_MIB` | 12,288 | APFS prefix budget, 0 disables the disk tier, maximum 65,536 MiB |
+| `serve --slots` | 8 | Maximum resident conversation owners, within native headroom |
+| `serve --context` / `--max-tokens` | 16,384 / 4,096 | Context and output caps |
+| `console --allow-code-tests` | Off | Authorize bundled code grading for the session |
+
+## Portable engine distribution
+
+`make engine-package` assembles the arm64 Metal executable, native admission library, locked Python project and license notices. Extract the archive and run `./evoninfer selftest`, `./evoninfer models fetch` and `./evoninfer serve`. The launcher uses uv to provision Python dependencies on first use. An operator with the prebuilt archive can serve locally without compiling Zig, Rust or Lean. `SHA256SUMS` covers every runtime file in the extracted folder.
+
+`make reports` renders the English product and technical reports as searchable PDFs in `dist/reports`. The technical PDF includes the release qualification tables.
+
+## Desktop distribution
+
+Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its Studio host, UI, font, fixtures, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
+
+For a public release, sign the application and nested executable with the maintainer's Developer ID, enable the hardened runtime, notarize the distribution and staple the ticket. Test on a second clean Mac. Credentials and release authority stay with the maintainer. [Tauri macOS distribution](https://v2.tauri.app/distribute/macos-application-bundle/)
+
+## Common failures
+
+| Symptom | Action |
+| --- | --- |
+| Dashboard asks to open a workspace | Launch the desktop app or run `evoninfer open --port PORT` against a running web Studio. |
+| Connection test returns 401 | Use the selected server's own key. Check the `/v1` URL and restart Studio after changing a credential supplied by the environment. |
+| Console or API port is already occupied | Select `--port` on the affected command. The desktop host picks an ephemeral port. |
+| GPU counters show dashes | Complete one generation and refresh diagnostics. External OpenAI-compatible endpoints may expose only models. |
+| Model files or native components are missing | Run `evoninfer doctor`, verify paths, and build or fetch the indicated component. |
+| Queue returns 429 | Respect Retry-After and reduce simultaneous active clients. |
+| Code grading unavailable in desktop | Install the macOS Command Line Tools and reopen the app. |
+| A result stopped early | Inspect HTTP status, output cap, end condition and per-case traces. Interrupted runs remain visible in the journal. |
+
+## Upgrading an earlier local build
+
+The distribution, desktop application, Python package and preferred command are named **evoninfer**. Existing `nanoagent` commands remain available. A new installation creates `~/.evoninfer`. If the older `~/.nanoagent` directory already exists and the new directory is absent, evoninfer opens the old directory in place. This preserves datasets, runs, credentials, Pi settings and downloaded weights. Set `EVONINFER_HOME` to select a different private directory.
+
+The original `NANOAGENT_HOME`, `NANOAGENT_API_URL`, `NANOAGENT_BUILD` and `NANOATTENTION_API_KEY` environment variables remain supported. Explicit evoninfer settings take priority. The checkpoint and cache settings used by the native runtime retain their documented names.

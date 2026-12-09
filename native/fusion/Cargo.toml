@@ -1,0 +1,12 @@
+[package]
+name = "nano-inferd-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+thiserror = "=2.0.21"
+tokio = { version = "=1.53.2", features = ["sync", "macros", "rt"] }

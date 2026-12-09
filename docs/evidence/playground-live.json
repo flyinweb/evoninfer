@@ -1,0 +1,175 @@
+{
+  "client": "Installed web Studio, local M2 Max engine",
+  "requests": [
+    {
+      "id": "req_7186d2121ab74b31acee92b0bf93e6ab",
+      "route": "/v1/chat/completions",
+      "status": 200,
+      "stream": true,
+      "input_tokens": 202,
+      "output_tokens": 30,
+      "finish": "tool_calls",
+      "total_ms": 13532.8,
+      "spans": [
+        {
+          "phase": "queue",
+          "start_ms": 0.221,
+          "end_ms": 0.274
+        },
+        {
+          "phase": "prepare",
+          "start_ms": 0.343,
+          "end_ms": 2.143
+        },
+        {
+          "phase": "prefill",
+          "start_ms": 23.253,
+          "end_ms": 12627.409
+        },
+        {
+          "phase": "decode",
+          "start_ms": 12627.409,
+          "end_ms": 12731.548
+        },
+        {
+          "phase": "prefill",
+          "start_ms": 12732.741,
+          "end_ms": 13212.627
+        },
+        {
+          "phase": "decode",
+          "start_ms": 13212.628,
+          "end_ms": 13531.505
+        },
+        {
+          "phase": "inference",
+          "start_ms": 2.376,
+          "end_ms": 13532.514
+        },
+        {
+          "phase": "first_event",
+          "start_ms": 13532.661,
+          "end_ms": 13532.661
+        },
+        {
+          "phase": "delivery",
+          "start_ms": 13532.593,
+          "end_ms": 13532.741
+        }
+      ],
+      "step": "tool request"
+    },
+    {
+      "id": "req_66985b71ebd94da581861912638118ed",
+      "route": "/v1/chat/completions",
+      "status": 200,
+      "stream": true,
+      "input_tokens": 260,
+      "output_tokens": 26,
+      "finish": "stop",
+      "total_ms": 441.122,
+      "spans": [
+        {
+          "phase": "queue",
+          "start_ms": 0.213,
+          "end_ms": 0.245
+        },
+        {
+          "phase": "prepare",
+          "start_ms": 0.295,
+          "end_ms": 2.568
+        },
+        {
+          "phase": "prefill",
+          "start_ms": 3.129,
+          "end_ms": 89.617
+        },
+        {
+          "phase": "decode",
+          "start_ms": 89.619,
+          "end_ms": 440.213
+        },
+        {
+          "phase": "inference",
+          "start_ms": 2.903,
+          "end_ms": 440.853
+        },
+        {
+          "phase": "first_event",
+          "start_ms": 441.021,
+          "end_ms": 441.021
+        },
+        {
+          "phase": "delivery",
+          "start_ms": 440.942,
+          "end_ms": 441.088
+        }
+      ],
+      "step": "tool observation"
+    },
+    {
+      "id": "req_722752dc3b3f4ec6b917e9b68c1870ca",
+      "route": "/v1/responses",
+      "status": 200,
+      "stream": false,
+      "input_tokens": 100,
+      "output_tokens": 67,
+      "finish": "stop",
+      "total_ms": 1254.86,
+      "spans": [
+        {
+          "phase": "queue",
+          "start_ms": 0.301,
+          "end_ms": 0.353
+        },
+        {
+          "phase": "prepare",
+          "start_ms": 0.414,
+          "end_ms": 2.891
+        },
+        {
+          "phase": "prefill",
+          "start_ms": 22.061,
+          "end_ms": 216.679
+        },
+        {
+          "phase": "decode",
+          "start_ms": 216.68,
+          "end_ms": 308.769
+        },
+        {
+          "phase": "prefill",
+          "start_ms": 309.575,
+          "end_ms": 652.772
+        },
+        {
+          "phase": "decode",
+          "start_ms": 652.772,
+          "end_ms": 1254.116
+        },
+        {
+          "phase": "inference",
+          "start_ms": 2.918,
+          "end_ms": 1254.677
+        },
+        {
+          "phase": "delivery",
+          "start_ms": 1254.74,
+          "end_ms": 1254.841
+        }
+      ],
+      "step": "GSM8K raw Responses"
+    }
+  ],
+  "tool_fixture": {
+    "ticket": "Q-104",
+    "status": "passed",
+    "receipt": "ev-104-cedar",
+    "answer": "CI Run Q-104\nStatus: passed\nReceipt: ev-104-cedar"
+  },
+  "gsm8k": {
+    "case_id": "gsm-0",
+    "numeric_grade": true,
+    "answer": "18\n\nJanet has 16 eggs per day. She uses 3 for breakfast and 4 for muffins, leaving 16 \u2212 3 \u2212 4 = 9 eggs to sell. At $2 per egg, she makes 9 \u00d7 2 = $18 per day."
+  }
+}

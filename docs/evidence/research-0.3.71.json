@@ -1,0 +1,38 @@
+{
+  "version": "research integration based on v0.3.71",
+  "comparison": "previous four-slot integration vs eight-slot integration; same weights",
+  "combined": {
+    "before": {
+      "jobs": 80,
+      "passed": 80,
+      "wall_s": 1679.7985735842958,
+      "correct_per_minute": 2.8574854601512887
+    },
+    "after": {
+      "jobs": 80,
+      "passed": 80,
+      "wall_s": 996.3962822500616,
+      "correct_per_minute": 4.817360407207303
+    },
+    "delta_percent": 68.58739875975606
+  },
+  "binary_sha256": "ce79454679d5776b33d4dca33ea5a037489ecfff1b910a00c171477be0471881",
+  "holdout": {
+    "before": "holdout-before",
+    "after": "holdout-live",
+    "seed": 1207,
+    "gain_percent": 84.95631835918009,
+    "energy_per_success_delta_percent": -47.22862280582252
+  },
+  "hot_mib": 12288,
+  "ssd_mib": 12288,
+  "admission": 16,
+  "slots": 8,
+  "single_stream": {
+    "jobs": 48,
+    "passed": 48,
+    "output": 9183,
+    "decode_tps": 119.1229561637555,
+    "end_to_end_tps": 78.67566781112595
+  }
+}

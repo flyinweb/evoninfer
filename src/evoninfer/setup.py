@@ -1,0 +1,394 @@
+"""Coordinate one owner-approved, resumable local setup across Studio clients."""
+
+import contextlib
+import fcntl
+import os
+import signal
+import subprocess
+import threading
+import time
+import uuid
+from urllib.parse import urlsplit
+
+from evoninfer import config, model_files, setup_plan
+from evoninfer import setup_runtime as runtime
+from evoninfer.connection import Connection
+
+
+class Setup:
+    """Serialize setup across processes while preserving the current model owner."""
+
+    def __init__(self, store, connection):
+        self.store, self.connection = store, connection
+        self.closing = threading.Event()
+        self.thread = self.process = self.lifeline = None
+        self.mutex = threading.Lock()
+        self.lock_path = config.state_dir() / "setup.lock"
+
+    def local(self):
+        url = self.connection.credentials()[0]
+        parsed = urlsplit(url)
+        return (
+            parsed.scheme == "http"
+            and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+            and url
+            == self.store.setting(
+                "local_endpoint", f"http://127.0.0.1:{config.API_PORT}/v1"
+            )
+        )
+
+    def _lock(self):
+        file = os.fdopen(
+            os.open(
+                self.lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600
+            ),
+            "r+b",
+        )
+        try:
+            fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BaseException:
+            file.close()
+            raise
+        return file
+
+    def status(self):
+        job = self.store.setting("setup_job", None)
+        if job and job["state"] == "running":
+            try:
+                with self._lock():
+                    fresh = self.store.setting("setup_job", None)
+                    if fresh and fresh["state"] == "running":
+                        fresh.update(
+                            state="paused",
+                            stage="Interrupted",
+                            detail="Reopen the review to resume verified files.",
+                        )
+                        self.store.set("setup_job", fresh)
+                    job = fresh
+            except BlockingIOError:
+                pass
+        return job
+
+    def start(self, value):
+        """Replan under lock before any download, install or inference request."""
+        if not self.local():
+            raise PermissionError("Select the local engine to use setup")
+        choice, token = value.get("choice"), value.get("token")
+        if not isinstance(choice, dict) or not isinstance(token, str):
+            raise ValueError("Review the selected configuration first")
+        confirmation = value.get("confirmation")
+        if confirmation is not None and (
+            not isinstance(confirmation, str)
+            or len(confirmation) != 32
+            or not all(c in "0123456789abcdef" for c in confirmation)
+        ):
+            raise ValueError("Invalid setup confirmation")
+        try:
+            lock = self._lock()
+        except BlockingIOError:
+            job = self.store.setting("setup_job", {})
+            if job.get("token") == token and job.get("state") == "running":
+                return job
+            raise BlockingIOError(
+                "Another setup is running. Open its progress before starting a different configuration."
+            ) from None
+        try:
+            previous = self.store.setting("setup_job", {})
+            if confirmation and previous.get("confirmation") == confirmation:
+                if (
+                    previous.get("token") != token
+                    or previous.get("choice") != choice
+                ):
+                    raise BlockingIOError(
+                        "This confirmation belongs to another review"
+                    )
+                lock.close()
+                return previous
+            plan = setup_plan.review(self.store, self.connection, choice)
+            if plan["token"] != token:
+                raise BlockingIOError(
+                    "The files or settings changed. Review the updated totals and confirm again."
+                )
+            if plan["blocks"]:
+                raise ValueError(plan["blocks"][0])
+            if plan["experimental"] and value.get("accept_trial") is not True:
+                raise ValueError(
+                    "Select the local trial acknowledgment before starting."
+                )
+            job = dict(
+                id=uuid.uuid4().hex,
+                confirmation=confirmation,
+                state="running",
+                stage="Starting",
+                detail="",
+                choice=plan["choice"],
+                token=token,
+                completed=0,
+                total=sum(p["bytes"] for p in plan["snapshots"]),
+                started=int(time.time()),
+            )
+            self.store.set("setup_job", job)
+            thread = threading.Thread(
+                target=self._run,
+                args=(
+                    lock,
+                    dict(job),
+                    plan,
+                    Connection(*self.connection.credentials()),
+                ),
+                daemon=True,
+            )
+            with self.mutex:
+                if self.closing.is_set():
+                    raise ValueError("Studio is closing")
+                self.thread = thread
+                thread.start()
+        except BaseException:
+            lock.close()
+            raise
+        return job
+
+    def pause(self, job_id):
+        job = self.status()
+        if not job or job["id"] != job_id or job["state"] != "running":
+            raise BlockingIOError("The setup operation has changed")
+        self.store.set("setup_pause_id", job_id)
+        return {"requested": True}
+
+    def _run(self, lock, job, plan, conn):
+        last_check = last_update = 0.0
+        launched = None
+
+        def check():
+            nonlocal last_check
+            if self.closing.is_set():
+                raise InterruptedError(
+                    "Studio closed. Verified files are available to resume."
+                )
+            now = time.monotonic()
+            if now - last_check >= 0.15:
+                last_check = now
+                if (
+                    self.store.setting("setup_pause_id") == job["id"]
+                    or self.connection.credentials()[0] != plan["endpoint"]
+                ):
+                    raise InterruptedError(
+                        "Setup paused. Verified files and partial downloads are retained."
+                    )
+
+        def report(stage, detail, completed=None, total=None):
+            nonlocal last_update
+            now = time.monotonic()
+            if (stage, detail) == (
+                job["stage"],
+                job["detail"],
+            ) and now - last_update < 0.35:
+                return
+            job.update(stage=stage, detail=detail)
+            if completed is not None:
+                job["completed"] = completed
+            self.store.set("setup_job", job)
+            last_update = now
+
+        try:
+            with lock:
+                try:
+                    choice = plan["choice"]
+                    receipts = self.store.setting("setup_file_receipts", {})
+
+                    def save(digest, signature):
+                        receipts[digest] = signature
+                        self.store.set("setup_file_receipts", receipts)
+
+                    folders, base = [], 0
+                    for snapshot in plan["snapshots"]:
+
+                        def progress(
+                            stage, filename, amount, total, offset=base
+                        ):
+                            report(stage, filename, offset + amount)
+
+                        folders.append(
+                            model_files.prepare(
+                                snapshot, receipts, save, check, progress
+                            )
+                        )
+                        base += snapshot["bytes"]
+                    check()
+                    job["completed"] = base
+                    if choice["intent"] == "serve":
+                        if runtime.occupied(
+                            urlsplit(plan["endpoint"]).port or 80
+                        ):
+                            raise ValueError(
+                                "The API port became occupied. Select Test running engine."
+                            )
+                        report(
+                            "Starting engine",
+                            "Preparing locked dependencies and loading the selected kernel",
+                        )
+                        launched = self._launch(
+                            plan, folders, conn.credentials()[1]
+                        )
+                        deadline = time.monotonic() + 600
+                        while time.monotonic() < deadline:
+                            check()
+                            if launched.poll() is not None:
+                                raise ValueError(
+                                    "Engine launch failed. Inspect the local setup-engine.log and check the selected memory budget."
+                                )
+                            try:
+                                conn.request("/nano/diagnostics", timeout=1)
+                                break
+                            except ConnectionError:
+                                time.sleep(0.25)
+                        else:
+                            raise ValueError(
+                                "The engine did not become available within ten minutes"
+                            )
+                    if choice["intent"] != "download":
+                        check()
+                        job["result"] = runtime.verify(
+                            conn, self.store, check, report
+                        )
+                        check()
+                        if (
+                            plan.get("archive")
+                            and choice["intent"] == "serve"
+                            and not job["result"].get("archive_hits")
+                        ):
+                            raise ValueError(
+                                "The requested archive recorded no Metal hits during verification"
+                            )
+                        self.store.set(
+                            "setup_last_ready",
+                            dict(
+                                choice=choice,
+                                endpoint=plan["endpoint"],
+                                result=job["result"],
+                                time=int(time.time()),
+                            ),
+                        )
+                    job.update(
+                        state="ready",
+                        stage="Files ready"
+                        if choice["intent"] == "download"
+                        else "Engine ready",
+                        detail="All selected files passed integrity checks."
+                        if choice["intent"] == "download"
+                        else "Streaming and agent checks passed.",
+                    )
+                except InterruptedError as exc:
+                    job.update(state="paused", stage="Paused", detail=str(exc))
+                except Exception as exc:
+                    message = (
+                        str(exc)
+                        if isinstance(
+                            exc, (ValueError, ConnectionError, OSError)
+                        )
+                        else "Setup could not finish. Review the configuration and retry."
+                    )
+                    job.update(
+                        state="failed",
+                        stage="Setup needs attention",
+                        detail=message[:450],
+                    )
+                finally:
+                    if launched and job["state"] != "ready":
+                        self._stop(launched)
+                    self.store.set("setup_job", job)
+        finally:
+            lock.close()
+
+    def _launch(self, plan, folders, key):
+        info = runtime.installation()
+        if not info["available"]:
+            raise ValueError("The local engine runtime is unavailable")
+        c = plan["choice"]
+        args = [
+            *info["command"],
+            "serve",
+            "--port",
+            str(urlsplit(plan["endpoint"]).port or 80),
+            "--context",
+            str(c["context"]),
+            "--slots",
+            str(c["slots"]),
+            "--max-tokens",
+            str(plan["max_tokens"]),
+            "--total-mib",
+            str(c["total_mib"]),
+        ]
+        env = os.environ.copy()
+        env.pop("EVONINFER_QWEN4_M2MAX_BUNDLE", None)
+        if plan.get("archive"):
+            args.extend(["--qwen4-m2max-bundle", plan["archive"]["path"]])
+        env.update(info["env"], NANO_TARGET_DIR=str(folders[0]))
+        if (config.configured_api_url() or "").startswith("https://"):
+            env.pop("EVONINFER_API_KEY", None)
+            env.pop("NANOATTENTION_API_KEY", None)
+        elif key != config.api_key():
+            env["EVONINFER_API_KEY"] = key
+        if c["draft"]:
+            env["NANO_DRAFT_DIR"] = str(folders[1])
+        else:
+            args.append("--no-draft")
+        log = config.state_dir() / "setup-engine.log"
+        with self.mutex:
+            if self.closing.is_set():
+                raise InterruptedError("Studio is closing")
+            with os.fdopen(
+                os.open(
+                    log,
+                    os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW,
+                    0o600,
+                ),
+                "w",
+            ) as out:
+                read_fd, write_fd = os.pipe()
+                env["EVONINFER_SETUP_LIFELINE_FD"] = str(read_fd)
+                try:
+                    self.process = subprocess.Popen(
+                        args,
+                        env=env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=out,
+                        stderr=out,
+                        start_new_session=True,
+                        pass_fds=(read_fd,),
+                    )
+                except BaseException:
+                    os.close(write_fd)
+                    raise
+                finally:
+                    os.close(read_fd)
+                if self.lifeline is not None:
+                    os.close(self.lifeline)
+                self.lifeline = write_fd
+            return self.process
+
+    def _stop(self, process):
+        with self.mutex:
+            if self.process is process and self.lifeline is not None:
+                os.close(self.lifeline)
+                self.lifeline = None
+        if process.poll() is not None:
+            return
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGTERM)
+        try:
+            process.wait(8)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+
+    def close(self):
+        """Release only the engine launched by this Studio."""
+        self.closing.set()
+        with self.mutex:
+            process, thread = self.process, self.thread
+        if process:
+            self._stop(process)
+        if thread:
+            thread.join(timeout=2)

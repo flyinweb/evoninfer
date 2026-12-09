@@ -1,0 +1,106 @@
+# evoninfer
+
+Run a local agent model on Apple silicon, test its tool calls and inspect each request. The same English workspace runs in a macOS app and in a browser. The inference server runs independently and exposes OpenAI-compatible endpoints.
+
+![Playground generating a tool-assisted answer on an Apple M2 Max](docs/assets/studio-playground.png)
+
+## Quick start
+
+Install [uv](https://docs.astral.sh/uv/) and open Studio from a source checkout.
+
+```sh
+git clone https://github.com/flyinweb/evoninfer.git
+cd evoninfer
+uv run --locked --no-dev evoninfer console
+```
+
+This opens Playground in your browser. Choose **Model setup** to compare weight packages for your Mac, or **Connection** to use an existing inference server. You can browse the bundled datasets immediately. For the native macOS app, follow the [desktop build guide](docs/development.md#desktop-distribution).
+
+Existing installations can keep using the `nanoagent` command and their existing local library. Fresh installations use `evoninfer` and store private state in `~/.evoninfer`. [Upgrade and compatibility](docs/development.md#upgrading-an-earlier-local-build)
+
+## Mac requirements
+
+| What you want to run | Current 0.1.0 build |
+| --- | --- |
+| Playground and Studio connected to another inference server | The desktop download targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
+| Qwen4-35B-A3B 4-bit with DFlash2 on this Mac | The prebuilt arm64 engine declares macOS 26.6.2 as its minimum. Real-model tests cover a 38-core GPU M2 Max with 96 GiB unified memory on macOS 26.6.2. Other chips and memory sizes are unqualified. |
+| Experimental model-specific Metal build | Available from source for that exact M2 Max configuration. Each compiled archive is tied to its macOS build and pinned checkpoints. |
+
+The two weight sets occupy **30.68 GiB** on disk. A reference evaluation reached **61.08 GiB** of accounted engine memory. Smaller Macs can run Studio against a separate engine. [Compatibility and memory sizing](docs/compatibility.md)
+
+To compare precisions of the same Qwen4-35B-A3B on a prospective Mac, run `uv run --locked evoninfer models precisions --ram-gib 32` from the source checkout. The offline planner shows each variant's pinned weight-file size, the space those files leave under the chosen memory budget and its qualification status. [Precision and hardware design](docs/qwen4-precision.md)
+
+## Open Studio
+
+Studio opens in **Playground** with the current conversation. Replies stream into the transcript. **New session** clears it. Choose **Agent tool → Send request → Return fixture result** for a two-turn conversation. **API debug** lets you edit the exact Chat Completions or Responses request, copy a cURL command and inspect JSON or streaming events. Select **Trace** to see the recorded execution phases for that call. [Playground guide](docs/operator-guide.md#use-the-playground)
+
+**Desktop.** Open the arm64 disk image, drag **evoninfer** to Applications and open it. Choose **Model setup** to compare the 12 pinned Qwen4 representations, review download bytes and disk space, and prepare a local engine. The app includes the native worker and runtime launcher. The first local start can fetch locked Python dependencies. [Model setup guide](docs/model-setup.md)
+
+If you already run a compatible server, open **Connection**, enter its `/v1` base URL and key, then select **Test & connect**. A local developer build uses an ad-hoc signature. Public distribution signing is tracked in the [release board](project/STATUS.md).
+
+**First evaluation.** In **Datasets → Agent work orders → Run evaluation**, leave the case limit at one. Open the result to inspect the tool and receipt verdict. In **Request traces**, enable recording before a run to inspect its individual API calls.
+
+**Settings.** Press **⌘,** in the desktop client or select **Settings** in the sidebar. **Memory & cache** controls the total engine budget, Metal buffers, hot and disk prefix caches, the first checkpoint and idle unloading. **Access** connects another endpoint, copies the local key or changes it. **Request traces → Swimlanes** opens the request timeline. [Operator guide](docs/operator-guide.md)
+
+## Serve a model on this Mac
+
+**Prebuilt arm64 engine.** Extract `evoninfer-engine-0.1.0-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/), then run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
+
+```sh
+./evoninfer models fetch
+./evoninfer serve
+```
+
+**Build from source.** Install the pinned native toolchain, then run these commands from the checkout. The target and draft require tens of gigabytes of local storage. Existing checkpoint directories can be supplied through `NANO_TARGET_DIR` and `NANO_DRAFT_DIR`. [Toolchain and build guide](docs/development.md)
+
+```sh
+make setup
+make native
+uv run --locked --extra inference evoninfer models fetch
+uv run --locked --extra inference evoninfer serve
+```
+
+The default API base URL is `http://127.0.0.1:18767/v1`. Each operator gets a private API key. The local Studio discovers the last endpoint started with the same state directory. To use another port, pass `--port` to `serve`. Run `evoninfer doctor` for setup diagnostics and `evoninfer selftest` to verify bundled fixtures.
+
+Agents that repeatedly send a shared tool catalog can start the engine with `evoninfer serve --prefix-first-tokens 1024`. The first 1,024 tokens must match within the same caller scope. Studio shows restored tokens and prefill time for each recorded request. [Cache settings](docs/development.md#configuration)
+
+## Use an API or agent harness
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://127.0.0.1:18767/v1",
+    api_key=os.environ["EVONINFER_API_KEY"],
+)
+result = client.responses.create(
+    model="qwen4-35b-a3b",
+    input="What is six times seven?",
+    reasoning={"effort": "none"},
+    store=False,
+)
+print(result.output_text)
+```
+
+```sh
+export EVONINFER_API_KEY="$(uv run --locked evoninfer key)"
+uv run --locked evoninfer pi -- --thinking off --print "List the files in this directory."
+```
+
+See the [API and compatibility reference](docs/api.md) for authentication, streaming, tool history, backpressure and request tracing. The [evaluation guide](docs/evaluation.md) describes the bundled GSM8K, agent, code and long-horizon suites.
+
+## Project and evidence
+
+| What you need | Where to look |
+| --- | --- |
+| Product, users, workflows, release readiness | [Product report](docs/product-report.md) |
+| Architecture, memory, experiments and limitations | [Technical report](docs/technical-report.md) |
+| Compile the pinned Qwen4/DFlash2 workload for the 38-core M2 Max | [Model-specific Metal build](docs/qwen4-m2max.md) |
+| Requirements, issue queue, milestones and acceptance criteria | [Project board](project/STATUS.md) |
+| System boundaries and design decisions | [Architecture](docs/architecture.md) |
+| Build, test, package and reproduce results | [Development guide](docs/development.md) |
+| Security model and private reporting | [Security policy](SECURITY.md) |
+| Contribution and review workflow | [Contributing](CONTRIBUTING.md) · [Community conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) |
+
+Original project code uses Apache-2.0. Vendored sources, datasets and the typeface retain their respective licenses. Model weights are downloaded separately. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

@@ -1,0 +1,19 @@
+# Contributing
+
+Contributors follow the [community conduct policy](CODE_OF_CONDUCT.md).
+
+Start with the [project board](project/STATUS.md), [architecture](docs/architecture.md) and [development setup](docs/development.md). Original contributions are licensed under Apache-2.0. Retain source provenance and terms when updating an upstream component.
+
+## Change workflow
+
+1. Identify a requirement or open an issue. Include the affected workflow, acceptance criteria and how to reproduce the current result.
+2. For a cross-component change, record the design decision, state ownership, failure behavior and compatibility impact in the architecture document.
+3. Keep an implementation change reviewable. Add a regression test for the changed boundary. Benchmark changes to inference using the same model revisions, inputs, reasoning, concurrency and cache state on both sides.
+4. Attach test results, platform details, failures and any follow-up issue to the pull request. Check the release board against the current evidence. Mark an issue verified only after its stated acceptance criteria pass.
+5. The release owner builds from the selected revision, verifies the app and disk image, checks provenance and runs the release audit. Publication and notarization belong to the release owner.
+
+## Code style
+
+Owned Python follows the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) with Ruff formatting, 80-column wrapping, descriptive public docstrings and explicit exceptions. Prefer established modules, typed boundaries and named, single-purpose functions. JavaScript uses ES modules and Prettier; Rust uses rustfmt; Zig uses zig fmt. Format owned changes and keep imported upstream code recognizable. Exhaustive reformatting of vendored code obscures upstream comparisons.
+
+Keep all distributed UI, documentation, errors, schemas and fixture labels in English. UI changes must support keyboard navigation, narrow viewports, offline first launch, connected state and backend failures. Unit tests use contract doubles. Numerical and performance claims require a native engine and identified hardware. [Security policy](SECURITY.md)

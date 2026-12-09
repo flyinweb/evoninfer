@@ -1,0 +1,245 @@
+{
+  "native_sha256": "0b026eb34d5295505ec19b1425893ccf658d0bdf4bab9584b584c57942a44f26",
+  "reasoning": "off",
+  "suites": [
+    {
+      "dataset": "agent-tools",
+      "fixture_sha256": "608a0068bbf068912a42efecff2212dcdd3d1aa1364e97f02d09f9e4fe28339a",
+      "passed": 3,
+      "total": 4,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "ci-1",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 1976.01,
+          "request_count": 2
+        },
+        {
+          "id": "ci-2",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 2012.8,
+          "request_count": 2
+        },
+        {
+          "id": "ci-3",
+          "passed": false,
+          "detail": "Final JSON did not match the tool result",
+          "elapsed_ms": 2164.77,
+          "request_count": 2
+        },
+        {
+          "id": "ci-4",
+          "passed": true,
+          "detail": "Verified tool, status and receipt",
+          "elapsed_ms": 1928.01,
+          "request_count": 2
+        }
+      ]
+    },
+    {
+      "dataset": "gsm8k",
+      "fixture_sha256": "c665ccf4850000e72523a0003a9936a40cad6b10b6a95335e93b65f9383423ba",
+      "passed": 7,
+      "total": 8,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "gsm-0",
+          "passed": false,
+          "detail": "Answer did not match",
+          "elapsed_ms": 1482.51,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-17",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1700.21,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-43",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 2283.59,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-79",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1119.22,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-111",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 2145.52,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-152",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1524.9,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-233",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1266.15,
+          "request_count": 1
+        },
+        {
+          "id": "gsm-309",
+          "passed": true,
+          "detail": "Answer matched",
+          "elapsed_ms": 1667.36,
+          "request_count": 1
+        }
+      ]
+    },
+    {
+      "dataset": "aider-python",
+      "fixture_sha256": "e24f11635fc5bed5f7e8c6e6311f2c69b248d337bc5f91fcce229f380f866e29",
+      "passed": 0,
+      "total": 3,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "transpose",
+          "passed": false,
+          "detail": "9/12 tests",
+          "elapsed_ms": 5206.84,
+          "request_count": 2
+        },
+        {
+          "id": "wordy",
+          "passed": false,
+          "detail": "20/25 tests",
+          "elapsed_ms": 13662.67,
+          "request_count": 2
+        },
+        {
+          "id": "bowling",
+          "passed": false,
+          "detail": "25/31 tests",
+          "elapsed_ms": 55463.04,
+          "request_count": 2
+        }
+      ]
+    },
+    {
+      "dataset": "long-iteration",
+      "fixture_sha256": "b29d2439bac4f91a1ac25a2e93684ecd1e36b8e5f5c80f6f21974deeb9d9de70",
+      "passed": 1,
+      "total": 2,
+      "status": "complete",
+      "cases": [
+        {
+          "id": "ledger-120801",
+          "passed": true,
+          "detail": "10/10 states \u00b7 audit True",
+          "elapsed_ms": 16231.73,
+          "turns": [
+            {
+              "turn": 1,
+              "correct": true
+            },
+            {
+              "turn": 2,
+              "correct": true
+            },
+            {
+              "turn": 3,
+              "correct": true
+            },
+            {
+              "turn": 4,
+              "correct": true
+            },
+            {
+              "turn": 5,
+              "correct": true
+            },
+            {
+              "turn": 6,
+              "correct": true
+            },
+            {
+              "turn": 7,
+              "correct": true
+            },
+            {
+              "turn": 8,
+              "correct": true
+            },
+            {
+              "turn": 9,
+              "correct": true
+            },
+            {
+              "turn": 10,
+              "correct": true
+            }
+          ],
+          "request_count": 21
+        },
+        {
+          "id": "ledger-120802",
+          "passed": false,
+          "detail": "9/10 states \u00b7 audit True",
+          "elapsed_ms": 17829.52,
+          "turns": [
+            {
+              "turn": 1,
+              "correct": true
+            },
+            {
+              "turn": 2,
+              "correct": true
+            },
+            {
+              "turn": 3,
+              "correct": true
+            },
+            {
+              "turn": 4,
+              "correct": true
+            },
+            {
+              "turn": 5,
+              "correct": true
+            },
+            {
+              "turn": 6,
+              "correct": true
+            },
+            {
+              "turn": 7,
+              "correct": true
+            },
+            {
+              "turn": 8,
+              "correct": false
+            },
+            {
+              "turn": 9,
+              "correct": true
+            },
+            {
+              "turn": 10,
+              "correct": true
+            }
+          ],
+          "request_count": 28
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+# API and harness reference
+
+## Connecting
+
+The API listens on loopback. Use the printed `/v1` URL with the standard OpenAI Python client. Set the credential in the caller's environment. `evoninfer key` prints the local key and should be used only in a private terminal.
+
+```sh
+export EVONINFER_API_KEY="$(uv run --locked evoninfer key)"
+curl -fsS http://127.0.0.1:18767/v1/models -H "Authorization: Bearer $EVONINFER_API_KEY"
+```
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| GET | `/health` | Process readiness and configured model/context. The native worker starts lazily. |
+| GET | `/v1/models`, `/v1/models/{id}` | Model discovery and context length |
+| POST | `/v1/chat/completions` | Text, text tools, greedy decoding, JSON or SSE, optional final usage chunk |
+| POST | `/v1/responses` | Stateless text input, replayed messages, function calls and function outputs, JSON or typed SSE |
+| GET | `/evoninfer/diagnostics` | Inference-host hardware and the latest native counters |
+| GET, DELETE | `/evoninfer/traces` | Recent 100 records in a bounded journal, or clear server-side history |
+| GET | `/evoninfer/traces/{id}` | One redacted measurement |
+| PUT | `/evoninfer/tracing` | JSON object `{"enabled": true}` or `false` |
+
+The server validates local Host and Origin, requires one numeric Content-Length for JSON bodies and limits payloads to 8 MiB. Bearer authentication applies to all data and management endpoints. The release supports the listed OpenAI protocol subset. Hosted OpenAI features such as stored Responses, `previous_response_id`, web search, uploaded files and background jobs are outside this contract.
+
+## Chat, Responses and Pi
+
+Chat accepts system, developer, user, assistant and tool messages. Tool observations must refer to an earlier assistant tool call. For strict greedy evaluation use `temperature=0`, `top_p=1`, `n=1`. Set `reasoning_effort` to `off`, `low`, `high` or `xhigh` in Chat. Responses maps `reasoning.effort="none"` to `off`. Use `store=false` and send the original input, the returned `function_call` item and a `function_call_output` with the same `call_id` on the next request. The application owns the tool implementation.
+
+```python
+stream = client.chat.completions.create(
+    model="qwen4-35b-a3b",
+    messages=[{"role": "user", "content": "Return only 42."}],
+    stream=True,
+    stream_options={"include_usage": True},
+    extra_headers={"X-Evoninfer-Trace": "on"},
+    extra_body={"reasoning_effort": "off"},
+)
+for part in stream:
+    if part.choices and part.choices[0].delta.content:
+        print(part.choices[0].delta.content, end="")
+```
+
+The engine streams target-committed text during decode. Chat delivers content and reasoning in separate fields. Responses delivers typed text deltas. The final event reconciles the transmitted prefix with the completed answer. Tool arguments and validated JSON are published after parsing. Heartbeat comments keep idle connections alive during prefill. `first_event_ms` measures the first generated payload written to the connection, with a terminal frame as the fallback for an empty answer.
+
+Install [Pi](https://github.com/earendil-works/pi) and run `uv run --locked evoninfer pi -- --thinking off`. This uses the installed binary, writes a private provider profile under `EVONINFER_HOME/pi` and leaves existing Pi settings intact. The client's tool permissions are controlled by Pi. The live verification script restricts the tool set to `read` and checks a randomly generated file receipt.
+
+## JSON delivery
+
+Chat accepts `response_format={"type":"json_object"}`. Stateless Responses accepts `text.format` with the same type. The server validates a completed text answer in this mode. For a natural-language instruction requesting bare JSON, a single Markdown fence around valid JSON can be removed. After an existing tool observation, a malformed final JSON answer or an exact duplicate tool call can trigger one model repair within the remaining output budget. The repair uses the existing observation without executing tools. A syntactically valid but factually incorrect answer remains a model error. Timings and usage cover both attempts. Numerical retry and JSON repair counts are visible in recorded requests.
+
+## Per-call performance
+
+Owner authentication authorizes `GET /evoninfer/keys`, `POST /evoninfer/keys` with a name and `DELETE /evoninfer/keys/{id}`. Application credentials are accepted on inference and model-listing endpoints. Their secrets appear only in the creation response.
+
+Select **Request traces → Swimlanes** for overlapping calls on a shared wall clock. A request's detail uses its own monotonic clock. New native builds provide measured prefill and decode boundaries. Older records retain their aggregate fields. The guarded management endpoints expose `POST /evoninfer/unload` for a quiescent worker and `PUT /evoninfer/credential` for local API key rotation. The latter requires the active bearer key.
+
+Read `X-Request-ID` and `X-Evoninfer-Trace` from response headers. Recording defaults to off. Send `X-Evoninfer-Trace: on` or `off` to override the server setting for one request. An authorized failed data-plane request also records its final status when enabled. Management polling and unauthenticated traffic do not allocate trace rows. A record is visible after the handler finishes.
+
+| Field | Meaning |
+| --- | --- |
+| `queue_ms` / `prepare_ms` | Wall time waiting for admission and preparing the native request |
+| `native.prefill_seconds` / `native.decode_seconds` | Worker time processing new input and generating output |
+| `decode_tps` | Output token count divided by native decode seconds |
+| `first_event_ms` / `delivery_ms` / `total_ms` | Elapsed checkpoints from one monotonic clock |
+| `input_tokens` / `output_tokens` | Usage reported by the inference backend |
+| `spans[]` | Ordered by completion. Each phase has a name and monotonic start and end offsets in milliseconds from request arrival. The timeline uses the offsets and preserves nesting. |
+| `native.*` | Available numeric counters for prefix reuse, speculative acceptance, slots, Metal and disk |
+| `status` / `error` | Final operation status and sanitized failure category |
+
+HTTP 400 denotes malformed or unsupported input, 401 invalid credentials, 403 origin denial, 413 a body limit, 415 the wrong content type, 429 full admission and 502 a backend failure. A saturated API supplies Retry-After. A stream may emit a terminal error after HTTP 200 headers have been sent. Retrying a tool-using request requires caller-side deduplication of real tool effects.
+
+The original management prefix `/nano/` and per-call header `X-Nano-Trace` remain supported. Both trace response headers carry the same value. Contradictory request headers receive HTTP 400. The `nanoattention` measurement object and `nanoattention_options` extension retain their upstream wire names.

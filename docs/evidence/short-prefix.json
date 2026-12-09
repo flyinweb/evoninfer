@@ -1,0 +1,85 @@
+{
+  "check": "same-scope distinct user questions with an independently cold repeat of the identical B input",
+  "tokenizer_revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+  "grid_default": [
+    {
+      "expected": 0,
+      "document_lines": 75,
+      "first_checkpoint_tokens": 2048,
+      "calls": [
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 1.9618740007281303,
+          "tokens": 1416
+        },
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 2.8370349993929267,
+          "tokens": 1416
+        },
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 3.1027830000966787,
+          "tokens": 1416
+        }
+      ]
+    }
+  ],
+  "short_first_checkpoint": [
+    {
+      "expected": 1024,
+      "document_lines": 75,
+      "first_checkpoint_tokens": 1024,
+      "calls": [
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 2.773873000405729,
+          "tokens": 1416
+        },
+        {
+          "answer": "CEDAR",
+          "hit": 1024,
+          "prefill_s": 1.0642290003597736,
+          "tokens": 1416
+        },
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 3.143366999924183,
+          "tokens": 1416
+        }
+      ]
+    },
+    {
+      "expected": 6144,
+      "document_lines": 340,
+      "first_checkpoint_tokens": 1024,
+      "calls": [
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 12.603728999383748,
+          "tokens": 6186
+        },
+        {
+          "answer": "CEDAR",
+          "hit": 6144,
+          "prefill_s": 0.218771000392735,
+          "tokens": 6186
+        },
+        {
+          "answer": "CEDAR",
+          "hit": 0,
+          "prefill_s": 12.801060000434518,
+          "tokens": 6186
+        }
+      ]
+    }
+  ],
+  "grid_binary_sha256": "0b026eb34d5295505ec19b1425893ccf658d0bdf4bab9584b584c57942a44f26",
+  "short_root_trial_binary_sha256": "403fd1888b27d81c377d540a025a0154807693ae402b1356ce2c941267f1008e"
+}

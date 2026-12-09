@@ -1,0 +1,55 @@
+{
+  "model": "qwen4-35b-a3b",
+  "sdk_transports": [
+    "chat",
+    "chat_stream",
+    "responses",
+    "responses_stream"
+  ],
+  "json_object_formats": [
+    "chat",
+    "responses"
+  ],
+  "pi_file_read": true,
+  "cross_conversation_prefix": {
+    "expected": 6144,
+    "calls": [
+      {
+        "answer": "CEDAR",
+        "hit": 0,
+        "prefill_s": 11.20634900033474,
+        "tokens": 6186
+      },
+      {
+        "answer": "CEDAR",
+        "hit": 6144,
+        "prefill_s": 0.20351000037044287,
+        "tokens": 6186
+      },
+      {
+        "answer": "CEDAR",
+        "hit": 0,
+        "prefill_s": 12.279989999718964,
+        "tokens": 6186
+      }
+    ]
+  },
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104,
+    "sampled_at": 1796716045748,
+    "free_bytes": 87228416,
+    "active_bytes": 15977824256,
+    "wired_bytes": 58702069760,
+    "compressed_bytes": 11133108224,
+    "inactive_bytes": 15856533504,
+    "swap_used_bytes": 63225987072,
+    "disk_free_bytes": 3539277455360
+  },
+  "native_sha256": "0b026eb34d5295505ec19b1425893ccf658d0bdf4bab9584b584c57942a44f26",
+  "tested_at": 1796716046
+}

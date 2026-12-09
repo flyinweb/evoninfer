@@ -1,0 +1,18 @@
+{
+  "scope": "Routed MLP tensors for one target token across all decoder layers. Logical bytes. Excludes attention, shared experts, router, output head, draft, KV and runtime traffic.",
+  "layers": 40,
+  "expert_count": 256,
+  "experts_per_token": 8,
+  "quantization": {
+    "mode": "affine",
+    "bits": 4,
+    "group_size": 64
+  },
+  "active_quantized_values": 1006632960,
+  "active_bytes_by_field": {
+    "weight": 503316480,
+    "scales": 31457280,
+    "biases": 31457280
+  },
+  "active_bytes": 566231040
+}

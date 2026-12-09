@@ -1,0 +1,549 @@
+import { html, btn, heading } from './ui.js';
+import * as v from './views.js';
+import * as dlg from './dialogs.js';
+import { settings } from './settings.js';
+import * as pg from './playground.js';
+import * as onboarding from './setup.js';
+
+const main = document.getElementById('main');
+const modal = document.getElementById('dialog');
+const pages = {
+  playground: pg.page,
+  setup: onboarding.page,
+  overview: v.overview,
+  datasets: v.library,
+  runs: v.runList,
+  hardware: v.hardware,
+  traces: v.traces,
+  connection: v.connection,
+  guide: v.guide,
+  settings,
+};
+const s = {
+  ws: { datasets: [], runs: [], version: '0.1.0' },
+  d: { online: false },
+  traces: [],
+  page: 'playground',
+  play: pg.newSession(),
+  search: '',
+  category: '',
+  pane: 'engine',
+  traceMode:
+    localStorage.getItem('evoninfer-trace-view') === 'lanes' ? 'lanes' : 'list',
+  dirty: false,
+};
+let serial = 0,
+  timer;
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api/' + path, {
+    method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      'X-Nano-UI': '1',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await r.json();
+  if (!r.ok) throw Error(data.error?.message || 'Studio request failed');
+  return data;
+}
+function notice(message) {
+  const box = document.getElementById('toast');
+  box.textContent = message;
+  clearTimeout(timer);
+  timer = setTimeout(() => (box.textContent = ''), 4500);
+}
+function errors(e) {
+  const node = modal.open && document.getElementById('dialog-error');
+  if (node) {
+    node.className = 'note warn';
+    node.textContent = e.message;
+  } else notice(e.message);
+}
+function render() {
+  const [side, top] = v.navigation(s);
+  document.getElementById('sidebar').innerHTML = String(side);
+  document.getElementById('topbar').innerHTML = String(top);
+  main.innerHTML = String(pages[s.page](s));
+  if (s.page === 'playground') pg.restoreScroll(s.play);
+  const select = document.getElementById('category');
+  if (select) select.value = s.category;
+  document.title =
+    (s.page === 'overview'
+      ? 'Workspace'
+      : v.groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)[1]) +
+    ' · evoninfer';
+}
+async function sync(foreground = true) {
+  const seq = ++serial;
+  const [ws, d, settings] = await Promise.all([
+    api('workspace'),
+    api('diagnostics'),
+    api('settings'),
+  ]);
+  let traces = [];
+  if (d.online && !d.external) {
+    traces = (await api('traces')).items;
+  }
+  const changedConnection = s.ws.url && s.ws.url !== ws.url;
+  const saved =
+    !s.ws.url || changedConnection ? await api('playground/session') : null;
+  if (seq !== serial || (saved && saved.endpoint !== ws.url)) return;
+  const onlineChanged = s.d.online !== d.online;
+  if (saved) {
+    s.play.controller?.abort();
+    s.play = pg.restoreConversation(saved);
+  }
+  Object.assign(s, { ws, d, traces });
+  if (!s.dirty) {
+    s.settings = settings;
+    s.draft = { ...settings.profile };
+  }
+  if (
+    foreground ||
+    (s.page === 'playground' && (changedConnection || onlineChanged)) ||
+    (!modal.open &&
+      ['overview', 'hardware', 'runs', 'traces'].includes(s.page) &&
+      (document.activeElement === main ||
+        !main.contains(document.activeElement)))
+  )
+    render();
+}
+function navigate(page, push = true) {
+  if (!Object.hasOwn(pages, page)) page = 'playground';
+  dlg.close();
+  s.page = page;
+  if (page === 'setup')
+    onboarding.open(s, { api, render, notice }).catch(errors);
+  if (push && location.hash !== '#' + page)
+    history.pushState(null, '', '#' + page);
+  document.body.classList.remove('menu-open');
+  render();
+  main.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+async function act(action, id, el) {
+  if (action.startsWith('setup-')) {
+    await onboarding.action(action, s, { api, render, navigate, notice, sync });
+    return;
+  }
+  if (action === 'menu') {
+    document.body.classList.toggle(
+      window.matchMedia('(max-width: 759px)').matches
+        ? 'menu-open'
+        : 'sidebar-hidden',
+    );
+    return;
+  }
+  if (action === 'memory-settings') {
+    s.pane = 'memory';
+    navigate('settings');
+    return;
+  }
+  if (action === 'trace-mode') {
+    s.traceMode = id;
+    localStorage.setItem('evoninfer-trace-view', id);
+    render();
+    main
+      .querySelector('[data-action="trace-mode"][aria-pressed="true"]')
+      .focus();
+    return;
+  }
+  if (action === 'settings-pane') {
+    s.pane = id;
+    render();
+    main
+      .querySelector('[data-action="settings-pane"][aria-pressed="true"]')
+      .focus();
+    return;
+  }
+  if (action === 'revoke-key') {
+    const key = s.settings.keys.find((k) => k.id === id);
+    if (!key) return;
+    dlg.show(
+      'Revoke application key?',
+      html`<p>Clients using “${key.name}” will lose access immediately.</p>
+        <div class="actions">
+          ${btn('Keep key', 'close', null)}${btn('Revoke key', 'confirm-revoke', null, 'danger', id)}
+        </div>`,
+    );
+    return;
+  }
+  if (action === 'confirm-revoke') {
+    await api('keys/' + id, 'DELETE');
+    dlg.close();
+    await sync();
+    notice('Application key revoked.');
+    return;
+  }
+  if (action === 'copy-issued') {
+    const field = document.getElementById('issued-key');
+    try {
+      await navigator.clipboard.writeText(field.value);
+      notice('Application key copied.');
+    } catch {
+      field.focus();
+      field.select();
+      notice('Use your system Copy command.');
+    }
+    return;
+  }
+  if (action === 'copy-key') {
+    const value = await api('local-key', 'POST', {});
+    try {
+      await navigator.clipboard.writeText(value.key);
+      notice('Local API key copied.');
+    } catch {
+      dlg.show(
+        'Copy local API key',
+        html`<label class="field"
+            >Local API key<input
+              id="manual-key"
+              readonly
+              value="${value.key}"
+              autocomplete="off"
+          /></label>
+          <p class="settings-hint">
+            The key is selected. Use your system Copy command.
+          </p>`,
+      );
+      document.getElementById('manual-key').select();
+    }
+    return;
+  }
+  if (action === 'unload') {
+    await api('unload', 'POST', {});
+    await sync();
+    notice('Model memory released.');
+    return;
+  }
+  if (action === 'navigate') {
+    navigate(id);
+    return;
+  }
+  if (action === 'close') {
+    dlg.close();
+    return;
+  }
+  if (action === 'refresh') {
+    await sync();
+    notice('Workspace updated.');
+    return;
+  }
+  if (action === 'dataset-prompt') {
+    if (s.play.busy) throw Error('Finish the active Playground request first.');
+    const [dataset, index] = id.split('/');
+    const item = (await api('datasets/' + dataset)).cases[Number(index)];
+    if (!item?.prompt) throw Error('This case has no individual prompt.');
+    if (s.play.busy) throw Error('Finish the active Playground request first.');
+    s.play.mode = 'compose';
+    s.play.selected = 0;
+    s.play.prompt = item.prompt;
+    navigate('playground');
+    document.getElementById('pg-prompt').focus();
+    return;
+  }
+  if (action === 'dataset') {
+    dlg.dataset(await api('datasets/' + id), s);
+    return;
+  }
+  if (action === 'new-run') {
+    dlg.runForm(s, id);
+    return;
+  }
+  if (action === 'run') {
+    dlg.runDetail(await api('runs/' + id));
+    return;
+  }
+  if (action === 'trace') {
+    dlg.traceDetail(await api('traces/' + id));
+    return;
+  }
+  if (action === 'import') {
+    dlg.importForm();
+    return;
+  }
+  if (action === 'create') {
+    dlg.createForm();
+    return;
+  }
+  if (action === 'add-case') {
+    const count = document.querySelectorAll('#case-list fieldset').length;
+    if (count >= 100) throw Error('A dataset can contain up to 100 cases.');
+    document
+      .getElementById('case-list')
+      .insertAdjacentHTML('beforeend', String(dlg.caseFields(count + 1)));
+    return;
+  }
+  if (action === 'export') {
+    const data = await api('datasets/' + id),
+      raw = JSON.stringify(data, null, 2) + '\n';
+    dlg.show(
+      'Export dataset',
+      html`<label class="field"
+          >Dataset JSON<textarea readonly rows="10" id="export-json">
+${raw}</textarea>
+        </label>
+        <div class="actions">
+          ${btn('Copy JSON', 'copy', null, '')}${btn('Save JSON file', 'save', null, 'primary', id)}
+        </div>`,
+    );
+    return;
+  }
+  if (action === 'copy') {
+    await navigator.clipboard.writeText(
+      document.getElementById('export-json').value,
+    );
+    notice('Dataset copied.');
+    return;
+  }
+  if (action === 'save') {
+    const a = document.createElement('a'),
+      url = URL.createObjectURL(
+        new Blob([document.getElementById('export-json').value], {
+          type: 'application/json',
+        }),
+      );
+    a.href = url;
+    a.download = id + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    return;
+  }
+  if (action === 'delete-dataset' || action === 'clear-traces') {
+    const dataset = action === 'delete-dataset';
+    dlg.show(
+      dataset ? 'Delete this dataset?' : 'Clear request history?',
+      html`<p>
+          ${dataset ? 'This removes the imported dataset from your workspace. Existing evaluation results remain available.' : 'This removes recorded requests from the selected inference server.'}
+        </p>
+        <div class="actions">
+          ${btn('Keep', 'close', null)}${btn('Confirm deletion', dataset ? 'confirm-dataset' : 'confirm-traces', 'trash', 'danger', id)}
+        </div>`,
+    );
+    return;
+  }
+  if (action === 'confirm-dataset' || action === 'confirm-traces') {
+    await api(
+      action === 'confirm-dataset' ? 'datasets/' + id : 'traces',
+      'DELETE',
+    );
+    dlg.close();
+    await sync();
+    notice('Deletion complete.');
+    return;
+  }
+  if (action === 'cancel') {
+    await api('runs/' + id + '/cancel', 'POST', {});
+    dlg.runDetail(await api('runs/' + id));
+    notice(
+      'Cancellation requested. The current model call may still be running.',
+    );
+  }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action],[data-page]');
+  if (!el) {
+    if (
+      document.body.classList.contains('menu-open') &&
+      !e.target.closest('#sidebar')
+    )
+      document.body.classList.remove('menu-open');
+    return;
+  }
+  if (el.dataset.page) {
+    navigate(el.dataset.page);
+    return;
+  }
+  act(el.dataset.action, el.dataset.id, el).catch(errors);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.closest('#profile-form') && e.target.name) {
+    s.draft[e.target.name] =
+      e.target.name === 'effort' ? e.target.value : Number(e.target.value);
+    s.dirty = true;
+    document.getElementById('save-state').textContent = 'Unsaved changes';
+  }
+  if (e.target.id === 'search') {
+    s.search = e.target.value;
+    document.querySelector('#matches').innerHTML = String(v.matches(s));
+  }
+});
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  try {
+    if (el.closest('#setup-options'))
+      await onboarding.update(s, { api, render }, el);
+    if (el.id === 'category') {
+      s.category = el.value;
+      document.querySelector('#matches').innerHTML = String(v.matches(s));
+    }
+    if (el.id === 'run-dataset') dlg.updateRun(s);
+    if (el.id === 'trace-switch') {
+      el.disabled = true;
+      try {
+        await api('tracing', 'POST', { enabled: el.checked });
+        await sync();
+      } catch (error) {
+        el.checked = !el.checked;
+        el.disabled = false;
+        throw error;
+      }
+    }
+    if (el.id === 'upload' && el.files.length) {
+      if (el.files[0].size > 512 * 1024) throw Error('File exceeds 512 KiB.');
+      document.getElementById('import-json').value = await el.files[0].text();
+    }
+  } catch (error) {
+    errors(error);
+  }
+});
+document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'pg-form') return;
+  e.preventDefault();
+  const form = e.target,
+    formId = form.getAttribute('id'),
+    fd = new FormData(form),
+    button = e.submitter;
+  if (button) button.disabled = true;
+  try {
+    if (formId === 'profile-form') {
+      await api('settings', 'POST', {
+        revision: s.settings.revision,
+        profile: s.draft,
+      });
+      s.dirty = false;
+      await sync();
+      notice('Settings saved for the next engine start.');
+    }
+    if (formId === 'issue-key-form') {
+      const key = await api('keys', 'POST', { name: fd.get('name') });
+      form.reset();
+      await sync();
+      dlg.show(
+        'Application key created',
+        html`<p>Save this key for <b>${key.name}</b> before closing.</p>
+          <label class="field"
+            >New application key<input
+              id="issued-key"
+              readonly
+              autocomplete="off"
+              value="${key.key}"
+          /></label>
+          <div class="actions">
+            ${btn('Copy key', 'copy-issued', null, 'primary')}${btn('Done', 'close', null)}
+          </div>`,
+      );
+    }
+    if (formId === 'key-form') {
+      await api('rotate-key', 'POST', { key: fd.get('key') });
+      form.reset();
+      await sync();
+      notice('Local API key changed.');
+    }
+    if (formId === 'connection-form') {
+      await api('connection', 'POST', {
+        url: fd.get('url'),
+        key: fd.get('key'),
+      });
+      form.elements.key.value = '';
+      await sync();
+      notice('Connected to inference server.');
+    }
+    if (formId === 'run-form') {
+      const result = await api('runs', 'POST', {
+        dataset: fd.get('dataset'),
+        limit: Number(fd.get('limit')),
+        effort: fd.get('effort'),
+        allow_code: fd.has('consent'),
+      });
+      navigate('runs');
+      await sync();
+      dlg.runDetail(await api('runs/' + result.id));
+    }
+    if (formId === 'import-form' || formId === 'create-form') {
+      const data =
+        formId === 'import-form'
+          ? JSON.parse(fd.get('json'))
+          : {
+              version: 1,
+              id: fd.get('id'),
+              name: fd.get('name'),
+              description: fd.get('description'),
+              category: 'custom',
+              cases: Array.from(form.querySelectorAll('fieldset'), (c, i) => ({
+                id: 'case-' + (i + 1),
+                prompt: c.querySelector('[name="prompt"]').value,
+                expected: c.querySelector('[name="expected"]').value,
+                kind: c.querySelector('select').value,
+              })),
+            };
+      await api('datasets', 'POST', data);
+      s.search = '';
+      s.category = '';
+      navigate('datasets');
+      await sync();
+      notice('Dataset saved.');
+    }
+  } catch (error) {
+    errors(error);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+window.addEventListener('evoninfer-settings', () => navigate('settings'));
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+    e.preventDefault();
+    navigate('settings');
+  }
+  if (e.key === 'Escape' && document.body.classList.contains('menu-open')) {
+    document.body.classList.remove('menu-open');
+    document.querySelector('.mobilemenu').focus();
+  }
+});
+window.addEventListener('popstate', () =>
+  navigate(location.hash.slice(1), false),
+);
+modal.addEventListener('click', (e) => {
+  if (e.target === modal) {
+    const r = modal.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      dlg.close();
+  }
+});
+async function start() {
+  const hash = location.hash.slice(1),
+    ticket = new URLSearchParams(hash).get('ticket');
+  if (ticket) {
+    history.replaceState(null, '', location.pathname);
+    await api('session', 'POST', { ticket });
+  }
+  s.page = Object.hasOwn(pages, hash) ? hash : 'playground';
+  await sync();
+  if (s.page === 'setup') await onboarding.open(s, { api, render, notice });
+  setInterval(() => {
+    if (!document.hidden) sync(false).catch(() => {});
+  }, 5000);
+}
+pg.bind(s, { render, api, notice });
+start().catch((e) => {
+  main.innerHTML = String(
+    html`${heading('Open your workspace', e.message)}
+      <div class="card inset">
+        <h2>Start a secure session</h2>
+        <p class="sub">
+          Launch evoninfer from Applications, or reopen a running web console
+          with the CLI.
+        </p>
+        <pre>evoninfer open</pre>
+      </div>`,
+  );
+});
