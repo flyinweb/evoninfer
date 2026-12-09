@@ -61,6 +61,9 @@ def test_site_links_and_mac_measurements():
             assert (ROOT / url.path.split("/blob/main/")[1]).is_file(), link
     assert 'content="https://evonwork.vercel.app/assets/social.jpg"' in PAGE
     assert (PUBLIC / "assets/social.jpg").is_file()
+    assert "100% local." in PAGE and "100% open source." in PAGE
+    assert "Built for top-tier agent performance on Mac." in PAGE
+    assert "open-source" in page.ids
     release = evidence("production-agents-repeat")["combined"]
     first = evidence("production-agents")["combined"]
     assert page.bars["concurrent"] == [

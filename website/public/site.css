@@ -1834,3 +1834,19 @@ body:has(.header nav.open) {
     display: none;
   }
 }
+
+.hero-performance {
+  margin-bottom: 8px;
+  font-size: clamp(18px, 1.6vw, 25px);
+  font-weight: 540;
+  line-height: 1.28;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  color: #e1e9f3;
+}
+@media (max-width: 640px) {
+  .hero-performance {
+    max-width: 26ch;
+    font-size: 20px;
+  }
+}
