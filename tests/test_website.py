@@ -583,6 +583,10 @@ def test_mac_downloads_use_one_versioned_github_release():
     assert page.links.count(image) == 3
     assert f"{image}.sha256" in page.links
     assert f"{releases}/tag/{tag}" in page.links
+    assert (
+        f"https://github.com/flyinweb/evoninfer/blob/{tag}/docs/model-setup.md#review-storage-and-memory"
+        in page.links
+    )
     setup = " ".join(PAGE.split()).split('id="start"', 1)[1]
     assert "Apple silicon · macOS 15 or later" in setup
     assert "select existing weights" in setup
