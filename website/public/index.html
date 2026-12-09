@@ -570,14 +570,37 @@
                     >
                   </div>
                   <p>
-                    In a separate eight-seed trial, the experimental M2 Max
-                    profile completed 64/64 at 35.61 correct jobs per minute.
-                    Coding and long-session checks still block promotion.
+                    In a separate 96-ticket trial, the experimental M2 Max
+                    profile completed 96/96 at 35.96 correct jobs/min.
+                    Cache-enabled nanoattention completed 82/96 at 25.47. The
+                    pooled gain was 41.2%. One of three cohorts reached the 40%
+                    release threshold.
                   </p>
+                  <details class="candidate-detail">
+                    <summary>Why the packaged build trails</summary>
+                    <p>
+                      On repeated first turns, the packaged build restored 2,048
+                      prefix tokens and upstream restored 3,236. First-turn
+                      prefill took 107.58 s and 28.12 s respectively across the
+                      original 32 jobs. The candidate adds an exact checkpoint
+                      at the shared system and tool boundary.
+                    </p>
+                    <p>
+                      The candidate completed 64/64 single-client tickets at
+                      117.03 tok/s end to end. One group finished 31.22 correct
+                      jobs/min against the historical installed floor of 32.73.
+                      Two coding exercises and two multi-turn tool-use cases
+                      also fell below their quality floors.
+                    </p>
+                  </details>
                   <div class="sources">
                     <a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/performance-acceptance.md"
-                      >Experimental results and release checks</a
+                      href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/performance-acceptance.md#second-frozen-profile-on-twelve-paired-seeds"
+                      >Candidate results and release checks</a
+                    >
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json"
+                      >96-ticket run record</a
                     >
                   </div>
                 </div>
@@ -1089,8 +1112,13 @@
         <h2 id="compare-heading">Compare local AI on Mac.</h2>
         <p class="section-lede wide">
           Explore Mac workspaces, servers and model libraries for Apple silicon.
-          Each measured result shows correct CI jobs per minute and passes out
-          of 32. Choose a project to see its configuration beside EvonWork.
+          The table compares packaged runtimes on 32 CI tickets. Choose a
+          project to see its configuration beside EvonWork.
+        </p>
+        <p class="compare-experiment">
+          <a class="text-link" href="#mac-runtimes"
+            >See the 96-ticket candidate trial and its release checks</a
+          >
         </p>
         <label class="project-filter picker" for="project-choice"
           ><span>Compare EvonWork with</span

@@ -460,6 +460,13 @@ def test_footer_feedback_links_and_private_draft(website):
             expect(
                 page.get_by_role("link", name="Open GitHub Issues")
             ).to_have_attribute("href", chooser)
+            invite = urlsplit(
+                page.get_by_role(
+                    "link", name="Join #feedback on Discord"
+                ).get_attribute("href")
+            )
+            assert invite.scheme == "https" and invite.netloc == "discord.gg"
+            assert invite.path.strip("/").isalnum()
             draft = page.get_by_label("Your draft")
             text = "Timed out when opening a new workspace."
             requests = []
@@ -528,11 +535,40 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
-    candidate = evidence("performance-gate")
-    sec = sum(t["fused"]["wall_s"] for t in candidate["trials"])
-    passed = sum(
-        c["passed"] for t in candidate["trials"] for c in t["fused"]["cases"]
+    page = " ".join(PAGE.split())
+    timing = evidence("m2max-candidate-96-timing")
+    rates = {}
+    for arm in ("fused", "stock"):
+        runs = [trial[arm] for trial in timing["trials"]]
+        outcomes = [case["passed"] for run in runs for case in run["cases"]]
+        rates[arm] = 60 * sum(outcomes) / sum(run["wall_s"] for run in runs)
+        assert (
+            f"completed {sum(outcomes)}/{len(outcomes)} at {rates[arm]:.2f}"
+            in page
+        )
+    gain = 100 * (rates["fused"] / rates["stock"] - 1)
+    assert f"The pooled gain was {gain:.1f}%" in page
+    assert sum(not row["failures"] for row in timing["cohort_checks"]) == 1
+    assert (
+        len(timing["cohort_checks"]) == 3
+        and not timing["combined"]["qualified"]
     )
-    assert "experimental M2 Max" in PAGE
-    assert f"completed {passed}/64 at {60 * passed / sec:.2f}" in PAGE
-    assert "checks still block promotion" in PAGE
+    assert "One of three cohorts reached the 40% release threshold" in page
+    recurrent = evidence("m2max-candidate-96-quality")["recurrent"]["trials"]
+    tps = sum(r["output_tokens"] for r in recurrent) / sum(
+        r["elapsed_s"] for r in recurrent
+    )
+    passed = sum(r["passed"] for r in recurrent)
+    total = sum(r["requested_jobs"] for r in recurrent)
+    assert (
+        f"{passed}/{total} single-client tickets at {tps:.2f} tok/s end to end"
+        in page
+    )
+    assert "Two coding exercises and two multi-turn tool-use cases" in page
+    arms = evidence("macos-agent-peers")["arms"]
+    for name in ("evon", "nano77cache"):
+        first_turn = arms[name]["per_turn"][0]
+        cold_starts = len(arms[name]["seeds"])
+        warm_calls = first_turn["calls"] - cold_starts
+        assert f"{first_turn['cached_tokens'] // warm_calls:,}" in page
+        assert f"{first_turn['native_prefill_seconds']:.2f} s" in page
