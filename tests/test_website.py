@@ -70,11 +70,13 @@ def test_site_links_and_mac_measurements():
             and "/flyinweb/evoninfer/blob/main/" in url.path
         ):
             assert (ROOT / url.path.split("/blob/main/")[1]).is_file(), link
-    share_image = "assets/personal-workspace-share.jpg"
+    share_image = "assets/evonwork-local-and-shared.jpg"
     assert f'content="https://evonwork.vercel.app/{share_image}"' in PAGE
     assert (PUBLIC / share_image).is_file()
-    hero = PAGE.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
-    assert "100% local." in hero and "100% open source." in hero
+    markup = " ".join(PAGE.split())
+    hero = markup.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
+    heading = hero.split('<h1 id="hero-heading">', 1)[1].split("</h1>", 1)[0]
+    assert "100% local." in heading and "100% open source." in hero
     assert "Your own AI." in hero and "At full speed." in hero
     assert "open-source" in page.ids
     release = evidence("production-agents-repeat")["combined"]
@@ -95,7 +97,7 @@ def test_site_links_and_mac_measurements():
     assert f"<strong>{single['correct_jobs_per_minute']:.2f}</strong>" in hero
     assert f"{single['passed']}/{single['requested']} recurrent jobs" in hero
     assert f"{single['native_decode_tps']:.1f} tok/s" in hero
-    assert f"{single['wall_s']:.2f} seconds" in PAGE
+    assert f"{single['wall_s']:.2f} seconds" in markup
     assert page.bars["single"] == [
         f"{metal['initial_totals'][arm]['single']['correct_jobs_per_minute']:.2f}"
         for arm in ("default", "embedded")
@@ -143,7 +145,7 @@ def website():
 
 
 @pytest.mark.browser
-def test_personal_workspace_preview_and_single_client_evidence(website):
+def test_bot_name_preview_and_single_client_evidence(website):
     from playwright.sync_api import expect, sync_playwright
 
     with sync_playwright() as driver:
@@ -152,10 +154,8 @@ def test_personal_workspace_preview_and_single_client_evidence(website):
             context = browser.new_context()
             page = context.new_page()
             page.goto(website, wait_until="networkidle")
-            field = page.get_by_role(
-                "textbox", name="Preview your project name"
-            )
-            name = page.locator("[data-workspace-name]")
+            field = page.get_by_role("textbox", name="Preview your bot name")
+            name = page.locator("[data-bot-name]")
             requests = []
             page.on("request", lambda request: requests.append(request.url))
             field.fill("Café & Studio")
@@ -163,13 +163,11 @@ def test_personal_workspace_preview_and_single_client_evidence(website):
             assert not requests
             assert not urlsplit(page.url).query
             field.fill("   ")
-            expect(name).to_have_text("My work")
+            expect(name).to_have_text("EvonBot")
             field.fill("Release desk")
             fresh = context.new_page()
             fresh.goto(website)
-            expect(fresh.locator("[data-workspace-name]")).to_have_text(
-                "My work"
-            )
+            expect(fresh.locator("[data-bot-name]")).to_have_text("EvonBot")
             page.locator(".hero-result").click()
             expect(page.locator("#single")).to_be_visible()
             expect(page.locator("#single h3")).to_have_text("48.37")
@@ -262,6 +260,37 @@ def test_mobile_site_touch_history_and_screenshot_size(
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(website)
+            personal = page.get_by_role("tab", name="My MacBook")
+            team = page.get_by_role("tab", name="Family & team")
+            expect(personal).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#my-macbook picture img")).to_be_in_viewport(
+                ratio=0.5
+            )
+            team.tap()
+            expect(
+                page.get_by_role("tabpanel", name="Family & team")
+            ).to_be_visible()
+            expect(page.locator("#my-macbook")).to_be_hidden()
+            expect(team).to_have_attribute("aria-selected", "true")
+            assert page.url.endswith("#family-team")
+            shared_image = page.locator("#family-team picture img")
+            expect(shared_image).to_be_in_viewport(ratio=0.5)
+            assert "bot-shared-mac" in shared_image.evaluate(
+                "async e => { await e.decode(); return e.currentSrc; }"
+            )
+            page.reload()
+            expect(team).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#family-team")).to_contain_text(
+                "Mac mini or Mac Studio"
+            )
+            expect(page.locator("#family-team")).to_contain_text("Tailscale")
+            team.focus()
+            page.keyboard.press("ArrowLeft")
+            expect(personal).to_be_focused()
+            expect(personal).to_have_attribute("aria-selected", "true")
+            page.go_back()
+            expect(team).to_have_attribute("aria-selected", "true")
+            personal.tap()
             chooser = page.get_by_role("combobox", name="Benchmark workload")
             first_workload = chooser.input_value()
             chooser.select_option("energy")

@@ -12,15 +12,14 @@ const workload = document.querySelector('#workload-choice');
 let defaultWorkload;
 document.documentElement.classList.add('enhanced');
 
-const workspaceName = document.querySelector('#workspace-name');
-const previewName = document.querySelector('[data-workspace-name]');
-function showWorkspaceName() {
-  previewName.textContent =
-    workspaceName.value.trim() || workspaceName.defaultValue;
+const botName = document.querySelector('#bot-name');
+const previewName = document.querySelector('[data-bot-name]');
+function showBotName() {
+  previewName.textContent = botName.value.trim() || botName.placeholder;
 }
-workspaceName.disabled = false;
-workspaceName.addEventListener('input', showWorkspaceName);
-window.addEventListener('pageshow', showWorkspaceName);
+botName.disabled = false;
+botName.addEventListener('input', showBotName);
+window.addEventListener('pageshow', showBotName);
 
 function selections() {
   return Array.from(
@@ -82,7 +81,9 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
       item.panel.hidden = !selected;
     }
     if (chooser) chooser.value = active.panel.id;
-    const screenshot = active.panel.querySelector('[data-expand] img');
+    const screenshot = active.panel.querySelector(
+      '[data-expand] img, .hero-art img',
+    );
     if (screenshot) screenshot.loading = 'eager';
   }
 
@@ -100,10 +101,14 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
     item.panel.setAttribute('role', 'tabpanel');
     item.panel.setAttribute('aria-labelledby', item.link.id);
     item.panel.tabIndex = 0;
+    const tabScrollTarget = group.classList.contains('hero') ? group : list;
     panels.set(item.panel.id, {
       show: () => activate(item),
       scroll: () =>
-        (chooser?.offsetHeight ? chooser.parentElement : list).scrollIntoView({
+        (chooser?.offsetHeight
+          ? chooser.parentElement
+          : tabScrollTarget
+        ).scrollIntoView({
           block: 'start',
         }),
     });

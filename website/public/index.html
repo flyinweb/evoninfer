@@ -7,32 +7,32 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#10131c" />
-    <title>EvonWork for Mac — Your own AI. At full speed.</title>
+    <title>EvonWork for Mac — Your own AI. 100% local.</title>
     <meta
       name="description"
-      content="Your own AI workspace on Mac. Put EvonBot to work in your project folder with Qwen running locally in EvonInfer. See the measured agent performance. 100% open source."
+      content="100% local AI on Mac. Put EvonBot to work on your MacBook, or share inference from a Mac mini or Mac Studio with your family or team over Tailscale."
     />
     <link rel="canonical" href="https://evonwork.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EvonWork" />
     <meta
       property="og:title"
-      content="EvonWork for Mac — Your own AI. At full speed."
+      content="EvonWork for Mac — Your own AI. 100% local."
     />
     <meta
       property="og:description"
-      content="Your folder, your agent and your local inference engine. One M2 Max finished 32 of 32 recurrent agent jobs in 39.69 seconds with a single client."
+      content="Run Qwen on your MacBook or on one Mac mini or Mac Studio for your family or team. EvonBot works with your files and EvonInfer runs the model locally."
     />
     <meta property="og:url" content="https://evonwork.vercel.app/" />
     <meta
       property="og:image"
-      content="https://evonwork.vercel.app/assets/personal-workspace-share.jpg"
+      content="https://evonwork.vercel.app/assets/evonwork-local-and-shared.jpg"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="EvonWork for Mac. A project folder on a MacBook above a cutaway of the local processor. 48.37 correct recurrent jobs per minute on M2 Max."
+      content="EvonBot at work on a MacBook and on a private Tailscale network centered on a Mac Studio. In both setups, Qwen runs on a Mac you control."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
@@ -130,88 +130,147 @@
     </header>
     <div class="menu-scrim" hidden></div>
     <main id="main">
-      <section class="hero" aria-labelledby="hero-heading">
-        <div class="shell hero-inner">
-          <div class="hero-copy">
-            <a class="kicker hero-origin" href="#open-source">
-              <span class="signal-mark" aria-hidden="true"></span>100% local.
-              100% open source.
-            </a>
+      <section class="hero" aria-labelledby="hero-heading" data-tabs>
+        <div class="shell hero-frame">
+          <div class="hero-lead">
+            <a class="kicker hero-origin" href="#open-source"
+              ><span class="signal-mark" aria-hidden="true"></span>100% open
+              source.</a
+            >
             <h1 id="hero-heading">
-              Your own AI.<br /><span>At full speed.</span>
+              Your own AI.<br /><span>100% local.</span><br />At full speed.
             </h1>
-            <p class="intro">
-              Give EvonBot your project folder. It can draft the release notes
-              for you. EvonInfer runs Qwen on your Mac, keeps your prompts local
-              and lets you <a href="#workspace-trace">trace each call</a>.
-            </p>
-            <a class="hero-result" href="#single">
-              <strong>48.37</strong>
-              <span
-                >Correct agent jobs/min
-                <small
-                  >32/32 recurrent jobs in 39.69 s · M2 Max, one client</small
-                >
-              </span>
-              <span class="result-arrow" aria-hidden="true">↗</span>
-            </a>
-            <div class="actions">
-              <a class="button primary" href="#start">Set up your Mac</a
-              ><a class="button quiet" href="#workspace-bot"
-                ><svg class="icon" aria-hidden="true"><use href="#i-bot" /></svg
-                >See EvonBot work</a
+            <div class="hero-modes" data-tablist aria-label="EvonWork setup">
+              <a id="tab-my-macbook" href="#my-macbook" data-tab>My MacBook</a>
+              <a id="tab-family-team" href="#family-team" data-tab
+                >Family &amp; team</a
               >
             </div>
           </div>
-          <figure class="hero-art" aria-label="Your EvonWork workspace preview">
-            <picture>
-              <source
-                media="(max-width: 700px)"
-                srcset="/assets/personal-stack-mobile.webp"
-              />
-              <img
-                src="/assets/personal-stack.webp"
-                alt="A MacBook displays your project folder and three agent tool steps. Light traces converge on the local processor in a cutaway below the keyboard."
-                width="1320"
-                height="880"
-                fetchpriority="high"
-              />
-            </picture>
-            <figcaption class="stack-legend">
-              <label class="stack-layer folder-layer" for="workspace-name">
-                <span class="layer-title">Your folder</span>
-                <span class="folder-field"
-                  ><span aria-hidden="true">~/</span
-                  ><input
-                    id="workspace-name"
+          <div id="my-macbook" class="hero-scene" data-panel>
+            <figure
+              class="hero-art"
+              aria-label="Personal MacBook workspace preview"
+            >
+              <picture>
+                <source
+                  media="(max-width: 700px)"
+                  srcset="/assets/bot-macbook-mobile.webp"
+                />
+                <img
+                  src="/assets/bot-macbook.webp"
+                  alt="On a MacBook, EvonBot reads CHANGELOG.md and replies with a release brief in the conversation."
+                  width="1320"
+                  height="880"
+                  fetchpriority="high"
+                />
+              </picture>
+              <figcaption class="stack-legend">
+                <label class="stack-layer name-layer" for="bot-name">
+                  <span class="layer-title">Your bot</span>
+                  <input
+                    id="bot-name"
                     type="text"
-                    value="My work"
-                    placeholder="My work"
+                    placeholder="EvonBot"
                     maxlength="32"
                     autocomplete="off"
                     spellcheck="false"
                     disabled
-                    aria-label="Preview your project name"
-                    aria-describedby="workspace-hint"
-                /></span>
-                <small id="workspace-hint">Edit this local preview</small>
-              </label>
-              <a class="stack-layer bot-layer" href="#workspace-bot">
-                <span class="layer-title">EvonBot</span>
-                <small
-                  >Draft notes for
-                  <bdi data-workspace-name>My work</bdi>.</small
+                    aria-label="Preview your bot name"
+                    aria-describedby="bot-hint"
+                  />
+                  <small id="bot-hint">Name this preview</small>
+                </label>
+                <a class="stack-layer bot-layer" href="#workspace-bot">
+                  <span class="layer-title">Agent task</span>
+                  <small
+                    ><bdi data-bot-name>EvonBot</bdi>, draft my release
+                    notes.</small
+                  >
+                </a>
+                <a class="stack-layer infer-layer" href="#single">
+                  <span class="layer-title">EvonInfer</span>
+                  <small
+                    >Local Qwen · <b>148.5 tok/s</b> native decode on M2
+                    Max</small
+                  >
+                </a>
+              </figcaption>
+            </figure>
+            <div class="hero-details">
+              <p class="intro">
+                Let EvonBot draft your release notes for you. EvonInfer runs
+                Qwen on your MacBook, so your prompts and replies stay on this
+                Mac. <a href="#workspace-trace">Trace a model call.</a>
+              </p>
+              <a class="hero-result" href="#single">
+                <strong>48.37</strong>
+                <span
+                  >Correct agent jobs/min<small
+                    >32/32 recurrent jobs in 39.69 s · M2 Max, one client</small
+                  ></span
                 >
+                <span class="result-arrow" aria-hidden="true">↗</span>
               </a>
-              <a class="stack-layer infer-layer" href="#single">
-                <span class="layer-title">EvonInfer</span>
-                <small
-                  >Local Qwen · <b>148.5 tok/s</b> native decode on M2
-                  Max</small
+              <div class="actions">
+                <a class="button primary" href="#start">Set up your Mac</a>
+                <a class="button quiet" href="#workspace-bot"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-bot" /></svg
+                  >See EvonBot work</a
                 >
-              </a>
-            </figcaption>
-          </figure>
+              </div>
+            </div>
+          </div>
+          <div id="family-team" class="hero-scene" data-panel>
+            <figure
+              class="hero-art shared-art"
+              aria-label="Family and small-team workspace preview"
+            >
+              <picture>
+                <source
+                  media="(max-width: 700px)"
+                  srcset="/assets/bot-shared-mac-mobile.webp"
+                />
+                <img
+                  src="/assets/bot-shared-mac.webp"
+                  alt="A Mac Studio hosts Qwen for two MacBooks. EvonBot reads meeting notes and produces a team brief in the chat."
+                  width="1320"
+                  height="880"
+                  loading="lazy"
+                />
+              </picture>
+              <figcaption class="shared-legend">
+                <span><strong>Members</strong>EvonBot on each Mac</span>
+                <span><strong>Private network</strong>Tailscale</span>
+                <span
+                  ><strong>Inference host</strong>Mac mini or Mac Studio</span
+                >
+              </figcaption>
+            </figure>
+            <div class="hero-details">
+              <p class="intro">
+                One Mac mini or Mac Studio runs Qwen for your family or small
+                team. Each person works in EvonBot on their own Mac. Model
+                requests travel privately to the host over Tailscale.
+              </p>
+              <p class="shared-access">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#i-stack" /></svg
+                >One model host · an application key for each person
+              </p>
+              <div class="actions">
+                <a class="button primary" href="#shared-setup"
+                  >Shared Mac setup</a
+                >
+                <a class="button quiet" href="#workspace-bot"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-bot" /></svg
+                  >See EvonBot work</a
+                >
+              </div>
+            </div>
+          </div>
         </div>
       </section>
       <div class="proof-rail">
@@ -1339,6 +1398,57 @@ open dist</code></pre>
                 >Hardware requirements</a
               >
             </p>
+            <div id="shared-setup" class="shared-setup">
+              <h3>Set up a shared Mac</h3>
+              <ol class="first-steps">
+                <li>
+                  <strong>Choose the host.</strong> Set up EvonInfer and load
+                  the model on a Mac mini or Mac Studio with enough unified
+                  memory. Keep the host available while others use it.
+                </li>
+                <li>
+                  <strong>Connect over Tailscale.</strong> Put the host and
+                  members’ Macs on your private network. Allow the intended
+                  members to reach the host’s HTTPS service in your Tailscale
+                  access policy.
+                </li>
+                <li>
+                  <strong>Give each person a key.</strong> On the host, use
+                  Settings → Access → Application keys. Each member enters the
+                  private HTTPS address ending in <code>/v1</code> and their own
+                  key in EvonInfer → Connection, then opens a workspace in
+                  EvonBot on their Mac.
+                </li>
+              </ol>
+              <details class="host-https">
+                <summary>Configure private HTTPS on the host</summary>
+                <p>
+                  With EvonInfer on its default port, install Caddy and the
+                  Tailscale CLI on the host. Download the
+                  <a href="/assets/evoninfer.Caddyfile" download="Caddyfile"
+                    >Caddyfile</a
+                  >. In its directory, run:
+                </p>
+                <pre><code>caddy run --adapter caddyfile --config ./Caddyfile</code></pre>
+                <p>In another terminal on the same host, run:</p>
+                <pre><code>tailscale serve --bg http://127.0.0.1:18768</code></pre>
+                <p>
+                  Use the HTTPS address printed by Serve and append
+                  <code>/v1</code>. The loopback proxy forwards model requests
+                  and preserves the application key. The host operator manages
+                  the engine and its keys locally.
+                </p>
+                <div class="sources">
+                  <a href="https://tailscale.com/docs/features/tailscale-serve"
+                    >Tailscale Serve</a
+                  >
+                  <a
+                    href="https://caddyserver.com/docs/caddyfile/directives/reverse_proxy"
+                    >Caddy reverse proxy</a
+                  >
+                </div>
+              </details>
+            </div>
           </div>
         </div>
       </section>

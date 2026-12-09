@@ -1,6 +1,6 @@
 # EvonWork website
 
-The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The illustrated workspace lets visitors name a sample folder in the current tab and follow the EvonBot and EvonInfer layers to the recorded client screens. The preview processes the name in page memory. The hero links its single-client result to the recurrent workload and its measurements. The product gallery uses WebP encodings of the project’s [captured client screens](../docs/assets).
+The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. The opening illustrations show EvonBot handling a task on a personal MacBook or through a shared Mac mini or Mac Studio. Visitors can name the personal bot preview in the current tab. The personal performance figure links to the measured M2 Max recurrent workload. The shared view links to private HTTPS setup for a Tailscale network. The product gallery uses [recorded client screens](../docs/assets).
 
 ## Phone navigation
 
