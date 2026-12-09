@@ -61,7 +61,15 @@ The new source profile processed 96/96 correct tickets in 160.16 s. The cache-en
 | Previous holdout | 32 / 30 | 34.67 / 27.54 | +25.9% | 9.52 / 11.46 s |
 | Preregistered confirmation | 32 / 23 | 38.04 / 22.35 | +70.2% | 8.31 / 10.77 s |
 
+A sensitivity check resampled the twelve measured seed pairs with replacement, keeping each candidate time, stock time and both pass counts together. With 50,000 samples of twelve pairs and NumPy PCG64 seed 20261210, the 2.5th and 97.5th percentiles of pooled goodput gain were 28.1% and 60.3%. This describes variation among the measured tickets on this machine. It provides no population estimate for other workflows or Macs.
+
+Replaying the original eight seeds, the stock binary went from 49 to 59 correct responses while its total time changed from 129.68 to 131.42 s. Eleven previously failing stock tickets passed and one previous pass failed. The initial 15 failed responses contained invalid final JSON. The repeat had three invalid documents and two extra tool calls. EvonInfer completed all 64 in both rounds, taking 107.84 and 109.69 s. This measured variation accounts for most of the shift in the reported relative gain. The specific source of changes in the stock token stream still needs a matched token replay.
+
 On the development cohort, the candidate needed 34.31 s of native prefill and 18.90 s of native decode. Four cold prefixes accounted for 21.22 s of prefill. The stock control needed 32.96 s of prefill and 27.37 s of decode. Caching brought the amount of new input close in both arms, with 14,965 tokens for the candidate and 14,993 for stock. These clocks locate the remaining cost in cold prefill and short restored suffixes. They also show how changes in the control’s task success rate affect goodput.
+
+The candidate completed all four sequential 16-ticket conversations. The two disclosed seeds produced 7,618 tokens in 61.51 s, or 123.86 tok/s and 31.22 correct tickets/min. The two new seeds produced 5,267 tokens in 48.60 s, or 108.38 tok/s and 39.51 correct tickets/min. Their separate rates were 98.68 and 117.51 tok/s. The disclosed cohort fell short of the historical installed service rate of 32.73 tickets/min. Across all four conversations the measured rate was 117.03 tok/s, including reasoning and tool syntax.
+
+The same source passed 4/4 bundled tool tasks, 8/8 GSM8K cases and 2/2 ten-turn ledgers. The three coding exercises passed 9/12, 15/25 and 22/31 assertions, compared with installed floors of 9/12, 21/25 and 25/31. In six official BFCL simulations it passed case 82. On case 105 the second user turn requested watchlist updates. The assistant listed stocks and ended the turn without any of the three required additions. On case 164 the first state mismatch occurred at the third user turn following authentication and a booking call. Tool names alone cannot identify a mismatched argument or state field.
 
 ## Run the checks
 
