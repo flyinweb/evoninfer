@@ -48,7 +48,7 @@ def main():
     source, receipt = reviewed(args.source)
     frozen = json.loads(CONTROL.read_bytes())
     arms = source["arms"]
-    if [a["seed"] for a in arms] != gate.SEEDS or source["hardware"] != frozen[
+    if tuple(a["seed"] for a in arms) != gate.SEEDS or source["hardware"] != frozen[
         "hardware"
     ]:
         raise ValueError("Incomplete source cohorts or mismatched hardware")
