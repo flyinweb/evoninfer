@@ -68,6 +68,7 @@ def additional_weights(target, folder):
 
 
 def main():
+    """Verify the hardware, load locked tensors and retain each native verdict."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
