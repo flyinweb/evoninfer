@@ -114,6 +114,28 @@ def publish(tag, image, run_id, vercel):
         if not version(tag)[3]:
             args += ["--prerelease", "--latest=false"]
         output(*args)
+    else:
+        # A retry must publish the same website revision named in the public receipt.
+        with tempfile.TemporaryDirectory() as directory:
+            output(
+                "gh",
+                "release",
+                "download",
+                tag,
+                "--repo",
+                REPO,
+                "--pattern",
+                "website-provenance.json",
+                "--dir",
+                directory,
+            )
+            published = json.loads(
+                (Path(directory) / "website-provenance.json").read_text()
+            )
+            if published != receipt:
+                raise ValueError(
+                    "Retry from the release receipt's website commit and hosted verification run"
+                )
     subprocess.run([*local, "--online"], cwd=ROOT, check=True)
     spec = {
         "name": "evonwork",

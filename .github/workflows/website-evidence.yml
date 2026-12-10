@@ -61,3 +61,15 @@ jobs:
             sleep 20
           done
           exit 1
+      - name: Download from the public button URL and match the measured DMG
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          ledger="website/public/benchmarks/$TAG.json"
+          name=$(jq -er '.image' "$ledger")
+          digest=$(jq -er '.sha256' "$ledger")
+          [[ "$name" =~ ^EvonWork-[0-9A-Za-z.-]+-arm64\.dmg$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
+            --output "$RUNNER_TEMP/public.dmg" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$name"
+          echo "$digest  $RUNNER_TEMP/public.dmg" | sha256sum --check -
