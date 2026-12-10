@@ -203,7 +203,7 @@ def main():
     elif args.variant == "direct-sparse":
         capture = stage / "direct-pipelines.txt"
         capture.write_text(
-            (directory / "m2max_eight_pipelines.txt").read_text()
+            (directory / "m2max_eight_pipelines.txt").read_text().rstrip("\n")
             + "\nmk_qsa_attn_sparse_direct\n"
         )
     subprocess.run(
