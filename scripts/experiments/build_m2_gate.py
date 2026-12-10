@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +51,7 @@ def main():
             "ordered",
             "ordered-serial",
             "serial-replay",
+            "resident",
         ),
         default="register",
     )
@@ -78,10 +80,22 @@ def main():
     native = source / "native/nanoattention"
     metal = native / "src/mega/qwen4.metal"
     directory = source / "scripts/experiments"
-    if args.variant in {"joint", "ordered", "ordered-serial", "serial-replay"}:
+    if args.variant in {
+        "joint",
+        "ordered",
+        "ordered-serial",
+        "serial-replay",
+        "resident",
+    }:
         patches = ["m2max_joint_suffix.patch"]
-        if args.variant == "serial-replay":
+        if args.variant in {"serial-replay", "resident"}:
             patches.append("m2max_serial_replay.patch")
+        if args.variant == "resident":
+            patches.append("m2max_resident_suffix.patch")
+            shutil.copyfile(
+                directory / "m2max_live_checkpoint.zig",
+                native / "src/mega/m2max_live_checkpoint.zig",
+            )
         if args.variant.startswith("ordered"):
             patches.append("m2max_ordered_experts.patch")
         if args.variant == "ordered-serial":

@@ -40,11 +40,12 @@ def install():
                 print(
                     json.dumps(
                         {
-                            key: result[key]
+                            key: result.get(key, 0)
                             for key in (
                                 "id",
                                 "joint_verified",
                                 "joint_target_seconds",
+                                "joint_rollback_bytes",
                                 "prefill_seconds",
                                 "decode_seconds",
                                 "prefill_tokens",
@@ -82,6 +83,7 @@ def oracle(
     *,
     diagnostic=None,
     serial_oracle=False,
+    resident=False,
 ):
     """Compare a fully verified proposal and two deliberate misses to a clean worker."""
     from measure_m2_prefill import native_input
@@ -167,6 +169,13 @@ def oracle(
                             if diagnostic and kind == "late-miss"
                             else None
                         )
+                        next_tuning = {"verify_cap": 1}
+                        if resident and label != "control":
+                            # A known outside-the-target initial ID exercises resident rollback.
+                            next_tuning = {
+                                "hint_width": 32,
+                                "hint_ids": [1, 1, teacher[-1]],
+                            }
                         continuation = worker.request(
                             dict(
                                 id=3 + 2 * i,
@@ -174,7 +183,7 @@ def oracle(
                                 max_tokens=4,
                                 return_logits=bool(diagnostic),
                                 reset=False,
-                                verify_cap=1,
+                                **next_tuning,
                             )
                         )
                         row = dict(
@@ -185,6 +194,29 @@ def oracle(
                             first=summarize(reply),
                             continuation=summarize(continuation),
                         )
+                        if resident:
+                            following = worker.request(
+                                dict(
+                                    id=50 + i,
+                                    tokens=ids[-3:],
+                                    max_tokens=4,
+                                    reset=False,
+                                    verify_cap=1,
+                                )
+                            )
+                            row["following"] = summarize(following)
+                            row["rollback_bytes"] = continuation.get(
+                                "joint_rollback_bytes", 0
+                            )
+                            if label != "control" and (
+                                not continuation.get("joint_attempted")
+                                or continuation["joint_verified"] != 0
+                                or not 0 < row["rollback_bytes"] <= 256 << 20
+                                or continuation["speculative_proposed"] != 0
+                            ):
+                                raise ValueError(
+                                    "Resident state was not saved and restored on the forced mismatch"
+                                )
                         if diagnostic:
                             if state:
                                 row["live_state"] = state
@@ -223,6 +255,8 @@ def oracle(
                             verdict(row["first"]),
                             verdict(row["continuation"]),
                         )
+                        if resident:
+                            results += (verdict(row["following"]),)
                         if label == "control":
                             if serial_oracle:
                                 row["matched_control"] = (

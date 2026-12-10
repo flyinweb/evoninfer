@@ -1,0 +1,50 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-resident-transaction",
+  "baseline": "The frozen release-source M2 Max profile measured 64/64 at 43.23684 correct jobs/min with four clients. The absolute pooled target for an additional 40 percent is 60.53158. Run a fresh control beside the candidate for each seed.",
+  "change": "Extend the bounded target forward to resident continuations. Save only live recurrent, ring and partial pooled state at the same position in unified memory. Append-only sequence pages are already valid and the draft KV is untouched until acceptance. Cap the temporary buffer at 256 MiB under the existing device admission check and release it after each attempt. Propose the current tool observation in a previously verified JSON formatting style within the same scope. Store at most 64 style enums without observation values. Every proposed token, including EOS, must match the Q4 target. Restore and replay serially on a miss.",
+  "hypothesis": "Amortizing the repeated target weight reads, projection launches and rollback tape across a short prompt and its predictable response can lower four-client wall time while retaining all grades. The target may choose a different token with the wider floating-point shape.",
+  "metric": "Correct jobs per wall minute by cohort, P95, every input and pass, actual joint accepts and rollbacks, bytes temporarily copied per resident turn and equality of the following continuation. Include all failed attempts. Grade separate agent, code, math, BFCL and recurrent outcomes before considering production.",
+  "controls": "Keep the reference four-client control fresh for all eight seeds. The independent native diagnostic uses two ordinary one-row and two candidate processes. Add a deliberately wrong proposal on an already resident next turn, require the bounded buffer and zero accepted guesses, and compare one additional subsequent turn. Never expose diagnostic answers to API throughput trials.",
+  "decision_rule": "Block timing if an incorrect resident guess is accepted, if the replay is speculative, or if rollback is absent. Record numeric continuation drift as a release blocker; a diagnostic full-workload timing cannot qualify the project while any quality floor fails. Apply the additional 40 percent gate versus historical and fresh controls on both cohorts, repeat independently and keep the separate signed qualification.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_agent.py",
+    "candidate_worker": "${EVON_JOINT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_JOINT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_JOINT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_joint_suffix.patch",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "oracle": "scripts/experiments/joint_verify.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "replay_patch": "scripts/experiments/m2max_serial_replay.patch",
+    "resident_patch": "scripts/experiments/m2max_resident_suffix.patch",
+    "state": "scripts/experiments/m2max_live_checkpoint.zig",
+    "json_style": "scripts/experiments/resident_suffix.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_agent.py",
+    "--candidate",
+    "resident",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}
