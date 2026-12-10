@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T224048Z-02f7f694": "677e7c999e0931b025e87728610715eb73392126354baf8f9b7625c93ed8dd72"
+  },
+  "observation": "All four warmups and all 32 tickets passed. The target checked 64 proposals: all 32 fresh tool-call proposals and 16/32 resident tool-result proposals matched in full. Each of the 16 rejected live proposals disagreed at token zero. The two runs of seed 1208 each had two such misses and the two runs of 91219 each had six. Capturing live state and restoring it on rejection took 0.180 s across 51.115 s of service wall time (0.35%).",
+  "limits": "This instrumented diagnostic covers two independent task seeds and four services. CPU snapshots include host scheduling time and are nested in prefill. A matched prefix count does not reveal whether a format change or the content caused a first-token difference.",
+  "lesson": "Partial-prefix reuse could retain no output tokens on these observed misses. Despite 63.11 MiB per live capture the measured checkpoint management time is below one percent of this workload. Neither partial commits nor faster snapshot copying meets the prioritization rule.",
+  "next": "Use the actual first greedy target token following ordinary prefill to choose from a few bounded output-format suggestions for caller-provided JSON. Verify all suggested tokens with the normal DFlash2 target and preserve the existing fallback. Keep strict task grades and contrast candidate outcomes with a frozen source control.",
+  "evidence": {
+    "docs/performance/experiments/m2max-resident-miss-boundary/attempts/20261210T224048Z-02f7f694/cases.json": "6dfcd6df82357953c2237aaec81d12fc5ab9d83b45e6195f938648490dcdf78a"
+  },
+  "claims": []
+}
