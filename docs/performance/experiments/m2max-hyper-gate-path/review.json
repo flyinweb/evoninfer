@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T212129Z-3001d644": "4d5f4e4ca76288fef2c8964e077325609557fa79b2000e237ddadcc984ea1be8"
+  },
+  "observation": "The single-launch vector dot-product path executed 79 eligible hyper gates per request and retained one prefill forward. It reproduced all 102 target tensors, the complete vocabulary and every generated ID in both workers at all six boundaries over 5, 6, 7 and 8 input rows. At width eight the vector path also matched every saved tensor, physical draft fingerprint and final score of the earlier split-hyper arm. The original and barrier-only paths each differed on 101/102 pre-generation tensors at widths 6, 7 and 8. Their two independent five-row observations matched. All six workers started from the same complete origin.",
+  "limits": "One source checkpoint and four suffixes do not establish correctness on every input. A dispatch boundary around the original MMA did not remedy this observed instability. This experiment does not distinguish shader arithmetic, temporary storage, or a compiler effect. It does not time the API or attribute the historical 48.37 record to this gate.",
+  "lesson": "Use the existing vector gate to retain one dispatch per gate and a single eight-row model forward. The equivalent four-row numerical reference is available for validating further optimization.",
+  "next": "Run the real four-client graded API with the ordinary and vector gates. Record actual path counts and the full development/holdout verdicts. Test broad code, tool, math and recurrent quality before choosing a release default.",
+  "evidence": {
+    "docs/performance/experiments/m2max-hyper-gate-path/attempts/20261210T212129Z-3001d644/cases.json": "c4e45cdc865e1b3e4f329c8e9cfd837bfce3f58efcd51d39dfc76039b0451369"
+  },
+  "claims": []
+}
