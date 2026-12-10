@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T160729Z-ce2e64f5": "5c7ff6618a79139edcc20a126cd83a8161d2f5a845cd96323580b4535aef271a"
+  },
+  "observation": "All 72 independent score and emission pairs met the frozen starting-state, predecessor and eight-row geometry checks. Across both workers each of modes 0, 1 and 2 produced 24 distinct complete logit fingerprints in 24 scored restores. Each mode emitted ID 279 in 23 of 24 continuations and ID 1301 once. The scored and emitting restores disagreed in six pairs. The signed margins for 279 over 1301 ranged from -0.008873 to 0.364687, -0.012932 to 0.313217 and -0.004858 to 0.276676 respectively for modes 0, 1 and 2. Scoring dispatch counts were consistently 1528, 1368 and 1326, respectively, confirming distinct execution paths.",
+  "limits": "One model, one frozen prefix, one device and two native processes. Scores and emissions were independent restores. The experiment establishes persistence of the numerical variability across three execution paths. It cannot assign a cause to an individual kernel, estimate ticket throughput or exclude operations shared by all three modes.",
+  "lesson": "Changing only the expert mode alters dispatch counts but fails the predeclared stability requirement in every arm. Keep the default in the serving profile.",
+  "next": "Compare the common eight-row state updates and projections with the corresponding four-row outputs at aligned layer boundaries. Verify that any diagnostic instrumentation preserves the original output variability. Retest a stabilizing change on both full ticket seeds before promotion.",
+  "evidence": {
+    "docs/performance/experiments/recurrent-eight-row-expert-modes/attempts/20261210T160729Z-ce2e64f5/cases.json": "e0342bb7b32a28eb46ecba503190be1d1d518c95d5348076af66fbaad3b0fc37"
+  },
+  "claims": []
+}
