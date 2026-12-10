@@ -78,6 +78,13 @@ def run_seed(profile, seed, home, build, bundle, key, record, checkpoint):
         record["warmup_passed"] = (warm.get("content") or "").strip() == "42"
         checkpoint()
         record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
+        if profile == "joint-suffix":
+            counters = home / "joint-counters.jsonl"
+            record["joint"] = (
+                [json.loads(line) for line in counters.read_text().splitlines()]
+                if counters.exists()
+                else []
+            )
         checkpoint()
         result = record["trial"]
         print(
@@ -123,7 +130,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--candidate", choices=["argument-block"], required=True
+        "--candidate", choices=["argument-block", "joint-suffix"], required=True
     )
     args = parser.parse_args()
     build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
@@ -168,6 +175,21 @@ def main():
     ):
         for entry in model_files.catalog()[role]["files"]:
             model_files.verify_file(path / entry["path"], entry, lambda: None)
+    candidate_build, candidate_bundle = build, bundle
+    if args.candidate == "joint-suffix":
+        from experiments.joint_verify import oracle
+
+        candidate_build = Path(os.environ["EVON_JOINT_BUILD"]).resolve()
+        candidate_bundle = candidate_build / "bundle"
+        report["candidate_native_sha256"] = digest(
+            candidate_build / "native/bin/nano"
+        )
+        report["candidate_bundle_files"] = {
+            p.name: digest(p) for p in candidate_bundle.iterdir() if p.is_file()
+        }
+        oracle(
+            build, candidate_build, bundle, candidate_bundle, report, checkpoint
+        )
     key = secrets.token_urlsafe(32)
     for index, seed in enumerate(gate.SEEDS):
         profiles = ("control", args.candidate)
@@ -181,8 +203,8 @@ def main():
                         profile,
                         seed,
                         Path(home),
-                        build,
-                        bundle,
+                        build if profile == "control" else candidate_build,
+                        bundle if profile == "control" else candidate_bundle,
                         key,
                         record,
                         checkpoint,
@@ -201,6 +223,10 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--serve"]:
         if sys.argv[2] == "argument-block":
             from experiments.verified_argument import install
+
+            install()
+        elif sys.argv[2] == "joint-suffix":
+            from experiments.joint_verify import install
 
             install()
         elif sys.argv[2] != "control":

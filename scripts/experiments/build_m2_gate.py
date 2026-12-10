@@ -41,7 +41,9 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--reference-build", required=True, type=Path)
     parser.add_argument(
-        "--variant", choices=("register", "packed", "half"), default="register"
+        "--variant",
+        choices=("register", "packed", "half", "joint"),
+        default="register",
     )
     args = parser.parse_args()
     stage = args.output.resolve()
@@ -68,7 +70,13 @@ def main():
     native = source / "native/nanoattention"
     metal = native / "src/mega/qwen4.metal"
     directory = source / "scripts/experiments"
-    if args.variant == "register":
+    if args.variant == "joint":
+        subprocess.run(
+            ["patch", "-p1", "-i", str(directory / "m2max_joint_suffix.patch")],
+            cwd=source,
+            check=True,
+        )
+    elif args.variant == "register":
         body = directory / "m2max_register_gate.metal"
         metal.write_text(overlay(metal.read_text(), body.read_text()))
     else:

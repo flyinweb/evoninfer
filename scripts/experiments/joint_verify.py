@@ -1,0 +1,210 @@
+"""Exercise a terminal speculative suffix, rollback and the next native turn."""
+
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+from array import array
+from functools import partial
+from pathlib import Path
+
+from evoninfer import config
+from evoninfer.engine.sessions import ConversationPool
+from evoninfer.instance import model_lease
+from evoninfer.vendor.coding_multiturn import NativeSession
+from evoninfer.vendor.qwen4_adapter import native_command
+from evoninfer.vendor.qwen4_tool_protocol import IM_END
+
+
+def install():
+    """Offer a terminal token only for the complete, target-verified syntax."""
+    from experiments import verified_argument
+
+    from evoninfer.engine import backend
+
+    verified_argument.install()
+
+    def terminal(plan):
+        text = verified_argument.proposal(plan)
+        return text + IM_END if text.endswith("\n</tool_call>") else text
+
+    backend.request_proposal = terminal
+    observe = ConversationPool.observe_native
+    output = Path(os.environ["EVONINFER_HOME"]) / "joint-counters.jsonl"
+
+    def record(self, result):
+        observe(self, result)
+        if result.get("joint_attempted"):
+            with output.open("a") as stream:
+                print(
+                    json.dumps(
+                        {
+                            key: result[key]
+                            for key in (
+                                "id",
+                                "joint_verified",
+                                "joint_target_seconds",
+                                "prefill_seconds",
+                                "decode_seconds",
+                                "prefill_tokens",
+                            )
+                        }
+                    ),
+                    file=stream,
+                )
+
+    ConversationPool.observe_native = record
+
+
+def summarize(reply):
+    """Fingerprint generated IDs, expose the committed position and counters."""
+    ids = reply["tokens"]
+    return dict(
+        generated=len(ids),
+        ids_sha256=hashlib.sha256(array("I", ids).tobytes()).hexdigest(),
+        eos=reply["eos"],
+        cache_before=reply["cache_before"],
+        cache_after=reply["cache_after"],
+        joint_attempted=reply.get("joint_attempted", False),
+        joint_verified=reply.get("joint_verified", 0),
+        archive_misses=reply["qwen4_m2max_archive_misses"],
+    )
+
+
+def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
+    """Compare a fully verified proposal and two deliberate misses to a clean worker."""
+    from measure_m2_prefill import native_input
+
+    target, draft = config.model_path("target"), config.model_path("draft")
+    ids, ticket = native_input()
+    report["oracle"] = dict(ticket_sha256=ticket, arms=[])
+    checkpoint()
+    outputs = {}
+    with model_lease(target):
+        for label, build, archive in (
+            ("control", base, bundle),
+            ("joint", variant, candidate_bundle),
+        ):
+            with tempfile.TemporaryDirectory() as home:
+                env = {
+                    k: v
+                    for k, v in os.environ.items()
+                    if not k.startswith(
+                        ("NANO_", "NANOATTENTION_", "EVONINFER_", "FLINT_")
+                    )
+                }
+                env.update(
+                    EVONINFER_ENGINE_OWNER_PID=str(os.getpid()),
+                    EVONINFER_HOME=home,
+                    EVONINFER_QWEN4_M2MAX_BUNDLE=str(archive),
+                    NANO_FUSED_RUNTIME="1",
+                    NANO_SESSION_SLOTS="1",
+                    NANO_PREFIX_CACHE="1",
+                    NANO_PREFIX_HOT_MIB="4096",
+                )
+                command = native_command(
+                    build / "native/bin/nano",
+                    target,
+                    16384,
+                    knobs=config.DATA / "qwen4.json",
+                    draft=draft,
+                )
+                arm = dict(name=label, cases=[])
+                report["oracle"]["arms"].append(arm)
+                checkpoint()
+                with NativeSession(
+                    command,
+                    timeout=180,
+                    popen=partial(subprocess.Popen, env=env),
+                ) as worker:
+                    query = dict(
+                        tokens=ids,
+                        max_tokens=96,
+                        reset=True,
+                        static_prefix=len(ids) - 31,
+                        prefix_boundary=len(ids) - 31,
+                        prefix_scope="suffix-rollback-oracle",
+                        return_logits=False,
+                    )
+                    ordinary = worker.request(dict(query, id=1, verify_cap=1))
+                    arm["warmup"] = summarize(ordinary)
+                    checkpoint()
+                    if label == "control":
+                        teacher = ordinary["tokens"]
+                    if not ordinary["eos"] or not 5 <= len(teacher) <= 33:
+                        raise ValueError(
+                            "The frozen tool turn must end inside the bounded proposal"
+                        )
+                    for i, kind in enumerate(
+                        ("match", "early-miss", "late-miss")
+                    ):
+                        hint = teacher.copy()
+                        if kind != "match":
+                            at = 0 if kind == "early-miss" else len(hint) - 4
+                            hint[at] = 1 if hint[at] != 1 else 2
+                        reply = worker.request(
+                            dict(
+                                query,
+                                id=2 + 2 * i,
+                                hint_width=32,
+                                hint_ids=hint,
+                            )
+                        )
+                        continuation = worker.request(
+                            dict(
+                                id=3 + 2 * i,
+                                tokens=ids[-8:],
+                                max_tokens=4,
+                                reset=False,
+                                verify_cap=1,
+                            )
+                        )
+                        row = dict(
+                            kind=kind,
+                            hint_sha256=hashlib.sha256(
+                                array("I", hint).tobytes()
+                            ).hexdigest(),
+                            first=summarize(reply),
+                            continuation=summarize(continuation),
+                        )
+                        arm["cases"].append(row)
+                        checkpoint()
+
+                        def verdict(data):
+                            return tuple(
+                                data[k]
+                                for k in (
+                                    "generated",
+                                    "ids_sha256",
+                                    "eos",
+                                    "cache_before",
+                                    "cache_after",
+                                )
+                            )
+
+                        results = (
+                            verdict(row["first"]),
+                            verdict(row["continuation"]),
+                        )
+                        if label == "control":
+                            outputs[kind] = results
+                        else:
+                            good = (
+                                row["first"]["joint_attempted"]
+                                and row["first"]["joint_verified"]
+                                == (len(hint) if kind == "match" else 0)
+                                and results == outputs[kind]
+                            )
+                            if not good:
+                                raise ValueError(
+                                    f"Target or continuation diverged during {kind}"
+                                )
+                    if any(
+                        row[part]["archive_misses"]
+                        for row in arm["cases"]
+                        for part in ("first", "continuation")
+                    ):
+                        raise ValueError(
+                            "A required Metal pipeline was absent from the embedded archive"
+                        )
