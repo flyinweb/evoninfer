@@ -24,7 +24,7 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-agent-lint perf-workload-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-agent-lint perf-workload-lint perf-uplift-lint
 
 # The additional 40 percent target uses EvonInfer as both the incumbent and challenger.
 UPLIFT_EVIDENCE ?= docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json
