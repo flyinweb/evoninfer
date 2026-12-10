@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-sparse-short-continuations",
+  "baseline": "One native worker uses the production striped sparse attention with threadgroup K/V staging. Run the same binary with both choices on a common archive. Use the independently measured full 3237-token Agent prompt checkpoint from the original M2 Max worker.",
+  "change": "On the reference M2 Max only, all eight SIMD groups read shared selected K/V vectors from aligned device memory directly. Remove both threadgroup barriers per selected key. Keep the input geometry, selected block indices, FP32 simd reduction, online softmax order and merge unchanged. Fix this model at 16 query heads, two KV heads and 256 channels. The stock entry remains the default.",
+  "hypothesis": "Eliminating the two barriers per selected key can improve short verification forwards while preserving the exact original scores and live state. The eight query heads may also increase cache traffic enough to negate the saving.",
+  "metric": "Elapsed native prefill time after restoring a fixed checkpoint, per-width sums for matched forward and reverse worker pairs. Require positive on-model selector counts for 1, 4, 8 and 16 new tokens, zero for width 31, active archive/hits and zero misses. Record all 248320 scores, selected IDs, target tensor and DFlash2 fingerprints before and after a further token.",
+  "controls": "Verified MLX Q4 + DFlash2, actual development ticket 1208, canonical 2048 then 1189 prefill, full target/draft state and complete vocabulary anchored independently. Same vector hyperconnection gate in both arms. Serialized source builds, 4 separate workers in ABBA order, reverse shape order for the second pair, one warmup plus 3 timed forwards per shape per worker. No speculative generation or API latency inference.",
+  "decision_rule": "Promote only to paired service qualification when both independent totals over eligible widths improve at least 3 percent, every score and full target and draft state matches its staged control through the next token, all counters pass, and the 31-token bypass preserves numerical state. Report negative and split measurements, control variation and host load. Whole forward timings and kernel selection do not establish service goodput.",
+  "inputs": {
+    "worker": "${EVON_SPARSE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_SPARSE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_SPARSE_BUILD}/bundle/pipelines.metallib",
+    "shader": "scripts/experiments/m2max_qsa_direct.metal",
+    "selector": "scripts/experiments/m2max_qsa_direct.patch",
+    "driver": "scripts/measure_m2_sparse_attention.py",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "stock_shader": "native/nanoattention/src/mega/qwen4.metal",
+    "oracle": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "input": "scripts/measure_m2_prefill.py",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "model_pins": "src/evoninfer/data/setup-files.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_sparse_attention.py",
+    "--oracle",
+    "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
