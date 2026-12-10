@@ -8,10 +8,12 @@ import os
 import subprocess
 import tempfile
 from array import array
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 
 from desktop_download import digest
+from experiments.host_load import monitor
 from perf_journal import save
 
 from evoninfer import benchmark, config, hardware, model_files
@@ -86,6 +88,8 @@ def measure_request(worker, ids, seq, references=None):
         archive_hits=reply["qwen4_m2max_archive_hits"],
         archive_misses=reply["qwen4_m2max_archive_misses"],
         embedded=reply["qwen4_m2max_embedded"],
+        indexed_gather_bytes=reply.get("indexed_gather_bytes", 0),
+        dispatches=reply["dispatches"],
     )
     if references is not None:
         reference = references.setdefault(len(ids), logits)
@@ -115,9 +119,19 @@ def main():
         action="store_true",
         help="Compare packed and half-precision SIMD tiles",
     )
+    parser.add_argument(
+        "--indexed",
+        action="store_true",
+        help="Measure direct expert inputs from the activation arena",
+    )
     args = parser.parse_args()
     base = Path(os.environ["EVON_BASE_BUILD"]).resolve()
-    if args.tiles:
+    if args.indexed:
+        alternatives = {
+            "indexed": Path(os.environ["EVON_INDEXED_BUILD"]).resolve()
+        }
+        order = ("control", "indexed", "indexed", "control")
+    elif args.tiles:
         alternatives = {
             name: Path(os.environ[f"EVON_{name.upper()}_BUILD"]).resolve()
             for name in ("packed", "half")
@@ -183,7 +197,7 @@ def main():
         large.write_text(
             json.dumps(dict(json.loads(ordinary.read_bytes()), batch=4096))
         )
-        references = {} if args.tiles else None
+        references = {} if args.tiles or args.indexed else None
         for index, name in enumerate(order):
             build = alternatives.get(name, base)
             archive = build / "bundle" if name in alternatives else bundle
@@ -220,9 +234,19 @@ def main():
             receipt["arms"].append(arm)
             save(args.output, receipt)
             try:
-                with NativeSession(
-                    cmd, timeout=180, popen=partial(subprocess.Popen, env=env)
-                ) as worker:
+                cpu = (
+                    monitor(arm.setdefault("outside_cpu", {}))
+                    if args.indexed
+                    else nullcontext()
+                )
+                with (
+                    cpu,
+                    NativeSession(
+                        cmd,
+                        timeout=180,
+                        popen=partial(subprocess.Popen, env=env),
+                    ) as worker,
+                ):
                     arm["warmup"] = measure_request(
                         worker, ids[:128], 1, references
                     )
@@ -240,6 +264,7 @@ def main():
                         [round(r["prefill_s"], 4) for r in arm["cases"]],
                         flush=True,
                     )
+                save(args.output, receipt)
             except Exception as exc:
                 arm["error"] = f"{type(exc).__name__}: {exc}"
                 save(args.output, receipt)

@@ -45,6 +45,7 @@ def main():
         "--variant",
         choices=(
             "register",
+            "indexed",
             "packed",
             "half",
             "joint",
@@ -81,13 +82,18 @@ def main():
     metal = native / "src/mega/qwen4.metal"
     directory = source / "scripts/experiments"
     if args.variant in {
+        "indexed",
         "joint",
         "ordered",
         "ordered-serial",
         "serial-replay",
         "resident",
     }:
-        patches = ["m2max_joint_suffix.patch"]
+        patches = (
+            ["m2max_indexed_gate.patch"]
+            if args.variant == "indexed"
+            else ["m2max_joint_suffix.patch"]
+        )
         if args.variant in {"serial-replay", "resident"}:
             patches.append("m2max_serial_replay.patch")
         if args.variant == "resident":

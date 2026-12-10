@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T204817Z-31d5f266": "8394b58ca1e1adbec3215c6881404eafd9ba9030a5ff7c0ec9e3684fbec89109"
+  },
+  "observation": "Across two independently started candidate workers, all six injected wrong resident proposals were rejected with no speculative fallback. Each resident rollback preserved 66,173,952 bytes of live target state (63.11 MiB). Both matching initial guesses verified all 34 IDs. Five of six candidate trajectories and two of three final incumbent trajectories differed from the first incumbent when checking subsequent turns. Before the first API arm the CPU monitor measured 787.7% and 964.2% outside the experiment and stopped timing.",
+  "limits": "The saved buffer size applies to the tested position and native layout. A successful rollback and a correct first answer do not establish repeatable next-turn output. This attempt did not time API throughput.",
+  "lesson": "Bounded live-state copying can remove the need for a full on-disk cartridge while preserving target rejection. The incumbent itself varies under the next-turn oracle, so the difference cannot yet be attributed to resident caching. Keep the change isolated.",
+  "next": "Measure independent quiet-host service pairs and investigate numerical divergence separately. Test the long-prefill sorted activation layout without changing the Q4 arithmetic or acceptance policy.",
+  "evidence": {
+    "docs/performance/experiments/m2max-resident-transaction/attempts/20261210T204817Z-31d5f266/cases.json": "f5a65a51a9ca6e03144f79a3e04acb340c88c1fdabe6956d444b80570647459d"
+  },
+  "claims": []
+}
