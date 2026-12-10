@@ -11,13 +11,12 @@ from decimal import Decimal
 from itertools import zip_longest
 from pathlib import Path
 
-from transformers import AutoTokenizer
-
 from check_m2_uplift import reviewed
 from desktop_download import digest
 from measure_m2_quality_replay import FingerprintClient
 from measure_m2_recurrent_source import source_server
 from perf_journal import save
+from transformers import AutoTokenizer
 
 from evoninfer import config, datasets, hardware, model_files
 from evoninfer.evaluation import grade_case
