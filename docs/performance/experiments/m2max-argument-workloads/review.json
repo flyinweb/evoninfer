@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T202405Z-4dd6689d": "61b52f5f582da6aa95a3397a323ba668b96d802efbec4b8d2f161432e32365ed"
+  },
+  "observation": "All three warmups passed. The experimental argument policy scored 4/4 agent tools, 8/8 GSM8K, 0/3 complete Python tasks and 2/2 long iterations. It passed 3/6 independently executed BFCL tasks. The two single-client recurrent seeds passed 32/32 at 109.99 end-to-end tokens/s pooled. The frozen quality gate failed Wordy (20/25 vs 21), Bowling (17/31 vs 25), and BFCL case 105. The prior release-source run had Bowling 21/31, so this observation also falls below that source result.",
+  "limits": "These are separate workloads from the 64-ticket crossover. The plan prose called the BFCL slice eight cases in error. The unchanged pinned grader actually defines and executed six; all six verdicts are preserved. Do not interpret whole-task Aider scores as constituent test counts. Identical incumbents showed numerical variation on separate native replays, so this isolated suite cannot attribute a model-quality change to proposed arguments.",
+  "lesson": "Passing all 64 timing tickets does not preserve independent code and multi-tool outcomes. Promote neither the argument policy nor a latency improvement based only on the fixed CI transaction.",
+  "next": "Keep the measured policy available for experiments, diagnose the first differing numerical state on repeated native inputs, and rerun all independent cases before promoting a new serving profile.",
+  "evidence": {
+    "docs/performance/experiments/m2max-argument-workloads/attempts/20261210T202405Z-4dd6689d/cases.json": "8c843689897f957f77f9de70333212c734e5a55672d0934bbf2956a4ef6933c7"
+  },
+  "claims": []
+}
