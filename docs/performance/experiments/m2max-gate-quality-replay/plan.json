@@ -1,0 +1,40 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-gate-quality-replay",
+  "baseline": "The earlier verified-argument full grading passed 4/4 agent tools and 8/8 math. The stable gate full grading passed 3/4 and 7/8. They were independent runs on different binaries. Use one frozen native executable and strict archive to compare both dispatch selections.",
+  "change": "Only switch the native Q4 short hyper-gate between the original MMA and vector code in the same worker build. Keep the verified-argument policy and real throughput service. Record the first differing API inputs and answers by fingerprint along with the per-case native path counters.",
+  "hypothesis": "The lost ci-3 and gsm-111 grades may or may not reproduce on a common source executable. Analyze full original/vector repeat grades and input-conditional response changes before attributing a loss to the new arithmetic.",
+  "metric": "All twelve fixture grades in every worker, four independent warmups, per-call input and output hashes, completion lengths and native gate counts, without recording the model reply text or timing a cached answer.",
+  "controls": "Fresh original, vector, vector and original workers on one reference Mac, the four agent and eight math fixtures in their original order, greedy selection, reasoning off, standard grader and scoped sessions. Verify target/draft and all bundled fixture digests. Disable neither fixture nor failed warmups.",
+  "decision_rule": "Report a repeated regression only if both source controls have matching grades and both vector workers lose the same case on the same initial input. Flag differing replies even when grades match. A change at a later turn with an already changed input cannot establish the first cause. This targeted protocol measures quality. It cannot replace the whole release suite or claim speed.",
+  "inputs": {
+    "worker": "${EVON_EIGHT_BUILD}/native/bin/nano",
+    "manifest": "${EVON_EIGHT_BUILD}/bundle/manifest.json",
+    "library": "${EVON_EIGHT_BUILD}/bundle/pipelines.metallib",
+    "fusion": "${EVONINFER_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "fixtures": "src/evoninfer/data/datasets/agent-tools.json",
+    "math": "src/evoninfer/data/datasets/gsm8k.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "driver": "scripts/measure_m2_quality_replay.py",
+    "launcher": "scripts/measure_m2_recurrent_source.py",
+    "grader": "src/evoninfer/evaluation.py",
+    "telemetry": "scripts/measure_m2_gate_agent.py",
+    "policy": "scripts/experiments/verified_argument.py",
+    "fingerprints": "scripts/recurrent_agent.py",
+    "reference": "docs/performance/experiments/m2max-vector-gate-workloads/attempts/20261210T215339Z-29f3559d/cases.json"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_quality_replay.py",
+    "--workloads",
+    "docs/performance/experiments/m2max-vector-gate-workloads/attempts/20261210T215339Z-29f3559d/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

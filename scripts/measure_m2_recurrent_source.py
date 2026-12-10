@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import recurrent_agent
@@ -23,8 +24,9 @@ from evoninfer import benchmark, config, hardware, model_files
 from evoninfer.connection import Connection
 
 
-def trial(args, seed, profile, arm, report):
-    """Charge the full timed conversation while retaining the separate two-turn warmup."""
+@contextmanager
+def source_server(build, profile, arguments, *, instrument=False):
+    """Open one fresh source server and its private home for a measured gate."""
     with tempfile.TemporaryDirectory() as temp, socket.socket() as probe:
         home = Path(temp)
         probe.bind(("127.0.0.1", 0))
@@ -46,31 +48,27 @@ def trial(args, seed, profile, arm, report):
             )
         }
         env.update(
-            EVONINFER_BUILD=str(args.build),
+            EVONINFER_BUILD=str(build),
             EVONINFER_HOME=temp,
             EVONINFER_API_KEY=key,
             NANO_TARGET_DIR=str(config.model_path("target")),
             NANO_DRAFT_DIR=str(config.model_path("draft")),
             EVON_M2_EIGHT_PATH=profile,
         )
+        runner = (
+            "measure_m2_gate_agent.py" if instrument else "measure_m2_agent.py"
+        )
         command = [
             sys.executable,
-            str(Path(__file__).with_name("measure_m2_agent.py")),
+            str(Path(__file__).with_name(runner)),
             "--serve",
-            "argument-block",
+            *([] if instrument else ["argument-block"]),
             "serve",
             "--port",
             str(port),
-            "--context",
-            "16384",
-            "--max-tokens",
-            "4096",
-            "--effort",
-            "low",
-            "--slots",
-            "8",
+            *arguments,
             "--qwen4-m2max-bundle",
-            str(args.build / "bundle"),
+            str(build / "bundle"),
         ]
         with server(command, env, home / "service.log") as proc:
             deadline = time.monotonic() + 150
@@ -84,40 +82,55 @@ def trial(args, seed, profile, arm, report):
                             "Recurrent source service failed to start"
                         ) from None
                     time.sleep(0.3)
-            url = f"http://127.0.0.1:{port}/v1"
-            arm["warmup"] = benchmark.measure(url, key, seed + 100, 1, 1, 160)
-            save(args.output, report)
-            if arm["warmup"]["passed"] != 1:
-                return
-            stop = threading.Event()
-            errors = []
-            arm["outside_cpu"] = []
-            sampler = threading.Thread(
-                target=watch,
-                args=(arm, time.monotonic(), stop, errors),
-                daemon=True,
+            yield f"http://127.0.0.1:{port}/v1", key, home
+
+
+def trial(args, seed, profile, arm, report):
+    """Charge the full timed conversation while retaining the separate two-turn warmup."""
+    options = [
+        "--context",
+        "16384",
+        "--max-tokens",
+        "4096",
+        "--effort",
+        "low",
+        "--slots",
+        "8",
+    ]
+    with source_server(args.build, profile, options) as (url, key, _):
+        arm["warmup"] = benchmark.measure(url, key, seed + 100, 1, 1, 160)
+        save(args.output, report)
+        if arm["warmup"]["passed"] != 1:
+            return
+        stop = threading.Event()
+        errors = []
+        arm["outside_cpu"] = []
+        sampler = threading.Thread(
+            target=watch,
+            args=(arm, time.monotonic(), stop, errors),
+            daemon=True,
+        )
+        sampler.start()
+        try:
+            arm["trial"] = recurrent_agent.measure(
+                url,
+                seed,
+                16,
+                "low",
+                hint_width=32,
+                warmup=1,
+                compact=True,
+                capture=True,
+                api_key=key,
             )
-            sampler.start()
-            try:
-                arm["trial"] = recurrent_agent.measure(
-                    url,
-                    seed,
-                    16,
-                    "low",
-                    hint_width=32,
-                    warmup=1,
-                    compact=True,
-                    capture=True,
-                    api_key=key,
-                )
-            finally:
-                stop.set()
-                sampler.join()
-                arm["sampling_errors"] = errors
-                arm["contended"] = contention(
-                    arm["outside_cpu"], 25 * report["hardware"]["cpu_cores"]
-                )
-                save(args.output, report)
+        finally:
+            stop.set()
+            sampler.join()
+            arm["sampling_errors"] = errors
+            arm["contended"] = contention(
+                arm["outside_cpu"], 25 * report["hardware"]["cpu_cores"]
+            )
+            save(args.output, report)
 
 
 def main():
