@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T194555Z-fa8f00e9": "520d34d0691a29aba6c6be766e4802b623c3dc4666c5851796b1db3ce6dacb6a"
+  },
+  "observation": "The source build with the argument policy passed 64/64 at 48.153 correct jobs/min. The matched current-source control passed 63/64 at 43.832; the original timing was 64/64 at 43.237. The candidate passed 32/32 in development (50.265/min) and holdout (46.212/min). Every one of the 16 warmups passed. Mean accepted hint tokens per first turn grew from 14 to 31 for all eight seeds. Development P95 decreased from 7.201 to 6.778 s; holdout P95 increased from 7.298 to 7.419 s.",
+  "limits": "The fresh control failed on the final receipt for development seed 1217 case 1. Passing it raises the correct-jobs rate. Tool blocks with real IDs are especially predictable on this workload. No paired evidence here establishes a 40 percent gain, identical token trajectories, or broad model quality.",
+  "lesson": "Longer exact proposals help when the caller already supplies the only tool argument and the target still checks every row. Native verification and cold prefix prefill continue to dominate. Do not promote a faster pooled score over the separate holdout tail-latency guard.",
+  "next": "Keep the policy isolated. Compare shared Q4 tile variants, then test fusing a bounded prompt suffix with target-verified speculative rows to reduce repeated short GPU passes. Qualify any retained product change on independent agent, code, math, recurrent and BFCL suites.",
+  "evidence": {
+    "docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json": "6c19b497a6742b5875ed553995837ca545bf224b8622d91d78b76308988b8f2f"
+  },
+  "claims": []
+}
