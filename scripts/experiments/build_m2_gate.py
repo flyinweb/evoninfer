@@ -42,6 +42,11 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--reference-build", required=True, type=Path)
     parser.add_argument(
+        "--resident-counters",
+        action="store_true",
+        help="Record matched token counts and live checkpoint time in resident-vector",
+    )
+    parser.add_argument(
         "--variant",
         choices=(
             "register",
@@ -58,6 +63,8 @@ def main():
         default="register",
     )
     args = parser.parse_args()
+    if args.resident_counters and args.variant != "resident-vector":
+        parser.error("--resident-counters requires --variant resident-vector")
     stage = args.output.resolve()
     stage.mkdir(parents=True, exist_ok=False)
     reference = args.reference_build.resolve()
@@ -106,6 +113,8 @@ def main():
             )
         if args.variant == "resident-vector":
             patches.append("m2max_stable_gate.patch")
+            if args.resident_counters:
+                patches.append("m2max_resident_counters.patch")
         if args.variant.startswith("ordered"):
             patches.append("m2max_ordered_experts.patch")
         if args.variant == "ordered-serial":

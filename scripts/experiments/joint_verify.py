@@ -46,10 +46,15 @@ def install():
                                 "joint_verified",
                                 "joint_target_seconds",
                                 "joint_rollback_bytes",
+                                "joint_hint_length",
+                                "joint_matched_prefix",
+                                "joint_snapshot_seconds",
+                                "joint_restore_seconds",
                                 "prefill_seconds",
                                 "decode_seconds",
                                 "prefill_tokens",
                             )
+                            if key in result
                         }
                     ),
                     file=stream,
