@@ -1,0 +1,44 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-native-rollback-state",
+  "baseline": "The frozen release-source M2 Max profile measured 64/64 at 43.23684 correct jobs/min with four clients. The absolute pooled target for an additional 40 percent is 60.53158. Run a fresh control beside the candidate for each seed.",
+  "change": "Instrument the unchanged 48-ID worker and the frozen incumbent with the native save-only F32 cartridge and logits readback after the late proposal mismatch. Keep hashes and numbers only.",
+  "hypothesis": "The late rollback divergence can be localized to committed target or draft state, or to a subsequent forward. Independent fresh incumbent runs reveal self-variation.",
+  "metric": "For each fresh worker retain warmup, proposal and generation fingerprints, speculative/hint acceptance, committed positions, target tensor SHA-256 values, full physical draft cartridge digest, next four native IDs, and full vocabulary fingerprints before and after the continuation. No timing or release claim.",
+  "controls": "Use the prior frozen prompt, same serialized teacher, matched, bad first, and bad late IDs, then the same eight-token follow-up and four serial outputs. Use control/joint/joint/control with new workers. Save the live cartridge only on the late-miss case; save flushes pending tape on every arm. Retain all mismatches.",
+  "decision_rule": "A repeatable candidate-only state or token divergence blocks promotion. Within-control differences also forbid a bitwise reproducibility claim. Review the first differing tensor and the explicit continuation IDs before selecting a fix.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_state.py",
+    "candidate_worker": "${EVON_JOINT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_JOINT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_JOINT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_joint_suffix.patch",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "oracle": "scripts/experiments/joint_verify.py",
+    "prompt": "scripts/measure_m2_prefill.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_state.py",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}

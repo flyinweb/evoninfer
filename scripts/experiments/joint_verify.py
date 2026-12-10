@@ -72,7 +72,16 @@ def summarize(reply):
     )
 
 
-def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
+def oracle(
+    base,
+    variant,
+    bundle,
+    candidate_bundle,
+    report,
+    checkpoint,
+    *,
+    diagnostic=None,
+):
     """Compare a fully verified proposal and two deliberate misses to a clean worker."""
     from measure_m2_prefill import native_input
 
@@ -82,9 +91,12 @@ def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
     checkpoint()
     outputs = {}
     with model_lease(target):
-        for label, build, archive in (
+        order = (
             ("control", base, bundle),
             ("joint", variant, candidate_bundle),
+        )
+        for label, build, archive in (
+            order + order[::-1] if diagnostic else order
         ):
             with tempfile.TemporaryDirectory() as home:
                 env = {
@@ -151,11 +163,17 @@ def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
                                 hint_ids=hint,
                             )
                         )
+                        state = (
+                            diagnostic(worker, home, 100 + i)
+                            if diagnostic and kind == "late-miss"
+                            else None
+                        )
                         continuation = worker.request(
                             dict(
                                 id=3 + 2 * i,
                                 tokens=ids[-8:],
                                 max_tokens=4,
+                                return_logits=bool(diagnostic),
                                 reset=False,
                                 verify_cap=1,
                             )
@@ -168,6 +186,25 @@ def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
                             first=summarize(reply),
                             continuation=summarize(continuation),
                         )
+                        if diagnostic:
+                            if state:
+                                row["live_state"] = state
+                            row["native"] = {
+                                k: reply[k]
+                                for k in (
+                                    "speculative_batches",
+                                    "speculative_proposed",
+                                    "speculative_accepted",
+                                    "hint_rounds",
+                                    "hint_accepted",
+                                )
+                            }
+                            row["next_ids"] = continuation["tokens"]
+                            for k in ("prefill_logits", "final_logits"):
+                                scores = array("f", continuation[k])
+                                row[k + "_sha256"] = hashlib.sha256(
+                                    scores.tobytes()
+                                ).hexdigest()
                         arm["cases"].append(row)
                         checkpoint()
 
@@ -196,7 +233,9 @@ def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
                                 == (len(hint) if kind == "match" else 0)
                                 and results == outputs[kind]
                             )
-                            if not good:
+                            row["matched_control"] = good
+                            checkpoint()
+                            if not good and not diagnostic:
                                 raise ValueError(
                                     f"Target or continuation diverged during {kind}"
                                 )

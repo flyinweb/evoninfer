@@ -1,0 +1,83 @@
+{
+  "status": "failed",
+  "started_at": "2026-12-10T20:01:59.651077+00:00",
+  "plan_sha256": "fb0582cfb3b447b86b5b059915bdbf605335e2d57df2149b6ca31c275af71cf6",
+  "commit": "d931400c3317fca924755212aa120d3f039aed97",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_agent.py",
+    "--candidate",
+    "joint-suffix",
+    "--output",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "reference_worker": "df91bfec5fe203e987b37652f570b8da4584537a6ec86dc7d24d39805a9ce619",
+    "reference_manifest": "c374fb6732ad85c694a3bc083ea3336cc1266c51fc527e87362e0bc4589cffef",
+    "reference_library": "67bd3b299447e86591de2d834f4a8d2bcb72918aba7ef58af24f1dff5b7d0023",
+    "fusion": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+    "weights": "ce158e833f58f45a422a3554ca289c7d253503817dc13981e99ca677e537481a",
+    "preset": "28fd8157937d79e95888c2a1ad50e86b779b62b9b0d2c2039d26b45038d48851",
+    "grader": "395b3e104a2abd52792f2569a4bbc54ae2ad269052c0729c9915740f3cc17761",
+    "control": "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548",
+    "proposal": "e637a4451a19e7d122670844ff1c5f181c067290ab90724810607112a125e441",
+    "driver": "e90d9eab7cdb59087c7f6f6b4c0eec22ae0272d7fda1ecd23c51f5d5d814a1c7",
+    "candidate_worker": "e1167e010ddfe3a022d6bbb5cf02b3d8001a465ce252396b96506a8dbbe6e649",
+    "candidate_manifest": "ce6108855826dbf6e1dcbecfa69f51a631be5036052f608d92aee5373c42528d",
+    "candidate_library": "0e91029f30e3e389c28e19ad91e851c2d95a04e95caed7f98cbbd7eec0471092",
+    "patch": "ed53316a7823da8a2eaed525010a609c22341a7a4c96f79489189cc00f828426",
+    "builder": "0b9afb9d4dbc9f548b5aade944fe3d21dd8be7973e452a171db0c43cf825c0e6",
+    "oracle": "d752234e4b4628ab0e6e3265247493ad7cb65a39eb66e4d7e5644d06ed713917",
+    "prompt": "109f3cf84ca5dec558067f61ae07de47de14ce8dc931d33db1347d9d40f46241"
+  },
+  "retained_inputs": {
+    "candidate_worker": "e1167e010ddfe3a022d6bbb5cf02b3d8001a465ce252396b96506a8dbbe6e649",
+    "candidate_library": "0e91029f30e3e389c28e19ad91e851c2d95a04e95caed7f98cbbd7eec0471092"
+  },
+  "conditions_before": {
+    "sampled_at": 1796932920085,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 66142208,
+    "swap_used_bytes": 3994088898,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 1,
+  "ended_at": "2026-12-10T20:02:48.765736+00:00",
+  "case_sha256": "efac3c73bc5b4a9203edbc407178a67dec4de66521dd96bf06adf1305d24caf7",
+  "conditions_after": {
+    "sampled_at": 1796932968767,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 1002913792,
+    "swap_used_bytes": 3994088898,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}
