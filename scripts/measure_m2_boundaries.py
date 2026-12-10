@@ -99,6 +99,11 @@ def short_continuations(native, home, ids, width, arm, checkpoint):
             chunk_width=width,
             archive_misses=reply["qwen4_m2max_archive_misses"],
         )
+        if "eight_path_calls" in reply:
+            arm["phases"][phase]["specialized_calls"] = reply[
+                "eight_path_calls"
+            ]
+            arm["phases"][phase]["prefill_forwards"] = reply["prefill_forwards"]
         checkpoint()
         if (
             len(before) != 248320
@@ -117,10 +122,16 @@ def main():
     """Compare cold prefill, exact prefix restore and successive generated spans."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--short",
         action="store_true",
         help="Compare 8, 4 and 1 input rows at the first uncertain continuation",
+    )
+    modes.add_argument(
+        "--operators",
+        action="store_true",
+        help="Keep the eight-row request and switch one native operation at a time",
     )
     args = parser.parse_args()
     build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
@@ -156,6 +167,26 @@ def main():
     }
     if args.short:
         profiles = {str(width): {} for width in (8, 4, 1)}
+    if args.operators:
+        experimental = Path(os.environ["EVON_EIGHT_BUILD"]).resolve()
+        worker = experimental / "native/bin/nano"
+        bundle = experimental / "bundle"
+        report.update(
+            native_sha256=digest(worker),
+            bundle_files={
+                p.name: digest(p) for p in bundle.iterdir() if p.is_file()
+            },
+        )
+        profiles = {
+            name: {}
+            for name in (
+                "original",
+                "hyper",
+                "projections",
+                "convolution",
+                "chunks",
+            )
+        }
     ordinary = json.loads((config.DATA / "qwen4.json").read_bytes())
     with model_lease(target):
         for name in (*profiles, *reversed(profiles)):
@@ -178,6 +209,8 @@ def main():
                     NANO_PREFIX_HOT_MIB="4096",
                     NANO_SESSION_SLOTS="1",
                 )
+                if args.operators:
+                    env["EVON_M2_EIGHT_PATH"] = name
                 cmd = native_command(
                     worker, target, 16384, knobs=preset, draft=draft
                 )
@@ -187,12 +220,12 @@ def main():
                 with NativeSession(
                     cmd, timeout=180, popen=partial(subprocess.Popen, env=env)
                 ) as native:
-                    if args.short:
+                    if args.short or args.operators:
                         short_continuations(
                             native,
                             home,
                             ids,
-                            int(name),
+                            int(name) if args.short else 8,
                             arm,
                             lambda: save(args.output, report),
                         )
@@ -266,6 +299,15 @@ def main():
         )
         for name in profiles
     }
+    if args.operators:
+        origins = [arm["origin"] for arm in report["arms"]]
+        report["equal_origins"] = all(
+            origin["state"]["target"] == origins[0]["state"]["target"]
+            and origin["state"]["draft_physical_sha256"]
+            == origins[0]["state"]["draft_physical_sha256"]
+            and origin["tokens"] == origins[0]["tokens"]
+            for origin in origins
+        )
     save(args.output, report)
 
 

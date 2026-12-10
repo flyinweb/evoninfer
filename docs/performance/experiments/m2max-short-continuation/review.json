@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T210340Z-f0243293": "f2b96236aee0c526acce1a1f920fd987134c317952a74812601b9a0727c7bcf8"
+  },
+  "observation": "The two independent eight-row workers disagreed on 101/102 target tensors before generating any token, including raw conv0 and rec0. Only the token-history tensor remained equal. Six identical calls through that shape produced six different pre-generation score hashes. The two four-row workers agreed on every score, state and generated ID at all three caps, as did both one-row workers. Each of those two widths produced one repeatable prefill score hash. The four-row and one-row hashes differ from one another.",
+  "limits": "This localizes variability to consuming eight prompt rows at this position before an output token can amplify it. Six calls and one suffix do not establish stability across other prompts. The earliest discrepant persisted buffer need not contain the first errant intermediate.",
+  "lesson": "Identical first responses can conceal an unstable continuation prefill. The raw conv0 buffer carries the projected pre-convolution input, giving targeted routing and GDN tests a much earlier observation to compare.",
+  "next": "At the same width change only hyperconnection gates, the grouped linear projections, or the fused GDN convolution. Record actual path execution, complete scores and target states. Keep grade- and repeat-based promotion gates.",
+  "evidence": {
+    "docs/performance/experiments/m2max-short-continuation/attempts/20261210T210340Z-f0243293/cases.json": "cb32f6d18150e3bfc56b10f7393e9601e2900f8be7557a25c741bc41255d2409"
+  },
+  "claims": []
+}
