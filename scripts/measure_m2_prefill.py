@@ -159,7 +159,13 @@ def main():
                 model_files.verify_file(
                     path / entry["path"], entry, lambda: None
                 )
-        os.environ["EVONINFER_HOME"] = directory
+        # Resolve model installation before isolating the request state directory.
+        os.environ.update(
+            EVONINFER_HOME=directory,
+            EVONINFER_BUILD=str(base),
+            NANO_TARGET_DIR=str(target),
+            NANO_DRAFT_DIR=str(draft),
+        )
         ids, case_id = native_input()
         if (
             case_id != control["trials"][0]["fused"]["cases"][0]["input_sha256"]
