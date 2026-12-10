@@ -208,6 +208,8 @@ def main():
             EVONINFER_CONTINUATION_REPAIR="1",
             NANO_PREFIX_FIRST_TOKENS="2048",
             NANO_PREFIX_HOT_MIB="4096",
+            NANO_TARGET_DIR=str(target),
+            NANO_DRAFT_DIR=str(draft),
             NANO_DFLASH_FIRST_TOOL_EXACT="1",
         )
         frames, output, terminals, ticket = capture_frames()
