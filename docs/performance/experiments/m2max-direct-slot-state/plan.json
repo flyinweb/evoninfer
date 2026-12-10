@@ -1,0 +1,44 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-private-q4-addresses",
+  "baseline": "Both serial narrow execution and gather, one wide dispatch and scatter on exactly the same private GDN states and locked model weights. Two real four-slot workers previously improved subgraph throughput by 16.62% and 8.20%.",
+  "change": "Read each private input buffer and write each private result directly from the shared wide Q4 SIMD-group tile. Select a buffer and local row once per activation row outside the K loop. Compile for K=2048, N=8192 on M2 Max. Test two, three and four actual private slots with both controls.",
+  "hypothesis": "Directly addressing private buffers removes GPU blit passes and staging allocations, and may help when fewer than four compatible requests are available.",
+  "metric": "Compare all finite row/state hashes, including consecutive turns and one-slot interference, to both ordinary serial and explicit-copy execution. Measure within-worker device time for six timed turns in each of three modes, with two independent workers per slot count. Record scratch and command differences.",
+  "controls": "Use the previous two-turn real subgraph and model archive. Take the first N independent slots of the frozen widths, perturb slot 1 on turn one, and include tails, discontinuous positions and ring wrap. Rotate the three dispatch orders between trials, reverse them in the independent process and reverse the size order across runs. Preserve trial 0 and the perturbation trial separately from timing.",
+  "decision_rule": "Retain a direct-binding size for an API integration only if all bits and cross-conversation isolation match, and direct beats both explicit copy and ordinary serial in both device repetitions for that slot count. Compare actual service availability separately. No subgraph time is advertised as Agent jobs/min.",
+  "inputs": {
+    "source": "scripts/experiments/m2max_slot_state.swift",
+    "driver": "scripts/measure_m2_slot_state.py",
+    "probe": "${EVON_SLOT_STATE_PROBE}",
+    "archive": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "locked_weights": "src/evoninfer/data/setup-files.json",
+    "source_record": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "tile_probe": "scripts/measure_m2_slot_projection.py",
+    "tensor_loader": "scripts/measure_m2_expanded_shared.py",
+    "wrapper": "scripts/experiments/m2max_expanded_shared.metal",
+    "tile": "native/nanoattention/src/mega/qwen4.metal",
+    "tile_macros": "native/nanoattention/src/mega/mlx.metal",
+    "dispatch": "native/nanoattention/src/mega/exec.zig",
+    "mk": "native/nanoattention/src/mega/kernels.metal",
+    "gdn": "native/nanoattention/src/mega/m1_opt.metal",
+    "prior": "docs/performance/experiments/m2max-four-slot-state/review.json",
+    "direct_tile": "scripts/experiments/m2max_slot_direct.metal",
+    "address_bindings": "scripts/experiments/m2max_direct_tile.py"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_slot_state.py",
+    "--direct",
+    "--output",
+    "{output}"
+  ]
+}

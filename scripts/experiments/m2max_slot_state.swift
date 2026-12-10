@@ -9,7 +9,9 @@ func require<T>(_ value: T?) throws -> T {
   return value
 }
 let gpu = try require(MTLCreateSystemDefaultDevice())
-guard CommandLine.arguments.count == 4, gpu.name == "Apple M2 Max" else { throw ProbeError.configuration }
+let directStudy = CommandLine.arguments.count == 5
+let slotCount = directStudy ? try require(Int(CommandLine.arguments[4])) : 4
+guard (2...4).contains(slotCount), (directStudy || CommandLine.arguments.count == 4), gpu.name == "Apple M2 Max" else { throw ProbeError.configuration }
 let queue = try require(gpu.makeCommandQueue())
 let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 let archive = try gpu.makeLibrary(URL: URL(fileURLWithPath: CommandLine.arguments[2]))
@@ -20,7 +22,8 @@ options.mathMode = .safe
 let q4 = try gpu.makeLibrary(source: String(contentsOf: directory.appendingPathComponent("slot.metal"), encoding: .utf8),
                              options: options)
 let hidden = 2048, features = 8192, heads = 32, headWidth = 128, capacity = 40
-let widths = [[29, 30, 31, 34], [31, 32, 34, 29]], positions = [39, 80, 167, 306]
+let widths = [[29, 30, 31, 34], [31, 32, 34, 29]].map { Array($0.prefix(slotCount)) }
+let positions = [39, 80, 167, 306]
 let mutatedSlot = 1
 
 func emit(_ value: [String: Any]) throws {
@@ -44,6 +47,7 @@ func function(_ lib: MTLLibrary, _ name: String) throws -> MTLComputePipelineSta
   return try gpu.makeComputePipelineState(function: f)
 }
 let narrow = try function(q4, "short_projection"), wide = try function(q4, "long_projection")
+let direct = directStudy ? try function(q4, "direct_slot_projection") : nil
 let conv = try function(archive, "mk_gdn_conv_silu_parallel32")
 let tail = try function(archive, "mk_gdn_ring_update_tail")
 let delta = try function(archive, "mk_m1_gdn_prefill_c8_8s_4dv")
@@ -147,14 +151,33 @@ func summarize(_ turn: Turn, _ slot: PrivateState) -> SlotDigest {
   return SlotDigest(arena: digest(turn.arena), output: digest(turn.arena, at: turn.answer),
                     ring: digest(slot.ring), state: digest(slot.recurrent), nonfinite: invalid)
 }
-func run(packed: Bool, perturb: Bool, trial: Int) throws -> [[SlotDigest]] {
-  let privateStates = try (0..<4).map { try PrivateState(slot: $0) }
+func run(mode: String, perturb: Bool, trial: Int) throws -> [[SlotDigest]] {
+  let privateStates = try (0..<slotCount).map { try PrivateState(slot: $0) }
   var digests = [[SlotDigest]]()
   for step in widths.indices {
-    let turns = try (0..<4).map { try Turn(slot: $0, step: step, perturb: perturb) }
+    let turns = try (0..<slotCount).map { try Turn(slot: $0, step: step, perturb: perturb) }
     let total = widths[step].reduce(0, +)
     guard let cmd = queue.makeCommandBuffer() else { throw ProbeError.command }
-    if packed {
+    if mode == "direct" {
+      let enc = try encoder(cmd)
+      enc.setComputePipelineState(try require(direct))
+      for (i, b) in projection.enumerated() { enc.setBuffer(b, offset: 0, index: i) }
+      var ends = SIMD4<UInt32>(repeating: UInt32(total))
+      var row = 0
+      for i in 0..<4 {
+        // Empty lanes bind a valid buffer; the cumulative bounds guard every access.
+        let t = turns[min(i, slotCount - 1)]
+        enc.setBuffer(t.input, offset: 0, index: 3 + i)
+        enc.setBuffer(t.arena, offset: 0, index: 7 + i)
+        if i < slotCount {
+          row += t.rows
+          ends[i] = UInt32(row)
+        }
+      }
+      enc.setBytes(&ends, length: MemoryLayout.size(ofValue: ends), index: 11)
+      enc.dispatchThreadgroups(groups(((total + 63) / 64) * (features / 32)), threadsPerThreadgroup: groups(64))
+      enc.endEncoding()
+    } else if mode == "packed" {
       let x = try buffer(total * hidden * 4), y = try buffer(total * features * 4)
       let gather = try blitter(cmd)
       var row = 0
@@ -221,7 +244,7 @@ func run(packed: Bool, perturb: Bool, trial: Int) throws -> [[SlotDigest]] {
     cmd.waitUntilCompleted()
     guard cmd.status == .completed, cmd.gpuEndTime > cmd.gpuStartTime else { throw cmd.error ?? ProbeError.command }
     let states = zip(turns, privateStates).map(summarize)
-    try emit(["event": "turn", "trial": trial, "mode": packed ? "packed" : "separate",
+    try emit(["event": "turn", "trial": trial, "mode": mode,
               "perturb": perturb, "turn": step + 1, "widths": widths[step],
               "gpu_ms": (cmd.gpuEndTime - cmd.gpuStartTime) * 1000, "slots": states.map(\.json)])
     digests.append(states)
@@ -232,20 +255,26 @@ func run(packed: Bool, perturb: Bool, trial: Int) throws -> [[SlotDigest]] {
 var reference = [[SlotDigest]](), paired = true, repeatable = true, finite = true, isolated = true, affected = true
 for trial in 0...4 {
   let perturb = trial == 4
-  var values = [Bool: [[SlotDigest]]]()
-  for packed in ((trial % 2 == 0) != reverse ? [false, true] : [true, false]) {
-    values[packed] = try run(packed: packed, perturb: perturb, trial: trial)
+  var values = [String: [[SlotDigest]]]()
+  let modes = directStudy ? ["separate", "packed", "direct"] : ["separate", "packed"]
+  let shift = directStudy ? trial % modes.count : 0
+  var order = Array(modes[shift...] + modes[..<shift])
+  if (directStudy ? reverse : ((trial % 2 != 0) != reverse)) { order.reverse() }
+  for mode in order {
+    values[mode] = try run(mode: mode, perturb: perturb, trial: trial)
   }
-  guard let separate = values[false], let combined = values[true] else { throw ProbeError.configuration }
-  paired = paired && separate == combined
-  for result in [separate, combined] {
+  guard let separate = values["separate"], let combined = values[directStudy ? "direct" : "packed"] else {
+    throw ProbeError.configuration
+  }
+  for result in values.values {
+    paired = paired && separate == result
     finite = finite && result.joined().allSatisfy { $0.nonfinite == 0 }
   }
   if trial == 0 { reference = separate }
   if !perturb { repeatable = repeatable && separate == reference }
   if perturb {
     for step in widths.indices {
-      for i in 0..<4 where i != mutatedSlot { isolated = isolated && combined[step][i] == reference[step][i] }
+      for i in 0..<slotCount where i != mutatedSlot { isolated = isolated && combined[step][i] == reference[step][i] }
       affected = affected && combined[step][mutatedSlot].output != reference[step][mutatedSlot].output
     }
   }
