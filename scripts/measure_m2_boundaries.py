@@ -41,10 +41,87 @@ def state_difference(left, right):
     return result
 
 
+def short_continuations(native, home, ids, width, arm, checkpoint):
+    """Replay the same eight incoming IDs and snapshot before any generated output."""
+    source = dict(
+        tokens=ids,
+        reset=True,
+        max_tokens=34,
+        verify_cap=1,
+        static_prefix=len(ids) - 31,
+        prefix_boundary=len(ids) - 31,
+        prefix_scope="m2-short-boundaries",
+    )
+    reference = None
+    for index, cap in enumerate((0, 1, 4)):
+        seq = 1000 + index * 32
+        base = native.request(dict(source, id=seq, return_logits=True))
+        base_state = capture(native, home, seq + 1)
+        origin = (
+            base["tokens"],
+            base_state["target"],
+            base_state["draft_physical_sha256"],
+        )
+        if reference is None:
+            reference = origin
+            arm["origin"] = dict(tokens=base["tokens"], state=base_state)
+        elif origin != reference:
+            raise ValueError(
+                "The reset native state changed before the continuation"
+            )
+        if len(base["tokens"]) != 34 or base_state["position"] != len(ids) + 34:
+            raise ValueError("The frozen 34-token origin changed")
+        suffix = ids[-8:]
+        for offset in range(0, len(suffix), width):
+            last = offset + width == len(suffix)
+            reply = native.request(
+                dict(
+                    id=seq + 2 + offset,
+                    tokens=suffix[offset : offset + width],
+                    reset=False,
+                    max_tokens=cap if last else 0,
+                    verify_cap=1,
+                    return_logits=last,
+                )
+            )
+        state = capture(native, home, seq + 16)
+        before, after = [
+            array("f", reply[key]) for key in ("prefill_logits", "final_logits")
+        ]
+        phase = "generated-" + str(cap)
+        arm["phases"][phase] = dict(
+            state=state,
+            tokens=reply["tokens"],
+            prefill_scores_sha256=hashlib.sha256(before.tobytes()).hexdigest(),
+            scores_sha256=hashlib.sha256(after.tobytes()).hexdigest(),
+            prefill_argmax=max(range(len(before)), key=before.__getitem__),
+            submitted=len(suffix),
+            chunk_width=width,
+            archive_misses=reply["qwen4_m2max_archive_misses"],
+        )
+        checkpoint()
+        if (
+            len(before) != 248320
+            or len(after) != 248320
+            or state["position"] != len(ids) + 34 + 8 + len(reply["tokens"])
+            or reply["qwen4_m2max_archive_misses"]
+            or len(reply["tokens"]) > cap
+            or (len(reply["tokens"]) < cap and not reply["eos"])
+        ):
+            raise ValueError(
+                "Incomplete continuation or unexpected state position"
+            )
+
+
 def main():
     """Compare cold prefill, exact prefix restore and successive generated spans."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--short",
+        action="store_true",
+        help="Compare 8, 4 and 1 input rows at the first uncertain continuation",
+    )
     args = parser.parse_args()
     build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
     bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve()
@@ -77,6 +154,8 @@ def main():
         "ungated": {"d2_gate": False, "d2_spin": False},
         "ordered-scratch": {"concurrent_scratch": False},
     }
+    if args.short:
+        profiles = {str(width): {} for width in (8, 4, 1)}
     ordinary = json.loads((config.DATA / "qwen4.json").read_bytes())
     with model_lease(target):
         for name in (*profiles, *reversed(profiles)):
@@ -108,6 +187,21 @@ def main():
                 with NativeSession(
                     cmd, timeout=180, popen=partial(subprocess.Popen, env=env)
                 ) as native:
+                    if args.short:
+                        short_continuations(
+                            native,
+                            home,
+                            ids,
+                            int(name),
+                            arm,
+                            lambda: save(args.output, report),
+                        )
+                        print(
+                            name,
+                            "continuation captured before and after generation",
+                            flush=True,
+                        )
+                        continue
                     for seq, (phase, cap) in enumerate(
                         (
                             ("cold", 0),

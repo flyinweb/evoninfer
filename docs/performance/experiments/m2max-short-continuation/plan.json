@@ -1,0 +1,33 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-short-continuation",
+  "baseline": "The unmodified Qwen4-35B-A3B Q4 source worker on the reference M2 Max. Its next greedy turn and saved state can differ across independent processes even on the one-row diagnostic. No serving speed or peak is being asserted.",
+  "change": "Replay exactly eight new IDs after the known identical 34-token tool answer. Compare widths 8, 4 and 1 for consuming this input. Inspect the full vocabulary before allowing a generated ID and repeat with one and four generated IDs. There is no speculative hint.",
+  "hypothesis": "If a given input width produces differing logits before any generated token, the earliest discrepancy precedes response generation. If single-row input removes it, a separate test must identify the batched implementation involved.",
+  "metric": "For each boundary record all 102 named live target tensor fingerprints, positions, score hash over the complete 248320-token vocabulary, generated token IDs, physical draft fingerprint and restored prefix count. Compare workers within the same preset.",
+  "controls": "Two independent processes per layout in order 8,4,1,1,4,8. The same source worker, default preset and returned draft physical bytes precede each continuation within an arm. Use verify_cap 1. Repeat the entire preceding 3268-token request and 34-token response for each generated cap. Digest all 102 live target tensors, initial and final vocabulary and every actual continuation ID. One-row calls do additional native commits, so results across widths describe different execution schedules.",
+  "decision_rule": "Require unchanged input, correct cache positions and independent within-shape repeats. Report first differences before generation separately from propagated differences afterwards. No timing promotion or inference of a faulty single kernel from this diagnostic.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "driver": "scripts/measure_m2_boundaries.py",
+    "capture": "scripts/measure_m2_state.py",
+    "prompt": "scripts/measure_m2_prefill.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_boundaries.py",
+    "--short",
+    "--output",
+    "{output}"
+  ]
+}
