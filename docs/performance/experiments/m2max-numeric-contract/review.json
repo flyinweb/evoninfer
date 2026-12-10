@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T221134Z-a2683475": "9b71fd22f5d8277eadb35a2e756678265942170878c30e8504d184b36da8f72b"
+  },
+  "observation": "Six independent warmups passed. All six math responses included a final answer delimiter and exactly the numeral 16 on the last line. Both ordinary MMA workers passed the unchanged strict grade. Both vector workers and both independent one-token target verification controls failed the strict grade. The latter four returned byte-identical API reply fingerprints and identical 166-token visible sequences. Each vector reply exactly reproduced the earlier full-suite failed reply. In both comparisons the ordinary and vector visible sequences first differed at zero-based token 108 (3738 versus 4829).",
+  "limits": "The two ordinary controls matched one another and reproduced the prior passing verdict, but returned a different reply fingerprint from the original workers in the full suite. The reduced-scope reference uses verify_cap=1 on one question. Agreement on one visible reply cannot certify all target logits or independently fix the model formatting on other tasks.",
+  "lesson": "On this measured input the final numeric value was correct for every gate. The vector and serial reference agree on the same reply that fails the exact number format. Retain the original strict failure for release gating and expose numerical value and response contract as separate observations. Counting it as a demonstrated arithmetic error would be unsupported.",
+  "next": "Keep the existing grader. Check correctness and formatting separately when investigating other lost cases; require the full unchanged quality suites for any later candidate.",
+  "evidence": {
+    "docs/performance/experiments/m2max-numeric-contract/attempts/20261210T221134Z-a2683475/cases.json": "05a5ba659c3687c1f45d0682d161c0d2ead83a5b5576f1f76905d7ee85da0cf3"
+  },
+  "claims": []
+}
