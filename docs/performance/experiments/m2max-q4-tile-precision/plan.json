@@ -1,0 +1,50 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-q4-tile-precision",
+  "baseline": "Release-source worker df91bfec5fe203e987b37652f570b8da4584537a6ec86dc7d24d39805a9ce619, current embedded M2 Max archive and 2048-row preset. Its complete four-client control passed 64/64 at 43.23684 correct jobs/min. The new product target is an additional 40 percent, or 60.53158 correct jobs/min on those same 64 tickets.",
+  "change": "Keep cross-SIMD weight reuse. Candidate packed extracts pairs of exact integer nibbles inside two FP16 lanes before FP32 affine FMA in the shared Q4 unpack helper. Candidate half keeps FP32 affine reconstruction and accumulation but stores the expert gate/up shared tile in FP16 and uses half-input, float-accumulator SIMDGROUP matrix instructions. The half tile occupies 4608 bytes instead of 9216. All other operators, weights and DFlash2 are unchanged.",
+  "hypothesis": "Packed extraction might save conversion instructions without changing scores. A smaller gate tile may reduce memory and operand traffic and shorten prefill, at the cost of rounding gate inputs once.",
+  "metric": "Use native prefill seconds, every greedy ID and all 248320 scores for each actual index on both independently started workers. Report the changed score count, maximal absolute error, RMS and the reference score gap to the selected token. A close top-1 is not an end-to-end quality guarantee.",
+  "controls": "Use the same M2 Max, exact incumbent binary and embedded archive, fresh workers, one untimed recorded warmup, same serialized ticket and tokens as the preceding register trial. Use lengths 31, 511, 512, 2048 and 3268, empty cache, one token, verify cap one and adaptive early cut disabled. Order control/packed/half/half/packed/control. Do not run GPU compilations or other inference during collection.",
+  "decision_rule": "Reject a packed candidate that changes any score or fails to improve long prefill in both blocks. A half candidate is eligible for a matched Agent trial if it improves both repeated long-prefill totals (512, 2048, 3268) and keeps all five greedy IDs, with distinct quality evidence required before shipping. Record every rejection. For an additional 40 percent use the existing eight-seed cases, fresh matched controls, broad quality and independent repeats. No isolated kernel timing qualifies a public claim.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "driver": "scripts/measure_m2_prefill.py",
+    "release_source_control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "packed_worker": "${EVON_PACKED_BUILD}/native/bin/nano",
+    "packed_manifest": "${EVON_PACKED_BUILD}/bundle/manifest.json",
+    "packed_library": "${EVON_PACKED_BUILD}/bundle/pipelines.metallib",
+    "packed_kernel": "scripts/experiments/m2max_packed_q4.metal",
+    "half_worker": "${EVON_HALF_BUILD}/native/bin/nano",
+    "half_manifest": "${EVON_HALF_BUILD}/bundle/manifest.json",
+    "half_library": "${EVON_HALF_BUILD}/bundle/pipelines.metallib",
+    "half_kernel": "scripts/experiments/m2max_half_q4.metal",
+    "transform": "scripts/experiments/m2max_tile_source.py"
+  },
+  "retain_inputs": [
+    "reference_worker",
+    "fusion",
+    "packed_worker",
+    "packed_library",
+    "half_worker",
+    "half_library"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_prefill.py",
+    "--tiles",
+    "--output",
+    "{output}"
+  ]
+}

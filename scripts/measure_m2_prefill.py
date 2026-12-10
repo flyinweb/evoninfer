@@ -54,7 +54,7 @@ def native_input():
     return ids, fingerprint
 
 
-def measure_request(worker, ids, seq):
+def measure_request(worker, ids, seq, references=None):
     """Hash the complete vocabulary after a fresh, uncached prefill."""
     reply = worker.request(
         dict(
@@ -78,7 +78,7 @@ def measure_request(worker, ids, seq):
         raise ValueError(
             "Incomplete cold prefill, verdict or full-vocabulary readback"
         )
-    return dict(
+    row = dict(
         length=len(ids),
         prefill_s=reply["prefill_seconds"],
         output_id=reply["tokens"][0],
@@ -87,15 +87,47 @@ def measure_request(worker, ids, seq):
         archive_misses=reply["qwen4_m2max_archive_misses"],
         embedded=reply["qwen4_m2max_embedded"],
     )
+    if references is not None:
+        reference = references.setdefault(len(ids), logits)
+        changed = 0
+        max_error = 0.0
+        squared_error = 0.0
+        for actual, expected in zip(logits, reference, strict=True):
+            difference = abs(actual - expected)
+            changed += actual != expected
+            max_error = max(max_error, difference)
+            squared_error += difference * difference
+        row.update(
+            changed_scores=changed,
+            max_abs=max_error,
+            rms=math.sqrt(squared_error / len(logits)),
+            reference_score_gap=max(reference) - reference[row["output_id"]],
+        )
+    return row
 
 
 def main():
     """Run both alternatives and the frozen control with independent workers."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--tiles",
+        action="store_true",
+        help="Compare packed and half-precision SIMD tiles",
+    )
     args = parser.parse_args()
     base = Path(os.environ["EVON_BASE_BUILD"]).resolve()
-    derived = Path(os.environ["EVON_GATE_BUILD"]).resolve()
+    if args.tiles:
+        alternatives = {
+            name: Path(os.environ[f"EVON_{name.upper()}_BUILD"]).resolve()
+            for name in ("packed", "half")
+        }
+        order = ("control", "packed", "half", "half", "packed", "control")
+    else:
+        alternatives = {
+            "register": Path(os.environ["EVON_GATE_BUILD"]).resolve()
+        }
+        order = ORDER
     bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve()
     target, draft = config.model_path("target"), config.model_path("draft")
     host = hardware.identity()
@@ -118,7 +150,7 @@ def main():
         raise ValueError(
             "Reference worker or specialization differs from the frozen source baseline"
         )
-    receipt = dict(hardware=host, order=ORDER, arms=[])
+    receipt = dict(hardware=host, order=order, arms=[])
     save(args.output, receipt)
     with model_lease(target), tempfile.TemporaryDirectory() as directory:
         for role, path in (("MLX Q4", target), ("DFlash2", draft)):
@@ -145,9 +177,10 @@ def main():
         large.write_text(
             json.dumps(dict(json.loads(ordinary.read_bytes()), batch=4096))
         )
-        for index, name in enumerate(ORDER):
-            build = derived if name == "register" else base
-            archive = derived / "bundle" if name == "register" else bundle
+        references = {} if args.tiles else None
+        for index, name in enumerate(order):
+            build = alternatives.get(name, base)
+            archive = build / "bundle" if name in alternatives else bundle
             preset = large if name == "large-chunk" else ordinary
             env = {
                 k: v
@@ -184,12 +217,16 @@ def main():
                 with NativeSession(
                     cmd, timeout=180, popen=partial(subprocess.Popen, env=env)
                 ) as worker:
-                    arm["warmup"] = measure_request(worker, ids[:128], 1)
+                    arm["warmup"] = measure_request(
+                        worker, ids[:128], 1, references
+                    )
                     save(args.output, receipt)
                     for seq, length in enumerate(
                         (31, 511, 512, 2048, len(ids)), 2
                     ):
-                        row = measure_request(worker, ids[:length], seq)
+                        row = measure_request(
+                            worker, ids[:length], seq, references
+                        )
                         arm["cases"].append(row)
                         save(args.output, receipt)
                     print(

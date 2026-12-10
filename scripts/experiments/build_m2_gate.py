@@ -1,4 +1,4 @@
-"""Build the register-tiled Qwen4 gate in an isolated copy of the serving tree."""
+"""Build an experimental Qwen4 Metal kernel in an isolated serving tree."""
 
 import argparse
 import json
@@ -6,6 +6,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+from m2max_tile_source import specialize
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRY = "kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32("
@@ -38,6 +40,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--reference-build", required=True, type=Path)
+    parser.add_argument(
+        "--variant", choices=("register", "packed", "half"), default="register"
+    )
     args = parser.parse_args()
     stage = args.output.resolve()
     stage.mkdir(parents=True, exist_ok=False)
@@ -62,8 +67,12 @@ def main():
     archive.unlink()
     native = source / "native/nanoattention"
     metal = native / "src/mega/qwen4.metal"
-    body = source / "scripts/experiments/m2max_register_gate.metal"
-    metal.write_text(overlay(metal.read_text(), body.read_text()))
+    directory = source / "scripts/experiments"
+    if args.variant == "register":
+        body = directory / "m2max_register_gate.metal"
+        metal.write_text(overlay(metal.read_text(), body.read_text()))
+    else:
+        metal.write_text(specialize(metal.read_text(), args.variant, directory))
     # The model owner and the API must use exactly the reference fusion library.
     (stage / "fusion").symlink_to(
         reference / "fusion", target_is_directory=True
