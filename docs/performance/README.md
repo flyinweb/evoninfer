@@ -14,6 +14,8 @@ For a predeclared study with `--retry-contended-pairs`, monitoring covers the ti
 
 Use `--record-contended` to finish every ticket for quality diagnosis on a shared Mac. Its timing is ineligible for promotion. In one such run both profiles passed 64/64. The resident verifier accepted 64/64 full tool-call proposals and 20/64 tool-result proposals. Its goodput changed by +33.84% on development and −6.56% on holdout. Thirteen of sixteen timed arms encountered sustained outside CPU activity. [Loaded service cases and decision](experiments/m2max-stable-resident-loaded/review.json)
 
+Four additional workers recorded the exact matching prefix on 64 proposals across two seeds. All 16 rejected tool-result suggestions differed at the first token. Saving and restoring the live state took a total of 0.180 s in 51.115 s of API wall time. [Per-request mismatch and checkpoint timers](experiments/m2max-resident-miss-boundary/review.json)
+
 | M2 Max source experiment | Measured outcome | Engineering decision |
 | --- | --- | --- |
 | Verify an unambiguous tool argument in the same target block | Four clients completed 64/64 at 48.15 correct jobs/min. The fresh control completed 63/64 at 43.83. Holdout P95 grew from 7.298 s to 7.419 s. | Keep the policy experimental. Its 9.9% paired gain falls short of the additional 40%. [Paired timing](experiments/m2max-verified-argument-block/review.json) |
