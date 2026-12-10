@@ -1,0 +1,114 @@
+diff --git a/scripts/measure_m2_indexed_clock.py b/scripts/measure_m2_indexed_clock.py
+index 1fe8aee..e885517 100644
+--- a/scripts/measure_m2_indexed_clock.py
++++ b/scripts/measure_m2_indexed_clock.py
+@@ -21,23 +21,21 @@ from evoninfer.vendor.coding_multiturn import NativeSession
+ from evoninfer.vendor.qwen4_adapter import native_command
+ 
+ 
+-def capture(native, ids, seq, indexed, oracle):
++def capture(native, ids, seq, enabled, oracle, routed_grid=False):
+     """Validate an uncached request and capture its native and GPU intervals."""
+     before = sample()
++    options = (
++        {"m2_routed_grid": enabled}
++        if routed_grid
++        else {"m2_indexed_prefill": enabled}
++    )
+     reply = native.request(
+-        dict(
+-            id=seq,
+-            tokens=ids,
+-            max_tokens=1,
+-            reset=True,
+-            verify_cap=1,
+-            return_logits=True,
+-            m2_indexed_prefill=indexed,
+-        )
++        dict(id=seq, tokens=ids, max_tokens=1, reset=True, verify_cap=1,
++             return_logits=True, **options)
+     )
+     scores = array("f", reply["prefill_logits"])
+     row = dict(
+-        indexed=indexed,
++        indexed=enabled and not routed_grid,
+         length=len(ids),
+         wall_s=reply["prefill_seconds"],
+         gpu_s=reply["prefill_gpu_seconds"],
+@@ -59,8 +57,19 @@ def capture(native, ids, seq, indexed, oracle):
+         and row["output_id"] == [oracle["output_id"]]
+         and reply["reused_prefix_tokens"] == 0
+         and reply["prefill_tokens"] == len(ids)
+-        and (row["staging_bytes"] > 0) == (indexed and len(ids) >= 512)
++        and (row["staging_bytes"] > 0) == (row["indexed"] and len(ids) >= 512)
+     )
++    if routed_grid:
++        gates = reply["routed_gate_calls"]
++        down = reply["routed_down_calls"]
++        bounded = reply["routed_bounded_tiles"]
++        actual = reply["routed_actual_tiles"]
++        row.update(routed_grid=enabled, gate_calls=gates, down_calls=down,
++                   bounded_tiles=bounded, actual_tiles=actual)
++        if enabled and len(ids) >= 512:
++            row["valid"] &= gates == down and gates > 0 and 0 < actual < bounded
++        else:
++            row["valid"] &= (gates, down, bounded, actual) == (0, 0, 0, 0)
+     return row
+ 
+ 
+@@ -68,6 +77,8 @@ def main():
+     """Run opposite within-process orders with fresh workers and identical weights."""
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--control", required=True, type=Path)
++    parser.add_argument("--routed-grid", action="store_true",
++                        help="Keep the gathered input and size the Q4 grid on the GPU")
+     parser.add_argument("--output", required=True, type=Path)
+     args = parser.parse_args()
+     control = json.loads(args.control.read_bytes())
+@@ -85,7 +96,8 @@ def main():
+     for role, path in (("MLX Q4", target), ("DFlash2", draft)):
+         for entry in model_files.catalog()[role]["files"]:
+             model_files.verify_file(path / entry["path"], entry, lambda: None)
+-    build = Path(os.environ["EVON_INDEXED_CLOCK_BUILD"]).resolve()
++    variable = "EVON_ROUTED_GRID_BUILD" if args.routed_grid else "EVON_INDEXED_CLOCK_BUILD"
++    build = Path(os.environ[variable]).resolve()
+     preset = config.DATA / "qwen4.json"
+     if digest(preset) != first["preset_sha256"]:
+         raise ValueError("The preset changed")
+@@ -94,6 +106,8 @@ def main():
+     )
+     report = dict(
+         hardware=hardware.identity(),
++        native_sha256=digest(build / "native/bin/nano"),
++        bundle_files={p.name: digest(p) for p in (build / "bundle").iterdir() if p.is_file()},
+         control_sha256=digest(args.control),
+         arms=[],
+     )
+@@ -125,14 +139,14 @@ def main():
+                     popen=partial(subprocess.Popen, env=env),
+                 ) as native:
+                     arm["warmup"] = capture(
+-                        native, ids[:128], 1, False, oracle[128]
++                        native, ids[:128], 1, False, oracle[128], args.routed_grid
+                     )
+                     save(args.output, report)
+                     if not arm["warmup"]["valid"]:
+                         raise ValueError("The common warmup failed")
+                     seq = 1
+                     for length in (512, 2048, 3268):
+-                        for indexed in (
++                        for enabled in (
+                             reverse,
+                             not reverse,
+                             not reverse,
+@@ -143,8 +157,9 @@ def main():
+                                 native,
+                                 ids[:length],
+                                 seq,
+-                                indexed,
++                                enabled,
+                                 oracle[length],
++                                args.routed_grid,
+                             )
+                             arm["cases"].append(row)
+                             save(args.output, report)

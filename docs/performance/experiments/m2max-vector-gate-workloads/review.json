@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T215339Z-29f3559d": "dabebc360d880be3501a2001b48ad46f00af7a086e17d3450c29b7f665d2e90c"
+  },
+  "observation": "All three warmups passed. The stable vector source passed agent tools 3/4, GSM8K 7/8, Aider 0/3 whole exercises and long iterations 2/2. Its constituent Aider assertions were 9/12 for Transpose, 21/25 for Wordy and 9/31 for Bowling. The six real BFCL simulator runs passed 1/6 (case 93). Both independent recurrent seeds passed 16/16, at 97.68 and 96.07 end-to-end tok/s, 96.78 pooled. The frozen release evaluator reported seven failures including the 100 tok/s floor.",
+  "limits": "These seed and task grades apply to this exact source executable, embedded Metal archive and verified-argument policy. System CPU work also affected wall rate. A single observation per quality case cannot isolate the cause of a changed model answer. This study and the two-seed historical record use different workloads.",
+  "lesson": "Correct grades on all 64 four-client CI tickets and exact short-row tensor repeatability did not preserve the independent quality scores. Compared with the earlier argument-only study, one tool task and one math task were lost, Bowling dropped from 17/31 to 9/31, and BFCL dropped from 3/6 to 1/6. Wordy improved from 20/25 to 21/25. Preserve the per-case grades across studies.",
+  "next": "Retain the stabilized gate as a numerical diagnostic. Investigate first divergences on the lost tools, math and Bowling cases before deploying it. Evaluate unchanged-arithmetic GPU dispatch work against the full vocabulary before considering service qualification.",
+  "evidence": {
+    "docs/performance/experiments/m2max-vector-gate-workloads/attempts/20261210T215339Z-29f3559d/cases.json": "c735bc04a344d626e58b6e327bb3d6838417f163bb4e13b13185c50e98519349"
+  },
+  "claims": []
+}
