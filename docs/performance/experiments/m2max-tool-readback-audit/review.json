@@ -1,14 +1,16 @@
 {
   "decision": "iterate",
   "attempts": {
-    "20261210T232906Z-b270d870": "acfbdd55d0c09cd8fa03c86da5a419bcc3b8913e1825885b1619de3e61680478"
+    "20261210T232906Z-b270d870": "acfbdd55d0c09cd8fa03c86da5a419bcc3b8913e1825885b1619de3e61680478",
+    "20261210T234135Z-79df5d63": "a6b03ae5576c887bc1204b736db4d52d0b79fe8dd58b12fb899055d5a9323a0e"
   },
-  "observation": "The audit ran all native frames and readbacks. Source activation showed 98, 120 and 123 archive hits, embedded weights active and zero misses. Four unmodified repeats reproduced the API output IDs in this execution. The two instrument-free readback repeats changed final FP32 scores by up to 7.091 on the call and 2.263 on the result. All eight generated 34 and 21 IDs with the same final top token as their reference. The enclosing receipt was invalidated when the shared build script changed during the audit.",
-  "limits": "The failed receipt is retained as a diagnostic only. It cannot qualify a numerical or performance claim. All 248320 float values can change without changing the top token. Earlier source captures included an alternate tool-result token trajectory. No experiment has established the cause of that earlier difference.",
-  "lesson": "Positive archive hit counts and actual selector counts measure different things. A target can use the specialized archive on all frames and never select its five-to-eight-row gate on this ticket. The two hypotheses can be checked independently.",
-  "next": "Replay from a frozen tree with the same build sources until the audit receipt is clean. Use the isolated ordinary 16-token prefill to localize numerical variance before promoting any change.",
+  "observation": "The first receipt failed its input freeze when the shared build script changed. The independent retry completed from a frozen tree. Its source reported 98, 120 and 123 archive hits, active embedded coefficients and zero misses. All four exact ordinary replays and all eight nonempty readback replays matched the actual API token IDs. The two independent uninstrumented controls differed on all 248320 final scores for both phases, with maximum absolute differences 5.1041 for the 34-token tool call and 3.3042 for the 21-token result. The final top token was 198 throughout. No measured phase selected the five-to-eight-row gate.",
+  "limits": "The source identifies one real development transaction. The empty calibration produced zero dispatches. Starting-score differences on the result were already present before profiling that phase. A single top-token and trajectory match cannot localize a layer or establish repeatable full scores. The first attempt is excluded from qualification.",
+  "lesson": "The source and fresh replay workers demonstrably activated the correct archive. Return-score instrumentation and the GPU profiler are not necessary for the discrepancy between independent ordinary full-vocabulary readbacks. The absent vector-gate selection cannot explain these runs.",
+  "next": "Use the independently reproduced unstable ordinary 16-token continuation to test the gate at nine to sixteen rows. A stable checkpoint, selector counts and later physical state permit a tighter intervention than tuning from aggregate decoder times.",
   "evidence": {
-    "docs/performance/experiments/m2max-tool-readback-audit/attempts/20261210T232906Z-b270d870/cases.json": "f7d210b4c1d59fea206171667f31ca6df77b3f84831d5d457c372c6484a84e60"
+    "docs/performance/experiments/m2max-tool-readback-audit/attempts/20261210T232906Z-b270d870/cases.json": "f7d210b4c1d59fea206171667f31ca6df77b3f84831d5d457c372c6484a84e60",
+    "docs/performance/experiments/m2max-tool-readback-audit/attempts/20261210T234135Z-79df5d63/cases.json": "761fe48aaa30a8218066e4948daa1add4f2108870b33fbf777575d43e02e44a9"
   },
   "claims": []
 }
