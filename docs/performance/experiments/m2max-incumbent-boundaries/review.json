@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T205806Z-30ec4e73": "2a15d10e1516d2638c0c2d42ddf315819262aae0639cb062850b383c5d9c41c0"
+  },
+  "observation": "All six workers matched their independent repeat on every target tensor and score through cold prefill, restoring the same 3237 tokens, and generating 1, 8 and 34 tokens. At 34 tokens even the final vocabulary and physical draft hashes matched across all six processes. Each pair first diverged on the next call: all 102 live target tensors and the next four generated IDs differed after ingesting the same eight input IDs. Disabling the D2 gate and spin or disabling concurrent scratch scheduling did not remove this behavior.",
+  "limits": "Each snapshot after a generated span includes the generated tokens in state. Different output IDs can change every downstream tensor. The final phase alone does not identify whether the eight incoming positions or a subsequent generated position first diverged. Save-only flushes the tape in every arm. This study measures state equality, not throughput.",
+  "lesson": "The restored system and tool prefix and the first 34-token response can be exact while an immediately following short prefill is irreproducible. Isolate its logits before allowing any new output token into state.",
+  "next": "Run two independent workers per short continuation width (eight, four and one). Fingerprint the entire vocabulary before generation, then after emitting one and four tokens. Compare resulting states within a layout before changing production scheduling.",
+  "evidence": {
+    "docs/performance/experiments/m2max-incumbent-boundaries/attempts/20261210T205806Z-30ec4e73/cases.json": "639322ba3759830682c088cd8e8e718b26e1ea568507de95ae5073f24465de0c"
+  },
+  "claims": []
+}
