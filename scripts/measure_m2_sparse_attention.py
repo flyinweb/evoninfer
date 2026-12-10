@@ -45,6 +45,8 @@ def observe(worker, start, ids, seq, **options):
         sparse_calls=response["sparse_calls"],
         direct=response["sparse_direct"],
         split_gate16_calls=response.get("split_gate16_calls", 0),
+        bounded_prefills=response.get("bounded_prefills", 0),
+        bounded_verifies=response.get("bounded_verifies", 0),
     )
 
 
@@ -53,13 +55,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--oracle", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--gate16",
         action="store_true",
         help="Isolate nine- to sixteen-row Q4 gates with staged attention in both arms",
     )
+    modes.add_argument(
+        "--bounded",
+        action="store_true",
+        help="Use eight-row forwards for the complete short continuation",
+    )
     args = parser.parse_args()
-    widths = (8, 9, 12, 15, 16, 31) if args.gate16 else WIDTHS
+    widths = (8, 9, 12, 15, 16, 31) if (args.gate16 or args.bounded) else WIDTHS
     reference, _ = reviewed(args.oracle)
     hardware_id = hardware.identity()
     if (
@@ -88,6 +96,11 @@ def main():
         input_sha256=token_hash(ids),
         worker_sha256=digest(build / "native/bin/nano"),
         archive_sha256=digest(build / "bundle/pipelines.metallib"),
+        bundle_files={
+            p.name: digest(p)
+            for p in (build / "bundle").iterdir()
+            if p.is_file()
+        },
         origin=[],
         workers=[],
     )
@@ -115,6 +128,9 @@ def main():
         switch = (
             "EVON_M2_SPLIT_GATE16" if args.gate16 else "EVON_M2_DIRECT_SPARSE"
         )
+
+        if args.bounded:
+            switch = "EVON_M2_BOUNDED_SHORT"
 
         def launch(changed):
             return NativeSession(
@@ -157,10 +173,11 @@ def main():
                         "Origin scores or persisted state diverged"
                     )
         for index, changed in enumerate((False, True, True, False)):
-            direct = changed and not args.gate16
+            direct = changed and not (args.gate16 or args.bounded)
             arm = dict(
                 direct=direct,
                 split_gate16=changed and args.gate16,
+                bounded=changed and args.bounded,
                 outside_before=sample(),
                 cases=[],
             )
@@ -198,12 +215,43 @@ def main():
                             raise ValueError(
                                 "Unexpected hyperconnection split count"
                             )
+                        if args.bounded and row["bounded_prefills"] != int(
+                            changed and 9 <= width <= 16
+                        ):
+                            raise ValueError(
+                                "Unexpected number of bounded prefills"
+                            )
                     entry["terminal_state"] = capture(worker, path, seq + 1)
                     follow = ids[PREFIX + width] if width < 31 else ids[-1]
                     entry["continuation"] = observe(
                         worker, PREFIX + width, [follow], seq + 2
                     )
                     entry["continuation_state"] = capture(worker, path, seq + 3)
+                    if args.bounded and not changed and 9 <= width <= 16:
+                        external = {}
+                        entry["separate_requests"] = external
+                        external["first"] = observe(
+                            worker,
+                            PREFIX,
+                            ids[PREFIX : PREFIX + 8],
+                            seq + 10,
+                            kv_in=str(checkpoint),
+                        )
+                        external["second"] = observe(
+                            worker,
+                            PREFIX + 8,
+                            ids[PREFIX + 8 : PREFIX + width],
+                            seq + 11,
+                        )
+                        external["terminal_state"] = capture(
+                            worker, path, seq + 12
+                        )
+                        external["continuation"] = observe(
+                            worker, PREFIX + width, [follow], seq + 13
+                        )
+                        external["continuation_state"] = capture(
+                            worker, path, seq + 14
+                        )
                     save(args.output, report)
             arm["outside_after"] = sample()
             save(args.output, report)
