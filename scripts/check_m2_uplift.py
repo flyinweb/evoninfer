@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import performance_lint as gate
+import workload_lint
 from experiments.host_load import contention
 from measure_m2_agent import CONTROL, summarize
 from perf_journal import sha
@@ -203,16 +204,87 @@ def request_ids(report):
     }
 
 
+def candidate_quality(timing, receipt, quality, proof, frozen):
+    """Bind the independent grades to this candidate and preserve source-case passes."""
+    incumbent_path = (
+        gate.ROOT / "docs/evidence/m2max-candidate-release-source-quality.json"
+    )
+    inputs = proof["inputs_sha256"]
+    if (
+        inputs.get("four_client") != receipt["case_sha256"]
+        or inputs.get("current_quality") != sha(incumbent_path)
+        or quality.get("study_profile") != timing["profile"]
+    ):
+        raise ValueError(
+            "Quality evidence must name this candidate, timing ledger and incumbent grades"
+        )
+    reference = dict(
+        frozen,
+        native_sha256=timing.get(
+            "candidate_native_sha256", timing["native_sha256"]
+        ),
+        bundle_files=timing.get(
+            "candidate_bundle_files", timing["bundle_files"]
+        ),
+    )
+    _, failures = workload_lint.inspect_workloads(quality, reference)
+    incumbent = json.loads(incumbent_path.read_bytes())
+
+    def grades(report):
+        result = {
+            s["dataset"]: workload_lint.indexed(s["cases"])
+            for s in report["suites"]["suites"]
+        }
+        result["BFCL"] = workload_lint.indexed(report["bfcl"]["cases"])
+        return result
+
+    current, observed = grades(incumbent), grades(quality)
+    for name, cases in current.items():
+        if cases.keys() != observed[name].keys():
+            raise ValueError("Candidate and incumbent quality cases differ")
+        for ident, prior in cases.items():
+            after = observed[name][ident]
+            if prior["passed"] and not after["passed"]:
+                failures.append(f"{name}/{ident} lost an incumbent pass")
+            elif name == "aider-python" and not (
+                prior["passed"] or after["passed"]
+            ):
+                before_n, before_d = map(
+                    int, prior["detail"].split()[0].split("/")
+                )
+                after_n, after_d = map(
+                    int, after["detail"].split()[0].split("/")
+                )
+                if before_d != after_d or after_n < before_n:
+                    failures.append(
+                        f"{name}/{ident} passed {after_n}/{after_d} code assertions, incumbent {before_n}/{before_d}"
+                    )
+    return failures
+
+
 def main():
     """Reject a putative uplift when either fresh attempt misses its floors."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("--repeat", type=Path)
+    parser.add_argument("--quality", type=Path)
     args = parser.parse_args()
     try:
         frozen = json.loads(CONTROL.read_bytes())
         first, receipt = reviewed(args.evidence)
         failures = evaluate(first, frozen)
+        if args.quality:
+            quality, proof = reviewed(args.quality)
+            failures.extend(
+                "quality " + f
+                for f in candidate_quality(
+                    first, receipt, quality, proof, frozen
+                )
+            )
+        else:
+            failures.append(
+                "Independently graded quality evidence for the same candidate is required"
+            )
         if args.repeat:
             second, again = reviewed(args.repeat)
             if (

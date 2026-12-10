@@ -1,0 +1,16 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T231452Z-354913a8": "fdce2ac0620bf06f19617f75324b2fedc8eb38ff80280ade896095d969f5d82e",
+    "20261210T231527Z-70478e60": "8bc90781be47ef778ee27329d236d4c2931798244fdb39aa2c5ffbaf8a63f8e2"
+  },
+  "observation": "The first attempt failed before loading the model because its isolated temporary home had no target reference. The retry used explicit verified paths and the actual frontend graded the full ticket. It emitted 34 native IDs for the tool call and 21 for the tool result. All four instrumented replays matched those complete generated trajectories. The zero-token control had zero dispatches. The call recorded 2315 encoder intervals on each run and the result recorded 2615 on each run, with zero failed or invalid dispatches. The largest measured fractions were 7.48% and 7.52% for the narrow Q4 FP32 projection during the call and 12.44% and 12.28% for striped sparse attention during the result.",
+  "limits": "Every recorded nonempty profiled phase differed from its unprofiled final vocabulary digest. The result phase already differed on the vocabulary before enabling the profiler in that request. Both call prefill score digests matched. Equal selected tokens and timer counts cannot establish numerical equivalence or attribute this difference to the counters. The provisional fractions describe these executions only. Input frames derive from one real development ticket.",
+  "lesson": "The instrumentation isolates GPU decoding with an empty baseline, but the incumbent does not meet the prespecified numerical rule. An ordinary replay can follow the same tool trajectory with different scores. Keep all trace data and withhold any kernel selection claim pending stable controls.",
+  "next": "Repeat these exact two phases with a known state-stabilized 5\u20138-row vector gate and independent unprofiled controls. Check every vocabulary and the full graded trajectory before assigning an operator to a performance optimization.",
+  "evidence": {
+    "docs/performance/experiments/m2max-tool-decode-profile/attempts/20261210T231452Z-354913a8/cases.json": "f5455671924a4342ab976563f2824630d7ae240e2a4a6f8d4939732279112f60",
+    "docs/performance/experiments/m2max-tool-decode-profile/attempts/20261210T231527Z-70478e60/cases.json": "4f9703cc2c203c5ccb461fce17723426b3e32065fc8509f94f2cf43d8acb298f"
+  },
+  "claims": []
+}

@@ -112,3 +112,27 @@ def test_stable_visible_replies_cannot_hide_accepted_cache_drift(evidence):
         == 2
     )
     assert not any("miss failed the stable state" in f for f in failures)
+
+
+def test_quality_belongs_to_the_candidate_and_preserves_code_assertions(
+    evidence,
+):
+    """A fast timing record cannot inherit the grades of an unrelated candidate."""
+    timing, frozen = evidence
+    (first,) = STUDY.glob("*/cases.json")
+    _, receipt = uplift.reviewed(first)
+    quality_root = (
+        ROOT / "docs/performance/experiments/m2max-argument-workloads/attempts"
+    )
+    (ledger,) = quality_root.glob("*/cases.json")
+    quality, proof = uplift.reviewed(ledger)
+    losses = uplift.candidate_quality(timing, receipt, quality, proof, frozen)
+    assert any("17/31 code assertions, incumbent 21/31" in f for f in losses)
+    with pytest.raises(ValueError, match="this candidate"):
+        uplift.candidate_quality(
+            timing, dict(receipt, case_sha256="0" * 64), quality, proof, frozen
+        )
+    with pytest.raises(ValueError, match="this candidate"):
+        uplift.candidate_quality(
+            dict(timing, profile="different"), receipt, quality, proof, frozen
+        )
