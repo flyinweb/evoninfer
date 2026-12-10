@@ -78,7 +78,7 @@ def run_seed(profile, seed, home, build, bundle, key, record, checkpoint):
         record["warmup_passed"] = (warm.get("content") or "").strip() == "42"
         checkpoint()
         record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
-        if profile == "joint-suffix":
+        if profile in {"joint-suffix", "serial-replay"}:
             counters = home / "joint-counters.jsonl"
             record["joint"] = (
                 [json.loads(line) for line in counters.read_text().splitlines()]
@@ -130,7 +130,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--candidate", choices=["argument-block", "joint-suffix"], required=True
+        "--candidate",
+        choices=["argument-block", "joint-suffix", "serial-replay"],
+        required=True,
     )
     args = parser.parse_args()
     build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
@@ -176,7 +178,7 @@ def main():
         for entry in model_files.catalog()[role]["files"]:
             model_files.verify_file(path / entry["path"], entry, lambda: None)
     candidate_build, candidate_bundle = build, bundle
-    if args.candidate == "joint-suffix":
+    if args.candidate in {"joint-suffix", "serial-replay"}:
         from experiments.joint_verify import oracle
 
         candidate_build = Path(os.environ["EVON_JOINT_BUILD"]).resolve()
@@ -188,7 +190,13 @@ def main():
             p.name: digest(p) for p in candidate_bundle.iterdir() if p.is_file()
         }
         oracle(
-            build, candidate_build, bundle, candidate_bundle, report, checkpoint
+            build,
+            candidate_build,
+            bundle,
+            candidate_bundle,
+            report,
+            checkpoint,
+            serial_oracle=args.candidate == "serial-replay",
         )
     key = secrets.token_urlsafe(32)
     for index, seed in enumerate(gate.SEEDS):
@@ -225,7 +233,7 @@ if __name__ == "__main__":
             from experiments.verified_argument import install
 
             install()
-        elif sys.argv[2] == "joint-suffix":
+        elif sys.argv[2] in {"joint-suffix", "serial-replay"}:
             from experiments.joint_verify import install
 
             install()

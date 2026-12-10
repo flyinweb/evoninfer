@@ -81,6 +81,7 @@ def oracle(
     checkpoint,
     *,
     diagnostic=None,
+    serial_oracle=False,
 ):
     """Compare a fully verified proposal and two deliberate misses to a clean worker."""
     from measure_m2_prefill import native_input
@@ -96,7 +97,7 @@ def oracle(
             ("joint", variant, candidate_bundle),
         )
         for label, build, archive in (
-            order + order[::-1] if diagnostic else order
+            order + order[::-1] if diagnostic or serial_oracle else order
         ):
             with tempfile.TemporaryDirectory() as home:
                 env = {
@@ -155,13 +156,11 @@ def oracle(
                         if kind != "match":
                             at = 0 if kind == "early-miss" else len(hint) - 4
                             hint[at] = 1 if hint[at] != 1 else 2
+                        tuning = {"hint_width": 32, "hint_ids": hint}
+                        if serial_oracle and label == "control":
+                            tuning = {"verify_cap": 1}
                         reply = worker.request(
-                            dict(
-                                query,
-                                id=2 + 2 * i,
-                                hint_width=32,
-                                hint_ids=hint,
-                            )
+                            dict(query, id=2 + 2 * i, **tuning)
                         )
                         state = (
                             diagnostic(worker, home, 100 + i)
@@ -225,17 +224,42 @@ def oracle(
                             verdict(row["continuation"]),
                         )
                         if label == "control":
-                            outputs[kind] = results
+                            if serial_oracle:
+                                row["matched_control"] = (
+                                    outputs.setdefault(kind, results) == results
+                                )
+                                checkpoint()
+                            else:
+                                outputs[kind] = results
                         else:
-                            good = (
-                                row["first"]["joint_attempted"]
-                                and row["first"]["joint_verified"]
-                                == (len(hint) if kind == "match" else 0)
-                                and results == outputs[kind]
+                            checked = row["first"]["joint_attempted"] and row[
+                                "first"
+                            ]["joint_verified"] == (
+                                len(hint) if kind == "match" else 0
                             )
-                            row["matched_control"] = good
+                            if serial_oracle and kind != "match":
+                                checked = (
+                                    checked
+                                    and reply["speculative_proposed"] == 0
+                                    and reply["hint_rounds"] == 0
+                                )
+                            if serial_oracle and (
+                                not checked
+                                or row["first"]["ids_sha256"]
+                                != arm["warmup"]["ids_sha256"]
+                            ):
+                                raise ValueError(
+                                    f"Unverified result or non-serial replay during {kind}"
+                                )
+                            row["matched_control"] = (
+                                checked and results == outputs[kind]
+                            )
                             checkpoint()
-                            if not good and not diagnostic:
+                            if (
+                                not row["matched_control"]
+                                and not diagnostic
+                                and not serial_oracle
+                            ):
                                 raise ValueError(
                                     f"Target or continuation diverged during {kind}"
                                 )

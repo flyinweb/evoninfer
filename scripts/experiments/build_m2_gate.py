@@ -49,6 +49,7 @@ def main():
             "joint",
             "ordered",
             "ordered-serial",
+            "serial-replay",
         ),
         default="register",
     )
@@ -77,8 +78,10 @@ def main():
     native = source / "native/nanoattention"
     metal = native / "src/mega/qwen4.metal"
     directory = source / "scripts/experiments"
-    if args.variant in {"joint", "ordered", "ordered-serial"}:
+    if args.variant in {"joint", "ordered", "ordered-serial", "serial-replay"}:
         patches = ["m2max_joint_suffix.patch"]
+        if args.variant == "serial-replay":
+            patches.append("m2max_serial_replay.patch")
         if args.variant.startswith("ordered"):
             patches.append("m2max_ordered_experts.patch")
         if args.variant == "ordered-serial":

@@ -82,6 +82,14 @@ def evaluate(report, frozen):
     if report.get("cohorts") != scores:
         raise ValueError("Stored cohort totals differ from the case ledger")
     failures = []
+    if "oracle" in report and any(
+        case.get("matched_control") is False
+        for arm in report["oracle"]["arms"]
+        for case in arm["cases"]
+    ):
+        failures.append(
+            "A native continuation diverged from the frozen reference"
+        )
     for a in report["arms"]:
         if a.get("warmup_passed") is not True:
             failures.append(f"{a['profile']} seed {a['seed']} failed warmup")
