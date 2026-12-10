@@ -4,6 +4,17 @@ The benchmark tables below preserve their original run dates, workload and softw
 
 Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified memory running macOS 26.6.2. The four-client comparison uses clean stock nanoattention v0.3.75 and the integrated v0.3.75 native engine. Detailed records preserve the binary and checkpoint revisions, input hashes, individual grades and timing.
 
+## Signed installer repeat on the original two recurrent seeds
+
+The Preview 2 installer ran the same two 16-ticket conversations, under low reasoning effort with a 32-token history hint, on the 96 GiB M2 Max. Each seed used a fresh worker and cache, a separate two-turn JSON warmup and the unchanged runbook. The historical kernel experiment also performed numerical checks before warmup. Temperature and system load were not hardware-locked.
+
+| Recurrent profile | Correct / requested | Wall time | Correct jobs/min | Output tokens |
+| --- | ---: | ---: | ---: | ---: |
+| December 8 tuned default experiment | 32/32 | 39.69 s | 48.37 | 3,502 |
+| December 10 Preview 2 signed installer | 18/32 | 70.86 s | 15.24 | 8,146 |
+
+Preview 2 passed all 16 tickets on seed 2609. On seed 2610 it passed the first two. The remaining 14 failed the tool and receipt checks. The fastest individually timed 16-ticket seed in a fully correct two-seed comparison reached 49.62 jobs/min. The public headline uses the pooled, fully correct two-seed result. The four-client comparison uses independent CI tickets and its own grading contract. [Historical case records](evidence/qwen4-m2max.json) · [Preview 2 case records](https://evonwork.vercel.app/benchmarks/recurrent/v0.1.0-preview.2.json)
+
 ## Qwen4 on the 38-core M2 Max
 
 Two specialized Metal builds ran the pinned Qwen4 target and DFlash2 draft through the same API, native binary and tuned EvonInfer settings as the control. The first build fixed expert projection shapes and draft convolution dimensions. The second also compiled ten BF16 coefficient tables copied from the draft. Capturing ordinary agent and long-prefix traffic produced 131 pipeline entry points. Short numerical probes added three, the alternative expert verifier added five, and the quality suites added three. Both final archives strictly reloaded all 142. The GPU also returned the expected bits for all 81,920 embedded coefficients and all 8,192 words in the unknown-offset control. [Build and verification instructions](qwen4-m2max.md)

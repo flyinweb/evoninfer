@@ -27,7 +27,7 @@ def gh_api(path):
     return json.loads(output("gh", "api", f"repos/{REPO}/{path}"))
 
 
-def publish(tag, image, run_id, vercel):
+def publish(tag, image, run_id, vercel, *, website_only=False):
     """Block before publication on missing evidence, draft identity or hosted verification."""
     local = [
         sys.executable,
@@ -70,7 +70,11 @@ def publish(tag, image, run_id, vercel):
     )
     draft = gh_api("releases/" + release_id)
     check_asset(
-        record, draft, gh_api("commits/" + draft["target_commitish"])["sha"]
+        record,
+        draft,
+        gh_api(
+            "commits/" + (draft["target_commitish"] if draft["draft"] else tag)
+        )["sha"],
     )
     run = gh_api(f"actions/runs/{run_id}")
     names = [
@@ -94,8 +98,17 @@ def publish(tag, image, run_id, vercel):
         "case_ledger_sha256": hashlib.sha256(
             (ROOT / "website/public/benchmarks" / (tag + ".json")).read_bytes()
         ).hexdigest(),
+        "recurrent_ledger_sha256": hashlib.sha256(
+            (
+                ROOT / "website/public/benchmarks/recurrent" / (tag + ".json")
+            ).read_bytes()
+        ).hexdigest(),
         "verification_run": run_id,
     }
+    if website_only and draft["draft"]:
+        raise ValueError(
+            "Website-only publication requires an already public, qualified installer"
+        )
     if draft["draft"]:
         with tempfile.TemporaryDirectory() as directory:
             provenance = Path(directory) / "website-provenance.json"
@@ -132,6 +145,16 @@ def publish(tag, image, run_id, vercel):
             published = json.loads(
                 (Path(directory) / "website-provenance.json").read_text()
             )
+            if website_only:
+                # The signed release pins its original site revision. Updated site copy
+                # may add experiments while retaining the independently measured installer.
+                published = dict(published, website_commit=commit)
+            if (
+                "recurrent_ledger_sha256" not in published
+                and tag == "v0.1.0-preview.2"
+            ):
+                # This release predates the two-seed installer repeat.
+                receipt.pop("recurrent_ledger_sha256")
             if published != receipt:
                 raise ValueError(
                     "Retry from the release receipt's website commit and hosted verification run"
@@ -190,5 +213,10 @@ if __name__ == "__main__":
     p.add_argument("--image", required=True, type=Path)
     p.add_argument("--run-id", required=True, type=int)
     p.add_argument("--vercel", default="vercel")
+    p.add_argument(
+        "--website-only",
+        action="store_true",
+        help="Deploy revised evidence or copy for an already published installer",
+    )
     a = p.parse_args()
-    publish(a.tag, a.image, a.run_id, a.vercel)
+    publish(a.tag, a.image, a.run_id, a.vercel, website_only=a.website_only)

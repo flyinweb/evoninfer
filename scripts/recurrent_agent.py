@@ -66,11 +66,14 @@ def measure(
     first_tool_cap=0,
     shared_scope=None,
     moe_mode=None,
+    *,
+    api_key=None,
 ):
     """Grade both turns and count all generated tokens over full wall time."""
+    key = api_key if api_key is not None else config.api_key()
     client = Client(
         url,
-        config.api_key(),
+        key,
         shared_scope or ("recurrent-" + secrets.token_hex(8)),
         effort=effort,
         metrics=True,
@@ -188,7 +191,7 @@ def measure(
         row.get("metrics", {}).get("decode_seconds", 0)
         for row in client.requests
     )
-    diagnostics = Connection(url, config.api_key())
+    diagnostics = Connection(url, key)
     phases = {
         "queue_ms": 0,
         "prepare_ms": 0,

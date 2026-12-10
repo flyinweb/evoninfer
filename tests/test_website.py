@@ -103,16 +103,18 @@ def test_site_links_and_mac_measurements():
     assert release["stock_passed"] == first["stock_passed"] == 25
     metal = evidence("qwen4-m2max")
     shipping = site_evidence.values(site_evidence.current_record())
-    assert f"<strong>{shipping['rate']}</strong>" in hero
+    assert f"<strong>{shipping['peak_rate']}</strong>" in hero
     assert (
-        f"{shipping['passed']}/{shipping['total']} passed in {shipping['wall']} s"
+        f"{shipping['peak_passed']}/{shipping['peak_total']} recurrent tickets in {shipping['peak_wall']} s"
         in hero
     )
-    assert "native decode" not in hero
-    assert f"{shipping['single_wall']} seconds" in markup
+    assert shipping["peak_profile"] in hero and shipping["peak_date"] in hero
+    assert "M2 Max best" in hero and "One client" in hero
+    assert f"{shipping['peak_decode']} tok/s native decode" in hero
     assert page.bars["single"] == [
-        f"{metal['initial_totals'][arm]['single']['correct_jobs_per_minute']:.2f}"
-        for arm in ("default", "embedded")
+        shipping["release_single_rate"],
+        shipping["single_rate"],
+        shipping["embedded_single_rate"],
     ]
     assert page.bars["metal"] == [
         f"{metal['four_client_mode_0_pooled'][arm]['all_seeds']['correct_jobs_per_minute']:.2f}"
@@ -157,7 +159,7 @@ def website():
 
 
 @pytest.mark.browser
-def test_bot_name_preview_and_shipping_evidence(website):
+def test_bot_name_preview_and_reference_mac_peak(website):
     from playwright.sync_api import expect, sync_playwright
 
     with sync_playwright() as driver:
@@ -181,11 +183,15 @@ def test_bot_name_preview_and_shipping_evidence(website):
             fresh.goto(website)
             expect(fresh.locator("[data-bot-name]")).to_have_text("EvonBot")
             page.locator(".hero-result").click()
-            expect(page.locator("#mac-runtimes")).to_be_visible()
-            expect(page.locator("#mac-runtimes h3")).to_have_text(
-                site_evidence.values(site_evidence.current_record())["rate"]
+            expect(page.locator("#single")).to_be_visible()
+            metrics = site_evidence.values(site_evidence.current_record())
+            expect(page.locator("#single h3")).to_have_text(
+                metrics["peak_rate"]
             )
-            assert urlsplit(page.url).fragment == "mac-runtimes"
+            expect(page.locator("#single .bar").first).to_contain_text(
+                metrics["release_single_rate"]
+            )
+            assert urlsplit(page.url).fragment == "single"
         finally:
             browser.close()
 

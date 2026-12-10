@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import recurrent_agent
 from compare_local import server
 from desktop_download import digest
 from score_agent_trials import REFERENCE, pool_trials
@@ -67,7 +68,7 @@ def mounted(image, directory):
         subprocess.run(["hdiutil", "detach", directory], check=True)
 
 
-def trial(engine, target, draft, seed, home):
+def trial(engine, target, draft, seed, home, *, recurrent=False):
     """Start an isolated packaged engine, warm once, grade every requested case."""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -92,6 +93,11 @@ def trial(engine, target, draft, seed, home):
             str(port),
             "--context",
             "16384",
+            *(
+                ["--max-tokens", "4096", "--effort", "low", "--slots", "8"]
+                if recurrent
+                else []
+            ),
         ],
         env,
         home / "service.log",
@@ -107,6 +113,22 @@ def trial(engine, target, draft, seed, home):
                         "The packaged engine did not become ready"
                     ) from None
                 time.sleep(0.3)
+        if recurrent:
+            warm = measure(url, key, seed + 100, 1, 1, 160)
+            if warm["passed"] != 1:
+                raise ValueError(
+                    f"Two-turn JSON warmup failed before recurrent seed {seed}"
+                )
+            return recurrent_agent.measure(
+                url,
+                seed,
+                16,
+                "low",
+                hint_width=32,
+                warmup=1,
+                compact=True,
+                api_key=key,
+            )
         Client(url, key, "benchmark-warmup", effort="off").turn(
             [{"role": "user", "content": "Reply only with 42."}], cap=32
         )
@@ -120,7 +142,9 @@ def main():
         parser.add_argument("--" + flag, required=True, type=Path)
     parser.add_argument("--tag", required=True)
     parser.add_argument("--source", required=True)
+    parser.add_argument("--workload", choices=("ci", "recurrent"), default="ci")
     args = parser.parse_args()
+    recurrent = args.workload == "recurrent"
     image = args.image.resolve()
     platform = hardware.identity()
     if (platform["chip"], platform["gpu_cores"], platform["ram_bytes"]) != (
@@ -166,21 +190,30 @@ def main():
                 )
             revisions[name] = locks[name]["revision"]
         trials = []
-        for control in reference["trials"]:
+        seeds = (
+            (2609, 2610)
+            if recurrent
+            else [control["seed"] for control in reference["trials"]]
+        )
+        for seed in seeds:
             with tempfile.TemporaryDirectory() as home:
                 result = trial(
                     engine,
                     args.target.resolve(),
                     args.draft.resolve(),
-                    control["seed"],
+                    seed,
                     Path(home),
+                    recurrent=recurrent,
                 )
             trials.append(result)
+            count = result["requested_jobs" if recurrent else "jobs"]
+            seconds = result["elapsed_s" if recurrent else "wall_s"]
             print(
-                f"Seed {result['seed']} completed {result['passed']}/{result['jobs']} in {result['wall_s']:.2f}s",
+                f"Seed {seed} completed {result['passed']}/{count} in {seconds:.2f}s",
                 flush=True,
             )
-        pool_trials(trials, reference)
+        if not recurrent:
+            pool_trials(trials, reference)
     record = {
         "schema": 1,
         "tag": args.tag,
@@ -193,7 +226,7 @@ def main():
         "completed_at": utc(),
         "hardware": platform,
         "revisions": revisions,
-        "protocol": "ci-four-client-v1",
+        "protocol": "recurrent-single-v1" if recurrent else "ci-four-client-v1",
         "trials": trials,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

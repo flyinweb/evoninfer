@@ -42,9 +42,12 @@ jobs:
           [[ "$revision" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          recurrent=$(jq -r '.recurrent_ledger_sha256 // empty' "$receipt")
+          if [[ -n "$recurrent" ]]; then [[ "$recurrent" =~ ^[0-9a-f]{64}$ ]]; fi
+          echo "recurrent=$recurrent" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.receipt.outputs.revision }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || steps.receipt.outputs.revision }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
@@ -53,9 +56,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
           DIGEST: ${{ steps.receipt.outputs.digest }}
+          RECURRENT: ${{ steps.receipt.outputs.recurrent }}
         run: |
           set -euo pipefail
           echo "$DIGEST  website/public/benchmarks/$TAG.json" | sha256sum --check -
+          if [[ -n "$RECURRENT" ]]; then
+            echo "$RECURRENT  website/public/benchmarks/recurrent/$TAG.json" | sha256sum --check -
+          fi
           for attempt in {1..20}; do
             if python scripts/site_evidence.py --deployed --tag "$TAG"; then exit 0; fi
             sleep 20

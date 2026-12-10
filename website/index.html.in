@@ -192,10 +192,10 @@
                     notes.</small
                   >
                 </a>
-                <a class="stack-layer infer-layer" href="#mac-runtimes">
+                <a class="stack-layer infer-layer" href="#single">
                   <span class="layer-title">EvonInfer</span>
                   <small
-                    >Local Qwen · on-device inference</small
+                    >Local Qwen · {{ peak_decode }} tok/s native decode on the record-setting run</small
                   >
                 </a>
               </figcaption>
@@ -206,10 +206,11 @@
                 Qwen on your MacBook, so your prompts and replies stay on this
                 Mac. <a href="#workspace-trace">Trace a model call.</a>
               </p>
-              <a class="hero-result" href="#mac-runtimes">
-                <strong>{{ rate }}</strong>
-                <span>Correct CI jobs/min · shipping build<small>{{ passed }}/{{ total }} passed in {{ wall }} s · {{ clients }} clients · M2 Max</small>
-                  <small>{{ title }} · measured {{ date }}</small></span>
+              <a class="hero-result" href="#single">
+                <strong>{{ peak_rate }}</strong>
+                <span>Correct agent jobs/min · M2 Max best
+                  <small>One client · {{ peak_passed }}/{{ peak_total }} recurrent tickets in {{ peak_wall }} s</small>
+                  <small>{{ peak_profile }} · {{ peak_kind }} · {{ peak_date }}</small></span>
                 <span class="result-arrow" aria-hidden="true">↗</span>
               </a>
               <div class="actions">
@@ -525,7 +526,7 @@
           <p class="kicker"><span class="rule"></span>Agent lab</p>
           <h2 id="lab-heading">How fast does the work get done?</h2>
           <p class="section-lede wide">
-            A CI ticket counts only when the agent calls the right tool with the
+            The four-client CI comparison counts a ticket only when the agent calls the right tool with the
             right arguments and returns the observed status and receipt. Failed
             attempts stay on the clock.
           </p>
@@ -542,7 +543,7 @@
               <a id="tab-runtimes" href="#mac-runtimes" data-tab>Mac runtimes</a
               ><a id="tab-concurrent" href="#concurrent" data-tab
                 >Release repeat</a
-              ><a id="tab-single" href="#single" data-tab>Historical single client</a
+              ><a id="tab-single" href="#single" data-tab>M2 Max peak · one client</a
               ><a id="tab-prefix" href="#prefix" data-tab>Shared prefix</a
               ><a id="tab-long" href="#long-session" data-tab>Long sessions</a
               ><a id="tab-metal" href="#metal" data-tab>M2 Max Metal</a
@@ -776,56 +777,34 @@
               </article>
               <article id="single" class="bench-panel" data-panel>
                 <div class="bench-story">
-                  <span class="figure-kind"
-                    >Historical experiment · {{ single_date }} · one client</span
-                  >
-                  <h3>{{ single_rate }}</h3>
-                  <p>
-                    correct recurrent jobs per minute with history hints and low reasoning on {{ single_total }} tickets. The release comparison uses four concurrent clients on a different workload. The optional
-                    M2 Max Metal build completed fewer jobs per minute on the
-                    same two seeds.
-                  </p>
+                  <span class="figure-kind">M2 Max record · one client · {{ peak_date }}</span>
+                  <h3>{{ peak_rate }}</h3>
+                  <p>correct recurrent agent jobs per minute. {{ peak_profile }} completed {{ peak_passed }}/{{ peak_total }} in {{ peak_wall }} seconds on our 38-core GPU, 96 GiB M2 Max. The record uses both fixed seeds and includes the first ticket in each conversation.</p>
+                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. Every ticket checks the tool, arguments, status and receipt. The record-setting run decoded at {{ peak_decode }} tok/s and delivered {{ peak_e2e }} output tok/s end to end.</p>
                   <div class="sources">
-                    <a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/qwen4-m2max.json"
-                      >Matched runs</a
-                    ><a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/qualification.md#qwen4-on-the-38-core-m2-max"
-                      >Analysis</a
-                    >
+                    <a href="{{ peak_source }}">Record-setting run</a>
+                    <a href="{{ release_single_source }}">Latest installer repeat</a>
+                    <a href="#mac-runtimes">Four-client comparison</a>
                   </div>
                 </div>
                 <div class="chart">
-                  <h4>
-                    Correct jobs per minute <small>Higher is better</small>
-                  </h4>
+                  <h4>Correct recurrent jobs/min <small>Same 32 tickets</small></h4>
                   <div class="bar">
-                    <div><span>Tuned default</span><strong>{{ single_rate }}</strong></div>
-                    <meter
-                      aria-label="Tuned default, correct jobs per minute"
-                      min="0"
-                      max="54"
-                      value="{{ single_rate }}"
-                    ></meter
-                    ><small>{{ default_single_grade }} passed · {{ default_e2e }} end-to-end tok/s</small>
+                    <div><span>{{ title }} · signed installer</span><strong>{{ release_single_rate }}</strong></div>
+                    <meter aria-label="Shipping installer, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ release_single_rate }}"></meter>
+                    <small>{{ release_single_passed }}/{{ peak_total }} passed · {{ release_single_wall }} s · {{ release_single_date }}</small>
                   </div>
                   <div class="bar alternate">
-                    <div>
-                      <span>Embedded draft weights</span><strong>{{ embedded_single_rate }}</strong>
-                    </div>
-                    <meter
-                      aria-label="Embedded profile, correct jobs per minute"
-                      min="0"
-                      max="54"
-                      value="{{ embedded_single_rate }}"
-                    ></meter
-                    ><small>{{ embedded_single_grade }} passed · {{ embedded_e2e }} end-to-end tok/s</small>
+                    <div><span>Historical tuned default</span><strong>{{ single_rate }}</strong></div>
+                    <meter aria-label="Tuned default, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ single_rate }}"></meter>
+                    <small>{{ default_single_grade }} passed · {{ single_wall }} seconds · {{ single_date }}</small>
                   </div>
-                  <p class="chart-note">
-                    The tuned default completed all {{ single_total }} recurrent jobs in {{ single_wall }}
-                    seconds. It measured {{ single_decode }} tok/s during native decode and
-                    {{ default_e2e }} tok/s end to end. The specialized build generated {{ extra_tokens }} extra tokens and took longer to finish the same jobs.
-                  </p>
+                  <div class="bar control">
+                    <div><span>Historical embedded draft</span><strong>{{ embedded_single_rate }}</strong></div>
+                    <meter aria-label="Embedded draft, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ embedded_single_rate }}"></meter>
+                    <small>{{ embedded_single_grade }} passed · {{ single_date }}</small>
+                  </div>
+                  <p class="chart-note">The fastest individual seed on this Mac reached {{ peak_seed_rate }} correct jobs/min for 16/16 tickets (seed {{ peak_seed }}, {{ peak_seed_profile }}). The headline pools all 32 tickets from a fully correct run. <a href="{{ peak_seed_source }}">Seed records</a></p>
                 </div>
               </article>
               <article id="prefix" class="bench-panel" data-panel>

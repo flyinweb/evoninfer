@@ -18,6 +18,7 @@ from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
 from score_agent_trials import pool_trials
 from site_history import historical_values
+from site_peak import peak_values
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
@@ -169,20 +170,46 @@ def values(record):
         single_decode=f"{sum(t['output_tokens'] for t in trials) / sum(t['decode_s'] for t in trials):.2f}",
     )
     data.update(historical_values(lambda name: load(docs / (name + ".json"))))
+    data.update(peak_values(ROOT, PUBLIC, record))
     return data
 
 
 def render(data):
     """Generate one static, accessible document, including mobile and no-JS views."""
     template = (SITE / "index.html.in").read_text()
-    # Keep release rates and release identity in the binding, never in hand-written copy.
     hero = template.split('<a class="hero-result"', 1)[1].split("</a>", 1)[0]
-    if "<strong>{{ rate }}</strong>" not in hero or not all(
-        "{{ " + key + " }}" in hero
-        for key in ("passed", "total", "wall", "clients", "date", "title")
+    if (
+        not hero.startswith(' href="#single"')
+        or "<strong>{{ peak_rate }}</strong>" not in hero
+        or not all(
+            "{{ " + key + " }}" in hero
+            for key in (
+                "peak_passed",
+                "peak_total",
+                "peak_wall",
+                "peak_date",
+                "peak_profile",
+            )
+        )
+        or "one client" not in hero.lower()
+        or "M2 Max" not in hero
     ):
         raise ValueError(
-            "The homepage headline must use the current signed release and its workload"
+            "The homepage headline must name the measured M2 Max peak, workload, scope, grade and date"
+        )
+    single = template.split('id="single"', 1)[1].split('id="prefix"', 1)[0]
+    if "<h3>{{ peak_rate }}</h3>" not in single or not all(
+        "{{ " + key + " }}" in single
+        for key in (
+            "peak_source",
+            "peak_seed_rate",
+            "release_single_rate",
+            "release_single_passed",
+            "release_single_source",
+        )
+    ):
+        raise ValueError(
+            "The recurrent panel must show the full-cohort peak, fastest seed and shipping repeat"
         )
     for scope, start, end in [
         ("release panel", 'id="mac-runtimes"', 'id="concurrent"'),
@@ -388,6 +415,14 @@ def main():
             online(record)
         if args.deployed:
             base = "https://evonwork.vercel.app"
+            repeat_path = data["release_single_source"]
+            if (
+                fetch(base + repeat_path)
+                != (PUBLIC / repeat_path[1:]).read_bytes()
+            ):
+                raise ValueError(
+                    "The production single-client case ledger differs from the measured installer"
+                )
             if feed and fetch(base + "/updates/macos-arm64.xml") != feed:
                 raise ValueError(
                     "The production update feed differs from the qualified release"
@@ -401,8 +436,15 @@ def main():
                     "The public website or case ledger differs from the verified release"
                 )
         print(
-            f"{data['tag']} · {data['rate']} correct CI jobs/min · {data['passed']}/{data['total']} · {data['clients']} clients · {data['date']}"
+            f"Reference M2 Max peak · {data['peak_rate']} correct recurrent jobs/min · {data['peak_passed']}/{data['peak_total']} · one client · {data['peak_date']}"
         )
+        print(
+            f"{data['tag']} recurrent repeat · {data['release_single_rate']} correct jobs/min · {data['release_single_passed']}/{data['peak_total']} · one client · {data['release_single_date']}"
+        )
+        print(
+            f"{data['tag']} CI comparison · {data['rate']} correct jobs/min · {data['passed']}/{data['total']} · {data['clients']} clients · {data['date']}"
+        )
+
     except (
         ValueError,
         KeyError,

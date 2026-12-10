@@ -95,14 +95,14 @@ def test_even_a_higher_preview_without_a_dmg_blocks_the_old_score(monkeypatch):
         gate.online(record)
 
 
-def test_headline_cannot_be_switched_to_an_experimental_binding(
+def test_peak_cannot_be_switched_to_the_four_client_shipping_binding(
     monkeypatch, tmp_path
 ):
     template = (gate.SITE / "index.html.in").read_text()
     (tmp_path / "index.html.in").write_text(
         template.replace(
+            "<strong>{{ peak_rate }}</strong>",
             "<strong>{{ rate }}</strong>",
-            "<strong>{{ single_rate }}</strong>",
             1,
         )
     )
@@ -144,3 +144,53 @@ def test_only_unpublished_drafts_can_use_github_temporary_asset_address():
         gate.check_asset(record, release, record["source"])
     release["draft"] = True
     gate.check_asset(record, release, record["source"])
+
+
+def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
+    import site_peak
+
+    measured = gate.current_record()
+    d = gate.values(measured)
+    historic = gate.load(ROOT / "docs/evidence/qwen4-m2max.json")
+    candidates = []
+    for mode in ("default", "buffered", "embedded"):
+        rows = [
+            r["single"] for r in historic["initial_trials"] if r["mode"] == mode
+        ]
+        if all(all(c["passed"] for c in r["cases"]) for r in rows):
+            candidates.append(1920 / sum(r["wall_s"] for r in rows))
+    for path in (gate.PUBLIC / "benchmarks/recurrent").glob("v*.json"):
+        rows = gate.load(path)["trials"]
+        if all(all(c["passed"] for c in r["cases"]) for r in rows):
+            candidates.append(1920 / sum(r["elapsed_s"] for r in rows))
+    assert d["peak_rate"] == f"{max(candidates):.2f}"
+    original = gate.load(
+        gate.PUBLIC / "benchmarks/recurrent" / (measured["tag"] + ".json")
+    )["trials"]
+    assert d["release_single_passed"] == sum(
+        c["passed"] for t in original for c in t["cases"]
+    )
+    damaged = copy.deepcopy(original)
+    damaged[0]["cases"].pop()
+    with pytest.raises(ValueError):
+        site_peak.cohort(
+            damaged,
+            "test",
+            "today",
+            "local",
+            original[0]["runbook_sha256"],
+            True,
+        )
+    damaged = copy.deepcopy(original)
+    damaged[0]["cases"][0]["checks"]["receipt"] = not damaged[0]["cases"][0][
+        "checks"
+    ]["receipt"]
+    with pytest.raises(ValueError):
+        site_peak.cohort(
+            damaged,
+            "test",
+            "today",
+            "local",
+            original[0]["runbook_sha256"],
+            True,
+        )

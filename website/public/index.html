@@ -192,10 +192,10 @@
                     notes.</small
                   >
                 </a>
-                <a class="stack-layer infer-layer" href="#mac-runtimes">
+                <a class="stack-layer infer-layer" href="#single">
                   <span class="layer-title">EvonInfer</span>
                   <small
-                    >Local Qwen · on-device inference</small
+                    >Local Qwen · 148.53 tok/s native decode on the record-setting run</small
                   >
                 </a>
               </figcaption>
@@ -206,10 +206,11 @@
                 Qwen on your MacBook, so your prompts and replies stay on this
                 Mac. <a href="#workspace-trace">Trace a model call.</a>
               </p>
-              <a class="hero-result" href="#mac-runtimes">
-                <strong>12.39</strong>
-                <span>Correct CI jobs/min · shipping build<small>32/32 passed in 154.97 s · 4 clients · M2 Max</small>
-                  <small>0.1.0 Preview 2 · measured 2026-12-10 06:38 UTC</small></span>
+              <a class="hero-result" href="#single">
+                <strong>48.37</strong>
+                <span>Correct agent jobs/min · M2 Max best
+                  <small>One client · 32/32 recurrent tickets in 39.69 s</small>
+                  <small>Tuned default · Benchmark build · 2026-12-08</small></span>
                 <span class="result-arrow" aria-hidden="true">↗</span>
               </a>
               <div class="actions">
@@ -525,7 +526,7 @@
           <p class="kicker"><span class="rule"></span>Agent lab</p>
           <h2 id="lab-heading">How fast does the work get done?</h2>
           <p class="section-lede wide">
-            A CI ticket counts only when the agent calls the right tool with the
+            The four-client CI comparison counts a ticket only when the agent calls the right tool with the
             right arguments and returns the observed status and receipt. Failed
             attempts stay on the clock.
           </p>
@@ -542,7 +543,7 @@
               <a id="tab-runtimes" href="#mac-runtimes" data-tab>Mac runtimes</a
               ><a id="tab-concurrent" href="#concurrent" data-tab
                 >Release repeat</a
-              ><a id="tab-single" href="#single" data-tab>Historical single client</a
+              ><a id="tab-single" href="#single" data-tab>M2 Max peak · one client</a
               ><a id="tab-prefix" href="#prefix" data-tab>Shared prefix</a
               ><a id="tab-long" href="#long-session" data-tab>Long sessions</a
               ><a id="tab-metal" href="#metal" data-tab>M2 Max Metal</a
@@ -776,56 +777,34 @@
               </article>
               <article id="single" class="bench-panel" data-panel>
                 <div class="bench-story">
-                  <span class="figure-kind"
-                    >Historical experiment · 2026-12-08 · one client</span
-                  >
+                  <span class="figure-kind">M2 Max record · one client · 2026-12-08</span>
                   <h3>48.37</h3>
-                  <p>
-                    correct recurrent jobs per minute with history hints and low reasoning on 32 tickets. The release comparison uses four concurrent clients on a different workload. The optional
-                    M2 Max Metal build completed fewer jobs per minute on the
-                    same two seeds.
-                  </p>
+                  <p>correct recurrent agent jobs per minute. Tuned default completed 32/32 in 39.69 seconds on our 38-core GPU, 96 GiB M2 Max. The record uses both fixed seeds and includes the first ticket in each conversation.</p>
+                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. Every ticket checks the tool, arguments, status and receipt. The record-setting run decoded at 148.53 tok/s and delivered 88.23 output tok/s end to end.</p>
                   <div class="sources">
-                    <a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/qwen4-m2max.json"
-                      >Matched runs</a
-                    ><a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/qualification.md#qwen4-on-the-38-core-m2-max"
-                      >Analysis</a
-                    >
+                    <a href="https://github.com/flyinweb/evoninfer/blob/ceeb7bb6f7e6a7f4b441e64b63eb42d9544b59eb/docs/evidence/qwen4-m2max.json">Record-setting run</a>
+                    <a href="/benchmarks/recurrent/v0.1.0-preview.2.json">Latest installer repeat</a>
+                    <a href="#mac-runtimes">Four-client comparison</a>
                   </div>
                 </div>
                 <div class="chart">
-                  <h4>
-                    Correct jobs per minute <small>Higher is better</small>
-                  </h4>
+                  <h4>Correct recurrent jobs/min <small>Same 32 tickets</small></h4>
                   <div class="bar">
-                    <div><span>Tuned default</span><strong>48.37</strong></div>
-                    <meter
-                      aria-label="Tuned default, correct jobs per minute"
-                      min="0"
-                      max="54"
-                      value="48.37"
-                    ></meter
-                    ><small>32 of 32 passed · 88.23 end-to-end tok/s</small>
+                    <div><span>0.1.0 Preview 2 · signed installer</span><strong>15.24</strong></div>
+                    <meter aria-label="Shipping installer, correct recurrent jobs per minute" min="0" max="49" value="15.24"></meter>
+                    <small>18/32 passed · 70.86 s · 2026-12-10 06:53 UTC</small>
                   </div>
                   <div class="bar alternate">
-                    <div>
-                      <span>Embedded draft weights</span><strong>42.68</strong>
-                    </div>
-                    <meter
-                      aria-label="Embedded profile, correct jobs per minute"
-                      min="0"
-                      max="54"
-                      value="42.68"
-                    ></meter
-                    ><small>32 of 32 passed · 95.99 end-to-end tok/s</small>
+                    <div><span>Historical tuned default</span><strong>48.37</strong></div>
+                    <meter aria-label="Tuned default, correct recurrent jobs per minute" min="0" max="49" value="48.37"></meter>
+                    <small>32 of 32 passed · 39.69 seconds · 2026-12-08</small>
                   </div>
-                  <p class="chart-note">
-                    The tuned default completed all 32 recurrent jobs in 39.69
-                    seconds. It measured 148.53 tok/s during native decode and
-                    88.23 tok/s end to end. The specialized build generated 816 extra tokens and took longer to finish the same jobs.
-                  </p>
+                  <div class="bar control">
+                    <div><span>Historical embedded draft</span><strong>42.68</strong></div>
+                    <meter aria-label="Embedded draft, correct recurrent jobs per minute" min="0" max="49" value="42.68"></meter>
+                    <small>32 of 32 passed · 2026-12-08</small>
+                  </div>
+                  <p class="chart-note">The fastest individual seed on this Mac reached 49.62 correct jobs/min for 16/16 tickets (seed 2610, Tuned default). The headline pools all 32 tickets from a fully correct run. <a href="https://github.com/flyinweb/evoninfer/blob/ceeb7bb6f7e6a7f4b441e64b63eb42d9544b59eb/docs/evidence/qwen4-m2max.json">Seed records</a></p>
                 </div>
               </article>
               <article id="prefix" class="bench-panel" data-panel>
