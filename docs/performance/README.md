@@ -2,6 +2,12 @@
 
 A performance change earns its place when another engineer can explain what changed, reproduce the work, find the first regression and decide whether to ship it. Each study has a plan, its attempts and a review. Keep the fastest observation, the repeated range and the signed installer's result under their own workload and build identities.
 
+## Additional throughput over EvonInfer on M2 Max
+
+The reference source completed 64 CI tickets at 43.24 correct jobs/min. An additional 40% requires 60.53 pooled, 62.60 on development and 58.59 on holdout. Each crossover also has a fresh EvonInfer control. Keep the eight seeds, four clients, context, grader, Q4 target and DFlash2 draft fixed. [Reference case ledger](../evidence/m2max-candidate-release-source-timing.json)
+
+Run `make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` with two independently reviewed case ledgers. The check recomputes every cohort, checks all warmups, request IDs, fingerprints and tail latencies, and reads the experiment receipts. Running the target without arguments shows how the initial proposal study compares with the thresholds. Quality and signed releases retain their own checks.
+
 ## What we learned from the M2 Max record
 
 The December 8 control completed 32 recurrent tickets in 39.69 s with 3,502 generated tokens. The December 10 replay used the same native executable inside the Preview 2 frontend, passed the same 32 tickets and used 7,539 tokens in 72.28 s. Native decode time grew from 23.58 s to 54.71 s. That accounts for 31.14 s of the 32.59 s wall-time difference. The highest-value investigation is the extra generation and its propagation through the conversation. The original first divergent token and exact verifier decisions cannot be recovered. [Reconstructed plan and review](experiments/m2max-recurrent-metal/review.json) · [Case-level replay](../evidence/preview2-recurrent-diagnosis.json)

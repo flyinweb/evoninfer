@@ -11,3 +11,11 @@ The homepage and the Mac runtimes panel both lead with the same fully correct, s
 Edit `website/index.html.in` and run `make site-render site-lint`. A release with a missing measurement, stale page or mismatched asset fails acceptance. Before publishing the draft check the tag and final image with `scripts/site_evidence.py --tag TAG --image IMAGE`. A production Vercel build must also compare the latest public GitHub Mac release, including previews, with the measured source and asset. Verify the production alias and case ledger with `scripts/site_evidence.py --deployed` after publication. The release is complete when the live check passes.
 
 Promote a draft with `scripts/publish_mac_site.py`. This command verifies the hosted macOS check against the exact DMG digest, attaches the website commit and case-ledger checksum to the release, deploys that revision, and verifies the public alias. The published-release workflow independently reads that receipt and checks the live deployment.
+
+
+For an additional 40% claim over the current EvonInfer source build, run
+`make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` on two
+independent reviewed crossover ledgers. Compare each development and holdout
+cohort to both the frozen EvonInfer control and its fresh matched control.
+All 64 candidate tickets must pass and P95 must stay within both controls.
+The broad workload gate and signed-artifact checks apply separately.

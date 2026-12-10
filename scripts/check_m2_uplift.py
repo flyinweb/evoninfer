@@ -1,0 +1,160 @@
+"""Check the additional 40 percent target against the frozen and fresh EvonInfer controls."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import performance_lint as gate
+from measure_m2_agent import CONTROL, summarize
+from perf_journal import sha
+
+
+def reviewed(path):
+    """Require an intact, completed case record with a reviewed journal receipt."""
+    path = path.resolve()
+    attempt = path.parent
+    study = attempt.parent.parent
+    if (
+        path.name != "cases.json"
+        or study.parent != gate.ROOT / "docs/performance/experiments"
+    ):
+        raise ValueError("Provide a case ledger from a registered experiment")
+    receipt = json.loads((attempt / "receipt.json").read_bytes())
+    review = json.loads((study / "review.json").read_bytes())
+    file_hash = sha(path)
+    if (
+        receipt["status"] != "complete"
+        or receipt["plan_sha256"] != sha(study / "plan.json")
+        or receipt["case_sha256"] != file_hash
+        or review["attempts"].get(attempt.name) != sha(attempt / "receipt.json")
+        or review["evidence"].get(str(path.relative_to(gate.ROOT))) != file_hash
+    ):
+        raise ValueError(
+            "The attempt, evidence or review is incomplete or changed"
+        )
+    return json.loads(path.read_bytes()), receipt
+
+
+def evaluate(report, frozen):
+    """Recompute both cohorts and their pooled result from the actual ticket records."""
+    profile = report["profile"]
+    if (
+        not isinstance(profile, str)
+        or not profile
+        or profile in {"control", "historical"}
+    ):
+        raise ValueError("An experimental profile is required")
+    if report["protocol"] != gate.PROTOCOL or any(
+        report[k] != frozen[k]
+        for k in (
+            "hardware",
+            "source_sha256",
+            "native_sha256",
+            "fusion_sha256",
+            "bundle_files",
+        )
+    ):
+        raise ValueError(
+            "The incumbent hardware, source, artifacts or workload differ"
+        )
+    expected = [
+        (seed, name)
+        for i, seed in enumerate(gate.SEEDS)
+        for name in ((profile, "control") if i % 2 else ("control", profile))
+    ]
+    if [(a["seed"], a["profile"]) for a in report["arms"]] != expected or any(
+        a["trial"]["seed"] != a["seed"] for a in report["arms"]
+    ):
+        raise ValueError("Missing, repeated or misordered seed and profile")
+    seen = set()
+    for arm in report["arms"]:
+        for case in arm["trial"]["cases"]:
+            requests = case["requests"]
+            if case["passed"] and len(requests) != 2:
+                raise ValueError("A successful ticket needs both API turns")
+            for request in requests:
+                ident = request.get("id")
+                if not isinstance(ident, str) or not ident or ident in seen:
+                    raise ValueError("A timed request ID is missing or reused")
+                seen.add(ident)
+    scores = summarize(report["arms"], frozen, profile)
+    if report.get("cohorts") != scores:
+        raise ValueError("Stored cohort totals differ from the case ledger")
+    failures = []
+    for a in report["arms"]:
+        if a.get("warmup_passed") is not True:
+            failures.append(f"{a['profile']} seed {a['seed']} failed warmup")
+    for name, group in scores.items():
+        candidate = group[profile]
+        if candidate["passed"] != candidate["requested"]:
+            failures.append(
+                f"{name} passed {candidate['passed']}/{candidate['requested']}"
+            )
+        for base in ("control", "historical"):
+            floor = group[base]["correct_per_minute"] * gate.GAIN
+            if candidate["correct_per_minute"] < floor:
+                failures.append(
+                    f"{name} {candidate['correct_per_minute']:.2f} correct jobs/min, {base} target {floor:.2f}"
+                )
+            if candidate["p95_job_s"] > group[base]["p95_job_s"]:
+                failures.append(
+                    f"{name} P95 {candidate['p95_job_s']:.3f}s exceeds {base} {group[base]['p95_job_s']:.3f}s"
+                )
+    return failures
+
+
+def request_ids(report):
+    """Collect request identifiers to reject copied trials masquerading as repeats."""
+    return {
+        req["id"]
+        for arm in report["arms"]
+        for case in arm["trial"]["cases"]
+        for req in case["requests"]
+        if req.get("id")
+    }
+
+
+def main():
+    """Reject a putative uplift when either fresh attempt misses its floors."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("evidence", type=Path)
+    parser.add_argument("--repeat", type=Path)
+    args = parser.parse_args()
+    try:
+        frozen = json.loads(CONTROL.read_bytes())
+        first, receipt = reviewed(args.evidence)
+        failures = evaluate(first, frozen)
+        if args.repeat:
+            second, again = reviewed(args.repeat)
+            if (
+                first["profile"] != second["profile"]
+                or receipt["inputs_sha256"] != again["inputs_sha256"]
+            ):
+                raise ValueError(
+                    "Independent repetitions must measure the identical policy and artifacts"
+                )
+            if (
+                receipt["case_sha256"] == again["case_sha256"]
+                or not request_ids(first)
+                or not request_ids(second)
+                or request_ids(first) & request_ids(second)
+            ):
+                raise ValueError(
+                    "Duplicate evidence or overlapping request IDs"
+                )
+            failures.extend("repeat " + f for f in evaluate(second, frozen))
+        else:
+            failures.append(
+                "An independently repeated full crossover is required for promotion"
+            )
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"Invalid additional-uplift evidence: {exc}", file=sys.stderr)
+        return 2
+    for failure in failures:
+        print(failure)
+    return int(bool(failures))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

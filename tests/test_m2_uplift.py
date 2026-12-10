@@ -1,0 +1,59 @@
+"""Exercise the existing-build crossover gate without running a model."""
+
+import copy
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import check_m2_uplift as uplift  # noqa: E402
+from measure_m2_agent import CONTROL, summarize  # noqa: E402
+
+STUDY = (
+    ROOT / "docs/performance/experiments/m2max-verified-argument-block/attempts"
+)
+
+
+@pytest.fixture
+def evidence():
+    (path,) = STUDY.glob("*/cases.json")
+    report, _ = uplift.reviewed(path)
+    return report, json.loads(CONTROL.read_bytes())
+
+
+def test_actual_result_misses_threshold_and_holdout_latency(evidence):
+    report, frozen = evidence
+    failures = uplift.evaluate(report, frozen)
+    assert any(
+        "pooled" in f and "historical target 60.53" in f for f in failures
+    )
+    assert any("holdout P95" in f for f in failures)
+
+
+def test_edits_to_summary_or_inputs_are_detected(evidence):
+    report, frozen = evidence
+    report["cohorts"]["pooled"][report["profile"]]["correct_per_minute"] = 999
+    with pytest.raises(ValueError, match="cohort totals"):
+        uplift.evaluate(report, frozen)
+    report["arms"][0]["trial"]["cases"][0]["input_sha256"] = "wrong"
+    with pytest.raises(ValueError, match="fingerprints"):
+        uplift.evaluate(report, frozen)
+
+
+def test_complete_faster_synthetic_cases_pass_numeric_gate(evidence):
+    report, frozen = evidence
+    report = copy.deepcopy(report)
+    for arm in report["arms"]:
+        if arm["profile"] == report["profile"]:
+            trial = arm["trial"]
+            trial["wall_s"] /= 2
+            for case in trial["cases"]:
+                case["wall_s"] /= 2
+    report["cohorts"] = summarize(report["arms"], frozen, report["profile"])
+    assert uplift.evaluate(report, frozen) == []
+    report["arms"][0]["warmup_passed"] = False
+    assert any("warmup" in f for f in uplift.evaluate(report, frozen))
