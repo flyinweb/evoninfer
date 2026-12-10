@@ -1,0 +1,35 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-four-client-batching-availability",
+  "baseline": "Four-source-client Agent run with the ordinary verified-argument policy, original worker and archive. A four-slot real GDN subgraph reused one immutable QKV projection; this can help the API only if requests can actually be combined.",
+  "change": "Read the existing redacted API trace ledger after each timed worker. At each observed eligible admission greedily identify up to three already-arrived unserved short requests, with distinct tickets and distinct observed physical slots. Do not reserve jobs twice or change service scheduling.",
+  "hypothesis": "Four clients may present fewer simultaneous compatible short turns than the model projection microbenchmark assumed. Measuring the all-prefill budget and the maximum ideal overlap for these disjoint observed groups can prioritize which phases need co-design.",
+  "metric": "Count all correctly graded jobs, trace-linked requests, cache-miss lengths, disjoint groups of size 1 through 4, waiting intervals, summed native prefill/decode and the most prefill time this particular grouping could save assuming perfect parallel execution (sum minus max). Compare with 28.57% of measured wall time that a further 40% throughput would require.",
+  "controls": "Run all eight frozen development and holdout seeds in fresh processes, real model/draft, four concurrent API clients, existing authorization/queue/prefix policy, one warmup each. Preserve the pre-existing per-call trace switch and collect only after timing. Use 2 ms uncertainty around admission against integer-millisecond start clocks, no added waiting, 29 to 34 new rows only and no native retries. Do not count requests from a different serving process. Preserve load and every verdict.",
+  "decision_rule": "Consider integration only for sizes observed in both cohorts with independent tickets and physical slots. A serial trace is a conditional scheduling estimate and cannot qualify any end-to-end uplift. If even perfect short-prefill overlap under the sampled grouping cannot recover the full target time, allocate optimization to cold prefill and speculative decoding as well.",
+  "inputs": {
+    "worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "driver": "scripts/measure_m2_batch_opportunities.py",
+    "service": "scripts/measure_m2_agent.py",
+    "policy": "scripts/experiments/verified_argument.py",
+    "gate": "src/evoninfer/engine/admission.py",
+    "trace": "src/evoninfer/telemetry.py",
+    "reference": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "prior": "docs/performance/experiments/m2max-four-slot-state/review.json"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_batch_opportunities.py",
+    "--output",
+    "{output}"
+  ]
+}
