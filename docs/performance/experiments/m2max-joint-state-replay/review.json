@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T202302Z-a1f68eee": "d59b01bb72dcad94f410257707f89088e9dd4a10cfe1f03d6dfa4a9f01e67cfb"
+  },
+  "observation": "The two independently started incumbent workers returned identical 34-ID first answers and identical proposal counts on the late mismatch (3 batches, 41 proposed, 32 accepted, 29 hint acceptances). Yet 56 of 102 live target tensor fingerprints differed, starting at conv18/rec18. The subsequent four serial IDs were [90,198,220,328] and [198,71093,2164,198]. The two joint workers produced the same four continuation IDs on this repeat but disagreed on 58 of 102 target tensors, first at conv17/rec17. All four physical draft file hashes and all four continuation prefill score fingerprints differed.",
+  "limits": "The first unequal saved tensor is a boundary, not proof that its writing operator initiated the difference. Draft physical snapshots include ring padding. Save-only also flushes the recurrent tape; that step was identical in all four arms. These are native diagnostic observations and do not qualify any rate.",
+  "lesson": "The incumbent can vary under identical binaries, inputs and acceptance counts before emitting the next token. Require repeated fixed native states as well as current and next-turn grading to attribute an improvement or a rollback fault.",
+  "next": "Test deterministic expert-to-row ordering and separately force barriers in the Metal dispatch path. Compare independent passes before proposing either as a source change.",
+  "evidence": {
+    "docs/performance/experiments/m2max-joint-state-replay/attempts/20261210T202302Z-a1f68eee/cases.json": "da71ca17d7bbf7f065c5b88dd14291784720aa1babc1a9d7cf99e843de66379b"
+  },
+  "claims": []
+}
