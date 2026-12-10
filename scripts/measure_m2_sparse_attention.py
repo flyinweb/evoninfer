@@ -44,6 +44,7 @@ def observe(worker, start, ids, seq, **options):
         **active_archive(response),
         sparse_calls=response["sparse_calls"],
         direct=response["sparse_direct"],
+        split_gate16_calls=response.get("split_gate16_calls", 0),
     )
 
 
@@ -52,7 +53,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--oracle", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--gate16",
+        action="store_true",
+        help="Isolate nine- to sixteen-row Q4 gates with staged attention in both arms",
+    )
     args = parser.parse_args()
+    widths = (8, 9, 12, 15, 16, 31) if args.gate16 else WIDTHS
     reference, _ = reviewed(args.oracle)
     hardware_id = hardware.identity()
     if (
@@ -105,13 +112,17 @@ def main():
             EVON_M2_EIGHT_PATH="vector",
         )
 
-        def launch(direct):
+        switch = (
+            "EVON_M2_SPLIT_GATE16" if args.gate16 else "EVON_M2_DIRECT_SPARSE"
+        )
+
+        def launch(changed):
             return NativeSession(
                 cmd,
                 timeout=240,
                 popen=partial(
                     subprocess.Popen,
-                    env=dict(env, EVON_M2_DIRECT_SPARSE="1" if direct else "0"),
+                    env={**env, switch: "1" if changed else "0"},
                 ),
             )
 
@@ -145,12 +156,18 @@ def main():
                     raise ValueError(
                         "Origin scores or persisted state diverged"
                     )
-        for index, direct in enumerate((False, True, True, False)):
-            arm = dict(direct=direct, outside_before=sample(), cases=[])
+        for index, changed in enumerate((False, True, True, False)):
+            direct = changed and not args.gate16
+            arm = dict(
+                direct=direct,
+                split_gate16=changed and args.gate16,
+                outside_before=sample(),
+                cases=[],
+            )
             report["workers"].append(arm)
             save(args.output, report)
-            with launch(direct) as worker:
-                for width in WIDTHS if index < 2 else reversed(WIDTHS):
+            with launch(changed) as worker:
+                for width in widths if index < 2 else reversed(widths):
                     entry = dict(
                         width=width,
                         input_sha256=token_hash(ids[PREFIX : PREFIX + width]),
@@ -175,6 +192,12 @@ def main():
                             raise ValueError(
                                 "Unexpected sparse kernel dispatch"
                             )
+                        if args.gate16 and bool(row["split_gate16_calls"]) != (
+                            changed and 9 <= width <= 16
+                        ):
+                            raise ValueError(
+                                "Unexpected hyperconnection split count"
+                            )
                     entry["terminal_state"] = capture(worker, path, seq + 1)
                     follow = ids[PREFIX + width] if width < 31 else ids[-1]
                     entry["continuation"] = observe(
@@ -186,7 +209,7 @@ def main():
             save(args.output, report)
             print(
                 "Finished",
-                "direct" if direct else "staged",
+                switch if changed else "control",
                 "worker",
                 index,
                 flush=True,

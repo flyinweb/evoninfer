@@ -143,6 +143,8 @@ def main():
                 f.write(
                     "\n" + (directory / "m2max_qsa_direct.metal").read_text()
                 )
+        if args.variant == "split-gate16":
+            patches.append("m2max_split_gate16.patch")
         for patch in patches:
             subprocess.run(
                 ["patch", "-p1", "-i", str(directory / patch)],
