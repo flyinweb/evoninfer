@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import sys
 import tempfile
 import threading
@@ -151,6 +152,25 @@ def main():
                         arm,
                         lambda: save(args.output, report),
                     )
+                except Exception as exc:
+                    arm["error"] = type(exc).__name__
+                    service_log = directory / "service.log"
+                    if service_log.is_file():
+                        # The local diagnostic may contain paths. Publish its digest only.
+                        logs = gate.ROOT / ".build/performance/failed-starts"
+                        logs.mkdir(mode=0o700, parents=True, exist_ok=True)
+                        saved = (
+                            logs
+                            / f"{args.output.parent.name}-{seed}-{name}.log"
+                        )
+                        with (
+                            saved.open("xb") as dst,
+                            service_log.open("rb") as src,
+                        ):
+                            os.fchmod(dst.fileno(), 0o600)
+                            shutil.copyfileobj(src, dst)
+                        arm["server_log_sha256"] = digest(saved)
+                    raise
                 finally:
                     stop.set()
                     thread.join()

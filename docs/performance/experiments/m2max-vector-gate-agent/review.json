@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T212612Z-ae21a121": "b726e90b85525836c411a01491a3caab52eebc9f254623ddd3f6bb4743d3d899"
+  },
+  "observation": "The first original API process exited before the model-list readiness check completed. No warmup or graded case was returned. A subsequent isolated startup smoke reached the ready state.",
+  "limits": "The first attempt captured aggregate outside load and the missing warmup, but its temporary service log did not survive. The immediate cause cannot be established from this run.",
+  "lesson": "Preserve the private local service log on startup errors and record its checksum before deleting temporary state.",
+  "next": "Repeat the same predeclared crossover with one model owner and the improved failure diagnostics. Retain the original failed attempt.",
+  "evidence": {
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T212612Z-ae21a121/cases.json": "03969398bac6fe733281de717f246ea645463e71d91b5256f0440f5aa61f2235"
+  },
+  "claims": []
+}
