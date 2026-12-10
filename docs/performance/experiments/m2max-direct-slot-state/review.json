@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T230720Z-48e5a5b7": "f4fd0dc718259a5eb1dd71aeff1d2414359fd60b7648b9df9b219b517e89cd2d"
+  },
+  "observation": "All outputs, ring contents and GDN states matched both controls in every trial of six workers. The single-conversation intervention affected only its own outputs through the second turn. With three slots direct bindings improved throughput over serial by 27.01% and 65.06%, and over explicit copies by 33.47% and 47.07%. With four slots gains over serial were 46.82% and 10.44%, and over explicit copies 27.90% and 1.73%. With two slots gains over serial were +19.94% and -19.43%, and over copies +2.20% and -28.83%.",
+  "limits": "These are balanced comparisons of a real layer-zero subgraph with different deterministic hidden activations, 32-head GDN state and strict production kernels. Each total covers six timed commands per mode per worker. The twenty prior explicit-copy four-slot turns and this study used different device timing windows. Full attention, MoE, DFlash2 and the service scheduler are outside the subgraph.",
+  "lesson": "Three and four slots passed both comparison and isolation rules without allocating the two packed activation buffers or issuing either blit encoder. Two slots did not satisfy the timing rule. Device gains vary materially, particularly when only two rows of clients are available.",
+  "next": "Retain the three- and four-slot bindings for further integration. Match queue availability and full-service phase budgets first. Move the next optimization to uncached system prefixes and check the full target and draft state, including a changed instruction prefix.",
+  "evidence": {
+    "docs/performance/experiments/m2max-direct-slot-state/attempts/20261210T230720Z-48e5a5b7/cases.json": "cf4c8ca87588fae339c1f8c577bdd232e263d5089688e685950edcfada7f0c1b"
+  },
+  "claims": []
+}
