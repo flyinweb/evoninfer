@@ -8,6 +8,7 @@ import os
 import subprocess
 import tempfile
 from array import array
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -31,7 +32,24 @@ def token_hash(tokens):
     return hashlib.sha256(array("I", tokens).tobytes()).hexdigest()
 
 
-def capture_frames():
+def active_archive(reply):
+    """Require evidence from this native worker that it used the pinned archive."""
+    status = {
+        name: reply["qwen4_m2max_" + name]
+        for name in ("embedded", "archive_hits", "archive_misses")
+    }
+    if (
+        status["embedded"] != 1
+        or status["archive_hits"] <= 0
+        or status["archive_misses"]
+    ):
+        raise ValueError(
+            f"Inactive or incomplete native Metal archive: {status}"
+        )
+    return status
+
+
+def capture_frames(cmd):
     """Use the ordinary tool parser, transaction and grader to obtain native frames."""
     messages, tools, ticket, status, receipt, fingerprint = (
         benchmark.ticket_case(1208, 0, 160)
@@ -39,12 +57,23 @@ def capture_frames():
     verified_argument.install()
     pool = create(16384, 4096, "off", 1)
     request = backend.LoggedSession.request
-    frames, generated, terminals = [], [], []
+    frames, generated, terminals, native = [], [], [], []
 
     def record(self, payload, **kwargs):
+        if self.process.args != cmd:
+            raise ValueError("Source and replay native argument vectors differ")
+        frame = deepcopy(payload)
+        if kwargs.get("on_token") is not None:
+            frame["stream"] = True
         reply = request(self, payload, **kwargs)
-        frames.append(dict(payload))
-        generated.append(token_hash(reply["tokens"]))
+        frames.append(frame)
+        generated.append(list(reply["tokens"]))
+        native.append(
+            dict(
+                active_archive(reply),
+                vector_gate_calls=reply.get("eight_path_calls"),
+            )
+        )
         return reply
 
     def turn():
@@ -99,13 +128,16 @@ def capture_frames():
     finally:
         pool.gate.shutdown()
         pool.close()
-    return frames, generated, terminals, fingerprint
+    return frames, generated, terminals, fingerprint, native
 
 
-def replay(cmd, frames, terminal, profile, empty):
+def replay(cmd, frames, terminal, profile, empty, readback=True):
     """Start counters after final prefill and terminate the worker after that decode."""
     requests = [dict(r) for r in frames[: terminal + 1]]
-    requests[-1].update(return_logits=True, profile_decode=profile)
+    if readback:
+        requests[-1]["return_logits"] = True
+    if profile:
+        requests[-1]["profile_decode"] = True
     if empty:
         requests[-1]["max_tokens"] = 0
     start = sample()
@@ -118,7 +150,8 @@ def replay(cmd, frames, terminal, profile, empty):
         check=True,
     )
     end = sample()
-    replies = [json.loads(line) for line in result.stdout.splitlines() if line]
+    messages = [json.loads(line) for line in result.stdout.splitlines() if line]
+    replies = [message for message in messages if "delta" not in message]
     if [r["id"] for r in replies] != [r["id"] for r in requests]:
         raise ValueError("Incomplete native replay")
     metrics = [
@@ -132,6 +165,7 @@ def replay(cmd, frames, terminal, profile, empty):
     row = dict(
         outside_before=start,
         outside_after=end,
+        native_frames=[active_archive(reply) for reply in replies],
         output_sha256=[token_hash(r["tokens"]) for r in replies],
         output_tokens=len(terminal_reply["tokens"]),
         **{
@@ -153,22 +187,41 @@ def replay(cmd, frames, terminal, profile, empty):
     )
     if "eight_path_calls" in terminal_reply:
         row["vector_gate_calls"] = terminal_reply["eight_path_calls"]
-    for phase in ("prefill", "final"):
+    scores = {}
+    for phase in ("prefill", "final") if readback else ():
         values = array("f", terminal_reply[phase + "_logits"])
         if len(values) != 248320 or not all(map(math.isfinite, values)):
             raise ValueError("Incomplete or nonfinite vocabulary")
         row[phase + "_scores_sha256"] = hashlib.sha256(
             values.tobytes()
         ).hexdigest()
+        scores[phase] = values
     if profile:
         row["counters"] = metrics[0]
-    return row
+    return row, scores, [r["tokens"] for r in replies]
+
+
+def numerical_difference(reference, sample):
+    """Report the scale and decision impact of a complete FP32 score difference."""
+    deltas = [abs(a - b) for a, b in zip(reference, sample, strict=True)]
+    return dict(
+        changed_scores=sum(d != 0 for d in deltas),
+        max_abs=max(deltas),
+        rms=math.sqrt(math.fsum(d * d for d in deltas) / len(deltas)),
+        reference_top1=max(range(len(reference)), key=reference.__getitem__),
+        observed_top1=max(range(len(sample)), key=sample.__getitem__),
+    )
 
 
 def main():
     """Check unprofiled and decode-only replays against the observed transaction."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--audit-readback",
+        action="store_true",
+        help="Repeat the exact source frames with score readback disabled",
+    )
     parser.add_argument(
         "--vector-reference",
         type=Path,
@@ -239,10 +292,11 @@ def main():
         os.environ.pop("EVON_M2_EIGHT_PATH", None)
         if args.vector_reference:
             os.environ["EVON_M2_EIGHT_PATH"] = "vector"
-        frames, output, terminals, ticket = capture_frames()
+        frames, output, terminals, ticket, source_native = capture_frames(cmd)
         report.update(
             ticket_sha256=ticket,
             graded_transaction=True,
+            source_native_frames=source_native,
             terminals=terminals,
             frames=[
                 dict(
@@ -254,7 +308,7 @@ def main():
                     hint_width=r.get("hint_width", 0),
                     verify_cap=r.get("verify_cap", 0),
                     reset=r.get("reset", False),
-                    source_output_sha256=output[i],
+                    source_output_sha256=token_hash(output[i]),
                 )
                 for i, r in enumerate(frames)
             ],
@@ -277,6 +331,27 @@ def main():
             if not report["same_input_frames"]:
                 raise ValueError("Changed native input frames")
         refs = {}
+        reference_scores = {}
+        if args.audit_readback:
+            report["exact_frame_sha256"] = [
+                hashlib.sha256(
+                    json.dumps(
+                        r, sort_keys=True, separators=(",", ":")
+                    ).encode()
+                ).hexdigest()
+                for r in frames
+            ]
+            report["unmodified_replays"] = []
+            for idx in terminals[::-1] + terminals:
+                row, _, generated = replay(
+                    cmd, frames, idx, False, False, readback=False
+                )
+                row.update(
+                    terminal=idx,
+                    same_api_trajectory=generated == output[: idx + 1],
+                )
+                report["unmodified_replays"].append(row)
+                save(args.output, report)
         order = (
             (0, True, True),
             (0, False, False),
@@ -297,10 +372,23 @@ def main():
             )
             report["runs"].append(row)
             save(args.output, report)
-            row.update(replay(cmd, frames, idx, profile, empty))
-            row["same_api_trajectory"] = (
-                row["output_sha256"] == output[: idx + 1]
-            )
+            timing, scores, generated = replay(cmd, frames, idx, profile, empty)
+            row.update(timing)
+            row["same_api_trajectory"] = generated == output[: idx + 1]
+            if not empty:
+                expected, actual = output[idx], generated[-1]
+                row["first_different_output_token"] = next(
+                    (
+                        i
+                        for i, (a, b) in enumerate(
+                            zip(expected, actual, strict=False)
+                        )
+                        if a != b
+                    ),
+                    min(len(expected), len(actual))
+                    if len(expected) != len(actual)
+                    else None,
+                )
             if not empty:
                 identity = (
                     row["output_sha256"],
@@ -309,9 +397,17 @@ def main():
                 )
                 if not profile:
                     refs.setdefault(phase, identity)
+                    reference_scores.setdefault(phase, scores)
                 row["same_unprofiled_output_and_scores"] = (
                     identity == refs[phase]
                 )
+                if args.audit_readback:
+                    row["score_difference"] = {
+                        key: numerical_difference(
+                            reference_scores[phase][key], v
+                        )
+                        for key, v in scores.items()
+                    }
             save(args.output, report)
             print(
                 row["phase"],
