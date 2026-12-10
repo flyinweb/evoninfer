@@ -1,0 +1,26 @@
+{
+  "origin": "prospective",
+  "workload": "recurrent-token20-confirmation",
+  "baseline": "Interleave four-row target verification as a control. The exploratory check returned identical four-row scores, four distinct eight-row scores and only ID 279 at position 20.",
+  "change": "Repeat a fixed order of eight-row verification arms on two fresh processes. Every pair scores token 20 on one cache restore and emits it on another. Compare numerical and actual emitted choices independently.",
+  "hypothesis": "With a fixed state and eight known predecessor tokens, eight-row verification can produce both historical candidates at token 20. Four-row controls should remain stable on this prefix.",
+  "metric": "Count every scored and emitted winner by worker and width. Report the signed score margin for ID 279 over 1301, distinct complete logit vectors, invalid controls and disagreements between the two restores.",
+  "controls": "Use the historical worker, locked Q4 and DFlash2 files, the same FP32 cartridge bytes throughout this attempt, identical first-request and predecessor fingerprints, and no adaptive early cut or history copy. Per worker measure the block 8,8,4,8,8,8,8 four times, reversing the order in the second worker. Keep all 48 eight-row pairs and all eight four-row pairs even if a winner reverses early. Hardware, private state and restore checks match the exploratory protocol. Verify the native counters and starting logits on both the scored and emitting request.",
+  "decision_rule": "Support a sufficient eight-row cause on this frozen state only if each worker actually emits both historical IDs with confirmed inputs and geometry, while all comparable four-row controls emit the same ID. If scores alone flip, report that separately. Count paired observations even if the independent score and emission disagree. This experiment cannot establish historical causality or an end-to-end throughput gain.",
+  "inputs": {
+    "timed_worker": "${EVON_PERF_BUILD}/native/bin/nano",
+    "fusion": "${EVON_PERF_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "driver": "scripts/probe_recurrent_width.py",
+    "grader": "scripts/recurrent_agent.py",
+    "runbook": "scripts/fixtures/recurrent-runbook.txt",
+    "archived_prefix_hash": "docs/evidence/qwen4-agent-trajectory.json",
+    "python_lock": "uv.lock"
+  },
+  "retain_inputs": ["timed_worker", "fusion"],
+  "command": [
+    "uv", "run", "--locked", "--extra", "inference", "python", "scripts/probe_recurrent_width.py", "--confirm-eight",
+    "--build", "${EVON_PERF_BUILD}", "--target", "${EVON_PERF_TARGET}", "--draft", "${EVON_PERF_DRAFT}", "--output", "{output}"
+  ]
+}

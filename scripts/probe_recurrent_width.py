@@ -22,6 +22,7 @@ from evoninfer.vendor.qwen4_adapter import native_command
 
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = (1, 4, 8, 8, 4, 1)
+CONFIRMATION_ORDER = (8, 8, 4, 8, 8, 8, 8) * 4
 WINDOW = 8
 POSITION = 20
 
@@ -65,11 +66,11 @@ def scores(values):
     )
 
 
-def check_width(response, width):
+def check_width(response, width, *, extra_token=False):
     """Confirm the requested layout from native batch, proposal and acceptance counts."""
     rounds = WINDOW // width
     expected = (
-        (WINDOW - 1, 0, 0, 0, 0)
+        (WINDOW - 1 + int(extra_token), 0, 0, 0, 0)
         if width == 1
         else (rounds, WINDOW - rounds, WINDOW - rounds, rounds, WINDOW - rounds)
     )
@@ -100,8 +101,13 @@ def replay(session, path, prefix, window, width):
     scored = session.request(
         dict(frozen, max_tokens=WINDOW, return_logits=True)
     )
-    generated = session.request(dict(frozen, max_tokens=WINDOW + 1))
+    generated = session.request(
+        dict(frozen, max_tokens=WINDOW + 1, return_logits=True)
+    )
     counters, actual_width = check_width(scored, width)
+    emitted_counters, emitted_width = check_width(
+        generated, width, extra_token=True
+    )
     ranked = scores(scored["final_logits"])
     prefix_match = scored["tokens"] == window == generated["tokens"][:WINDOW]
     observed = generated["tokens"][WINDOW:]
@@ -109,20 +115,31 @@ def replay(session, path, prefix, window, width):
         r["cache_before"] == len(prefix) - 1 and r["prefill_tokens"] == 1
         for r in (scored, generated)
     )
+    starting_sha = scores(scored["prefill_logits"])["logits_sha256"]
+    emitted_starting_sha = scores(generated["prefill_logits"])["logits_sha256"]
+    comparable = (
+        actual_width
+        and emitted_width
+        and restored
+        and prefix_match
+        and starting_sha == emitted_starting_sha
+        and len(observed) == 1
+    )
     return dict(
         width=width,
         confirmed_layout=actual_width,
         counters=counters,
+        emitted_counters=emitted_counters,
+        emitted_layout_confirmed=emitted_width,
         restored=restored,
         same_eight_tokens=prefix_match,
         emitted_sha256=fingerprint(scored["tokens"]),
         final_row=ranked,
-        start_logits_sha256=scores(scored["prefill_logits"])["logits_sha256"],
+        start_logits_sha256=starting_sha,
+        emitted_start_logits_sha256=emitted_starting_sha,
+        comparable=comparable,
         observed_next=observed[0] if len(observed) == 1 else None,
-        eligible=actual_width
-        and restored
-        and prefix_match
-        and observed == [ranked["top_id"]],
+        eligible=comparable and observed == [ranked["top_id"]],
     )
 
 
@@ -227,7 +244,12 @@ def measure(args, directory, report):
         draft_checkpoint_sha256=digest(Path(str(kv) + ".df2")),
     )
     save(args.output, report)
-    for index, order in enumerate((ORDER, (8, 4, 1, 1, 4, 8)), start=1):
+    orders = (
+        (CONFIRMATION_ORDER, CONFIRMATION_ORDER[::-1])
+        if args.confirm_eight
+        else (ORDER, (8, 4, 1, 1, 4, 8))
+    )
+    for index, order in enumerate(orders, start=1):
         with NativeSession(command) as session:
             for width in order:
                 arm = replay(session, kv, prefix, window, width)
@@ -242,6 +264,11 @@ def measure(args, directory, report):
 def main():
     """Write the fixed-prefix diagnostic without exporting the synthetic reasoning."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--confirm-eight",
+        action="store_true",
+        help="Run the preregistered eight-row confirmation with four-row controls.",
+    )
     for name in ("build", "target", "draft", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
     args = parser.parse_args()
