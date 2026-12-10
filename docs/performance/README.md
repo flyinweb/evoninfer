@@ -10,6 +10,8 @@ Run `make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` with two 
 
 The four-client crossover samples CPU use outside its process tree every three seconds. Two consecutive samples using at least a quarter of the host's logical CPU capacity invalidate the arm. The ledger retains completed tickets, warmups and aggregate CPU percentages. Timing resumes with a new attempt when the host is idle. These samples detect sustained CPU contention. GPU-only background work needs separate observation.
 
+For a predeclared study with `--retry-contended-pairs`, monitoring covers the timed API calls after warmup. A busy seed restarts from its first arm in the same order with fresh workers. The ledger keeps the excluded pair and takes the first qualifying pair at each seed. A wrong grade or failed warmup from any excluded pair also disqualifies promotion. [Paired service protocol](experiments/m2max-resident-quiet-pairs/plan.json)
+
 | M2 Max source experiment | Measured outcome | Engineering decision |
 | --- | --- | --- |
 | Verify an unambiguous tool argument in the same target block | Four clients completed 64/64 at 48.15 correct jobs/min. The fresh control completed 63/64 at 43.83. Holdout P95 grew from 7.298 s to 7.419 s. | Keep the policy experimental. Its 9.9% paired gain falls short of the additional 40%. [Paired timing](experiments/m2max-verified-argument-block/review.json) |

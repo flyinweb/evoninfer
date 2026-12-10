@@ -8,12 +8,13 @@ import socket
 import sys
 import tempfile
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import performance_lint as gate
 from compare_local import server
 from desktop_download import digest
-from experiments.host_load import monitor
+from experiments.host_load import CpuContention, monitor, wait_idle
 from perf_journal import save
 from score_agent_trials import pool_trials
 
@@ -24,7 +25,18 @@ from evoninfer.connection import Connection
 CONTROL = gate.ROOT / "docs/evidence/m2max-candidate-release-source-timing.json"
 
 
-def run_seed(profile, seed, home, build, bundle, key, record, checkpoint):
+def run_seed(
+    profile,
+    seed,
+    home,
+    build,
+    bundle,
+    key,
+    record,
+    checkpoint,
+    *,
+    timed_cpu=False,
+):
     """Start a clean serving process with the frozen API workload and archive."""
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -78,15 +90,22 @@ def run_seed(profile, seed, home, build, bundle, key, record, checkpoint):
         )
         record["warmup_passed"] = (warm.get("content") or "").strip() == "42"
         checkpoint()
-        record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
-        if profile in {"joint-suffix", "serial-replay", "resident"}:
-            counters = home / "joint-counters.jsonl"
-            record["joint"] = (
-                [json.loads(line) for line in counters.read_text().splitlines()]
-                if counters.exists()
-                else []
-            )
-        checkpoint()
+        window = monitor(record["outside_cpu"]) if timed_cpu else nullcontext()
+        try:
+            with window:
+                record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
+        finally:
+            if profile in {"joint-suffix", "serial-replay", "resident"}:
+                counters = home / "joint-counters.jsonl"
+                record["joint"] = (
+                    [
+                        json.loads(line)
+                        for line in counters.read_text().splitlines()
+                    ]
+                    if counters.exists()
+                    else []
+                )
+            checkpoint()
         result = record["trial"]
         print(
             profile,
@@ -126,10 +145,40 @@ def summarize(arms, reference, candidate):
     return result
 
 
+def measure_pairs(report, candidate, run, checkpoint, retry):
+    """Keep the first uncontended pair for each seed and retain every retry."""
+    for index, seed in enumerate(gate.SEEDS):
+        profiles = ("control", candidate)
+        order = profiles[::-1] if index % 2 else profiles
+        while True:
+            if retry:
+                wait_idle()
+            start = len(report["arms"])
+            try:
+                for profile in order:
+                    arm = dict(seed=seed, profile=profile, warmup_passed=None)
+                    report["arms"].append(arm)
+                    checkpoint()
+                    run(arm)
+            except CpuContention:
+                if not retry:
+                    raise
+                report["discarded_pairs"].append(report["arms"][start:])
+                del report["arms"][start:]
+                checkpoint()
+                continue
+            break
+
+
 def main():
     """Record every warmup, ticket, request and matched scoring decision."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--retry-contended-pairs",
+        action="store_true",
+        help="Preserve and repeat the whole seed pair after measured outside CPU contention",
+    )
     parser.add_argument(
         "--candidate",
         choices=["argument-block", "joint-suffix", "serial-replay", "resident"],
@@ -201,33 +250,40 @@ def main():
             resident=args.candidate == "resident",
         )
     key = secrets.token_urlsafe(32)
-    for index, seed in enumerate(gate.SEEDS):
-        profiles = ("control", args.candidate)
-        for profile in reversed(profiles) if index % 2 else profiles:
-            record = dict(seed=seed, profile=profile, warmup_passed=None)
-            report["arms"].append(record)
-            checkpoint()
-            with tempfile.TemporaryDirectory() as home:
-                try:
-                    record["outside_cpu"] = {}
-                    with monitor(record["outside_cpu"]):
-                        run_seed(
-                            profile,
-                            seed,
-                            Path(home),
-                            build if profile == "control" else candidate_build,
-                            bundle
-                            if profile == "control"
-                            else candidate_bundle,
-                            key,
-                            record,
-                            checkpoint,
-                        )
-                except Exception as error:
-                    record["error"] = type(error).__name__ + ": " + str(error)
-                    raise
-                finally:
-                    checkpoint()
+    if args.retry_contended_pairs:
+        report["discarded_pairs"] = []
+
+    def run(arm):
+        profile = arm["profile"]
+        with tempfile.TemporaryDirectory() as home:
+            try:
+                arm["outside_cpu"] = {}
+                conditions = (
+                    nullcontext()
+                    if args.retry_contended_pairs
+                    else monitor(arm["outside_cpu"])
+                )
+                with conditions:
+                    run_seed(
+                        profile,
+                        arm["seed"],
+                        Path(home),
+                        build if profile == "control" else candidate_build,
+                        bundle if profile == "control" else candidate_bundle,
+                        key,
+                        arm,
+                        checkpoint,
+                        timed_cpu=args.retry_contended_pairs,
+                    )
+            except Exception as error:
+                arm["error"] = type(error).__name__ + ": " + str(error)
+                raise
+            finally:
+                checkpoint()
+
+    measure_pairs(
+        report, args.candidate, run, checkpoint, args.retry_contended_pairs
+    )
     report["cohorts"] = summarize(report["arms"], reference, args.candidate)
     if source_hash != gate.source_digest():
         raise ValueError("Serving sources changed during measurement")

@@ -10,6 +10,20 @@ from itertools import pairwise
 INTERVAL = 3
 
 
+class CpuContention(RuntimeError):
+    """Sustained outside CPU work invalidated the timing window."""
+
+
+def wait_idle():
+    """Require three low-load samples before starting a new pair of workers."""
+    quiet = 0
+    limit = 12.5 * (os.cpu_count() or 1)
+    while quiet < 3:
+        quiet = quiet + 1 if sample()["total_cpu_pct"] < limit else 0
+        if quiet < 3:
+            time.sleep(INTERVAL)
+
+
 def outside_cpu(rows, owner):
     """Exclude the driver, its serving processes and its supervising ancestors."""
     processes = {p: (parent, cpu) for p, parent, cpu in rows}
@@ -88,7 +102,7 @@ def monitor(record):
         capture()
         if contention(samples, limit):
             record["contended"] = True
-            raise RuntimeError(
+            raise CpuContention(
                 "Sustained external CPU load before the timed arm"
             )
     worker = threading.Thread(target=watch, daemon=True)
@@ -102,7 +116,7 @@ def monitor(record):
         record["contended"] = contention(samples, limit)
         if errors:
             record["sampling_error"] = errors[0]
-    if errors or record["contended"]:
-        raise RuntimeError(
-            "External CPU activity or a sampling failure invalidated the arm"
-        )
+    if errors:
+        raise RuntimeError("Host CPU sampling failed during the arm")
+    if record["contended"]:
+        raise CpuContention("Sustained external CPU load during the arm")

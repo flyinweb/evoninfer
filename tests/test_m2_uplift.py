@@ -57,3 +57,23 @@ def test_complete_faster_synthetic_cases_pass_numeric_gate(evidence):
     assert uplift.evaluate(report, frozen) == []
     report["arms"][0]["warmup_passed"] = False
     assert any("warmup" in f for f in uplift.evaluate(report, frozen))
+
+
+def test_discarded_pair_requires_measured_contention_and_preserves_failures(
+    evidence,
+):
+    report, frozen = evidence
+    discarded = copy.deepcopy(report["arms"][0])
+    discarded["outside_cpu"] = {
+        "limit_cpu_pct": 300,
+        "contended": True,
+        "samples": [{"total_cpu_pct": 200}, {"total_cpu_pct": 400}],
+    }
+    report["discarded_pairs"] = [[discarded]]
+    with pytest.raises(ValueError, match="measured external"):
+        uplift.evaluate(report, frozen)
+    discarded["outside_cpu"]["samples"][0]["total_cpu_pct"] = 400
+    discarded["warmup_passed"] = False
+    assert any(
+        "Discarded" in failure for failure in uplift.evaluate(report, frozen)
+    )

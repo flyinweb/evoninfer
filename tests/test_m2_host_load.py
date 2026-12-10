@@ -3,9 +3,12 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from experiments.host_load import contention, outside_cpu  # noqa: E402
+import measure_m2_agent as trial  # noqa: E402
+from experiments.host_load import CpuContention, contention, outside_cpu  # noqa: E402
 
 
 def test_external_cpu_includes_siblings_and_excludes_nested_model_workers():
@@ -27,3 +30,41 @@ def test_transients_and_sustained_external_activity():
 
     assert not contention(observations(400, 99, 300), 300)
     assert contention(observations(99, 300, 400), 300)
+
+
+def test_only_contention_retries_both_arms_and_retains_their_results(
+    monkeypatch,
+):
+    monkeypatch.setattr(trial.gate, "SEEDS", [11, 22])
+    monkeypatch.setattr(trial, "wait_idle", lambda: None)
+    runs = []
+    report = {"arms": [], "discarded_pairs": []}
+
+    def run(arm):
+        runs.append((arm["seed"], arm["profile"]))
+        arm["warmup_passed"] = False
+        if len(runs) == 2:
+            raise CpuContention
+
+    trial.measure_pairs(report, "fast", run, lambda: None, True)
+    assert runs == [(11, "control"), (11, "fast")] * 2 + [
+        (22, "fast"),
+        (22, "control"),
+    ]
+    assert len(report["arms"]) == 4
+    assert [a["warmup_passed"] for a in report["discarded_pairs"][0]] == [
+        False,
+        False,
+    ]
+
+    def failed(_):
+        raise RuntimeError("sampling failed")
+
+    with pytest.raises(RuntimeError, match="sampling failed"):
+        trial.measure_pairs(
+            {"arms": [], "discarded_pairs": []},
+            "fast",
+            failed,
+            lambda: None,
+            True,
+        )

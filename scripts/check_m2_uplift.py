@@ -83,6 +83,34 @@ def evaluate(report, frozen):
     if report.get("cohorts") != scores:
         raise ValueError("Stored cohort totals differ from the case ledger")
     failures = []
+    limit = 25 * report["hardware"]["cpu_cores"]
+    for pair in report.get("discarded_pairs", []):
+        seed = pair[-1]["seed"]
+        order = [name for s, name in expected if s == seed]
+        if (
+            not 1 <= len(pair) <= 2
+            or not order
+            or [(a["seed"], a["profile"]) for a in pair]
+            != [(seed, name) for name in order[: len(pair)]]
+        ):
+            raise ValueError("Invalid discarded pair order")
+        cpu = pair[-1]["outside_cpu"]
+        if (
+            cpu["limit_cpu_pct"] != limit
+            or cpu.get("contended") is not True
+            or not contention(cpu["samples"], limit)
+        ):
+            raise ValueError(
+                "An excluded seed pair requires measured external contention"
+            )
+        for arm in pair:
+            if arm.get("warmup_passed") is not True or any(
+                not case["passed"]
+                for case in arm.get("trial", {}).get("cases", [])
+            ):
+                failures.append(
+                    f"Discarded {arm['profile']} seed {seed} contains a quality failure"
+                )
     if "oracle" in report and any(
         case.get("matched_control") is False
         for arm in report["oracle"]["arms"]
@@ -98,7 +126,8 @@ def evaluate(report, frozen):
                 len(cpu["samples"]) < 2
                 or cpu.get("sampling_error")
                 or cpu.get("contended") is not False
-                or contention(cpu["samples"], cpu["limit_cpu_pct"])
+                or cpu["limit_cpu_pct"] != limit
+                or contention(cpu["samples"], limit)
             ):
                 failures.append(
                     f"{a['profile']} seed {a['seed']} has invalid host CPU conditions"
