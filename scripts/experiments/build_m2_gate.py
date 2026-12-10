@@ -55,6 +55,7 @@ def main():
             "decode-profile",
             "decode-vector",
             "direct-sparse",
+            "split-gate16",
             "indexed",
             "packed",
             "half",
@@ -130,13 +131,13 @@ def main():
                 cwd=source,
                 check=True,
             )
-    elif args.variant in {"decode-vector", "direct-sparse"}:
+    elif args.variant in {"decode-vector", "direct-sparse", "split-gate16"}:
         patches = [
             "m2max_decode_profile.patch",
             "m2max_eight_rows.patch",
             "m2max_hyper_vector.patch",
         ]
-        if args.variant == "direct-sparse":
+        if args.variant in {"direct-sparse", "split-gate16"}:
             patches.append("m2max_qsa_direct.patch")
             with metal.open("a") as f:
                 f.write(
@@ -192,6 +193,7 @@ def main():
         "semantic-root",
         "decode-profile",
         "decode-vector",
+        "split-gate16",
     }:
         # Only the native session protocol changed. Reuse the measured Metal archive.
         bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
