@@ -1,6 +1,6 @@
 # EvonWork website
 
-The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. Visitors can name the personal MacBook bot preview. Its performance figure links to the measured M2 Max recurrent workload. In the shared illustration, select Home, Office or Train to inspect that member’s EvonBot screen. Network restores the view of all three clients and the headless inference host. The shared view links to private HTTPS setup over Tailscale. The product gallery uses [recorded client screens](../docs/assets).
+The public product site lives at [evonwork.vercel.app](https://evonwork.vercel.app). Its English pages use the EvonWork client font, icon and Refract palette. Visitors can name the personal MacBook bot preview. Its performance figure links to a four-client CI workload measured on the downloadable Mac installer. In the shared illustration, select Home, Office or Train to inspect that member’s EvonBot screen. Network restores the view of all three clients and the headless inference host. The shared view links to private HTTPS setup over Tailscale. The product gallery uses [recorded client screens](../docs/assets).
 
 ## Community feedback
 
@@ -32,8 +32,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory website/public
 
 ## Evidence and publication
 
-The [qualification record](../docs/qualification.md) and linked JSON files supply the agent charts. Keep the workload, controls, passing cases and measured phases with each number. When publishing a new comparison, update the source links, values, chart bounds and [website tests](../tests/test_website.py) together. The [endpoint protocol](../docs/evaluation.md#compare-another-local-server) uses the same seeded tasks for additional servers.
+Run the four frozen seeds on the final stapled installer with `scripts/measure_release_site.py --image IMAGE --tag TAG --source COMMIT --target TARGET_DIR --draft DRAFT_DIR --output website/public/benchmarks/TAG.json`. The reference machine is the 96 GiB, 38-GPU-core M2 Max. Each seed starts with fresh service and cache state. The fixture grader and model locks verify each input.
+
+Edit `website/index.html.in`. Run `make site-render site-lint` and commit both the case record and generated HTML. All download links, shipping results, pass counts, dates and latencies resolve to the same artifact. The single-client recurrent test has a historical label. Each peer retains its measurement date. The rate is 60 times the number of correct jobs divided by the sum of seed wall times.
 
 The packaged comparison covers 32 tickets. The separate 96-ticket candidate result uses [four-client timings](../docs/evidence/m2max-candidate-96-timing.json) and [single-client and quality results](../docs/evidence/m2max-candidate-96-quality.json) from the [measured revision](https://github.com/flyinweb/evoninfer/tree/af65d1d49578a8fb9f6918cbbae2566b92866465). Website tests recompute the published rates from these records.
 
-The Vercel project is named `evonwork`. Its Git root is `website`, the output directory is `public` and the site has no build step. Push to the connected GitHub production branch, `main`, to publish. Vercel publishes the files in `public`. Model weights, local credentials and the inference service belong on the operator’s machine.
+The Vercel project is `evonwork`, with Git root `website`, repository files outside that directory enabled, and output directory `public`. Every build runs the evidence lint. Production also queries the public GitHub Releases API and verifies that the newest released Mac installer, including previews, matches the case record by source revision, SHA-256 and byte count. A failed check stops deployment and preserves the existing website. After deployment run `python3 scripts/site_evidence.py --deployed` against the production alias.

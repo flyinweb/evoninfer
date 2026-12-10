@@ -1,0 +1,321 @@
+"""Render and lint public release claims against graded cases and the GitHub asset."""
+
+import argparse
+import hashlib
+import html
+import json
+import math
+import os
+import re
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from score_agent_trials import pool_trials
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "website"
+PUBLIC = SITE / "public"
+TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?")
+REPO = "https://api.github.com/repos/flyinweb/evoninfer"
+
+
+def load(path):
+    """Read one checked-in JSON record."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def version(tag):
+    """Sort preview numbers numerically, and a final release after its previews."""
+    match = TAG.fullmatch(tag)
+    if not match:
+        raise ValueError(f"Invalid Mac release tag {tag}")
+    major, minor, patch, preview = match.groups()
+    return (
+        int(major),
+        int(minor),
+        int(patch),
+        preview is None,
+        int(preview or 0),
+    )
+
+
+def current_record():
+    """Select the most recent release in the append-only artifact ledger."""
+    paths = list((PUBLIC / "benchmarks").glob("v*.json"))
+    if not paths:
+        raise ValueError("No signed-installer benchmark exists")
+    path = max(paths, key=lambda p: version(p.stem))
+    record = load(path)
+    if record["tag"] != path.stem:
+        raise ValueError("The benchmark filename and measured release differ")
+    return record
+
+
+def checked_record(record, reference):
+    """Require an actual reference-Mac run of the shipping package and all 32 cases."""
+    tag = record["tag"]
+    version(tag)
+    if (record["schema"], record["protocol"]) != (1, "ci-four-client-v1"):
+        raise ValueError("Unsupported release measurement protocol")
+    hardware = record["hardware"]
+    if (
+        hardware["chip"],
+        hardware["gpu_cores"],
+        hardware["ram_bytes"],
+        hardware["arch"],
+    ) != ("Apple M2 Max", 38, 96 << 30, "arm64"):
+        raise ValueError("Release comparison requires the reference M2 Max")
+    if (
+        not re.fullmatch(r"EvonWork-[0-9A-Za-z.-]+-arm64\.dmg", record["image"])
+        or type(record["bytes"]) is not int
+        or record["bytes"] <= 0
+    ):
+        raise ValueError("Invalid measured disk image")
+    for field, length in (
+        ("worker_sha256", 64),
+        ("sha256", 64),
+        ("source", 40),
+    ):
+        if not re.fullmatch(rf"[0-9a-f]{{{length}}}", record[field]):
+            raise ValueError(f"Invalid {field}")
+    lock = load(ROOT / "src/evoninfer/data/setup-files.json")
+    if record["revisions"] != {
+        name: lock[name]["revision"] for name in ("MLX Q4", "DFlash2")
+    }:
+        raise ValueError(
+            "Release weights differ from the locked target and draft"
+        )
+    start, end = (
+        datetime.fromisoformat(record[n])
+        for n in ("started_at", "completed_at")
+    )
+    if (
+        start.tzinfo is None
+        or end.tzinfo is None
+        or not start < end <= datetime.now(timezone.utc) + timedelta(minutes=5)
+    ):
+        raise ValueError("Invalid measurement timestamps")
+    pool = pool_trials(record["trials"], reference)
+    if pool["wall_s"] > (end - start).total_seconds() + 1:
+        raise ValueError("Trial clocks exceed the recorded measurement window")
+    return pool
+
+
+def values(record):
+    """Derive every shipping KPI and comparison bar from its own case ledger."""
+    docs = ROOT / "docs/evidence"
+    reference = load(docs / "qualified-agents.json")
+    pool = checked_record(record, reference)
+    tag = record["tag"]
+    data = dict(
+        tag=tag,
+        title=tag[1:].replace("-preview.", " Preview "),
+        image=record["image"],
+        mib=round(record["bytes"] / (1 << 20)),
+        date=record["completed_at"][:10],
+        evidence=f"/benchmarks/{tag}.json",
+        clients=record["trials"][0]["clients"],
+        rate=f"{pool['correct_per_minute']:.2f}",
+        passed=pool["passed"],
+        total=pool["requested"],
+        p95=f"{pool['p95_job_s']:.2f}",
+        wall=f"{pool['wall_s']:.2f}",
+    )
+    peers = load(docs / "macos-agent-peers.json")
+    data["peer_date"] = peers["date_on_reference_host"]
+    rates = [pool["correct_per_minute"]]
+    for key, arm in peers["arms"].items():
+        if key == "evon":
+            continue
+        trials = [
+            dict(
+                t,
+                jobs=peers["workload"]["jobs_per_seed"],
+                clients=peers["workload"]["clients"],
+                reference_lines=peers["workload"]["reference_lines"],
+            )
+            for t in arm["seeds"]
+        ]
+        one = pool_trials(trials, reference)
+        rates.append(one["correct_per_minute"])
+        data.update(
+            {
+                key + "_rate": f"{one['correct_per_minute']:.2f}",
+                key + "_passed": one["passed"],
+                key + "_p95": f"{one['p95_job_s']:.2f}",
+            }
+        )
+    data["axis"] = max(1, math.ceil(max(rates)))
+    metal = load(docs / "qwen4-m2max.json")
+    trials = [
+        t["single"] for t in metal["initial_trials"] if t["mode"] == "default"
+    ]
+    passed = sum(c["passed"] for t in trials for c in t["cases"])
+    seconds = sum(t["wall_s"] for t in trials)
+    data.update(
+        single_date=metal["date"],
+        single_rate=f"{60 * passed / seconds:.2f}",
+        single_total=sum(len(t["cases"]) for t in trials),
+        single_wall=f"{seconds:.2f}",
+        single_decode=f"{sum(t['output_tokens'] for t in trials) / sum(t['decode_s'] for t in trials):.2f}",
+    )
+    return data
+
+
+def render(data):
+    """Generate one static, accessible document, including mobile and no-JS views."""
+    template = (SITE / "index.html.in").read_text()
+    # Keep release rates and release identity in the binding, never in hand-written copy.
+    hero = template.split('<a class="hero-result"', 1)[1].split("</a>", 1)[0]
+    if "<strong>{{ rate }}</strong>" not in hero or not all(
+        "{{ " + key + " }}" in hero
+        for key in ("passed", "total", "wall", "clients", "date", "title")
+    ):
+        raise ValueError(
+            "The homepage headline must use the current signed release and its workload"
+        )
+    for scope, start, end in [
+        ("release panel", 'id="mac-runtimes"', 'id="concurrent"'),
+        ("comparison", 'data-arm="evon"', 'data-arm="nano77cache"'),
+    ]:
+        section = template.split(start, 1)[1].split(end, 1)[0]
+        if not all(
+            "{{ " + key + " }}" in section
+            for key in (
+                "rate",
+                "p95",
+                "passed",
+                "total",
+                "date",
+                "title",
+                "evidence",
+            )
+        ):
+            raise ValueError(f"Missing signed release binding in {scope}")
+    return re.sub(
+        r"{{ (\w+) }}",
+        lambda m: html.escape(str(data[m[1]]), quote=True),
+        template,
+    )
+
+
+def fetch(url):
+    """Fetch only public release metadata with bounded retries, failing closed."""
+    headers = {
+        "User-Agent": "EvonWork-release-lint",
+        "Accept": "application/vnd.github+json",
+    }
+    if os.getenv("GH_TOKEN") and url.startswith(REPO + "/"):
+        headers["Authorization"] = "Bearer " + os.environ["GH_TOKEN"]
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(
+                urllib.request.Request(url, headers=headers), timeout=20
+            ) as response:
+                return response.read()
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2**attempt)
+
+
+def check_asset(record, release, source):
+    """Bind the release tag, source revision, byte size and address to the measured DMG."""
+    if release["tag_name"] != record["tag"] or source != record["source"]:
+        raise ValueError(
+            "The latest Mac release or its source revision has no matching score"
+        )
+    assets = {
+        a["name"]: a for a in release["assets"] if a["state"] == "uploaded"
+    }
+    name = record["image"]
+    expected = f"https://github.com/flyinweb/evoninfer/releases/download/{record['tag']}/{name}"
+    a = assets.get(name, {})
+    if (a.get("digest"), a.get("size"), a.get("browser_download_url")) != (
+        "sha256:" + record["sha256"],
+        record["bytes"],
+        expected,
+    ) or name + ".sha256" not in assets:
+        raise ValueError(
+            "The GitHub download differs from the measured disk image"
+        )
+
+
+def online(record):
+    """Check published releases, including previews which GitHub /latest omits."""
+    releases = []
+    for page in range(1, 101):
+        batch = json.loads(fetch(f"{REPO}/releases?per_page=100&page={page}"))
+        releases.extend(
+            r for r in batch if not r["draft"] and TAG.fullmatch(r["tag_name"])
+        )
+        if len(batch) < 100:
+            break
+    if not releases:
+        raise ValueError("No public Mac release found")
+    latest = max(releases, key=lambda r: version(r["tag_name"]))
+    source = json.loads(fetch(f"{REPO}/commits/{latest['tag_name']}"))["sha"]
+    check_asset(record, latest, source)
+
+
+def main():
+    """Check the source, rendered site and optionally the live release and deployment."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--online", action="store_true")
+    parser.add_argument("--deployed", action="store_true")
+    parser.add_argument("--tag")
+    parser.add_argument("--image", type=Path)
+    args = parser.parse_args()
+    try:
+        record = current_record()
+        if args.tag and args.tag != record["tag"]:
+            raise ValueError(
+                "Run the reference benchmark for this release before publishing"
+            )
+        if args.image:
+            with args.image.open("rb") as stream:
+                if (
+                    args.image.name != record["image"]
+                    or hashlib.file_digest(stream, "sha256").hexdigest()
+                    != record["sha256"]
+                ):
+                    raise ValueError(
+                        "The candidate image differs from the measured installer"
+                    )
+        data = values(record)
+        page = render(data)
+        path = PUBLIC / "index.html"
+        if args.write:
+            path.write_text(page, encoding="utf-8")
+        if path.read_text() != page:
+            raise ValueError(
+                "Website is stale. Regenerate with make site-render and commit the result"
+            )
+        if (
+            args.online
+            or args.deployed
+            or os.getenv("VERCEL_ENV") == "production"
+        ):
+            online(record)
+        if args.deployed:
+            base = "https://evonwork.vercel.app"
+            if (
+                fetch(base + "/") != page.encode()
+                or fetch(base + data["evidence"])
+                != (PUBLIC / data["evidence"][1:]).read_bytes()
+            ):
+                raise ValueError(
+                    "The public website or case ledger differs from the verified release"
+                )
+        print(
+            f"{data['tag']} · {data['rate']} correct CI jobs/min · {data['passed']}/{data['total']} · {data['clients']} clients · {data['date']}"
+        )
+    except (ValueError, KeyError, IndexError, TypeError, OSError) as exc:
+        parser.exit(1, f"Website release lint failed: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

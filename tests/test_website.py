@@ -2,6 +2,7 @@
 
 import functools
 import json
+import sys
 import threading
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -11,6 +12,9 @@ from urllib.parse import urlsplit
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import site_evidence  # noqa: E402
+
 PUBLIC = ROOT / "website/public"
 PAGE = (PUBLIC / "index.html").read_text(encoding="utf-8")
 
@@ -98,11 +102,14 @@ def test_site_links_and_mac_measurements():
     assert release["installed_passed"] == first["installed_passed"] == 32
     assert release["stock_passed"] == first["stock_passed"] == 25
     metal = evidence("qwen4-m2max")
-    single = metal["initial_totals"]["default"]["single"]
-    assert f"<strong>{single['correct_jobs_per_minute']:.2f}</strong>" in hero
-    assert f"{single['passed']}/{single['requested']} recurrent jobs" in hero
-    assert f"{single['native_decode_tps']:.1f} tok/s" in hero
-    assert f"{single['wall_s']:.2f} seconds" in markup
+    shipping = site_evidence.values(site_evidence.current_record())
+    assert f"<strong>{shipping['rate']}</strong>" in hero
+    assert (
+        f"{shipping['passed']}/{shipping['total']} passed in {shipping['wall']} s"
+        in hero
+    )
+    assert "native decode" not in hero
+    assert f"{shipping['single_wall']} seconds" in markup
     assert page.bars["single"] == [
         f"{metal['initial_totals'][arm]['single']['correct_jobs_per_minute']:.2f}"
         for arm in ("default", "embedded")
@@ -150,7 +157,7 @@ def website():
 
 
 @pytest.mark.browser
-def test_bot_name_preview_and_single_client_evidence(website):
+def test_bot_name_preview_and_shipping_evidence(website):
     from playwright.sync_api import expect, sync_playwright
 
     with sync_playwright() as driver:
@@ -174,9 +181,11 @@ def test_bot_name_preview_and_single_client_evidence(website):
             fresh.goto(website)
             expect(fresh.locator("[data-bot-name]")).to_have_text("EvonBot")
             page.locator(".hero-result").click()
-            expect(page.locator("#single")).to_be_visible()
-            expect(page.locator("#single h3")).to_have_text("48.37")
-            assert urlsplit(page.url).fragment == "single"
+            expect(page.locator("#mac-runtimes")).to_be_visible()
+            expect(page.locator("#mac-runtimes h3")).to_have_text(
+                site_evidence.values(site_evidence.current_record())["rate"]
+            )
+            assert urlsplit(page.url).fragment == "mac-runtimes"
         finally:
             browser.close()
 
@@ -507,8 +516,12 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     arms = report["arms"]
     assert set(arms) >= {"evon", "nano77", "nano75", "omlx", "llama"}
     assert len(inputs) == 32
+    current = site_evidence.values(site_evidence.current_record())
     assert page.bars["mac-runtimes"] == [
-        f"{arms[key]['correct_per_minute']:.2f}" for key in page.rows
+        current["rate"]
+        if key == "evon"
+        else f"{arms[key]['correct_per_minute']:.2f}"
+        for key in page.rows
     ]
     for name, arm in arms.items():
         cases = [c for seed in arm["seeds"] for c in seed["cases"]]
@@ -524,6 +537,9 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
         assert sorted(c["wall_s"] for c in cases)[30] == arm["p95_job_s"]
         assert sum(arm["paired_with_evoninfer"].values()) == len(cases) == 32
         row = " ".join(page.rows[name])
+        if name == "evon":
+            assert current["rate"] in row and f"P95 {current['p95']} s" in row
+            continue
         assert f"{arm['correct_per_minute']:.2f}" in row
         assert f"{passed}/32 passed" in row
         assert f"P95 {arm['p95_job_s']:.2f} s" in row
@@ -531,7 +547,7 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     for arm in arms.values():
         counts = [c for seed in arm["seeds"] for c in seed["cases"]]
         assert arm["per_turn"][0]["calls"] == len(counts)
-    assert f"<strong>{arms['evon']['correct_per_minute']:.2f}</strong" in PAGE
+    assert f"<strong>{current['rate']}</strong" in PAGE
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
@@ -578,8 +594,9 @@ def test_mac_downloads_use_one_versioned_github_release():
     page = Inventory()
     page.feed(PAGE)
     releases = "https://github.com/flyinweb/evoninfer/releases"
-    tag = "v0.1.0-preview.1"
-    image = f"{releases}/download/{tag}/EvonWork-0.1.0-arm64.dmg"
+    record = site_evidence.current_record()
+    tag = record["tag"]
+    image = f"{releases}/download/{tag}/{record['image']}"
     assert page.links.count(image) == 3
     assert f"{image}.sha256" in page.links
     assert f"{releases}/tag/{tag}" in page.links

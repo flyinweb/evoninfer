@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-agent-lint perf-workload-lint perf-measure-workloads
+.PHONY: site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -38,7 +38,14 @@ perf-measure-workloads:
 perf-measure:
 	uv run --locked --extra inference python scripts/compare_local.py --performance-gate --stock-checkout "$(STOCK_CHECKOUT)" --stock-binary "$(STOCK_BINARY)" $(if $(M2MAX_BUNDLE),--qwen4-m2max-bundle "$(M2MAX_BUNDLE)") --output "$(PERF_OUTPUT)"
 
-lint:
+site-render:
+	$(PYTHON) scripts/site_evidence.py --write
+
+site-lint:
+	uv run --locked python scripts/site_evidence.py
+	uv run --locked pytest -q tests/test_site_evidence.py tests/test_website.py -m 'not browser'
+
+lint: site-lint
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	cargo fmt --check --manifest-path native/fusion/Cargo.toml

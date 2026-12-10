@@ -192,11 +192,10 @@
                     notes.</small
                   >
                 </a>
-                <a class="stack-layer infer-layer" href="#single">
+                <a class="stack-layer infer-layer" href="#mac-runtimes">
                   <span class="layer-title">EvonInfer</span>
                   <small
-                    >Local Qwen · <b>148.5 tok/s</b> native decode on M2
-                    Max</small
+                    >Local Qwen · on-device inference</small
                   >
                 </a>
               </figcaption>
@@ -207,13 +206,10 @@
                 Qwen on your MacBook, so your prompts and replies stay on this
                 Mac. <a href="#workspace-trace">Trace a model call.</a>
               </p>
-              <a class="hero-result" href="#single">
-                <strong>48.37</strong>
-                <span
-                  >Correct agent jobs/min<small
-                    >32/32 recurrent jobs in 39.69 s · M2 Max, one client</small
-                  ></span
-                >
+              <a class="hero-result" href="#mac-runtimes">
+                <strong>12.53</strong>
+                <span>Correct CI jobs/min · shipping build<small>32/32 passed in 153.21 s · 4 clients · M2 Max</small>
+                  <small>0.1.0 Preview 1 · measured 2026-12-10</small></span>
                 <span class="result-arrow" aria-hidden="true">↗</span>
               </a>
               <div class="actions">
@@ -329,19 +325,19 @@
       </section>
       <div class="proof-rail">
         <div class="shell proof-inner">
-          <a href="#agent-lab"
-            ><strong>12.00</strong
+          <a href="#mac-runtimes"
+            ><strong>25.25 s</strong
             ><span
-              >Correct agent jobs per minute<small
-                >EvonInfer · four clients on M2 Max</small
+              >P95 ticket time<small
+                >Shipping build · 4 clients</small
               ></span
             ></a
           >
-          <a href="#agent-lab"
+          <a href="#mac-runtimes"
             ><strong>32<span>/32</span></strong
             ><span
               >Verified CI work orders<small
-                >Four clients · one M2 Max</small
+                >4 clients · one M2 Max</small
               ></span
             ></a
           >
@@ -546,7 +542,7 @@
               <a id="tab-runtimes" href="#mac-runtimes" data-tab>Mac runtimes</a
               ><a id="tab-concurrent" href="#concurrent" data-tab
                 >Release repeat</a
-              ><a id="tab-single" href="#single" data-tab>One client</a
+              ><a id="tab-single" href="#single" data-tab>Historical single client</a
               ><a id="tab-prefix" href="#prefix" data-tab>Shared prefix</a
               ><a id="tab-long" href="#long-session" data-tab>Long sessions</a
               ><a id="tab-metal" href="#metal" data-tab>M2 Max Metal</a
@@ -560,18 +556,17 @@
               >
                 <div class="bench-story">
                   <span class="figure-kind"
-                    >Mac runtime trial · December 10, 2026</span
+                    >Signed Mac installer · 0.1.0 Preview 1 · 2026-12-10</span
                   >
-                  <h3>12.00</h3>
+                  <h3>12.53</h3>
                   <p>
-                    correct agent jobs per minute with EvonInfer. It completed
-                    32 of 32 tickets on the 96 GiB M2 Max. Stock nanoattention
-                    with caching reached 23.23 and passed 26/32.
+                    correct CI jobs per minute on the signed installer. Four clients completed 32/32 tickets in 153.21 s on a 96 GiB M2 Max. The comparison uses the same four seeds and grader for every runtime. Peer measurements are dated 2026-12-10.
                   </p>
                   <div class="sources">
+                    <a href="/benchmarks/v0.1.0-preview.1.json">Signed installer case records</a>
                     <a
                       href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
-                      >All case records</a
+                      >Peer case records</a
                     ><a
                       href="https://github.com/flyinweb/evoninfer/blob/main/docs/macos-agent-comparison.md"
                       >Method and configurations</a
@@ -585,9 +580,9 @@
                     release threshold.
                   </p>
                   <details class="candidate-detail">
-                    <summary>Why the packaged build trails</summary>
+                    <summary>Earlier packaged build and candidate diagnostics</summary>
                     <p>
-                      On repeated first turns, the packaged build restored 2,048
+                      In the earlier comparison on 2026-12-10, the packaged build restored 2,048
                       prefix tokens and upstream restored 3,236. First-turn
                       prefill took 107.58 s and 28.12 s respectively across the
                       original 32 jobs. The candidate adds an exact checkpoint
@@ -621,15 +616,15 @@
                   </p>
                   <div class="bar">
                     <div>
-                      <span>EvonInfer 0.1.0</span><strong>12.00</strong>
+                      <span>EvonInfer · 0.1.0 Preview 1</span><strong>12.53</strong>
                     </div>
                     <meter
-                      aria-label="EvonInfer 0.1.0 correct jobs per minute"
+                      aria-label="EvonInfer · 0.1.0 Preview 1 correct jobs per minute"
                       min="0"
                       max="24"
-                      value="12.00"
+                      value="12.53"
                     ></meter
-                    ><small>32/32 passed · P95 22.07 s</small>
+                    ><small>32/32 passed · P95 25.25 s</small>
                   </div>
                   <div class="bar control">
                     <div>
@@ -783,11 +778,11 @@
               <article id="single" class="bench-panel" data-panel>
                 <div class="bench-story">
                   <span class="figure-kind"
-                    >One client · 32 recurrent tickets</span
+                    >Historical experiment · 2026-12-08 · one client</span
                   >
                   <h3>48.37</h3>
                   <p>
-                    correct jobs per minute with the tuned default. The optional
+                    correct recurrent jobs per minute with history hints and low reasoning on 32 tickets. The release comparison uses four concurrent clients on a different workload. The optional
                     M2 Max Metal build completed fewer jobs per minute on the
                     same two seeds.
                   </p>
@@ -1120,12 +1115,12 @@
         <h2 id="compare-heading">Compare local AI on Mac.</h2>
         <p class="section-lede wide">
           Explore Mac workspaces, servers and model libraries for Apple silicon.
-          The table compares packaged runtimes on 32 CI tickets. Choose a
+          The table uses 32 CI tickets and four clients. EvonWork was measured 2026-12-10. Peer runs are from 2026-12-10. Choose a
           project to see its configuration beside EvonWork.
         </p>
         <p class="compare-experiment">
           <a class="text-link" href="#mac-runtimes"
-            >See the 96-ticket candidate trial and its release checks</a
+            >See the shipping benchmark and the separate candidate trial</a
           >
         </p>
         <label class="project-filter picker" for="project-choice"
@@ -1149,21 +1144,20 @@
             </thead>
             <tbody>
               <tr class="own" data-project="EvonWork" data-arm="evon">
-                <th scope="row">EvonWork<small>EvonInfer 0.1.0</small></th>
+                <th scope="row">EvonWork<small>EvonInfer · 0.1.0 Preview 1</small></th>
                 <td>
                   Open-source Mac client with file tools, approval controls and
-                  per-call traces. The measured endpoint was its packaged Metal
-                  engine.
+                  per-call traces. The measured endpoint was the signed 0.1.0 Preview 1 installer, measured 2026-12-10.
                 </td>
                 <td>
-                  <strong>12.00</strong
+                  <strong>12.53</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>32/32 passed · P95 22.07 s</small>
+                  ><small>32/32 passed · P95 25.25 s</small>
                 </td>
                 <td>
                   <a
-                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    href="/benchmarks/v0.1.0-preview.1.json"
                     >Run record</a
                   >
                 </td>
