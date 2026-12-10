@@ -21,14 +21,14 @@ from evoninfer.vendor.coding_multiturn import NativeSession
 from evoninfer.vendor.qwen4_adapter import native_command
 
 
-def capture(native, ids, seq, enabled, oracle, routed_grid=False):
+def capture(native, ids, seq, enabled, oracle, policy):
     """Validate an uncached request and capture its native and GPU intervals."""
     before = sample()
-    options = (
-        {"m2_routed_grid": enabled}
-        if routed_grid
-        else {"m2_indexed_prefill": enabled}
-    )
+    option = {
+        "indexed": "m2_indexed_prefill",
+        "routed": "m2_routed_grid",
+        "static-shared": "m2_static_shared",
+    }[policy]
     reply = native.request(
         dict(
             id=seq,
@@ -37,12 +37,12 @@ def capture(native, ids, seq, enabled, oracle, routed_grid=False):
             reset=True,
             verify_cap=1,
             return_logits=True,
-            **options,
+            **{option: enabled},
         )
     )
     scores = array("f", reply["prefill_logits"])
     row = dict(
-        indexed=enabled and not routed_grid,
+        indexed=enabled and policy == "indexed",
         length=len(ids),
         wall_s=reply["prefill_seconds"],
         gpu_s=reply["prefill_gpu_seconds"],
@@ -66,7 +66,13 @@ def capture(native, ids, seq, enabled, oracle, routed_grid=False):
         and reply["prefill_tokens"] == len(ids)
         and (row["staging_bytes"] > 0) == (row["indexed"] and len(ids) >= 512)
     )
-    if routed_grid:
+    if policy == "static-shared":
+        row["static_shared"] = enabled
+        row["static_shared_calls"] = reply["static_shared_calls"]
+        row["valid"] &= (row["static_shared_calls"] > 0) == (
+            enabled and len(ids) > 128
+        )
+    if policy == "routed":
         gates = reply["routed_gate_calls"]
         down = reply["routed_down_calls"]
         bounded = reply["routed_bounded_tiles"]
@@ -89,11 +95,22 @@ def main():
     """Run opposite within-process orders with fresh workers and identical weights."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--control", required=True, type=Path)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--routed-grid",
-        action="store_true",
+        dest="policy",
+        action="store_const",
+        const="routed",
         help="Keep the gathered input and size the Q4 grid on the GPU",
     )
+    modes.add_argument(
+        "--static-shared",
+        dest="policy",
+        action="store_const",
+        const="static-shared",
+        help="Use the M2 shared Q4 projection with K fixed at 2048",
+    )
+    parser.set_defaults(policy="indexed")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     control = json.loads(args.control.read_bytes())
@@ -111,11 +128,11 @@ def main():
     for role, path in (("MLX Q4", target), ("DFlash2", draft)):
         for entry in model_files.catalog()[role]["files"]:
             model_files.verify_file(path / entry["path"], entry, lambda: None)
-    variable = (
-        "EVON_ROUTED_GRID_BUILD"
-        if args.routed_grid
-        else "EVON_INDEXED_CLOCK_BUILD"
-    )
+    variable = {
+        "indexed": "EVON_INDEXED_CLOCK_BUILD",
+        "routed": "EVON_ROUTED_GRID_BUILD",
+        "static-shared": "EVON_STATIC_SHARED_BUILD",
+    }[args.policy]
     build = Path(os.environ[variable]).resolve()
     preset = config.DATA / "qwen4.json"
     if digest(preset) != first["preset_sha256"]:
@@ -167,7 +184,7 @@ def main():
                         1,
                         False,
                         oracle[128],
-                        args.routed_grid,
+                        args.policy,
                     )
                     save(args.output, report)
                     if not arm["warmup"]["valid"]:
@@ -187,7 +204,7 @@ def main():
                                 seq,
                                 enabled,
                                 oracle[length],
-                                args.routed_grid,
+                                args.policy,
                             )
                             arm["cases"].append(row)
                             save(args.output, report)

@@ -1,0 +1,50 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-shared-q4-k2048",
+  "baseline": "The existing long shared Q4 multi-projection was the second largest GPU entry in the earlier native prefill profile. Measure against its unchanged dynamic-K calculation in the same worker. The actual three-shape Agent timestamp experiment is the prerequisite for targeting this kernel.",
+  "change": "Give the existing FP32 64x32 Q4 multi-projection a strict M2-only Metal entry for K=2048. Inline the shared tile selection with a literal hidden width; preserve the Q4 nibbles, BF16 affine metadata, FP32 accumulation order and original dispatch geometry. Gate on the verified reference Mac, native request opt-in and actual width.",
+  "hypothesis": "Passing 2048 as a compiler constant can simplify the dense shared projection stride and K-loop control on this M2 Max. It may yield less than the 64-value illustrative kernel because the matrix instructions dominate.",
+  "metric": "Same-shape GPU command and native prefill wall seconds, full 248320 FP32 score hash, generated next ID, strict-archive misses, actual fixed-dimension calls and dispatch count, in two opposite-order fresh workers. No case is dropped.",
+  "controls": "Only time after the earlier Agent profiler finds this projection among the top two in both repetitions of one real shape. Reuse the reference Q4 and draft, actual frozen ticket serialization, reference vocabulary for each shape, common 128-token warmup, uncached 512/2048/3268 inputs, and four adjacent requests per shape per worker. All other kernel modes are off.",
+  "decision_rule": "Require a complete bitwise score match, equal dispatch count, observed guard activation and positive GPU plus native throughput in both workers at 2048 and 3268 before testing in the graded service. Report all widths even if they lose and preserve host-load samples. A production claim still requires the full independent Agent and quality gates.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "driver": "scripts/measure_m2_indexed_clock.py",
+    "indexed_patch": "scripts/experiments/m2max_indexed_gate.patch",
+    "host_load": "scripts/experiments/host_load.py",
+    "prompt_driver": "scripts/measure_m2_prefill.py",
+    "control_cases": "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json",
+    "clock_patch": "scripts/experiments/m2max_indexed_clock.patch",
+    "worker": "${EVON_STATIC_SHARED_BUILD}/native/bin/nano",
+    "manifest": "${EVON_STATIC_SHARED_BUILD}/bundle/manifest.json",
+    "library": "${EVON_STATIC_SHARED_BUILD}/bundle/pipelines.metallib",
+    "builder": "scripts/experiments/build_m2_routed_grid.sh",
+    "compiler": "scripts/compile_qwen4_m2max.py",
+    "specialization": "scripts/experiments/m2max_static_shared.patch",
+    "pipelines": "scripts/experiments/m2max_static_pipelines.txt",
+    "attribution": "docs/performance/experiments/m2max-agent-kernel-profile/plan.json"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_indexed_clock.py",
+    "--static-shared",
+    "--control",
+    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "worker",
+    "library"
+  ]
+}

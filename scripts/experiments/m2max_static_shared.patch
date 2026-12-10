@@ -1,0 +1,140 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -361,6 +361,8 @@
+     moe_prefill64_active: bool = false,
+     indexed_gather_bytes: u64 = 0,
+     indexed_prefill: bool = false,
++    static_shared: bool = false,
++    static_shared_calls: u64 = 0,
+     /// Deferred-commit GDN tape per state ID (`[2]?metal.Buffer`) for zero-copy speculative rewind.
+     gdn_tapes: ?[][2]?metal.Buffer = null,
+     gdn_tape_curr_idx: u1 = 0,
+@@ -8445,7 +8447,10 @@
+     if (all_fast_al16) {
+         try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_32x16_bk64_fp32_al16", &.{ buf.?, self.arena }, &x, tgs_32 * 64, 64);
+     } else if (all_long_f16_al16) {
+-        try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16", &.{ buf.?, self.arena }, &x, tgs_64 * 64, 64);
++        const fixed = self.static_shared and x.p.n == 2048 and fm_qwen4_m2max_literals(self.ctx.handle);
++        const kernel: [:0]const u8 = if (fixed) "mk_evon_m2_q4_shared_k2048" else "mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16";
++        try gpu.dispatch(self.ctx, kernel, &.{ buf.?, self.arena }, &x, tgs_64 * 64, 64);
++        if (fixed) self.static_shared_calls += 1;
+     } else {
+         try gpu.dispatch(self.ctx, "mk_mlx2_multi_bf16_g64", &.{ buf.?, self.arena }, &x, tgs * 64, 64);
+     }
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -44,6 +44,7 @@
+     slot: u32 = 0,
+     static_prefix: u32 = 0,
+     m2_indexed_prefill: bool = false,
++    m2_static_shared: bool = false,
+     prefix_boundary: u32 = 0,
+     prefix_scope: []const u8 = "",
+     tokens: []const u32,
+@@ -129,6 +130,7 @@
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
+     indexed_gather_bytes: u64 = 0,
++    static_shared_calls: u64 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -207,7 +209,7 @@
+     var fields = object.iterator();
+     while (fields.next()) |field| {
+         const name = field.key_ptr.*;
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "m2_static_shared", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+             if (std.mem.eql(u8, name, known)) break;
+         } else return error.UnknownRequestField;
+     }
+@@ -241,6 +243,7 @@
+         .tokens = tokens,
+         .slot = if (object.get("slot")) |v| try jsonU32(v) else 0,
+         .m2_indexed_prefill = if (object.get("m2_indexed_prefill")) |v| try jsonBool(v) else false,
++        .m2_static_shared = if (object.get("m2_static_shared")) |v| try jsonBool(v) else false,
+         .static_prefix = if (object.get("static_prefix")) |v| try jsonU32(v) else 0,
+         .prefix_boundary = if (object.get("prefix_boundary")) |v| try jsonU32(v) else 0,
+         .prefix_scope = if (object.get("prefix_scope")) |v| try jsonString(v) else "",
+@@ -335,6 +338,9 @@
+     const engine = selected.engine;
+     engine.indexed_prefill = request.m2_indexed_prefill;
+     defer engine.indexed_prefill = false;
++    engine.static_shared = request.m2_static_shared;
++    defer engine.static_shared = false;
++    const shared_before = engine.static_shared_calls;
+     const indexed_before = engine.indexed_gather_bytes;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+@@ -706,6 +712,7 @@
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
+         .indexed_gather_bytes = engine.indexed_gather_bytes - indexed_before,
++        .static_shared_calls = engine.static_shared_calls - shared_before,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -16935,27 +16935,46 @@
+         p.w, p.s, p.b, p.rows, p.n, p.m, y_row, y_col, lid, simd, lane, Ws);
+ }
+ 
++// The guarded M2 path has the same FP32 matrix instruction order and Q4 layout.
++template <uint FixedK>
++__attribute__((always_inline)) inline void evon_shared_prefill(
++    device const uchar *w, device float *arena, constant MKX &mx,
++    uint tgid, uint simd, uint lane, uint lid, threadgroup float *Ws) {
++    const uint m_tiles = (mx.p.rows + 63u) / 64u;
++    uint t = tgid, k = 0u;
++    for (; k + 1u < mx.count; ++k) {
++        const uint nt = ((mx.mat[k].m + 31u) / 32u) * m_tiles;
++        if (t < nt) break;
++        t -= nt;
++    }
++    const uint N = mx.mat[k].m, n_tiles = (N + 31u) / 32u;
++    const uint y_col = (t % n_tiles) * 32u, y_row = (t / n_tiles) * 64u;
++    mk_q4_g64_prefill_64x32_bk64_f16f32_core(
++        w, w, w,
++        arena + mx.p.x + ulong(mx.p.row0) * mx.p.xs, mx.p.xs,
++        arena + mx.mat[k].y + ulong(mx.p.row0) * mx.mat[k].ys, mx.mat[k].ys,
++        mx.mat[k].w, mx.mat[k].s, mx.mat[k].b, mx.p.rows, FixedK ? FixedK : mx.p.n, N, y_row, y_col, lid, simd, lane, Ws);
++}
++
+ kernel void mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16(
+     device const uchar *w [[buffer(0)]], device float *arena [[buffer(1)]],
+     constant MKX &mx [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
+     uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
+     uint lid [[thread_index_in_threadgroup]]) {
+     alignas(16) threadgroup float Ws[2u * 32u * 36u];
+-    const uint m_tiles = (mx.p.rows + 63u) / 64u;
+-    uint t = tgid, k = 0u;
+-    for (; k + 1u < mx.count; ++k) {
+-        const uint nt = ((mx.mat[k].m + 31u) / 32u) * m_tiles;
+-        if (t < nt) break;
+-        t -= nt;
+-    }
+-    const uint N = mx.mat[k].m, n_tiles = (N + 31u) / 32u;
+-    const uint y_col = (t % n_tiles) * 32u, y_row = (t / n_tiles) * 64u;
+-    mk_q4_g64_prefill_64x32_bk64_f16f32_core(
+-        w, w, w,
+-        arena + mx.p.x + ulong(mx.p.row0) * mx.p.xs, mx.p.xs,
+-        arena + mx.mat[k].y + ulong(mx.p.row0) * mx.mat[k].ys, mx.mat[k].ys,
+-        mx.mat[k].w, mx.mat[k].s, mx.mat[k].b, mx.p.rows, mx.p.n, N, y_row, y_col, lid, simd, lane, Ws);
+-}
++    evon_shared_prefill<0u>(w, arena, mx, tgid, simd, lane, lid, Ws);
++}
++
++#ifdef EVONINFER_QWEN4_M2MAX
++kernel void mk_evon_m2_q4_shared_k2048(
++    device const uchar *w [[buffer(0)]], device float *arena [[buffer(1)]],
++    constant MKX &mx [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
++    uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
++    uint lid [[thread_index_in_threadgroup]]) {
++    alignas(16) threadgroup float Ws[2u * 32u * 36u];
++    evon_shared_prefill<2048u>(w, arena, mx, tgid, simd, lane, lid, Ws);
++}
++#endif
+ 
+ kernel void mk_q4_g64_prefill_64x32_bk64_4s_f16f32_al16(
+     device const uchar *wb [[buffer(0)]], device const uchar *sb [[buffer(1)]],
