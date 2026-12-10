@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T221959Z-8412ca46": "6021596b42bf0e6f46c65a3073dd5422473e2cd5bc3228e34a1e36c69a347e56"
+  },
+  "observation": "Every warmup and all 128 graded tickets passed (64 per profile). The fresh control delivered 29.239 correct jobs/min in 131.333 s, and resident-vector delivered 33.415 in 114.919 s, a descriptive gain of 14.28%. Development was +33.84% and holdout was -6.56%. Holdout P95 increased from 9.364 to 9.884 s. Thirteen of sixteen arms met the sustained outside CPU criterion. The candidate attempted 128 terminal proposals: all 64 checkpoint-restorable tool calls verified; only 20/64 resident short tool-result continuations did. The candidate verified 2638 proposed tokens and accumulated 37.778 s inside the joint verification operation, already included in native prefill. The resident branch captured 66173952 bytes on each of 64 calls.",
+  "limits": "These are source-build diagnostic samples on a busy host. One control seed ran at 13.67 jobs/min and affected the pooled difference. The paired result does not reach +40%, does not reproduce on holdout, and the independently measured accepted-state differences still block release. Internal counters have slot-local IDs, so matching individual native events to external request IDs is not supported by this ledger.",
+  "lesson": "The benefit of the same complete-block proposal varies sharply by API turn. A new prompt with an exact tool-call draft accepted 64/64; a live slot drafting the final JSON observation accepted only 20/64. Whole-block rejection redoes useful work, and copying roughly 3.94 GiB across 64 calls is not evidence that copy time dominates.",
+  "next": "Measure the earliest differing token of rejected tool-result proposals and the CPU versus GPU time of saving the live state before changing the cache budget. Use the separate full-vocabulary and persisted-state oracles to test an exact verifier. Prioritize expensive prefill kernels from the three actual input shapes. Keep the loaded service mode ineligible for performance promotion.",
+  "evidence": {
+    "docs/performance/experiments/m2max-stable-resident-loaded/attempts/20261210T221959Z-8412ca46/cases.json": "0ef163d4346216e92727cce8d0b99ab0ab935226ce495f29327b24de4edfd6c1"
+  },
+  "claims": []
+}

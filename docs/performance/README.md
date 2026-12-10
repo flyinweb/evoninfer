@@ -12,6 +12,8 @@ The four-client crossover samples CPU use outside its process tree every three s
 
 For a predeclared study with `--retry-contended-pairs`, monitoring covers the timed API calls after warmup. A busy seed restarts from its first arm in the same order with fresh workers. The ledger keeps the excluded pair and takes the first qualifying pair at each seed. A wrong grade or failed warmup from any excluded pair also disqualifies promotion. [Paired service protocol](experiments/m2max-resident-quiet-pairs/plan.json)
 
+Use `--record-contended` to finish every ticket for quality diagnosis on a shared Mac. Its timing is ineligible for promotion. In one such run both profiles passed 64/64. The resident verifier accepted 64/64 full tool-call proposals and 20/64 tool-result proposals. Its goodput changed by +33.84% on development and −6.56% on holdout. Thirteen of sixteen timed arms encountered sustained outside CPU activity. [Loaded service cases and decision](experiments/m2max-stable-resident-loaded/review.json)
+
 | M2 Max source experiment | Measured outcome | Engineering decision |
 | --- | --- | --- |
 | Verify an unambiguous tool argument in the same target block | Four clients completed 64/64 at 48.15 correct jobs/min. The fresh control completed 63/64 at 43.83. Holdout P95 grew from 7.298 s to 7.419 s. | Keep the policy experimental. Its 9.9% paired gain falls short of the additional 40%. [Paired timing](experiments/m2max-verified-argument-block/review.json) |
@@ -28,6 +30,10 @@ The vector gate completed the same 64/64 CI tickets as the original gate with th
 The resident verifier now restores the same target tensors, draft state, subsequent scores and token IDs as its stable control after both early and late rejections. A fully accepted 34-token block produced the same replies through two further turns but different persisted tensors and full scores. The uplift check rejects that candidate while the discrepancy remains. [Three-turn rollback experiment](experiments/m2max-stable-resident-rollback/review.json)
 
 Across the 24 indexed-prefill timing calls, the sum of GPU command durations accounted for 99.23% of native prefill wall time. This ratio covers the three cold input lengths in the measured process. The service also incurs queueing, prompt preparation and generation. [Matched accelerator and native intervals](experiments/m2max-indexed-q4-clock/review.json)
+
+Of 128 API calls in the four-client candidate, 120 prefills consumed 29–34 new tokens, including 69 calls at 31 tokens. Combining three expert down-projection grids saved 78 dispatches per short request and preserved every vocabulary score and all eight sampled continuation states. The two workers measured pooled GPU throughput changes of +0.79% and −1.06%. The original grids remain the default. At 512 tokens a separate routed-grid implementation raised GPU throughput by 14.91% and 12.91%. None of those 128 Agent calls had a new input in the 512–767 range. [Short-suffix decision](experiments/m2max-joined-short-down/review.json) · [Long-input decision](experiments/m2max-routed-expert-grid/review.json)
+
+Broader quality checks on the vector gate passed 3/4 tool tasks, 7/8 GSM8K, 0/3 complete code exercises, 2/2 long iterations and 1/6 BFCL. Six fresh runs on the isolated GSM8K failure all ended with the correct number, 16. The two vector workers and both single-token controls produced an identical response that failed the published formatting rule. The original grade is retained. [Workload grades](experiments/m2max-vector-gate-workloads/review.json) · [Numeric replay](experiments/m2max-numeric-contract/review.json)
 
 ## What we learned from the M2 Max record
 
