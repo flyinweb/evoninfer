@@ -84,6 +84,7 @@ def oracle(
     diagnostic=None,
     serial_oracle=False,
     resident=False,
+    resident_states=None,
 ):
     """Compare a fully verified proposal and two deliberate misses to a clean worker."""
     from measure_m2_prefill import native_input
@@ -169,6 +170,11 @@ def oracle(
                             if diagnostic and kind == "late-miss"
                             else None
                         )
+                        first_state = (
+                            resident_states(worker, home, 200 + i)
+                            if resident_states
+                            else None
+                        )
                         next_tuning = {"verify_cap": 1}
                         if resident and label != "control":
                             # A known outside-the-target initial ID exercises resident rollback.
@@ -195,9 +201,21 @@ def oracle(
                             continuation=summarize(continuation),
                         )
                         if resident:
+                            if resident_states:
+                                row["first_state"] = first_state
+                                row["continuation_state"] = resident_states(
+                                    worker, home, 210 + i
+                                )
+                                row["continuation_gate_calls"] = (
+                                    continuation.get(
+                                        "stable_gate_calls",
+                                        continuation.get("eight_path_calls", 0),
+                                    )
+                                )
                             following = worker.request(
                                 dict(
                                     id=50 + i,
+                                    return_logits=bool(resident_states),
                                     tokens=ids[-3:],
                                     max_tokens=4,
                                     reset=False,
@@ -205,6 +223,21 @@ def oracle(
                                 )
                             )
                             row["following"] = summarize(following)
+                            if resident_states:
+                                row["following_state"] = resident_states(
+                                    worker, home, 220 + i
+                                )
+                                for field in ("prefill_logits", "final_logits"):
+                                    values = array("f", following[field])
+                                    if len(values) != 248320:
+                                        raise ValueError(
+                                            "Incomplete next-turn vocabulary"
+                                        )
+                                    row["following"][field + "_sha256"] = (
+                                        hashlib.sha256(
+                                            values.tobytes()
+                                        ).hexdigest()
+                                    )
                             row["rollback_bytes"] = continuation.get(
                                 "joint_rollback_bytes", 0
                             )

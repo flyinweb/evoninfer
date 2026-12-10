@@ -53,6 +53,7 @@ def main():
             "ordered-serial",
             "serial-replay",
             "resident",
+            "resident-vector",
         ),
         default="register",
     )
@@ -88,20 +89,23 @@ def main():
         "ordered-serial",
         "serial-replay",
         "resident",
+        "resident-vector",
     }:
         patches = (
             ["m2max_indexed_gate.patch"]
             if args.variant == "indexed"
             else ["m2max_joint_suffix.patch"]
         )
-        if args.variant in {"serial-replay", "resident"}:
+        if args.variant in {"serial-replay", "resident", "resident-vector"}:
             patches.append("m2max_serial_replay.patch")
-        if args.variant == "resident":
+        if args.variant in {"resident", "resident-vector"}:
             patches.append("m2max_resident_suffix.patch")
             shutil.copyfile(
                 directory / "m2max_live_checkpoint.zig",
                 native / "src/mega/m2max_live_checkpoint.zig",
             )
+        if args.variant == "resident-vector":
+            patches.append("m2max_stable_gate.patch")
         if args.variant.startswith("ordered"):
             patches.append("m2max_ordered_experts.patch")
         if args.variant == "ordered-serial":
@@ -143,6 +147,11 @@ def main():
             source / "scripts/compile_qwen4_m2max.py",
             "--weights",
             "embedded",
+            *(
+                ["--capture", directory / "m2max_eight_pipelines.txt"]
+                if args.variant == "resident-vector"
+                else []
+            ),
             "--output",
             stage / "bundle",
         ],
