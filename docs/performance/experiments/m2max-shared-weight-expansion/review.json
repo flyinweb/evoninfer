@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T223507Z-2d4d3691": "060e697d0dc43f92d03d7ab8d2e508da680cde08a7141afed449b35da6e6fb63"
+  },
+  "observation": "Both workers matched all 16,777,216 real QKV coefficients independently against CPU FP32 FMA. Both layouts also matched every output word after all warmups and 48 timed dispatches using two different signed input patterns. The original affine matrix used 9 MiB. Its FP32 tile copy used another 64 MiB and took 0.696 and 0.694 ms to prepare. For 2048 rows, original/expanded mean GPU milliseconds were 7.192/16.564 and 7.178/16.713. Expanded throughput fell by 56.58% and 57.05%. At 1189 rows it fell by 51.28% and 57.41%; at 512 by 45.57% and 57.89%.",
+  "limits": "One real layer-zero shared projection was paired with two deterministic synthetic activation patterns. GPU command intervals cover this projection and host conditions were sampled outside both workers. Device DRAM transactions and whole-model API throughput were not measured here.",
+  "lesson": "This lossless expansion removed affine reconstruction from the matrix multiply but required a 7.11-times larger weight representation and a different memory access path. There is no positive amortization point at any tested width. The experiment does not isolate bandwidth from threadgroup reuse.",
+  "next": "Retain 4-bit payloads and both original coefficient fields and rearrange them into contiguous per-SIMD 32-by-64 tiles. Compare every original encoded nibble and every output before considering any bounded serving cache.",
+  "evidence": {
+    "docs/performance/experiments/m2max-shared-weight-expansion/attempts/20261210T223507Z-2d4d3691/cases.json": "f4e05e0d4b66eb53ef2a796eac48e5000c562840fe1ad9e1c995e52892d86ccf"
+  },
+  "claims": []
+}
