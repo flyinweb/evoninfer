@@ -72,6 +72,8 @@ def capture_frames(cmd):
             dict(
                 active_archive(reply),
                 vector_gate_calls=reply.get("eight_path_calls"),
+                bounded_prefills=reply.get("bounded_prefills", 0),
+                bounded_verifies=reply.get("bounded_verifies", 0),
             )
         )
         return reply
@@ -165,7 +167,14 @@ def replay(cmd, frames, terminal, profile, empty, readback=True):
     row = dict(
         outside_before=start,
         outside_after=end,
-        native_frames=[active_archive(reply) for reply in replies],
+        native_frames=[
+            dict(
+                active_archive(reply),
+                bounded_prefills=reply.get("bounded_prefills", 0),
+                bounded_verifies=reply.get("bounded_verifies", 0),
+            )
+            for reply in replies
+        ],
         output_sha256=[token_hash(r["tokens"]) for r in replies],
         output_tokens=len(terminal_reply["tokens"]),
         **{
@@ -218,6 +227,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
+        "--bounded-short",
+        action="store_true",
+        help="Require the exact reviewed short-row worker and enable bounded verification",
+    )
+    parser.add_argument(
         "--audit-readback",
         action="store_true",
         help="Repeat the exact source frames with score readback disabled",
@@ -243,6 +257,14 @@ def main():
     if args.vector_reference:
         reference, _ = reviewed(args.vector_reference)
         previous, _ = reviewed(args.match_frames)
+    if args.bounded_short and (
+        not args.vector_reference
+        or reference.get("worker_sha256") != digest(build / "native/bin/nano")
+        or not any(arm.get("bounded") for arm in reference.get("workers", ()))
+    ):
+        raise ValueError(
+            "The exact reviewed bounded short-row worker is required"
+        )
     if (
         reference["hardware"] != base["hardware"]
         or hardware.identity() != base["hardware"]
@@ -289,7 +311,11 @@ def main():
             NANO_DRAFT_DIR=str(draft),
             NANO_DFLASH_FIRST_TOOL_EXACT="1",
         )
-        os.environ.pop("EVON_M2_EIGHT_PATH", None)
+        for key in tuple(os.environ):
+            if key.startswith("EVON_M2_"):
+                del os.environ[key]
+        if args.bounded_short:
+            os.environ["EVON_M2_BOUNDED_SHORT"] = "1"
         if args.vector_reference:
             os.environ["EVON_M2_EIGHT_PATH"] = "vector"
         frames, output, terminals, ticket, source_native = capture_frames(cmd)
