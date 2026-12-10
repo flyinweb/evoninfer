@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: perf-uplift-lint site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
+.PHONY: perf-state-lint perf-uplift-lint site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -24,12 +24,15 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-agent-lint perf-workload-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-agent-lint perf-workload-lint
 
 # The additional 40 percent target uses EvonInfer as both the incumbent and challenger.
 UPLIFT_EVIDENCE ?= docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json
 perf-uplift-lint:
 	uv run --locked python scripts/check_m2_uplift.py "$(UPLIFT_EVIDENCE)" $(if $(UPLIFT_REPEAT),--repeat "$(UPLIFT_REPEAT)")
+
+perf-state-lint:
+	uv run --locked python scripts/check_m2_gate_state.py $(if $(STATE_EVIDENCE),"$(STATE_EVIDENCE)") $(if $(STATE_WORKER),--worker "$(STATE_WORKER)") $(if $(STATE_BUNDLE),--bundle "$(STATE_BUNDLE)")
 
 perf-journal-lint:
 	$(PYTHON) scripts/perf_journal.py check
