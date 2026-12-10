@@ -64,16 +64,25 @@ def test_site_links_and_mac_measurements():
         if link.startswith("#"):
             assert url.fragment in page.ids, link
         elif not url.netloc:
-            assert (PUBLIC / url.path.lstrip("/")).is_file(), link
+            asset = PUBLIC / url.path.lstrip("/")
+            if url.path.endswith("/"):
+                asset /= "index.html"
+            assert asset.is_file(), link
         elif (
             url.netloc == "github.com"
             and "/flyinweb/evoninfer/blob/main/" in url.path
         ):
             assert (ROOT / url.path.split("/blob/main/")[1]).is_file(), link
-    assert 'content="https://evonwork.vercel.app/assets/social.jpg"' in PAGE
-    assert (PUBLIC / "assets/social.jpg").is_file()
-    assert "100% local." in PAGE and "100% open source." in PAGE
-    assert "Built for top-tier agent performance on Mac." in PAGE
+    share_image = "assets/evonwork-local-and-shared.jpg"
+    assert (
+        f'content="https://evonwork.vercel.app/{share_image}?v=tailnet"' in PAGE
+    )
+    assert (PUBLIC / share_image).is_file()
+    markup = " ".join(PAGE.split())
+    hero = markup.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
+    heading = hero.split('<h1 id="hero-heading">', 1)[1].split("</h1>", 1)[0]
+    assert "100% local." in heading and "100% open source." in hero
+    assert "Your own AI." in hero and "At full speed." in hero
     assert "open-source" in page.ids
     release = evidence("production-agents-repeat")["combined"]
     first = evidence("production-agents")["combined"]
@@ -89,6 +98,11 @@ def test_site_links_and_mac_measurements():
     assert release["installed_passed"] == first["installed_passed"] == 32
     assert release["stock_passed"] == first["stock_passed"] == 25
     metal = evidence("qwen4-m2max")
+    single = metal["initial_totals"]["default"]["single"]
+    assert f"<strong>{single['correct_jobs_per_minute']:.2f}</strong>" in hero
+    assert f"{single['passed']}/{single['requested']} recurrent jobs" in hero
+    assert f"{single['native_decode_tps']:.1f} tok/s" in hero
+    assert f"{single['wall_s']:.2f} seconds" in markup
     assert page.bars["single"] == [
         f"{metal['initial_totals'][arm]['single']['correct_jobs_per_minute']:.2f}"
         for arm in ("default", "embedded")
@@ -136,6 +150,38 @@ def website():
 
 
 @pytest.mark.browser
+def test_bot_name_preview_and_single_client_evidence(website):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        try:
+            context = browser.new_context()
+            page = context.new_page()
+            page.goto(website, wait_until="networkidle")
+            field = page.get_by_role("textbox", name="Preview your bot name")
+            name = page.locator("[data-bot-name]")
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
+            field.fill("Café & Studio")
+            expect(name).to_have_text("Café & Studio")
+            assert not requests
+            assert not urlsplit(page.url).query
+            field.fill("   ")
+            expect(name).to_have_text("EvonBot")
+            field.fill("Release desk")
+            fresh = context.new_page()
+            fresh.goto(website)
+            expect(fresh.locator("[data-bot-name]")).to_have_text("EvonBot")
+            page.locator(".hero-result").click()
+            expect(page.locator("#single")).to_be_visible()
+            expect(page.locator("#single h3")).to_have_text("48.37")
+            assert urlsplit(page.url).fragment == "single"
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
 def test_mac_website_controls_and_compact_window(website):
     from playwright.sync_api import expect, sync_playwright
 
@@ -172,11 +218,11 @@ def test_mac_website_controls_and_compact_window(website):
             expect(capture).to_be_focused()
             page.set_viewport_size({"width": 430, "height": 830})
             page.get_by_role("button", name="Open navigation").click()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Compare"
             ).click()
             assert page.url.endswith("#compare")
-            assert not page.get_by_role("navigation").is_visible()
+            assert not page.get_by_role("navigation", name="Main").is_visible()
             assert page.evaluate(
                 "document.documentElement.scrollWidth === innerWidth"
             )
@@ -219,6 +265,67 @@ def test_mobile_site_touch_history_and_screenshot_size(
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(website)
+            personal = page.get_by_role("tab", name="My MacBook")
+            team = page.get_by_role("tab", name="Family & team")
+            expect(personal).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#my-macbook picture img")).to_be_in_viewport(
+                ratio=0.5
+            )
+            team.tap()
+            expect(
+                page.get_by_role("tabpanel", name="Family & team")
+            ).to_be_visible()
+            expect(page.locator("#my-macbook")).to_be_hidden()
+            expect(team).to_have_attribute("aria-selected", "true")
+            assert page.url.endswith("#family-team")
+            shared_image = page.locator("#family-team picture img")
+            expect(shared_image).to_be_in_viewport(ratio=0.5)
+            assert "bot-shared-mac" in shared_image.evaluate(
+                "async e => { await e.decode(); return e.currentSrc; }"
+            )
+            scene = page.locator("#family-team .shared-art")
+            for view, word in (
+                ("Home", "hike"),
+                ("Office", "code review"),
+                ("Train", "meeting notes"),
+            ):
+                radio = scene.get_by_role("radio", name=view, exact=True)
+                radio.tap()
+                expect(radio).to_be_checked()
+                expect(scene).to_have_attribute(
+                    "data-network-view", view.lower()
+                )
+                expect(scene.locator(".network-description")).to_contain_text(
+                    word
+                )
+                assert "bot-shared-mac.webp" in shared_image.evaluate(
+                    "async e => { await e.decode(); return e.currentSrc; }"
+                )
+            scene.get_by_role("radio", name="Network", exact=True).tap()
+            expect(scene.locator(".network-hotspots")).to_be_visible()
+            scene.locator('.network-hotspots label[for="view-office"]').tap()
+            expect(
+                scene.get_by_role("radio", name="Office", exact=True)
+            ).to_be_checked()
+            scene.get_by_role("radio", name="Office", exact=True).focus()
+            page.keyboard.press("ArrowLeft")
+            expect(
+                scene.get_by_role("radio", name="Home", exact=True)
+            ).to_be_checked()
+            scene.get_by_role("radio", name="Network", exact=True).tap()
+            page.reload()
+            expect(team).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#family-team")).to_contain_text(
+                "Mac mini or Mac Studio"
+            )
+            expect(page.locator("#family-team")).to_contain_text("Tailscale")
+            team.focus()
+            page.keyboard.press("ArrowLeft")
+            expect(personal).to_be_focused()
+            expect(personal).to_have_attribute("aria-selected", "true")
+            page.go_back()
+            expect(team).to_have_attribute("aria-selected", "true")
+            personal.tap()
             chooser = page.get_by_role("combobox", name="Benchmark workload")
             first_workload = chooser.input_value()
             chooser.select_option("energy")
@@ -227,12 +334,12 @@ def test_mobile_site_touch_history_and_screenshot_size(
             menu = page.get_by_role("button", name="Open navigation")
             assert menu.bounding_box()["height"] >= 44
             menu.tap()
-            expect(page.get_by_role("navigation")).to_be_visible()
+            expect(page.get_by_role("navigation", name="Main")).to_be_visible()
             page.go_back()
             expect(menu).to_be_visible()
-            expect(page.get_by_role("navigation")).to_be_hidden()
+            expect(page.get_by_role("navigation", name="Main")).to_be_hidden()
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Product", exact=True
             ).tap()
             expect(page.locator("#product-heading")).to_be_focused()
@@ -241,7 +348,10 @@ def test_mobile_site_touch_history_and_screenshot_size(
             img = capture.locator("img")
             img.scroll_into_view_if_needed()
             size = img.evaluate(
-                "(e) => [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight]"
+                """async e => {
+                    await e.decode();
+                    return [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight];
+                }"""
             )
             assert size[2] and abs(size[0] / size[1] - size[2] / size[3]) < 0.02
             capture.tap()
@@ -271,7 +381,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             close.tap()
             expect(viewer).to_be_hidden()
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Agent lab"
             ).tap()
             choice = page.get_by_role("combobox", name="Benchmark workload")
@@ -286,7 +396,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             page.reload()
             expect(choice).to_have_value("prefix")
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Compare"
             ).tap()
             expect(page.locator("#compare-heading")).to_be_focused()
@@ -312,7 +422,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             compare.select_option("")
             assert page.locator(".compare-table tbody tr:visible").count() > 5
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Open source", exact=True
             ).tap()
             expect(page.locator("#source-heading")).to_be_focused()
@@ -320,6 +430,66 @@ def test_mobile_site_touch_history_and_screenshot_size(
                 page.get_by_role("link", name="Explore the source")
             ).to_have_attribute("href", "https://github.com/flyinweb/evoninfer")
             assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+def test_footer_feedback_links_and_private_draft(website):
+    from playwright.sync_api import expect, sync_playwright
+
+    chooser = "https://github.com/flyinweb/evoninfer/issues/new/choose"
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        try:
+            context = browser.new_context(
+                viewport={"width": 320, "height": 568},
+                permissions=["clipboard-read", "clipboard-write"],
+            )
+            page = context.new_page()
+            page.goto(website + "/#feedback")
+            channels = page.get_by_role("navigation", name="Feedback channels")
+            expect(
+                channels.get_by_role("link", name="GitHub Issues")
+            ).to_have_attribute("href", chooser)
+            channels.get_by_role("link", name="Discord feedback").click()
+            expect(page).to_have_url(website + "/discord/")
+            expect(page.get_by_role("heading", level=1)).to_have_text(
+                "Discord feedback"
+            )
+            expect(
+                page.get_by_role("link", name="Open GitHub Issues")
+            ).to_have_attribute("href", chooser)
+            invite = urlsplit(
+                page.get_by_role(
+                    "link", name="Join #feedback on Discord"
+                ).get_attribute("href")
+            )
+            assert invite.scheme == "https" and invite.netloc == "discord.gg"
+            assert invite.path.strip("/").isalnum()
+            draft = page.get_by_label("Your draft")
+            text = "Timed out when opening a new workspace."
+            requests = []
+            page.on("request", lambda r: requests.append(r.url))
+            draft.fill(text)
+            page.get_by_role("button", name="Copy draft").click()
+            expect(page.get_by_role("status")).to_have_text("Draft copied.")
+            assert page.evaluate("navigator.clipboard.readText()") == text
+            page.evaluate(
+                "Object.defineProperty(navigator,'clipboard',{value:undefined})"
+            )
+            page.get_by_role("button", name="Copy draft").click()
+            expect(draft).to_be_focused()
+            assert draft.evaluate(
+                "e => e.selectionEnd - e.selectionStart"
+            ) == len(text)
+            assert not requests
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            fresh = context.new_page()
+            fresh.goto(website + "/discord/")
+            expect(fresh.get_by_label("Your draft")).not_to_have_value(text)
         finally:
             browser.close()
 
@@ -365,11 +535,59 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
-    candidate = evidence("performance-gate")
-    sec = sum(t["fused"]["wall_s"] for t in candidate["trials"])
-    passed = sum(
-        c["passed"] for t in candidate["trials"] for c in t["fused"]["cases"]
+    page = " ".join(PAGE.split())
+    timing = evidence("m2max-candidate-96-timing")
+    rates = {}
+    for arm in ("fused", "stock"):
+        runs = [trial[arm] for trial in timing["trials"]]
+        outcomes = [case["passed"] for run in runs for case in run["cases"]]
+        rates[arm] = 60 * sum(outcomes) / sum(run["wall_s"] for run in runs)
+        assert (
+            f"completed {sum(outcomes)}/{len(outcomes)} at {rates[arm]:.2f}"
+            in page
+        )
+    gain = 100 * (rates["fused"] / rates["stock"] - 1)
+    assert f"The pooled gain was {gain:.1f}%" in page
+    assert sum(not row["failures"] for row in timing["cohort_checks"]) == 1
+    assert (
+        len(timing["cohort_checks"]) == 3
+        and not timing["combined"]["qualified"]
     )
-    assert "experimental M2 Max" in PAGE
-    assert f"completed {passed}/64 at {60 * passed / sec:.2f}" in PAGE
-    assert "checks still block promotion" in PAGE
+    assert "One of three cohorts reached the 40% release threshold" in page
+    recurrent = evidence("m2max-candidate-96-quality")["recurrent"]["trials"]
+    tps = sum(r["output_tokens"] for r in recurrent) / sum(
+        r["elapsed_s"] for r in recurrent
+    )
+    passed = sum(r["passed"] for r in recurrent)
+    total = sum(r["requested_jobs"] for r in recurrent)
+    assert (
+        f"{passed}/{total} single-client tickets at {tps:.2f} tok/s end to end"
+        in page
+    )
+    assert "Two coding exercises and two multi-turn tool-use cases" in page
+    arms = evidence("macos-agent-peers")["arms"]
+    for name in ("evon", "nano77cache"):
+        first_turn = arms[name]["per_turn"][0]
+        cold_starts = len(arms[name]["seeds"])
+        warm_calls = first_turn["calls"] - cold_starts
+        assert f"{first_turn['cached_tokens'] // warm_calls:,}" in page
+        assert f"{first_turn['native_prefill_seconds']:.2f} s" in page
+
+
+def test_mac_downloads_use_one_versioned_github_release():
+    page = Inventory()
+    page.feed(PAGE)
+    releases = "https://github.com/flyinweb/evoninfer/releases"
+    tag = "v0.1.0-preview.1"
+    image = f"{releases}/download/{tag}/EvonWork-0.1.0-arm64.dmg"
+    assert page.links.count(image) == 3
+    assert f"{image}.sha256" in page.links
+    assert f"{releases}/tag/{tag}" in page.links
+    assert (
+        f"https://github.com/flyinweb/evoninfer/blob/{tag}/docs/model-setup.md#review-storage-and-memory"
+        in page.links
+    )
+    setup = " ".join(PAGE.split()).split('id="start"', 1)[1]
+    assert "Apple silicon · macOS 15 or later" in setup
+    assert "select existing weights" in setup
+    assert "Build from source" in setup
