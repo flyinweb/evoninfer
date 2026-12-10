@@ -34,6 +34,7 @@ def overlay(source, register_gate):
 
 
 def main():
+    """Build and check all pipelines before returning the experimental archive."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--reference-build", required=True, type=Path)
