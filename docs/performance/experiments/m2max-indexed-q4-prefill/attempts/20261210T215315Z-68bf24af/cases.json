@@ -1,0 +1,44 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "order": [
+    "control",
+    "indexed",
+    "indexed",
+    "control"
+  ],
+  "arms": [
+    {
+      "name": "control",
+      "preset_sha256": "28fd8157937d79e95888c2a1ad50e86b779b62b9b0d2c2039d26b45038d48851",
+      "binary_sha256": "df91bfec5fe203e987b37652f570b8da4584537a6ec86dc7d24d39805a9ce619",
+      "cases": [],
+      "outside_cpu": {
+        "interval_s": 3,
+        "limit_cpu_pct": 300,
+        "samples": [
+          {
+            "elapsed_s": 0.0,
+            "total_cpu_pct": 916.4,
+            "max_cpu_pct": 796.1
+          },
+          {
+            "elapsed_s": 3.04,
+            "total_cpu_pct": 1178.3,
+            "max_cpu_pct": 742.7
+          }
+        ],
+        "contended": true
+      },
+      "error": "CpuContention: Sustained external CPU load before the timed arm"
+    }
+  ],
+  "ticket_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be",
+  "native_input_sha256": "1b6ce38d4dbd3e13047a937f7b9834e36a4d36df4b210ceb816e4578b46f9237"
+}

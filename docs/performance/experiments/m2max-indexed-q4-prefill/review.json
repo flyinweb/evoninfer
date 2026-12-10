@@ -1,14 +1,16 @@
 {
   "decision": "iterate",
   "attempts": {
-    "20261210T205254Z-b4c48f06": "a8bc3c32d7bda3b2ef370c7db887f1b069622527ba5e6a40172c92a916dd2be4"
+    "20261210T205254Z-b4c48f06": "a8bc3c32d7bda3b2ef370c7db887f1b069622527ba5e6a40172c92a916dd2be4",
+    "20261210T215315Z-68bf24af": "e6680394d560d1e2e889b57539d2646a20a4f794732b77d8465eee824d22c430"
   },
-  "observation": "The incumbent completed the 128-token warmup and all five input lengths. Sustained outside CPU usage invalidated this arm before the first indexed worker started.",
-  "limits": "This attempt contains no measured indexed kernel or paired speed. Full vocabulary scores and every input remain in the ledger.",
+  "observation": "In the first attempt the incumbent completed the 128-token warmup and all five input lengths, then outside CPU use invalidated the arm. In the second attempt external CPU sampled 916.4 and 1178.3 percent before the first warmup. The monitor stopped it immediately. Both ledgers are retained.",
+  "limits": "Neither quiet-host attempt reached an indexed worker. These attempts provide no qualified paired service or native wall-time gain. The independently reviewed same-process GPU clock and full-score studies remain separate.",
   "lesson": "A quiet host at process start cannot guarantee clean conditions across a complete prompt ladder.",
-  "next": "Repeat the predeclared native comparison when the incumbent and both indexed workers can complete. Record the actual dispatch and bytes avoided alongside complete score equality.",
+  "next": "Use the full-score and GPU-command studies for direction and repeat this exact quiet-host protocol when sustained external compute no longer excludes the control.",
   "evidence": {
-    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json": "aa480387227eb8e7c06657318b43bda017be42a08acb64a3d2dd38ccc9a0777f"
+    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json": "aa480387227eb8e7c06657318b43bda017be42a08acb64a3d2dd38ccc9a0777f",
+    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T215315Z-68bf24af/cases.json": "cfc65b660354e6da38bb4b511967ebc99b29d8f5910c952f48650c8c0944475b"
   },
   "claims": []
 }

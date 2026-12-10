@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T214904Z-1492c9e0": "4bd6f57c530fd37e12ea2184c80a0159e04c0baff66729b1e453c1d0062f8433"
+  },
+  "observation": "Both complete profiles passed all 32 single-client recurrent jobs and every warmup on seeds 2609 and 2610. The source control took 73.904 s at 25.98 correct jobs/min with 6431 output tokens. The stable gate took 70.433 s at 27.26 with 5757. All four timed arms had sustained outside CPU load. Both profiles generated 1726 non-reasoning tokens in total. The entire 674-token difference is accounted for by metered reasoning (4705 and 4031). On 2609 the first different API reply is the final answer of ticket 1 on the same input history. On 2610 it is the first tool selection, also on identical history. The two seeds moved in opposite directions for token count.",
+  "limits": "These are observed loaded rates for two complete seeds. The predeclared 67.72 threshold and the original 48.37/39.69 s maximum were not reached. That historical worker generated 3502 tokens and did not record per-turn reasoning or message hashes. This ledger cannot attribute those original tokens to a specific branch or account for historical machine conditions.",
+  "lesson": "A repeatable short-row operation alone does not reproduce the historical end-to-end trajectory. On present paired workloads visible non-reasoning lengths were identical in aggregate, while earlier divergent model completions propagated through later prompts. The archived per-ticket wall and reasoning token counts permit a subsequent comparison to localize the first changed response without logging reasoning text.",
+  "next": "Recheck broad task grading before moving the gate into a product profile. A future deterministic proposal that preserves low effort must reduce wall time and reasoning overhead on both whole seeds, keep the original history contract, and pass independent quality and timing runs.",
+  "evidence": {
+    "docs/performance/experiments/m2max-vector-recurrent-source/paired-turns.json": "74978d251932ff1e0932f12c644cfbc6d9b0406ca1102de03f339ba127ce7956",
+    "docs/performance/experiments/m2max-vector-recurrent-source/attempts/20261210T214904Z-1492c9e0/cases.json": "fba3a8a88930d5196c967606fdd3ce4dfde8291530ecac23af3cf1952b716ebb"
+  },
+  "claims": []
+}
