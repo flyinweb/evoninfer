@@ -326,16 +326,16 @@
       </section>
       <div class="proof-rail">
         <div class="shell proof-inner">
-          <a href="#mac-runtimes"
-            ><strong>{{ p95 }} s</strong
+          <a href="#four-client"
+            ><strong>{{ comparison_p95 }} s</strong
             ><span
               >P95 ticket time<small
-                >Shipping build · {{ clients }} clients</small
+                >Four-client CI benchmark</small
               ></span
             ></a
           >
-          <a href="#mac-runtimes"
-            ><strong>{{ passed }}<span>/{{ total }}</span></strong
+          <a href="#four-client"
+            ><strong>{{ comparison_passed }}<span>/{{ total }}</span></strong
             ><span
               >Verified CI work orders<small
                 >{{ clients }} clients · one M2 Max</small
@@ -526,9 +526,7 @@
           <p class="kicker"><span class="rule"></span>Agent lab</p>
           <h2 id="lab-heading">How fast does the work get done?</h2>
           <p class="section-lede wide">
-            The four-client CI comparison counts a ticket only when the agent calls the right tool with the
-            right arguments and returns the observed status and receipt. Failed
-            attempts stay on the clock.
+            One client carries CI tickets through a continuing conversation. Four clients handle independent tickets in the runtime comparison. Both tests count correct tool calls and verified results over the full elapsed time.
           </p>
           <div class="bench" data-tabs>
             <label class="compact-workload picker" for="workload-choice">
@@ -557,21 +555,24 @@
               >
                 <div class="bench-story">
                   <span class="figure-kind"
-                    >Signed Mac installer · {{ title }} · {{ date }}</span
+                    >M2 Max record · one client · {{ peak_date }}</span
                   >
-                  <h3>{{ rate }}</h3>
+                  <h3>{{ peak_rate }}</h3>
                   <p>
-                    correct CI jobs per minute on the signed installer. Four clients completed {{ passed }}/{{ total }} tickets in {{ wall }} s on a 96 GiB M2 Max. The comparison uses the same four seeds and grader for every runtime. Peer measurements are dated {{ peer_date }}.
+                    correct agent jobs per minute in a continuing conversation. {{ peak_profile }} ({{ peak_kind }}) completed {{ peak_passed }}/{{ peak_total }} recurring tickets in {{ peak_wall }} seconds on our 96 GiB M2 Max.
                   </p>
                   <div class="sources">
-                    <a href="{{ evidence }}">Signed installer case records</a>
+                    <a href="{{ peak_source }}">Single-client record</a>
+                    <a href="#four-client">Four-client runtime chart</a>
+                  </div>
+                  <p>
+                    Four clients completed {{ comparison_passed }}/{{ total }} independent CI tickets in {{ comparison_wall }} seconds with EvonInfer ({{ comparison_profile }}), or <strong>{{ comparison_rate }} correct jobs/min</strong> on {{ comparison_date }}. Each chart row uses the same four seeds, input fingerprints and grader.
+                  </p>
+                  <div class="sources">
+                    <a href="{{ comparison_source }}">Four-client run</a>
                     <a
                       href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
-                      >Peer case records</a
-                    ><a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/macos-agent-comparison.md"
-                      >Method and configurations</a
-                    >
+                      >Other peer runs · {{ peer_date }}</a>
                   </div>
                   <p>
                     In a separate 96-ticket trial, the experimental M2 Max
@@ -607,24 +608,24 @@
                     >
                   </div>
                 </div>
-                <div class="chart">
+                <div class="chart" id="four-client">
                   <h4>
-                    Correct jobs per minute <small>Higher is better</small>
+                    Four-client CI comparison <small>Correct jobs/min</small>
                   </h4>
                   <p class="profile-label">
                     Identical MLX target and draft files
                   </p>
                   <div class="bar">
                     <div>
-                      <span>EvonInfer · {{ title }}</span><strong>{{ rate }}</strong>
+                      <span>EvonInfer · {{ comparison_profile }}</span><strong>{{ comparison_rate }}</strong>
                     </div>
                     <meter
-                      aria-label="EvonInfer · {{ title }} correct jobs per minute"
+                      aria-label="EvonInfer · {{ comparison_profile }} correct jobs per minute"
                       min="0"
                       max="{{ axis }}"
-                      value="{{ rate }}"
+                      value="{{ comparison_rate }}"
                     ></meter
-                    ><small>{{ passed }}/{{ total }} passed · P95 {{ p95 }} s</small>
+                    ><small>{{ comparison_passed }}/{{ total }} passed · P95 {{ comparison_p95 }} s · {{ comparison_date }}</small>
                   </div>
                   <div class="bar control">
                     <div>
@@ -637,7 +638,7 @@
                       max="{{ axis }}"
                       value="{{ nano77cache_rate }}"
                     ></meter
-                    ><small>{{ nano77cache_passed }}/{{ total }} passed · P95 {{ nano77cache_p95 }} s</small>
+                    ><small>{{ nano77cache_passed }}/{{ total }} passed · P95 {{ nano77cache_p95 }} s · {{ nano77cache_date }}</small>
                   </div>
                   <div class="bar alternate">
                     <div><span>oMLX 0.8.6rc1</span><strong>{{ omlx_rate }}</strong></div>
@@ -701,6 +702,7 @@
                     covers all requested tickets. llama.cpp used a different
                     GGUF quantizer and template. Ollama used its GGUF import and
                     a separate run order. Every measured failure counts.
+                    <a href="{{ evidence }}">Signed installer records · {{ title }} · {{ date }}</a>
                   </p>
                 </div>
               </article>
@@ -780,24 +782,24 @@
                   <span class="figure-kind">M2 Max record · one client · {{ peak_date }}</span>
                   <h3>{{ peak_rate }}</h3>
                   <p>correct recurrent agent jobs per minute. {{ peak_profile }} completed {{ peak_passed }}/{{ peak_total }} in {{ peak_wall }} seconds on our 38-core GPU, 96 GiB M2 Max. The record uses both fixed seeds and includes the first ticket in each conversation.</p>
-                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. Every ticket checks the tool, arguments, status and receipt. The record-setting run decoded at {{ peak_decode }} tok/s and delivered {{ peak_e2e }} output tok/s end to end.</p>
+                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. A ticket passes when the agent calls the correct tool with the right arguments and reports the exact status and receipt.</p>
                   <div class="sources">
                     <a href="{{ peak_source }}">Record-setting run</a>
-                    <a href="{{ release_single_source }}">Latest installer repeat</a>
-                    <a href="#mac-runtimes">Four-client comparison</a>
+                    <a href="{{ release_single_source }}">Installer record · {{ release_single_date }}</a>
+                    <a href="#four-client">Four-client comparison</a>
                   </div>
+                  <details class="candidate-detail">
+                    <summary>Signed installer diagnostics · {{ title }}</summary>
+                    <p>The record run generated {{ peak_tokens }} tokens at {{ peak_decode }} tok/s during decoding ({{ peak_e2e }} tok/s end to end). The signed installer generated {{ release_single_tokens }} tokens at {{ release_single_decode }} tok/s during decoding ({{ release_single_e2e }} tok/s end to end).</p>
+                    <p>Every attempt counts toward elapsed time. The installer passed {{ release_single_passed }} tickets in {{ release_single_wall }} seconds, giving {{ release_single_rate }} correct jobs per minute.</p>
+                  </details>
                 </div>
                 <div class="chart">
                   <h4>Correct recurrent jobs/min <small>Same 32 tickets</small></h4>
                   <div class="bar">
-                    <div><span>{{ title }} · signed installer</span><strong>{{ release_single_rate }}</strong></div>
-                    <meter aria-label="Shipping installer, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ release_single_rate }}"></meter>
-                    <small>{{ release_single_passed }}/{{ peak_total }} passed · {{ release_single_wall }} s · {{ release_single_date }}</small>
-                  </div>
-                  <div class="bar alternate">
-                    <div><span>Historical tuned default</span><strong>{{ single_rate }}</strong></div>
-                    <meter aria-label="Tuned default, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ single_rate }}"></meter>
-                    <small>{{ default_single_grade }} passed · {{ single_wall }} seconds · {{ single_date }}</small>
+                    <div><span>{{ peak_profile }} · {{ peak_kind }}</span><strong>{{ peak_rate }}</strong></div>
+                    <meter aria-label="M2 Max record, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ peak_rate }}"></meter>
+                    <small>{{ peak_passed }}/{{ peak_total }} passed · {{ peak_wall }} seconds · {{ peak_date }}</small>
                   </div>
                   <div class="bar control">
                     <div><span>Historical embedded draft</span><strong>{{ embedded_single_rate }}</strong></div>
@@ -1092,13 +1094,12 @@
         <h2 id="compare-heading">Compare local AI on Mac.</h2>
         <p class="section-lede wide">
           Explore Mac workspaces, servers and model libraries for Apple silicon.
-          The table uses {{ total }} CI tickets and four clients. EvonWork was measured {{ date }}. Peer runs are from {{ peer_date }}. Choose a
+          The table uses {{ total }} independent CI tickets and four clients. EvonInfer’s measured configuration was {{ comparison_profile }} on {{ comparison_date }}. Peer runs are from {{ peer_date }}. Choose a
           project to see its configuration beside EvonWork.
         </p>
         <p class="compare-experiment">
-          <a class="text-link" href="#mac-runtimes"
-            >See the shipping benchmark and the separate candidate trial</a
-          >
+          <a class="text-link" href="#mac-runtimes">M2 Max record · {{ peak_rate }} correct recurrent jobs/min with one client</a>
+          <a class="text-link" href="#four-client">Four-client chart</a>
         </p>
         <label class="project-filter picker" for="project-choice"
           ><span>Compare EvonWork with</span
@@ -1121,20 +1122,20 @@
             </thead>
             <tbody>
               <tr class="own" data-project="EvonWork" data-arm="evon">
-                <th scope="row">EvonWork<small>EvonInfer · {{ title }}</small></th>
+                <th scope="row">EvonWork<small>EvonInfer · {{ comparison_profile }}</small></th>
                 <td>
                   Open-source Mac client with file tools, approval controls and
-                  per-call traces. The measured endpoint was the signed {{ title }} installer, measured {{ date }}.
+                  per-call traces. Four-client measurement from {{ comparison_date }}.
                 </td>
                 <td>
-                  <strong>{{ rate }}</strong
+                  <strong>{{ comparison_rate }}</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>{{ passed }}/{{ total }} passed · P95 {{ p95 }} s</small>
+                  ><small>{{ comparison_passed }}/{{ total }} passed · P95 {{ comparison_p95 }} s</small>
                 </td>
                 <td>
                   <a
-                    href="{{ evidence }}"
+                    href="{{ comparison_source }}"
                     >Run record</a
                   >
                 </td>
@@ -1148,8 +1149,8 @@
                 </th>
                 <td>
                   The same upstream binary, adapter, MLX target and draft. A
-                  fresh cartridge directory enabled its native prefix cache; the
-                  disk budget stayed at its 12 GiB default.
+                  fresh cartridge directory enabled its native prefix cache with
+                  a 12 GiB disk budget. Measured {{ nano77cache_date }}.
                 </td>
                 <td>
                   <strong>{{ nano77cache_rate }}</strong
@@ -1159,7 +1160,7 @@
                 </td>
                 <td>
                   <a
-                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    href="{{ nano77cache_source }}"
                     >Run record</a
                   >
                 </td>

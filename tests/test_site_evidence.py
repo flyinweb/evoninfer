@@ -114,10 +114,11 @@ def test_peak_cannot_be_switched_to_the_four_client_shipping_binding(
 @pytest.mark.parametrize(
     "old,wrong",
     [
-        ("<h3>{{ rate }}</h3>", "<h3>45.00</h3>"),
-        ('value="{{ rate }}"', 'value="{{ single_rate }}"'),
+        ("<h3>{{ peak_rate }}</h3>", "<h3>{{ rate }}</h3>"),
+        ('value="{{ comparison_rate }}"', 'value="{{ peak_rate }}"'),
+        ("{{ release_single_decode }} tok/s", "{{ peak_decode }} tok/s"),
         (
-            '<strong>{{ rate }}</strong\n                  ><span class="mobile-unit"',
+            '<strong>{{ comparison_rate }}</strong\n                  ><span class="mobile-unit"',
             '<strong>45.00</strong\n                  ><span class="mobile-unit"',
         ),
     ],
@@ -146,6 +147,52 @@ def test_only_unpublished_drafts_can_use_github_temporary_asset_address():
     gate.check_asset(record, release, record["source"])
 
 
+def test_four_client_chart_uses_matched_evidence_and_preserves_the_latest_control():
+    from site_comparison import comparison_values, measured_profiles
+
+    docs = ROOT / "docs/evidence"
+    catalog = gate.load(ROOT / "website/four-client-profiles.json")
+    record = gate.current_record()
+    reference = gate.load(docs / "qualified-agents.json")
+    profiles = measured_profiles(
+        docs,
+        catalog,
+        gate.load(docs / "macos-agent-peers.json"),
+        record["hardware"],
+        reference,
+    )
+    newest, measured, control = max(profiles, key=lambda p: p[0]["recorded_at"])
+    faster = dict(
+        measured, correct_per_minute=2 * measured["correct_per_minute"]
+    )
+    failing = dict(faster, passed=faster["requested"] - 1)
+    assert (
+        comparison_values(
+            profiles, [(failing, "2027-01-02", "Probe", "/probe")]
+        )["comparison_source"]
+        != "/probe"
+    )
+    promoted = comparison_values(
+        profiles, [(faster, "2027-01-02", "Installer", "/installer")]
+    )
+    assert promoted["comparison_source"] == "/installer"
+    assert (
+        promoted["nano77cache_rate"] == f"{control['correct_per_minute']:.2f}"
+    )
+    assert promoted["nano77cache_source"] == newest["source"]
+    with pytest.raises(ValueError, match="Register"):
+        measured_profiles(docs, [], {}, {}, reference)
+    wrong = [dict(entry, sha256="0" * 64) for entry in catalog]
+    with pytest.raises(ValueError, match="published source"):
+        measured_profiles(
+            docs,
+            wrong,
+            gate.load(docs / "macos-agent-peers.json"),
+            record["hardware"],
+            reference,
+        )
+
+
 def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
     import site_peak
 
@@ -169,6 +216,11 @@ def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
     )["trials"]
     assert d["release_single_passed"] == sum(
         c["passed"] for t in original for c in t["cases"]
+    )
+    tokens = sum(c["output_tokens"] for t in original for c in t["cases"])
+    assert d["release_single_tokens"] == f"{tokens:,}"
+    assert d["release_single_decode"] == (
+        f"{tokens / sum(t['decode_s'] for t in original):.2f}"
     )
     damaged = copy.deepcopy(original)
     damaged[0]["cases"].pop()

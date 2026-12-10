@@ -17,6 +17,7 @@ from pathlib import Path
 from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
 from score_agent_trials import pool_trials
+from site_comparison import comparison_values, measured_profiles, source_url
 from site_history import historical_values
 from site_peak import peak_values
 
@@ -155,7 +156,35 @@ def values(record):
                 key + "_p95": f"{one['p95_job_s']:.2f}",
             }
         )
-    data["axis"] = max(1, math.ceil(max(rates)))
+    catalog = load(ROOT / "website/four-client-profiles.json")
+    profiles = measured_profiles(
+        docs, catalog, peers, record["hardware"], reference
+    )
+    installers = []
+    for path in sorted((PUBLIC / "benchmarks").glob("v*.json")):
+        release = record if path.stem == tag else load(path)
+        if release["revisions"] == record["revisions"]:
+            installers.append(
+                (
+                    pool
+                    if path.stem == tag
+                    else checked_record(release, reference),
+                    release["completed_at"][:10],
+                    release["tag"] + " · signed installer",
+                    "/benchmarks/" + path.name,
+                )
+            )
+    data.update(comparison_values(profiles, installers))
+    data["axis"] = max(
+        1,
+        math.ceil(
+            max(
+                *rates,
+                float(data["comparison_rate"]),
+                float(data["nano77cache_rate"]),
+            )
+        ),
+    )
     metal = load(docs / "qwen4-m2max.json")
     trials = [
         t["single"] for t in metal["initial_trials"] if t["mode"] == "default"
@@ -206,45 +235,72 @@ def render(data):
             "release_single_rate",
             "release_single_passed",
             "release_single_source",
+            "peak_tokens",
+            "peak_decode",
+            "release_single_tokens",
+            "release_single_decode",
         )
     ):
         raise ValueError(
             "The recurrent panel must show the full-cohort peak, fastest seed and shipping repeat"
         )
-    for scope, start, end in [
-        ("release panel", 'id="mac-runtimes"', 'id="concurrent"'),
-        ("comparison", 'data-arm="evon"', 'data-arm="nano77cache"'),
-    ]:
-        section = template.split(start, 1)[1].split(end, 1)[0]
-        if not all(
-            "{{ " + key + " }}" in section
-            for key in (
-                "rate",
-                "p95",
-                "passed",
-                "total",
-                "date",
-                "title",
-                "evidence",
-            )
-        ):
-            raise ValueError(f"Missing signed release binding in {scope}")
     panel = template.split('id="mac-runtimes"', 1)[1].split(
         'id="concurrent"', 1
     )[0]
+    intro, chart = panel.split('id="four-client"', 1)
+    if (
+        re.findall(r"<h3>(.*?)</h3>", intro, re.S) != ["{{ peak_rate }}"]
+        or not all(
+            "{{ " + key + " }}" in intro
+            for key in (
+                "peak_profile",
+                "peak_kind",
+                "peak_source",
+                "peak_passed",
+                "peak_total",
+                "peak_wall",
+                "peak_date",
+            )
+        )
+        or "one client" not in intro.lower()
+    ):
+        raise ValueError(
+            "Mac runtimes and the homepage must lead with the same qualified single-client record"
+        )
     row = template.split('data-arm="evon"', 1)[1].split(
         'data-arm="nano77cache"', 1
     )[0]
+    for scope, section in (
+        ("four-client chart", chart),
+        ("comparison table", row),
+    ):
+        if not all(
+            "{{ " + key + " }}" in section
+            for key in (
+                "comparison_rate",
+                "comparison_p95",
+                "comparison_passed",
+                "total",
+                "comparison_date",
+                "comparison_profile",
+            )
+        ):
+            raise ValueError(
+                f"Missing matched four-client measurement in {scope}"
+            )
     if (
-        re.findall(r"<h3>(.*?)</h3>", panel, re.S) != ["{{ rate }}"]
+        "{{ comparison_source }}" not in row
+        or "{{ comparison_source }}" not in intro
+        or "{{ evidence }}" not in panel
         or not re.search(
-            r'<strong>{{ rate }}</strong>\s*</div>\s*<meter[^>]*value="{{ rate }}"',
-            panel,
+            r'<strong>{{ comparison_rate }}</strong>\s*</div>\s*<meter[^>]*value="{{ comparison_rate }}"',
+            chart,
         )
-        or "<strong>{{ rate }}</strong" not in row
+        or "<strong>{{ comparison_rate }}</strong" not in row
+        or not re.search(r'<meter[^>]*value="{{ peak_rate }}"', single)
     ):
         raise ValueError(
-            "The release heading, chart, meter and comparison table must all use the shipping rate"
+            "Every plotted rate must match its workload, measured configuration and case record"
         )
     return re.sub(
         r"{{ (\w+) }}",
@@ -413,6 +469,14 @@ def main():
             or os.getenv("VERCEL_ENV") == "production"
         ):
             online(record)
+            for entry in load(ROOT / "website/four-client-profiles.json"):
+                if (
+                    hashlib.sha256(fetch(source_url(entry))).hexdigest()
+                    != entry["sha256"]
+                ):
+                    raise ValueError(
+                        "The public four-client source differs from the report used by the chart"
+                    )
         if args.deployed:
             base = "https://evonwork.vercel.app"
             repeat_path = data["release_single_source"]
@@ -437,6 +501,9 @@ def main():
                 )
         print(
             f"Reference M2 Max peak · {data['peak_rate']} correct recurrent jobs/min · {data['peak_passed']}/{data['peak_total']} · one client · {data['peak_date']}"
+        )
+        print(
+            f"Mac runtime comparison · {data['comparison_rate']} correct CI jobs/min · {data['comparison_profile']} · cached nanoattention {data['nano77cache_rate']} · four clients"
         )
         print(
             f"{data['tag']} recurrent repeat · {data['release_single_rate']} correct jobs/min · {data['release_single_passed']}/{data['peak_total']} · one client · {data['release_single_date']}"

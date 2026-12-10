@@ -112,8 +112,7 @@ def test_site_links_and_mac_measurements():
     assert "M2 Max best" in hero and "One client" in hero
     assert f"{shipping['peak_decode']} tok/s native decode" in hero
     assert page.bars["single"] == [
-        shipping["release_single_rate"],
-        shipping["single_rate"],
+        shipping["peak_rate"],
         shipping["embedded_single_rate"],
     ]
     assert page.bars["metal"] == [
@@ -189,9 +188,19 @@ def test_bot_name_preview_and_reference_mac_peak(website):
                 metrics["peak_rate"]
             )
             expect(page.locator("#single .bar").first).to_contain_text(
-                metrics["release_single_rate"]
+                metrics["peak_rate"]
             )
             assert urlsplit(page.url).fragment == "single"
+            page.locator('#single a[href="#four-client"]').click()
+            expect(page.locator("#mac-runtimes h3")).to_have_text(
+                metrics["peak_rate"]
+            )
+            expect(page.locator("#four-client")).to_be_visible()
+            expect(page.locator("#four-client .bar").first).to_contain_text(
+                metrics["comparison_rate"]
+            )
+            page.go_back()
+            expect(page.locator("#single")).to_be_visible()
         finally:
             browser.close()
 
@@ -523,12 +532,34 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     assert set(arms) >= {"evon", "nano77", "nano75", "omlx", "llama"}
     assert len(inputs) == 32
     current = site_evidence.values(site_evidence.current_record())
-    assert page.bars["mac-runtimes"] == [
-        current["rate"]
-        if key == "evon"
-        else f"{arms[key]['correct_per_minute']:.2f}"
-        for key in page.rows
+    # Reconstruct the latest cached-stock control from exactly the same 32 inputs.
+    catalog = site_evidence.load(ROOT / "website/four-client-profiles.json")
+    latest = max(catalog, key=lambda r: r["measured_on"])
+    paired = site_evidence.load(ROOT / "docs/evidence" / latest["file"])
+    paired_runs = [
+        t for t in paired["trials"] if t["seed"] in report["workload"]["seeds"]
     ]
+    for arm in ("fused", "stock"):
+        assert {
+            (t["seed"], case["index"]): case["input_sha256"]
+            for t in paired_runs
+            for case in t[arm]["cases"]
+        } == inputs
+    stock_rows = [t["stock"] for t in paired_runs]
+    stock_cases = [c for t in stock_rows for c in t["cases"]]
+    stock_rate = (
+        60
+        * sum(c["passed"] for c in stock_cases)
+        / sum(t["wall_s"] for t in stock_rows)
+    )
+    stock_p95 = sorted(c["wall_s"] for c in stock_cases)[30]
+    expected = {
+        k: f"{arm['correct_per_minute']:.2f}" for k, arm in arms.items()
+    }
+    expected.update(
+        evon=current["comparison_rate"], nano77cache=f"{stock_rate:.2f}"
+    )
+    assert page.bars["mac-runtimes"] == [expected[key] for key in page.rows]
     for name, arm in arms.items():
         cases = [c for seed in arm["seeds"] for c in seed["cases"]]
         assert {
@@ -544,7 +575,16 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
         assert sum(arm["paired_with_evoninfer"].values()) == len(cases) == 32
         row = " ".join(page.rows[name])
         if name == "evon":
-            assert current["rate"] in row and f"P95 {current['p95']} s" in row
+            assert (
+                current["comparison_rate"] in row
+                and f"P95 {current['comparison_p95']} s" in row
+            )
+            assert current["comparison_profile"] in row
+            continue
+        if name == "nano77cache":
+            assert (
+                f"{stock_rate:.2f}" in row and f"P95 {stock_p95:.2f} s" in row
+            )
             continue
         assert f"{arm['correct_per_minute']:.2f}" in row
         assert f"{passed}/32 passed" in row
@@ -553,7 +593,7 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     for arm in arms.values():
         counts = [c for seed in arm["seeds"] for c in seed["cases"]]
         assert arm["per_turn"][0]["calls"] == len(counts)
-    assert f"<strong>{current['rate']}</strong" in PAGE
+    assert f"<strong>{current['comparison_rate']}</strong" in PAGE
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():

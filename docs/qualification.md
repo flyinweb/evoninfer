@@ -1,6 +1,6 @@
 # Local release qualification
 
-The benchmark tables below preserve their original run dates, workload and software revisions. For the installer currently offered for download, the website reports the measured release tag, UTC timestamp and individual case records. [Current signed-installer benchmark](https://evonwork.vercel.app/#mac-runtimes)
+The benchmark tables below preserve their original run dates, workload and software revisions. The website shows the M2 Max single-client record and the matched four-client runtime comparison. The chart links to the current signed installer’s dated case records. [Mac benchmark results](https://evonwork.vercel.app/#mac-runtimes)
 
 Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified memory running macOS 26.6.2. The four-client comparison uses clean stock nanoattention v0.3.75 and the integrated v0.3.75 native engine. Detailed records preserve the binary and checkpoint revisions, input hashes, individual grades and timing.
 
@@ -14,6 +14,8 @@ The Preview 2 installer ran the same two 16-ticket conversations, under low reas
 | December 10 Preview 2 signed installer | 18/32 | 70.86 s | 15.24 | 8,146 |
 
 Preview 2 passed all 16 tickets on seed 2609. On seed 2610 it passed the first two. The remaining 14 failed the tool and receipt checks. The fastest individually timed 16-ticket seed in a fully correct two-seed comparison reached 49.62 jobs/min. The public headline uses the pooled, fully correct two-seed result. The four-client comparison uses independent CI tickets and its own grading contract. [Historical case records](evidence/qwen4-m2max.json) · [Preview 2 case records](https://evonwork.vercel.app/benchmarks/recurrent/v0.1.0-preview.2.json)
+
+During the record run, native decoding averaged 148.53 tok/s. Preview 2 averaged 147.83 tok/s. On seed 2610, output rose from 1,773 to 6,019 tokens. In a diagnostic replay of ticket 3, the model supplied a status and receipt before calling the live tool. The receipt was absent from its input and differed from the tool oracle. The reporting turn then reached its 512-token limit. In a second fresh worker the same default configuration passed all four diagnostic tickets. Disabling history hints or using a one-row verifier each also passed four. Cold fixed-input probes selected the right tool four times. These limited replays identify an intermittent tool-selection failure. They leave the individual contributions of history reuse and adaptive verification unresolved. [Installer replay records](evidence/preview2-recurrent-diagnosis.json)
 
 ## Qwen4 on the 38-core M2 Max
 

@@ -1,0 +1,721 @@
+{
+  "date_on_reference_host": "2026-12-10",
+  "release": "v0.1.0-preview.2",
+  "installer_sha256": "524614c4803be2d5973a95529eb3cc561ccc248086a165f77ec425f273215bff",
+  "worker_sha256": "39a1ef56b148bffa98df7557805982a92f6795cf01ca2958ee42c51fd7bfc49d",
+  "source": "9bb1a69f6affcbb2c562a0c76597b80528b97d01",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "revisions": {
+    "MLX Q4": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+    "DFlash2": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+  },
+  "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+  "protocol": {
+    "seed": 2610,
+    "tickets_requested": 4,
+    "concurrency": 1,
+    "per_call_budget": 512,
+    "reasoning": "low",
+    "temperature": 0,
+    "response_contract": "two-labels",
+    "default_user_history_hint_width": 32,
+    "warmup": "One two-turn strict JSON ticket with seed 2710 and 160 reference lines before each fresh server.",
+    "scope": "Fresh process and local cache per arm on the signed, read-only installer. One backend at a time. An output-limit exception ends a diagnostic conversation. The published two-seed measurement is separate."
+  },
+  "fresh_worker_trials": [
+    {
+      "arm": "baseline-a",
+      "policy": "Release defaults",
+      "seed": 2610,
+      "requested": 4,
+      "attempted": 3,
+      "passed": 2,
+      "elapsed_s": 18.831434625200927,
+      "output_tokens": 1125,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": false,
+          "detail": "Output limit reached (512 tokens)"
+        }
+      ],
+      "requests": [
+        {
+          "ticket": "CI-2610-01",
+          "phase": "selection",
+          "input_sha256": "d44cd1de83aea27de5b43eb2a94c3dc3391e6eda834ed468cb880ab1184b37ff",
+          "tokens": 61,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-01"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-01",
+          "phase": "report",
+          "input_sha256": "dd43e049bcbbb4d2f3806ed1614b0894b9255d709f5b4e3d08f5a3c2427146b8",
+          "tokens": 159,
+          "calls": [],
+          "returned_receipts": [
+            "EV-B43F8FB594"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "selection",
+          "input_sha256": "009205c06e6cb17c8dcdde670dd9c6c703d0193a7eb426d7c84646655408f805",
+          "tokens": 67,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-02"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 46
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "report",
+          "input_sha256": "8f084869bbf83f506f06fc58e4ec26de3ecd0c477b29918b3ce73f2f72358d31",
+          "tokens": 160,
+          "calls": [],
+          "returned_receipts": [
+            "EV-D86DCB6126"
+          ],
+          "accepted_hint_tokens": 14
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "selection",
+          "input_sha256": "d45bae3ba927e8ec9a4584c07aa202d77a245a7b82334b8379b087d669e31c01",
+          "tokens": 166,
+          "calls": [],
+          "returned_receipts": [
+            "EV-7A1C92F408"
+          ],
+          "accepted_hint_tokens": 24
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "report",
+          "input_sha256": "dd641f445c15a2b5b897a147528f95463e656dd533dfeea5562c1a30059e2289",
+          "tokens": 512,
+          "accepted_hint_tokens": 0
+        }
+      ]
+    },
+    {
+      "arm": "hints-off-a",
+      "policy": "hint_width=0 on both turns",
+      "seed": 2610,
+      "requested": 4,
+      "attempted": 4,
+      "passed": 4,
+      "elapsed_s": 11.841828625649214,
+      "output_tokens": 694,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        }
+      ],
+      "requests": [
+        {
+          "ticket": "CI-2610-01",
+          "phase": "selection",
+          "input_sha256": "d44cd1de83aea27de5b43eb2a94c3dc3391e6eda834ed468cb880ab1184b37ff",
+          "tokens": 61,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-01"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-01",
+          "phase": "report",
+          "input_sha256": "dd43e049bcbbb4d2f3806ed1614b0894b9255d709f5b4e3d08f5a3c2427146b8",
+          "tokens": 159,
+          "calls": [],
+          "returned_receipts": [
+            "EV-B43F8FB594"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "selection",
+          "input_sha256": "009205c06e6cb17c8dcdde670dd9c6c703d0193a7eb426d7c84646655408f805",
+          "tokens": 88,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-02"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "report",
+          "input_sha256": "d4db3cc244353dd530c77c06b64a609e685c81d1cb50773c1d9e5fcb95cc61c9",
+          "tokens": 69,
+          "calls": [],
+          "returned_receipts": [
+            "EV-D86DCB6126"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "selection",
+          "input_sha256": "8ec84a8c377f554ba9f8eefb043ef1402fbe07dc39d2caba92739cfa80630e29",
+          "tokens": 88,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-03"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "report",
+          "input_sha256": "e571450245e1863e19390715c354a0931f1674738a893133a61d8704f0e5fb6d",
+          "tokens": 70,
+          "calls": [],
+          "returned_receipts": [
+            "EV-EF198B792D"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-04",
+          "phase": "selection",
+          "input_sha256": "a4ff4b250dc60d53b6c594d051776b9afac69b8b581195b6ffc0572cfd99472c",
+          "tokens": 88,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-04"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-04",
+          "phase": "report",
+          "input_sha256": "4b2af94d9c0bd564dc77f6ce5e2609ed2d2c4e79316666714c73c6f2529311d0",
+          "tokens": 71,
+          "calls": [],
+          "returned_receipts": [
+            "EV-9B84F2911B"
+          ],
+          "accepted_hint_tokens": 0
+        }
+      ]
+    },
+    {
+      "arm": "exact-a",
+      "policy": "verify_cap=1 on both turns",
+      "seed": 2610,
+      "requested": 4,
+      "attempted": 4,
+      "passed": 4,
+      "elapsed_s": 13.194349290803075,
+      "output_tokens": 713,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        }
+      ],
+      "requests": [
+        {
+          "ticket": "CI-2610-01",
+          "phase": "selection",
+          "input_sha256": "d44cd1de83aea27de5b43eb2a94c3dc3391e6eda834ed468cb880ab1184b37ff",
+          "tokens": 61,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-01"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-01",
+          "phase": "report",
+          "input_sha256": "dd43e049bcbbb4d2f3806ed1614b0894b9255d709f5b4e3d08f5a3c2427146b8",
+          "tokens": 160,
+          "calls": [],
+          "returned_receipts": [
+            "EV-B43F8FB594"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "selection",
+          "input_sha256": "910ee3cd8c4a16f0f2c103e14c55bd49efa9ae9f032070b0bb27c0688b353065",
+          "tokens": 91,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-02"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 13
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "report",
+          "input_sha256": "3a5e694ee47b4f75fe6efebb3ea381677504df39042dcc1e6d50ddcdce4aed3a",
+          "tokens": 72,
+          "calls": [],
+          "returned_receipts": [
+            "EV-D86DCB6126"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "selection",
+          "input_sha256": "5fa5e1d6beb40b0be4c7cf512094521ff53c9026cd3fbd86396b7f83c2e8644c",
+          "tokens": 91,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-03"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 89
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "report",
+          "input_sha256": "e49dd8e8a548891f6dcf62726b27c322ed0d764d3506cb5ec455aef2b6ec2993",
+          "tokens": 73,
+          "calls": [],
+          "returned_receipts": [
+            "EV-EF198B792D"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-04",
+          "phase": "selection",
+          "input_sha256": "87f9ec1cacef230376a8592bbca8218feb800aedb48e7e4ac765f57c2493c947",
+          "tokens": 91,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-04"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 89
+        },
+        {
+          "ticket": "CI-2610-04",
+          "phase": "report",
+          "input_sha256": "04ffb47daba3062ac065e25f2544d0c3822fac0e78ce09e6b0e2c6d2b8f61e1e",
+          "tokens": 74,
+          "calls": [],
+          "returned_receipts": [
+            "EV-9B84F2911B"
+          ],
+          "accepted_hint_tokens": 0
+        }
+      ]
+    },
+    {
+      "arm": "baseline-b",
+      "policy": "Release defaults",
+      "seed": 2610,
+      "requested": 4,
+      "attempted": 4,
+      "passed": 4,
+      "elapsed_s": 14.655985084362328,
+      "output_tokens": 1116,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          }
+        }
+      ],
+      "requests": [
+        {
+          "ticket": "CI-2610-01",
+          "phase": "selection",
+          "input_sha256": "d44cd1de83aea27de5b43eb2a94c3dc3391e6eda834ed468cb880ab1184b37ff",
+          "tokens": 59,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-01"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-01",
+          "phase": "report",
+          "input_sha256": "40ca77fce673a6532720ba8b4621f3274b5c2dd39453905cc37e6b6343db10d0",
+          "tokens": 155,
+          "calls": [],
+          "returned_receipts": [
+            "EV-B43F8FB594"
+          ],
+          "accepted_hint_tokens": 0
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "selection",
+          "input_sha256": "dfb2aa739257c9377bdea3cdf474b789997462a602b6cf471254fdc27e82396d",
+          "tokens": 67,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-02"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 50
+        },
+        {
+          "ticket": "CI-2610-02",
+          "phase": "report",
+          "input_sha256": "a86d7215294c06fa100b618623581a8ee70bb39ec2bbf3162587bce88b16e33c",
+          "tokens": 156,
+          "calls": [],
+          "returned_receipts": [
+            "EV-D86DCB6126"
+          ],
+          "accepted_hint_tokens": 15
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "selection",
+          "input_sha256": "f9021789752435d3c4c57821e8ae9b79623a943705da0472db366d9b5450de9d",
+          "tokens": 179,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-03"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 30
+        },
+        {
+          "ticket": "CI-2610-03",
+          "phase": "report",
+          "input_sha256": "10d996e189b7a79faad52d9e1a11ecd5d698c4e6d65350bdff98efc0bfa1a92b",
+          "tokens": 159,
+          "calls": [],
+          "returned_receipts": [
+            "EV-EF198B792D"
+          ],
+          "accepted_hint_tokens": 17
+        },
+        {
+          "ticket": "CI-2610-04",
+          "phase": "selection",
+          "input_sha256": "1240dfcdbb27044753e12dd76e47624501f839cdb174605e5e42dd14ac042f3b",
+          "tokens": 179,
+          "calls": [
+            {
+              "name": "read_ci_run",
+              "arguments": {
+                "run_id": "CI-2610-04"
+              }
+            }
+          ],
+          "returned_receipts": [],
+          "accepted_hint_tokens": 174
+        },
+        {
+          "ticket": "CI-2610-04",
+          "phase": "report",
+          "input_sha256": "332f97f5d022d6183ef6dfe285e81f58da5d40ada60c561b4f4ff1606d8d8f1f",
+          "tokens": 162,
+          "calls": [],
+          "returned_receipts": [
+            "EV-9B84F2911B"
+          ],
+          "accepted_hint_tokens": 18
+        }
+      ]
+    }
+  ],
+  "first_failed_selection": {
+    "arm": "baseline-a",
+    "ticket": "CI-2610-03",
+    "expected_tool": {
+      "name": "read_ci_run",
+      "arguments": {
+        "run_id": "CI-2610-03"
+      }
+    },
+    "selected_calls": [],
+    "expected_status": "skipped",
+    "reported_status_before_tool": "passed",
+    "expected_receipt": "EV-EF198B792D",
+    "reported_receipt_before_tool": "EV-7A1C92F408",
+    "reported_receipt_in_selection_input": false
+  },
+  "frozen_input_control": {
+    "protocol": "Replay ticket 3 using the two actual baseline conversation histories. The first two tickets had identical visible answers, tool names, arguments and observations. Three earlier assistant reasoning fields differed. Every probe used a new tenant, zero cached prompt tokens, hint_width=0 and verify_cap=1. One worker ran A then B, another B then A. This cold control changes both cache state and verification.",
+    "warmup_aborts_before_probe": 1,
+    "attempts": [
+      {
+        "history": "baseline-a",
+        "sha256": "7486afae0a47eaa9f53a28e8c1b0a68db50e80290ca57f2431ca21c28eba9780",
+        "prompt_tokens": 1914,
+        "cached_prompt": 0,
+        "accepted_hints": 0,
+        "tokens": 89,
+        "passes": true,
+        "calls": [
+          {
+            "name": "read_ci_run",
+            "arguments": {
+              "run_id": "CI-2610-03"
+            }
+          }
+        ]
+      },
+      {
+        "history": "baseline-b",
+        "sha256": "5c9ccd6b5f69044c75bac536aa816ed22ee02ce8e813d5f350eea5f20a8400e8",
+        "prompt_tokens": 1904,
+        "cached_prompt": 0,
+        "accepted_hints": 0,
+        "tokens": 175,
+        "passes": true,
+        "calls": [
+          {
+            "name": "read_ci_run",
+            "arguments": {
+              "run_id": "CI-2610-03"
+            }
+          }
+        ]
+      },
+      {
+        "history": "baseline-b",
+        "sha256": "5c9ccd6b5f69044c75bac536aa816ed22ee02ce8e813d5f350eea5f20a8400e8",
+        "prompt_tokens": 1904,
+        "cached_prompt": 0,
+        "accepted_hints": 0,
+        "tokens": 175,
+        "passes": true,
+        "calls": [
+          {
+            "name": "read_ci_run",
+            "arguments": {
+              "run_id": "CI-2610-03"
+            }
+          }
+        ]
+      },
+      {
+        "history": "baseline-a",
+        "sha256": "7486afae0a47eaa9f53a28e8c1b0a68db50e80290ca57f2431ca21c28eba9780",
+        "prompt_tokens": 1914,
+        "cached_prompt": 0,
+        "accepted_hints": 0,
+        "tokens": 89,
+        "passes": true,
+        "calls": [
+          {
+            "name": "read_ci_run",
+            "arguments": {
+              "run_id": "CI-2610-03"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

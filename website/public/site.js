@@ -162,6 +162,12 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
   activate(items[0]);
 }
 
+const fourClientChart = document.getElementById('four-client');
+panels.set(fourClientChart.id, {
+  show: panels.get('mac-runtimes').show,
+  scroll: () => fourClientChart.scrollIntoView({ block: 'start' }),
+});
+
 function drawMenu(open) {
   navigation.classList.toggle('open', open);
   scrim.hidden = !open;

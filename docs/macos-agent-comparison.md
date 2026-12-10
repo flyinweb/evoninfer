@@ -1,6 +1,6 @@
 # Agent comparisons on Apple silicon
 
-The benchmark tables below preserve their original run dates, workload and software revisions. For the installer currently offered for download, the website reports the measured release tag, UTC timestamp and individual case records. [Current signed-installer benchmark](https://evonwork.vercel.app/#mac-runtimes)
+The benchmark tables below preserve their original run dates, workload and software revisions. The website shows the M2 Max single-client record and the matched four-client runtime comparison. The chart links to the current signed installer’s dated case records. [Mac benchmark results](https://evonwork.vercel.app/#mac-runtimes)
 
 The reference host is a MacBook Pro with an M2 Max, 38 GPU cores, 96 GiB of unified memory and macOS 26.6.2. The [Agent lab](https://evonwork.vercel.app/#agent-lab) links each result to case-level records. Workloads involving different weights, templates or reasoning settings have their own labels.
 

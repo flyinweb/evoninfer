@@ -127,6 +127,7 @@ def trial(engine, target, draft, seed, home, *, recurrent=False):
                 hint_width=32,
                 warmup=1,
                 compact=True,
+                capture=True,
                 api_key=key,
             )
         Client(url, key, "benchmark-warmup", effort="off").turn(

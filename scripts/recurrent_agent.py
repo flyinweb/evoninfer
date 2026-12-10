@@ -114,7 +114,10 @@ def measure(
                 content=f"Check live CI run {ticket} with read_ci_run. Report the current status and exact verification receipt.",
             )
         )
-        valid = False
+        grade = dict(ticket=ticket, passed=False)
+        phase = "tool_selection"
+        batch = None
+        content = None
         try:
             select = client.turn(history, TOOL, 512)
             history.append(select)
@@ -141,6 +144,7 @@ def measure(
                         content="No tool result was available. Report that verification failed.",
                     )
                 )
+            phase = "final_answer"
             answer = client.turn(history, TOOL, 512)
             history.append(answer)
             content = answer.get("content") or ""
@@ -154,34 +158,33 @@ def measure(
                 receipt=set(re.findall(r"EV-[0-9A-F]{10}", content))
                 == {receipt},
             )
-            valid = all(checks.values())
+            grade.update(checks=checks, passed=all(checks.values()))
         except (ValueError, KeyError, TypeError, OSError) as exc:
-            grades.append(
-                dict(
-                    ticket=ticket,
-                    passed=False,
-                    detail=str(exc)[:120],
-                    elapsed_s=time.monotonic() - begin,
-                    output_tokens=sum(
-                        r.get("usage", {}).get("completion_tokens", 0)
-                        for r in client.requests[issued:]
-                    ),
-                )
+            grade.update(detail=str(exc)[:120], failed_phase=phase)
+        grade["elapsed_s"] = time.monotonic() - begin
+        tokens = [
+            r.get("usage", {}).get("completion_tokens", 0)
+            for r in client.requests[issued:]
+        ]
+        grade["output_tokens"] = sum(tokens)
+        if capture and not grade["passed"]:
+            grade.update(
+                expected_status=status,
+                expected_receipt=receipt,
+                turn_tokens=tokens,
             )
-            break
-        grade = dict(
-            ticket=ticket,
-            passed=valid,
-            checks=checks,
-            elapsed_s=time.monotonic() - begin,
-            output_tokens=sum(
-                r.get("usage", {}).get("completion_tokens", 0)
-                for r in client.requests[issued:]
-            ),
-        )
-        if capture and not valid:
-            grade.update(expected_status=status, observed_answer=content[:500])
+            if batch is not None:
+                grade["selected_calls"] = [
+                    {"name": name, "arguments": args} for _, name, args in batch
+                ]
+                grade["selection_receipts"] = re.findall(
+                    r"EV-[0-9A-F]{10}", select.get("content") or ""
+                )
+            if content is not None:
+                grade["observed_answer"] = content[:500]
         grades.append(grade)
+        if "detail" in grade:
+            break
     elapsed = time.monotonic() - start
     output = sum(
         row.get("usage", {}).get("completion_tokens", 0)
@@ -251,7 +254,7 @@ def main():
     p.add_argument(
         "--capture-failures",
         action="store_true",
-        help="Save synthetic failed answers for diagnosis.",
+        help="Save each failed synthetic ticket's tool calls, receipts and per-turn token counts.",
     )
     p.add_argument(
         "--compact-report",

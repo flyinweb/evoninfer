@@ -326,15 +326,15 @@
       </section>
       <div class="proof-rail">
         <div class="shell proof-inner">
-          <a href="#mac-runtimes"
-            ><strong>24.26 s</strong
+          <a href="#four-client"
+            ><strong>9.37 s</strong
             ><span
               >P95 ticket time<small
-                >Shipping build · 4 clients</small
+                >Four-client CI benchmark</small
               ></span
             ></a
           >
-          <a href="#mac-runtimes"
+          <a href="#four-client"
             ><strong>32<span>/32</span></strong
             ><span
               >Verified CI work orders<small
@@ -526,9 +526,7 @@
           <p class="kicker"><span class="rule"></span>Agent lab</p>
           <h2 id="lab-heading">How fast does the work get done?</h2>
           <p class="section-lede wide">
-            The four-client CI comparison counts a ticket only when the agent calls the right tool with the
-            right arguments and returns the observed status and receipt. Failed
-            attempts stay on the clock.
+            One client carries CI tickets through a continuing conversation. Four clients handle independent tickets in the runtime comparison. Both tests count correct tool calls and verified results over the full elapsed time.
           </p>
           <div class="bench" data-tabs>
             <label class="compact-workload picker" for="workload-choice">
@@ -557,21 +555,24 @@
               >
                 <div class="bench-story">
                   <span class="figure-kind"
-                    >Signed Mac installer · 0.1.0 Preview 2 · 2026-12-10 06:38 UTC</span
+                    >M2 Max record · one client · 2026-12-08</span
                   >
-                  <h3>12.39</h3>
+                  <h3>48.37</h3>
                   <p>
-                    correct CI jobs per minute on the signed installer. Four clients completed 32/32 tickets in 154.97 s on a 96 GiB M2 Max. The comparison uses the same four seeds and grader for every runtime. Peer measurements are dated 2026-12-10.
+                    correct agent jobs per minute in a continuing conversation. Tuned default (Benchmark build) completed 32/32 recurring tickets in 39.69 seconds on our 96 GiB M2 Max.
                   </p>
                   <div class="sources">
-                    <a href="/benchmarks/v0.1.0-preview.2.json">Signed installer case records</a>
+                    <a href="https://github.com/flyinweb/evoninfer/blob/ceeb7bb6f7e6a7f4b441e64b63eb42d9544b59eb/docs/evidence/qwen4-m2max.json">Single-client record</a>
+                    <a href="#four-client">Four-client runtime chart</a>
+                  </div>
+                  <p>
+                    Four clients completed 32/32 independent CI tickets in 54.32 seconds with EvonInfer (M2 Max agent · benchmark build), or <strong>35.35 correct jobs/min</strong> on 2026-12-10. Each chart row uses the same four seeds, input fingerprints and grader.
+                  </p>
+                  <div class="sources">
+                    <a href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json">Four-client run</a>
                     <a
                       href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
-                      >Peer case records</a
-                    ><a
-                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/macos-agent-comparison.md"
-                      >Method and configurations</a
-                    >
+                      >Other peer runs · 2026-12-10</a>
                   </div>
                   <p>
                     In a separate 96-ticket trial, the experimental M2 Max
@@ -607,44 +608,44 @@
                     >
                   </div>
                 </div>
-                <div class="chart">
+                <div class="chart" id="four-client">
                   <h4>
-                    Correct jobs per minute <small>Higher is better</small>
+                    Four-client CI comparison <small>Correct jobs/min</small>
                   </h4>
                   <p class="profile-label">
                     Identical MLX target and draft files
                   </p>
                   <div class="bar">
                     <div>
-                      <span>EvonInfer · 0.1.0 Preview 2</span><strong>12.39</strong>
+                      <span>EvonInfer · M2 Max agent · benchmark build</span><strong>35.35</strong>
                     </div>
                     <meter
-                      aria-label="EvonInfer · 0.1.0 Preview 2 correct jobs per minute"
+                      aria-label="EvonInfer · M2 Max agent · benchmark build correct jobs per minute"
                       min="0"
-                      max="24"
-                      value="12.39"
+                      max="36"
+                      value="35.35"
                     ></meter
-                    ><small>32/32 passed · P95 24.26 s</small>
+                    ><small>32/32 passed · P95 9.37 s · 2026-12-10</small>
                   </div>
                   <div class="bar control">
                     <div>
                       <span>nanoattention 0.3.77 · cache on</span
-                      ><strong>23.23</strong>
+                      ><strong>26.34</strong>
                     </div>
                     <meter
                       aria-label="nanoattention 0.3.77 · cache on correct jobs per minute"
                       min="0"
-                      max="24"
-                      value="23.23"
+                      max="36"
+                      value="26.34"
                     ></meter
-                    ><small>26/32 passed · P95 11.86 s</small>
+                    ><small>29/32 passed · P95 11.31 s · 2026-12-10</small>
                   </div>
                   <div class="bar alternate">
                     <div><span>oMLX 0.8.6rc1</span><strong>11.67</strong></div>
                     <meter
                       aria-label="oMLX 0.8.6rc1 correct jobs per minute"
                       min="0"
-                      max="24"
+                      max="36"
                       value="11.67"
                     ></meter
                     ><small>28/32 passed · P95 42.75 s</small>
@@ -656,7 +657,7 @@
                     <meter
                       aria-label="nanoattention 0.3.77 correct jobs per minute"
                       min="0"
-                      max="24"
+                      max="36"
                       value="3.24"
                     ></meter
                     ><small>25/32 passed · P95 59.16 s</small>
@@ -668,7 +669,7 @@
                     <meter
                       aria-label="nanoattention 0.3.75 correct jobs per minute"
                       min="0"
-                      max="24"
+                      max="36"
                       value="3.25"
                     ></meter
                     ><small>25/32 passed · P95 59.45 s</small>
@@ -681,7 +682,7 @@
                     <meter
                       aria-label="llama.cpp b13104 correct jobs per minute"
                       min="0"
-                      max="24"
+                      max="36"
                       value="1.27"
                     ></meter
                     ><small>3/32 passed · P95 35.48 s</small>
@@ -691,7 +692,7 @@
                     <meter
                       aria-label="Ollama 0.40.21 correct jobs per minute"
                       min="0"
-                      max="24"
+                      max="36"
                       value="0.00"
                     ></meter
                     ><small>0/32 passed · P95 29.79 s</small>
@@ -701,6 +702,7 @@
                     covers all requested tickets. llama.cpp used a different
                     GGUF quantizer and template. Ollama used its GGUF import and
                     a separate run order. Every measured failure counts.
+                    <a href="/benchmarks/v0.1.0-preview.2.json">Signed installer records · 0.1.0 Preview 2 · 2026-12-10 06:38 UTC</a>
                   </p>
                 </div>
               </article>
@@ -780,24 +782,24 @@
                   <span class="figure-kind">M2 Max record · one client · 2026-12-08</span>
                   <h3>48.37</h3>
                   <p>correct recurrent agent jobs per minute. Tuned default completed 32/32 in 39.69 seconds on our 38-core GPU, 96 GiB M2 Max. The record uses both fixed seeds and includes the first ticket in each conversation.</p>
-                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. Every ticket checks the tool, arguments, status and receipt. The record-setting run decoded at 148.53 tok/s and delivered 88.23 output tok/s end to end.</p>
+                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. A ticket passes when the agent calls the correct tool with the right arguments and reports the exact status and receipt.</p>
                   <div class="sources">
                     <a href="https://github.com/flyinweb/evoninfer/blob/ceeb7bb6f7e6a7f4b441e64b63eb42d9544b59eb/docs/evidence/qwen4-m2max.json">Record-setting run</a>
-                    <a href="/benchmarks/recurrent/v0.1.0-preview.2.json">Latest installer repeat</a>
-                    <a href="#mac-runtimes">Four-client comparison</a>
+                    <a href="/benchmarks/recurrent/v0.1.0-preview.2.json">Installer record · 2026-12-10 06:53 UTC</a>
+                    <a href="#four-client">Four-client comparison</a>
                   </div>
+                  <details class="candidate-detail">
+                    <summary>Signed installer diagnostics · 0.1.0 Preview 2</summary>
+                    <p>The record run generated 3,502 tokens at 148.53 tok/s during decoding (88.23 tok/s end to end). The signed installer generated 8,146 tokens at 147.83 tok/s during decoding (114.95 tok/s end to end).</p>
+                    <p>Every attempt counts toward elapsed time. The installer passed 18 tickets in 70.86 seconds, giving 15.24 correct jobs per minute.</p>
+                  </details>
                 </div>
                 <div class="chart">
                   <h4>Correct recurrent jobs/min <small>Same 32 tickets</small></h4>
                   <div class="bar">
-                    <div><span>0.1.0 Preview 2 · signed installer</span><strong>15.24</strong></div>
-                    <meter aria-label="Shipping installer, correct recurrent jobs per minute" min="0" max="49" value="15.24"></meter>
-                    <small>18/32 passed · 70.86 s · 2026-12-10 06:53 UTC</small>
-                  </div>
-                  <div class="bar alternate">
-                    <div><span>Historical tuned default</span><strong>48.37</strong></div>
-                    <meter aria-label="Tuned default, correct recurrent jobs per minute" min="0" max="49" value="48.37"></meter>
-                    <small>32 of 32 passed · 39.69 seconds · 2026-12-08</small>
+                    <div><span>Tuned default · Benchmark build</span><strong>48.37</strong></div>
+                    <meter aria-label="M2 Max record, correct recurrent jobs per minute" min="0" max="49" value="48.37"></meter>
+                    <small>32/32 passed · 39.69 seconds · 2026-12-08</small>
                   </div>
                   <div class="bar control">
                     <div><span>Historical embedded draft</span><strong>42.68</strong></div>
@@ -1092,13 +1094,12 @@
         <h2 id="compare-heading">Compare local AI on Mac.</h2>
         <p class="section-lede wide">
           Explore Mac workspaces, servers and model libraries for Apple silicon.
-          The table uses 32 CI tickets and four clients. EvonWork was measured 2026-12-10 06:38 UTC. Peer runs are from 2026-12-10. Choose a
+          The table uses 32 independent CI tickets and four clients. EvonInfer’s measured configuration was M2 Max agent · benchmark build on 2026-12-10. Peer runs are from 2026-12-10. Choose a
           project to see its configuration beside EvonWork.
         </p>
         <p class="compare-experiment">
-          <a class="text-link" href="#mac-runtimes"
-            >See the shipping benchmark and the separate candidate trial</a
-          >
+          <a class="text-link" href="#mac-runtimes">M2 Max record · 48.37 correct recurrent jobs/min with one client</a>
+          <a class="text-link" href="#four-client">Four-client chart</a>
         </p>
         <label class="project-filter picker" for="project-choice"
           ><span>Compare EvonWork with</span
@@ -1121,20 +1122,20 @@
             </thead>
             <tbody>
               <tr class="own" data-project="EvonWork" data-arm="evon">
-                <th scope="row">EvonWork<small>EvonInfer · 0.1.0 Preview 2</small></th>
+                <th scope="row">EvonWork<small>EvonInfer · M2 Max agent · benchmark build</small></th>
                 <td>
                   Open-source Mac client with file tools, approval controls and
-                  per-call traces. The measured endpoint was the signed 0.1.0 Preview 2 installer, measured 2026-12-10 06:38 UTC.
+                  per-call traces. Four-client measurement from 2026-12-10.
                 </td>
                 <td>
-                  <strong>12.39</strong
+                  <strong>35.35</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>32/32 passed · P95 24.26 s</small>
+                  ><small>32/32 passed · P95 9.37 s</small>
                 </td>
                 <td>
                   <a
-                    href="/benchmarks/v0.1.0-preview.2.json"
+                    href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json"
                     >Run record</a
                   >
                 </td>
@@ -1148,18 +1149,18 @@
                 </th>
                 <td>
                   The same upstream binary, adapter, MLX target and draft. A
-                  fresh cartridge directory enabled its native prefix cache; the
-                  disk budget stayed at its 12 GiB default.
+                  fresh cartridge directory enabled its native prefix cache with
+                  a 12 GiB disk budget. Measured 2026-12-10.
                 </td>
                 <td>
-                  <strong>23.23</strong
+                  <strong>26.34</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>26/32 passed · P95 11.86 s</small>
+                  ><small>29/32 passed · P95 11.31 s</small>
                 </td>
                 <td>
                   <a
-                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json"
                     >Run record</a
                   >
                 </td>

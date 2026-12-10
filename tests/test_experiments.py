@@ -46,6 +46,47 @@ def test_verification_policy_is_local_to_its_requested_turn(scripts):
     }
 
 
+@pytest.mark.parametrize("capped", [False, True])
+def test_recurrent_failure_keeps_both_turns_of_a_missing_tool_call(
+    scripts, monkeypatch, capped
+):
+    from recurrent_agent import measure
+
+    def turn(client, messages, tools, cap):
+        selection = not client.requests
+        tokens = 12 if selection else 512 if capped else 8
+        client.requests.append({"usage": {"completion_tokens": tokens}})
+        if capped and not selection:
+            raise ValueError(f"Output limit reached ({cap} tokens)")
+        return {
+            "role": "assistant",
+            "content": "Receipt: EV-0000000000" if selection else "Unknown.",
+            "reasoning_content": "private fixture field",
+        }
+
+    monkeypatch.setattr(Client, "turn", turn)
+    run = measure(
+        "http://localhost/v1",
+        2610,
+        1,
+        "low",
+        capture=True,
+        api_key="synthetic-fixture-key",
+    )
+    (case,) = run["cases"]
+    assert not case["passed"] and case["selected_calls"] == []
+    assert case["selection_receipts"] == ["EV-0000000000"]
+    assert case["expected_receipt"] != case["selection_receipts"][0]
+    assert case["turn_tokens"] == [12, 512 if capped else 8]
+    assert case["output_tokens"] == sum(case["turn_tokens"])
+    assert "private fixture field" not in json.dumps(case)
+    if capped:
+        assert case["failed_phase"] == "final_answer"
+        assert "observed_answer" not in case
+    else:
+        assert case["observed_answer"] == "Unknown."
+
+
 @pytest.mark.parametrize("mode", [None, 0, 1, 2])
 def test_expert_mode_is_sent_on_both_turns(scripts, mode):
     from recurrent_agent import VerificationPolicy
