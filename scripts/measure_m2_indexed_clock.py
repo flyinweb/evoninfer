@@ -28,6 +28,7 @@ def capture(native, ids, seq, enabled, oracle, policy):
         "indexed": "m2_indexed_prefill",
         "routed": "m2_routed_grid",
         "static-shared": "m2_static_shared",
+        "shared-four": "m2_shared_four",
     }[policy]
     reply = native.request(
         dict(
@@ -66,10 +67,13 @@ def capture(native, ids, seq, enabled, oracle, policy):
         and reply["prefill_tokens"] == len(ids)
         and (row["staging_bytes"] > 0) == (row["indexed"] and len(ids) >= 512)
     )
-    if policy == "static-shared":
-        row["static_shared"] = enabled
-        row["static_shared_calls"] = reply["static_shared_calls"]
-        row["valid"] &= (row["static_shared_calls"] > 0) == (
+    if policy in {"static-shared", "shared-four"}:
+        counter = (
+            "static_shared" if policy == "static-shared" else "shared_four"
+        )
+        row[counter] = enabled
+        row[counter + "_calls"] = reply[counter + "_calls"]
+        row["valid"] &= (row[counter + "_calls"] > 0) == (
             enabled and len(ids) > 128
         )
     if policy == "routed":
@@ -110,6 +114,13 @@ def main():
         const="static-shared",
         help="Use the M2 shared Q4 projection with K fixed at 2048",
     )
+    modes.add_argument(
+        "--shared-four",
+        dest="policy",
+        action="store_const",
+        const="shared-four",
+        help="Measure the native four-SIMD-group shared projection on M2 Max",
+    )
     parser.set_defaults(policy="indexed")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
@@ -132,6 +143,7 @@ def main():
         "indexed": "EVON_INDEXED_CLOCK_BUILD",
         "routed": "EVON_ROUTED_GRID_BUILD",
         "static-shared": "EVON_STATIC_SHARED_BUILD",
+        "shared-four": "EVON_SHARED_FOUR_BUILD",
     }[args.policy]
     build = Path(os.environ[variable]).resolve()
     preset = config.DATA / "qwen4.json"
