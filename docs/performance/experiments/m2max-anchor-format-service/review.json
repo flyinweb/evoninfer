@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T224753Z-f2b14ec7": "2d85272b6a6eb317bb7b1fff742b8882c1dba45ed863d58f7c65a4e314682c2e"
+  },
+  "observation": "All 16 warmups and every ticket passed (64/64 per policy). Across the 64 real tool-result turns, the target selected the primary suggestion 31 times and an alternative 33 times, with zero unmatched anchors. Accepted hint tokens increased from 768 to 1138, ordinary speculative batches fell from 249 to 185 and summed native continuation decode time fell from 18.185 to 14.870 s. The four-client rates were 36.51 and 36.76 correct jobs/min, a net +0.71%.",
+  "limits": "Fifteen of sixteen measured arms encountered sustained outside CPU load. Native phase sums only cover the tool-result turns and do not measure service throughput. Development changed by -1.23% and P95 increased from 8.932 to 9.279 s. Holdout changed by +2.43%, with P95 10.005 versus 9.939 s. All 64 format events link uniquely to actual ticket and API IDs.",
+  "lesson": "A first-token match can shorten legitimate target-verified decoding without a separate state checkpoint. This candidate missed its prespecified development and tail-latency gate. The measured reduction in speculative batches alone cannot establish another 40% in complete jobs.",
+  "next": "Keep the bounded format selection as an experiment. Test whether packing current-turn projections across four independent clients reduces actual GPU work, then verify per-session state and final model outputs before using a scheduler.",
+  "evidence": {
+    "docs/performance/experiments/m2max-anchor-format-service/attempts/20261210T224753Z-f2b14ec7/cases.json": "5fcb2a778a45d03a4099ff04adbb80fb083af992202ed20df3409077b66e48c0",
+    "docs/performance/experiments/m2max-anchor-format-service/api-links.json": "b67f594843b3d65c1c51fdc5dec7570d4bb118f3511f94e593b23b457fe10dfe"
+  },
+  "claims": []
+}

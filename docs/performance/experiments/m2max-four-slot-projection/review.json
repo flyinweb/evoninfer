@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T225558Z-d1dbf0ca": "a82bc34ef280617efe95d91c822601b996db3d9f07af3f9aa0c111d5e765d490"
+  },
+  "observation": "Every FP32 output matched per conversation in all 18 warmups and 72 timed dispatch groups on the actual 8192 by 2048 QKV weights. Packing four independent short suffixes on the wide tile raised GPU throughput by 32.00% and 43.76% for equal 31-row suffixes, 55.23% and 67.80% for (29,30,31,34), and 79.24% and 88.65% for (29,32,33,34). Both workers include GPU gather and scatter. The narrow packed tile also beat four separate launches in all six comparisons.",
+  "limits": "Synthetic signed input activations cover one real immutable projection. GPU clocks varied across workers, so comparisons are within each balanced order. The test measures neither attention state, recurrent state, draft state nor complete jobs. All four inputs are already available at dispatch time; queuing delay is absent.",
+  "lesson": "Four short independent turns can share a wide GPU tile with exact outputs. The gains increase when individual lengths cross the 32-row padding boundary. Stateful correctness, batch availability and tail latency still govern any potential runtime gain.",
+  "next": "Run two consecutive private convolution and gated-delta states per conversation, using the real layer weights and production Metal kernels. Perturb one input and explicitly verify that all other conversations are unaffected.",
+  "evidence": {
+    "docs/performance/experiments/m2max-four-slot-projection/attempts/20261210T225558Z-d1dbf0ca/cases.json": "80bd928733a2ef8efa0e484ba59f263b78e917305c0f8731010607ffe91325f5"
+  },
+  "claims": []
+}
