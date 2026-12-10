@@ -425,3 +425,25 @@ def test_pooled_agent_trials_keep_failures_and_refuse_mismatched_inputs(
     stock[0]["cases"][0]["input_sha256"] = "different-input"
     with pytest.raises(ValueError, match="fingerprints"):
         pool_trials(stock, pinned)
+
+
+def test_download_experiment_omits_the_bytes_it_will_measure(
+    scripts, tmp_path, monkeypatch
+):
+    import measure_model_resume as bench
+
+    from evoninfer import model_transfer
+
+    monkeypatch.setattr(model_transfer, "SPAN", 8)
+    source = tmp_path / "original"
+    source.write_bytes(bytes(range(1, 26)))
+    staged = tmp_path / "partial"
+    entry = {"size": 25, "digest": "example"}
+    gaps = bench.stage_partial(staged, source, entry, (0, 2), 3)
+    assert gaps == [[5, 8], [21, 24]]
+    assert model_transfer.saved_bytes(staged, entry) == 19
+    actual = (tmp_path / "partial.ranges").read_bytes()
+    expected = bytearray(source.read_bytes())
+    for a, b in gaps:
+        expected[a:b] = b"\x00" * (b - a)
+    assert actual == expected
