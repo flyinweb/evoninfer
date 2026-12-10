@@ -1,6 +1,7 @@
 """Publishing fails closed when a release, raw case, source or public claim changes."""
 
 import copy
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -39,6 +40,13 @@ def test_site_requires_engineering_review_for_both_workloads(monkeypatch):
 
     def missing(root, required):
         assert ("recurrent-single-v1", *selected) in required
+        latest = max(profiles, key=lambda row: row["recorded_at"])
+        quality = latest["quality"]
+        assert (
+            quality["workload"],
+            latest["profile"],
+            "docs/evidence/" + quality["file"],
+        ) in required
         for entry in profiles:
             assert (
                 "ci-four-v1",
@@ -238,6 +246,23 @@ def test_four_client_chart_uses_matched_evidence_and_preserves_the_latest_contro
             record["hardware"],
             reference,
         )
+
+
+def test_runtime_quality_rejects_substitution_of_another_worker(tmp_path):
+    catalog = gate.load(ROOT / "website/four-client-profiles.json")
+    latest = max(catalog, key=lambda row: row["recorded_at"])
+    docs = ROOT / "docs/evidence"
+    pointer = latest["quality"]
+    (tmp_path / latest["file"]).write_bytes(
+        (docs / latest["file"]).read_bytes()
+    )
+    report = gate.load(docs / pointer["file"])
+    report["native_sha256"] = "0" * 64
+    raw = json.dumps(report).encode()
+    (tmp_path / pointer["file"]).write_bytes(raw)
+    pointer["sha256"] = hashlib.sha256(raw).hexdigest()
+    with pytest.raises(ValueError, match="paired benchmark build"):
+        gate.latest_quality(tmp_path, catalog)
 
 
 def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():

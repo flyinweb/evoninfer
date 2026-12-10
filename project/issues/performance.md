@@ -2,6 +2,8 @@
 
 **Priority** P1 · **Owner** Runtime and Quality · **Milestone** Validation
 
+**December 11 release-source validation.** The freshly compiled, opt-in profile passed both four-client cohorts at 43.24 correct jobs/min overall (64/64) against cached nanoattention at 27.30 (51/64). Two single-client holdouts passed 32/32 at 103.42 end-to-end tok/s pooled. Promotion is blocked by six quality regressions. Replay the tool-receipt and arithmetic failures with matched default and throughput settings, then isolate the first differing turn before changing a kernel. [Timing review](../../docs/performance/experiments/m2max-source-profile-integration/review.json) · [Independent grades](../../docs/performance/experiments/m2max-release-source-workloads/review.json)
+
 Track single-stream generation separately from complete tool-using workflows. The historical four-to-eight-slot evaluation and the latest stock-versus-fused study use different controls. An engineering improvement can be accepted for its measured workload only.
 
 **Reproduce.** Run the paired harness with a frozen seed list, stock source and binary, matching model weights, reasoning, context, cache state and case identities. Include a second seed, a long-prefix control and the public code/ledger fixtures. Record per-case pass rates, p95, output tokens and elapsed time. Log failed attempts in the technical report.

@@ -21,6 +21,73 @@ def source_url(entry):
     return f"https://raw.githubusercontent.com/flyinweb/evoninfer/{match[1]}/{match[2]}"
 
 
+def latest_quality(docs, catalog):
+    """Read independent grades from the same build as the latest paired study."""
+    entry = max(
+        catalog, key=lambda row: datetime.fromisoformat(row["recorded_at"])
+    )
+    pointer = entry["quality"]
+    source_url(pointer)
+    timing = json.loads((docs / entry["file"]).read_bytes())
+    raw = (docs / pointer["file"]).read_bytes()
+    report = json.loads(raw)
+    if hashlib.sha256(raw).hexdigest() != pointer["sha256"] or any(
+        report[key] != timing[key]
+        for key in (
+            "profile",
+            "source_sha256",
+            "native_sha256",
+            "fusion_sha256",
+            "hardware",
+            "bundle_files",
+        )
+    ):
+        raise ValueError(
+            "The independent quality grades must match the paired benchmark build"
+        )
+
+    def grade(suite, total):
+        cases = suite["cases"]
+        verdicts = [case["passed"] for case in cases]
+        if (
+            not total
+            or len(cases) != total
+            or len({case["id"] for case in cases}) != total
+            or any(type(passed) is not bool for passed in verdicts)
+            or sum(verdicts) != suite["passed"]
+        ):
+            raise ValueError(
+                "Incomplete quality outcomes for the runtime comparison"
+            )
+        return f"{sum(verdicts)}/{total}"
+
+    result = {
+        suite["dataset"].replace("-", "_"): grade(suite, suite["total"])
+        for suite in report["suites"]["suites"]
+    }
+    if set(result) != {
+        "agent_tools",
+        "gsm8k",
+        "aider_python",
+        "long_iteration",
+    }:
+        raise ValueError(
+            "Expected every bundled quality suite for the runtime comparison"
+        )
+    result["bfcl"] = grade(report["bfcl"], report["bfcl"]["expected_cases"])
+    result.update(
+        profile=entry["label"],
+        date=pointer["measured_on"],
+        source=pointer["source"],
+        experiment=(
+            pointer["workload"],
+            entry["profile"],
+            "docs/evidence/" + pointer["file"],
+        ),
+    )
+    return {"quality_" + key: value for key, value in result.items()}
+
+
 def measured_profiles(docs, catalog, peers, hardware, reference):
     """Read registered timing runs and require matching inputs and execution settings."""
     if {p.name for p in docs.glob("m2max-candidate-*-timing.json")} != {

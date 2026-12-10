@@ -327,7 +327,7 @@
       <div class="proof-rail">
         <div class="shell proof-inner">
           <a href="#four-client"
-            ><strong>9.37 s</strong
+            ><strong>7.41 s</strong
             ><span
               >P95 ticket time<small
                 >Four-client CI benchmark</small
@@ -566,16 +566,22 @@
                     <a href="#four-client">Four-client runtime chart</a>
                   </div>
                   <p>
-                    Four clients completed 32/32 independent CI tickets in 54.32 seconds with EvonInfer (M2 Max agent · benchmark build), or <strong>35.35 correct jobs/min</strong> on 2026-12-10. Each chart row uses the same four seeds, input fingerprints and grader.
+                    Four clients completed 32/32 independent CI tickets in 42.94 seconds with EvonInfer (M2 Max throughput · benchmark build), or <strong>44.72 correct jobs/min</strong> on 2026-12-11. Cached nanoattention completed 26/32 at 28.97 correct jobs/min on 2026-12-11. Each chart row uses the same four seeds, input fingerprints and grader.
                   </p>
                   <div class="sources">
-                    <a href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json">Four-client run</a>
+                    <a href="https://github.com/flyinweb/evoninfer/blob/765d6d9ce38767937e19481f80a8e0a1c56032ad/docs/evidence/m2max-candidate-release-source-timing.json">Four-client run</a>
                     <a
                       href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
                       >Other peer runs · 2026-12-10</a>
                   </div>
                   <p>
-                    In a separate 96-ticket trial, the experimental M2 Max
+                    On 2026-12-11, the M2 Max throughput source build passed 3/4 tool tasks,
+                    7/8 GSM8K problems, 0/3 coding exercises,
+                    1/2 long-running ledgers and 1/6 multi-turn BFCL tool tasks.
+                    <a href="https://github.com/flyinweb/evoninfer/blob/4152ce9397e011c0d1fdc32e70c061c5dbd29491/docs/evidence/m2max-candidate-release-source-quality.json">Inspect the graded cases.</a>
+                  </p>
+                  <p>
+                    In an earlier 96-ticket trial, the experimental M2 Max
                     profile completed 96/96 at 35.96 correct jobs/min.
                     Cache-enabled nanoattention completed 82/96 at 25.47. The
                     pooled gain was 41.2%. 1 of 3 cohorts reached the 40%
@@ -617,35 +623,35 @@
                   </p>
                   <div class="bar">
                     <div>
-                      <span>EvonInfer · M2 Max agent · benchmark build</span><strong>35.35</strong>
+                      <span>EvonInfer · M2 Max throughput · benchmark build</span><strong>44.72</strong>
                     </div>
                     <meter
-                      aria-label="EvonInfer · M2 Max agent · benchmark build correct jobs per minute"
+                      aria-label="EvonInfer · M2 Max throughput · benchmark build correct jobs per minute"
                       min="0"
-                      max="36"
-                      value="35.35"
+                      max="45"
+                      value="44.72"
                     ></meter
-                    ><small>32/32 passed · P95 9.37 s · 2026-12-10</small>
+                    ><small>32/32 passed · P95 7.41 s · 2026-12-11</small>
                   </div>
                   <div class="bar control">
                     <div>
                       <span>nanoattention 0.3.77 · cache on</span
-                      ><strong>26.34</strong>
+                      ><strong>28.97</strong>
                     </div>
                     <meter
                       aria-label="nanoattention 0.3.77 · cache on correct jobs per minute"
                       min="0"
-                      max="36"
-                      value="26.34"
+                      max="45"
+                      value="28.97"
                     ></meter
-                    ><small>29/32 passed · P95 11.31 s · 2026-12-10</small>
+                    ><small>26/32 passed · P95 9.15 s · 2026-12-11</small>
                   </div>
                   <div class="bar alternate">
                     <div><span>oMLX 0.8.6rc1</span><strong>11.67</strong></div>
                     <meter
                       aria-label="oMLX 0.8.6rc1 correct jobs per minute"
                       min="0"
-                      max="36"
+                      max="45"
                       value="11.67"
                     ></meter
                     ><small>28/32 passed · P95 42.75 s</small>
@@ -657,7 +663,7 @@
                     <meter
                       aria-label="nanoattention 0.3.77 correct jobs per minute"
                       min="0"
-                      max="36"
+                      max="45"
                       value="3.24"
                     ></meter
                     ><small>25/32 passed · P95 59.16 s</small>
@@ -669,7 +675,7 @@
                     <meter
                       aria-label="nanoattention 0.3.75 correct jobs per minute"
                       min="0"
-                      max="36"
+                      max="45"
                       value="3.25"
                     ></meter
                     ><small>25/32 passed · P95 59.45 s</small>
@@ -682,7 +688,7 @@
                     <meter
                       aria-label="llama.cpp b13104 correct jobs per minute"
                       min="0"
-                      max="36"
+                      max="45"
                       value="1.27"
                     ></meter
                     ><small>3/32 passed · P95 35.48 s</small>
@@ -692,7 +698,7 @@
                     <meter
                       aria-label="Ollama 0.40.21 correct jobs per minute"
                       min="0"
-                      max="36"
+                      max="45"
                       value="0.00"
                     ></meter
                     ><small>0/32 passed · P95 29.79 s</small>
@@ -1094,7 +1100,7 @@
         <h2 id="compare-heading">Compare local AI on Mac.</h2>
         <p class="section-lede wide">
           Explore Mac workspaces, servers and model libraries for Apple silicon.
-          The table uses 32 independent CI tickets and four clients. EvonInfer’s measured configuration was M2 Max agent · benchmark build on 2026-12-10. Peer runs are from 2026-12-10. Choose a
+          The table uses 32 independent CI tickets and four clients. EvonInfer’s measured configuration was M2 Max throughput · benchmark build on 2026-12-11. Peer runs are from 2026-12-10. Choose a
           project to see its configuration beside EvonWork.
         </p>
         <p class="compare-experiment">
@@ -1122,20 +1128,20 @@
             </thead>
             <tbody>
               <tr class="own" data-project="EvonWork" data-arm="evon">
-                <th scope="row">EvonWork<small>EvonInfer · M2 Max agent · benchmark build</small></th>
+                <th scope="row">EvonWork<small>EvonInfer · M2 Max throughput · benchmark build</small></th>
                 <td>
                   Open-source Mac client with file tools, approval controls and
-                  per-call traces. Four-client measurement from 2026-12-10.
+                  per-call traces. Four-client measurement from 2026-12-11.
                 </td>
                 <td>
-                  <strong>35.35</strong
+                  <strong>44.72</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>32/32 passed · P95 9.37 s</small>
+                  ><small>32/32 passed · P95 7.41 s</small>
                 </td>
                 <td>
                   <a
-                    href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json"
+                    href="https://github.com/flyinweb/evoninfer/blob/765d6d9ce38767937e19481f80a8e0a1c56032ad/docs/evidence/m2max-candidate-release-source-timing.json"
                     >Run record</a
                   >
                 </td>
@@ -1150,17 +1156,17 @@
                 <td>
                   The same upstream binary, adapter, MLX target and draft. A
                   fresh cartridge directory enabled its native prefix cache with
-                  a 12 GiB disk budget. Measured 2026-12-10.
+                  a 12 GiB disk budget. Measured 2026-12-11.
                 </td>
                 <td>
-                  <strong>26.34</strong
+                  <strong>28.97</strong
                   ><span class="mobile-unit" aria-hidden="true"
                     >correct jobs/min</span
-                  ><small>29/32 passed · P95 11.31 s</small>
+                  ><small>26/32 passed · P95 9.15 s</small>
                 </td>
                 <td>
                   <a
-                    href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json"
+                    href="https://github.com/flyinweb/evoninfer/blob/765d6d9ce38767937e19481f80a8e0a1c56032ad/docs/evidence/m2max-candidate-release-source-timing.json"
                     >Run record</a
                   >
                 </td>

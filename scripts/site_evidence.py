@@ -18,7 +18,12 @@ from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
 from perf_journal import check as check_journal
 from score_agent_trials import pool_trials
-from site_comparison import comparison_values, measured_profiles, source_url
+from site_comparison import (
+    comparison_values,
+    latest_quality,
+    measured_profiles,
+    source_url,
+)
 from site_history import historical_values
 from site_peak import peak_values
 
@@ -176,6 +181,7 @@ def values(record):
                 )
             )
     data.update(comparison_values(profiles, installers))
+    data.update(latest_quality(docs, catalog))
     data["axis"] = max(
         1,
         math.ceil(
@@ -201,7 +207,10 @@ def values(record):
     )
     data.update(historical_values(lambda name: load(docs / (name + ".json"))))
     data.update(peak_values(ROOT, PUBLIC, record))
-    required = [("recurrent-single-v1", *data["peak_experiment"])]
+    required = [
+        ("recurrent-single-v1", *data["peak_experiment"]),
+        data["quality_experiment"],
+    ]
     required.extend(
         ("ci-four-v1", entry["profile"], "docs/evidence/" + entry["file"])
         for entry in catalog
@@ -307,6 +316,19 @@ def render(data):
     if (
         "{{ comparison_source }}" not in row
         or "{{ comparison_source }}" not in intro
+        or any(
+            "{{ quality_" + key + " }}" not in intro
+            for key in (
+                "profile",
+                "date",
+                "source",
+                "agent_tools",
+                "gsm8k",
+                "aider_python",
+                "long_iteration",
+                "bfcl",
+            )
+        )
         or "{{ evidence }}" not in panel
         or not re.search(
             r'<strong>{{ comparison_rate }}</strong>\s*</div>\s*<meter[^>]*value="{{ comparison_rate }}"',
@@ -486,13 +508,14 @@ def main():
         ):
             online(record)
             for entry in load(ROOT / "website/four-client-profiles.json"):
-                if (
-                    hashlib.sha256(fetch(source_url(entry))).hexdigest()
-                    != entry["sha256"]
-                ):
-                    raise ValueError(
-                        "The public four-client source differs from the report used by the chart"
-                    )
+                for pointer in (entry, entry["quality"]):
+                    if (
+                        hashlib.sha256(fetch(source_url(pointer))).hexdigest()
+                        != pointer["sha256"]
+                    ):
+                        raise ValueError(
+                            "The public timing or quality record differs from the runtime comparison"
+                        )
         if args.deployed:
             base = "https://evonwork.vercel.app"
             repeat_path = data["release_single_source"]

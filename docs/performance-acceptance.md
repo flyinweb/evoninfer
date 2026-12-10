@@ -6,6 +6,20 @@ The benchmark tables below preserve their original run dates, workload and softw
 
 EvonInfer measures the work a caller finishes. The reference agent task has two dependent model calls, an actual tool response and an exact receipt check. Four clients submit eight jobs per process. Both failed and successful jobs consume wall time. The candidate must finish every job correctly, preserve each upstream pass, deliver at least 40% more correct jobs per minute and match or improve P95 ticket latency in each seed group. Single-client generation has a separate 100 output tokens/s requirement across the full conversation.
 
+## Release-source trial on December 11, 2026
+
+On the 38-core, 96 GiB M2 Max, the opt-in throughput profile and cached nanoattention ran the same eight seeds, with eight independent tickets per seed and four clients. All 16 fresh-worker warmups passed. The development rows are the website's four-client chart.
+
+| Cohort | EvonInfer correct jobs/min | Cached nanoattention correct jobs/min | Gain | P95 per ticket, EvonInfer / nanoattention |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 44.72 (32/32) | 28.97 (26/32) | 54.3% | 7.41 / 9.15 s |
+| Held out | 41.85 (32/32) | 25.75 (25/32) | 62.5% | 8.29 / 9.84 s |
+| All eight seeds | 43.24 (64/64) | 27.30 (51/64) | 58.4% | See cohort limits above |
+
+The same binaries completed both 16-ticket single-client holdouts, generating 4,130 tokens in 39.94 seconds. The two rates were 110.28 and 95.78 end-to-end tok/s, or 103.42 pooled. The historical recurrent record uses seeds 2609 and 2610 and is tracked independently. [Paired timing review](performance/experiments/m2max-source-profile-integration/review.json)
+
+Broader checks blocked promotion. The profile lost one previously correct tool receipt and one GSM8K answer. Wordy and Bowling lost passing Python assertions. BFCL cases 105 and 164 lost their previously verified outcomes. The throughput profile remains opt-in. [Independent quality review and per-case results](performance/experiments/m2max-release-source-workloads/review.json)
+
 ## What went wrong in the first comparison
 
 The December packaged engine passed all 32 public tickets at 12.00 correct jobs/min. Stock nanoattention 0.3.77 passed 25 at 3.24 with its shipped settings. Enabling the upstream cartridge cache alone raised stock to 23.23 and 26 passes. The original comparison established a gain against a default configuration. Using that ratio as a proxy for the best available engine led engineering toward the wrong bottleneck. [Case records and launch settings](macos-agent-comparison.md)

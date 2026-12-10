@@ -4,6 +4,7 @@ import functools
 import json
 import sys
 import threading
+from datetime import datetime
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -534,7 +535,9 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     current = site_evidence.values(site_evidence.current_record())
     # Reconstruct the latest cached-stock control from exactly the same 32 inputs.
     catalog = site_evidence.load(ROOT / "website/four-client-profiles.json")
-    latest = max(catalog, key=lambda r: r["measured_on"])
+    latest = max(
+        catalog, key=lambda r: datetime.fromisoformat(r["recorded_at"])
+    )
     paired = site_evidence.load(ROOT / "docs/evidence" / latest["file"])
     paired_runs = [
         t for t in paired["trials"] if t["seed"] in report["workload"]["seeds"]

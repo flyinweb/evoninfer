@@ -566,7 +566,7 @@
                     <a href="#four-client">Four-client runtime chart</a>
                   </div>
                   <p>
-                    Four clients completed {{ comparison_passed }}/{{ total }} independent CI tickets in {{ comparison_wall }} seconds with EvonInfer ({{ comparison_profile }}), or <strong>{{ comparison_rate }} correct jobs/min</strong> on {{ comparison_date }}. Each chart row uses the same four seeds, input fingerprints and grader.
+                    Four clients completed {{ comparison_passed }}/{{ total }} independent CI tickets in {{ comparison_wall }} seconds with EvonInfer ({{ comparison_profile }}), or <strong>{{ comparison_rate }} correct jobs/min</strong> on {{ comparison_date }}. Cached nanoattention completed {{ nano77cache_passed }}/{{ total }} at {{ nano77cache_rate }} correct jobs/min on {{ nano77cache_date }}. Each chart row uses the same four seeds, input fingerprints and grader.
                   </p>
                   <div class="sources">
                     <a href="{{ comparison_source }}">Four-client run</a>
@@ -575,7 +575,13 @@
                       >Other peer runs · {{ peer_date }}</a>
                   </div>
                   <p>
-                    In a separate 96-ticket trial, the experimental M2 Max
+                    On {{ quality_date }}, the {{ quality_profile }} source build passed {{ quality_agent_tools }} tool tasks,
+                    {{ quality_gsm8k }} GSM8K problems, {{ quality_aider_python }} coding exercises,
+                    {{ quality_long_iteration }} long-running ledgers and {{ quality_bfcl }} multi-turn BFCL tool tasks.
+                    <a href="{{ quality_source }}">Inspect the graded cases.</a>
+                  </p>
+                  <p>
+                    In an earlier 96-ticket trial, the experimental M2 Max
                     profile completed {{ fused_grade }} at {{ fused_candidate_rate }} correct jobs/min.
                     Cache-enabled nanoattention completed {{ stock_grade_candidate }} at {{ stock_candidate_rate }}. The
                     pooled gain was {{ pooled_gain }}%. {{ qualifying_cohorts }} of {{ cohorts }} cohorts reached the 40%
