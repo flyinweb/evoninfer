@@ -1,0 +1,44 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-hyper-gate-path",
+  "baseline": "The eight-row native MMA hyperconnection gate with ordinary dispatch behavior. Use the same worker and strict archive in all arms. Expect variation from the original eight-row implementation as previously observed.",
+  "change": "Compare a boundary around the same hyperconnection kernel with the existing eight-row vector dot-product shader. Both alternatives keep the original single model forward and all other target operators. Count actual dispatched paths on this machine.",
+  "hypothesis": "If selecting only the alternative dot-product shader stabilizes all states while a launch boundary alone does not, the improvement depends on the selected implementation on this machine. A stable boundary-only result instead implicates dispatch scheduling.",
+  "metric": "Full prefill and final vocabularies over 248320 FP32 scores, all 102 target tensors, separate draft hashes, IDs, cache positions and actual specialized calls. Record normal continuation forwards and strict pipeline misses. No wall throughput claim.",
+  "controls": "Original, barrier, vector, vector, barrier, original with six independent workers. At each width 8, 5, 6, 7 restore the frozen 34-token response and feed the last corresponding IDs of the frozen CI prompt. Check caps 0, 1 and 4 at width eight and zero before generation at the remaining widths. Require matching starting state.",
+  "decision_rule": "Inspect the worker repeats separately at all six shape/cap boundaries. Require no missing dispatch and zero mismatched target tensors and full-vocabulary scores before calling a given width repeatable. Preserve different rounding results across shader implementations. Use an independent graded service test for an impact or release claim.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "driver": "scripts/measure_m2_boundaries.py",
+    "capture": "scripts/measure_m2_state.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "candidate_worker": "${EVON_EIGHT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_EIGHT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_EIGHT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_eight_rows.patch",
+    "builder": "scripts/experiments/build_m2_eight_rows.sh",
+    "pipelines": "scripts/experiments/m2max_eight_pipelines.txt",
+    "gate_patch": "scripts/experiments/m2max_hyper_vector.patch"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_boundaries.py",
+    "--hyper",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}

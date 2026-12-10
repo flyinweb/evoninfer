@@ -41,7 +41,9 @@ def state_difference(left, right):
     return result
 
 
-def short_continuations(native, home, ids, width, arm, checkpoint):
+def short_continuations(
+    native, home, ids, width, arm, checkpoint, *, suffix=None, caps=(0, 1, 4)
+):
     """Replay the same eight incoming IDs and snapshot before any generated output."""
     source = dict(
         tokens=ids,
@@ -52,8 +54,9 @@ def short_continuations(native, home, ids, width, arm, checkpoint):
         prefix_boundary=len(ids) - 31,
         prefix_scope="m2-short-boundaries",
     )
+    suffix = ids[-8:] if suffix is None else suffix
     reference = None
-    for index, cap in enumerate((0, 1, 4)):
+    for index, cap in enumerate(caps):
         seq = 1000 + index * 32
         base = native.request(dict(source, id=seq, return_logits=True))
         base_state = capture(native, home, seq + 1)
@@ -71,7 +74,6 @@ def short_continuations(native, home, ids, width, arm, checkpoint):
             )
         if len(base["tokens"]) != 34 or base_state["position"] != len(ids) + 34:
             raise ValueError("The frozen 34-token origin changed")
-        suffix = ids[-8:]
         for offset in range(0, len(suffix), width):
             last = offset + width == len(suffix)
             reply = native.request(
@@ -108,7 +110,8 @@ def short_continuations(native, home, ids, width, arm, checkpoint):
         if (
             len(before) != 248320
             or len(after) != 248320
-            or state["position"] != len(ids) + 34 + 8 + len(reply["tokens"])
+            or state["position"]
+            != len(ids) + 34 + len(suffix) + len(reply["tokens"])
             or reply["qwen4_m2max_archive_misses"]
             or len(reply["tokens"]) > cap
             or (len(reply["tokens"]) < cap and not reply["eos"])
@@ -132,6 +135,11 @@ def main():
         "--operators",
         action="store_true",
         help="Keep the eight-row request and switch one native operation at a time",
+    )
+    modes.add_argument(
+        "--hyper",
+        action="store_true",
+        help="Compare vector and barrier alternatives to a single five-to-eight-row hyper gate",
     )
     args = parser.parse_args()
     build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
@@ -167,7 +175,7 @@ def main():
     }
     if args.short:
         profiles = {str(width): {} for width in (8, 4, 1)}
-    if args.operators:
+    if args.operators or args.hyper:
         experimental = Path(os.environ["EVON_EIGHT_BUILD"]).resolve()
         worker = experimental / "native/bin/nano"
         bundle = experimental / "bundle"
@@ -187,6 +195,8 @@ def main():
                 "chunks",
             )
         }
+    if args.hyper:
+        profiles = {n: {} for n in ("original", "barrier", "vector")}
     ordinary = json.loads((config.DATA / "qwen4.json").read_bytes())
     with model_lease(target):
         for name in (*profiles, *reversed(profiles)):
@@ -209,7 +219,7 @@ def main():
                     NANO_PREFIX_HOT_MIB="4096",
                     NANO_SESSION_SLOTS="1",
                 )
-                if args.operators:
+                if args.operators or args.hyper:
                     env["EVON_M2_EIGHT_PATH"] = name
                 cmd = native_command(
                     worker, target, 16384, knobs=preset, draft=draft
@@ -220,6 +230,39 @@ def main():
                 with NativeSession(
                     cmd, timeout=180, popen=partial(subprocess.Popen, env=env)
                 ) as native:
+                    if args.hyper:
+                        for width in (8, 5, 6, 7):
+                            probe = dict(phases={})
+                            arm.setdefault("widths", {})[str(width)] = probe
+                            short_continuations(
+                                native,
+                                home,
+                                ids,
+                                width,
+                                probe,
+                                lambda: save(args.output, report),
+                                suffix=ids[-width:],
+                                caps=(0, 1, 4) if width == 8 else (0,),
+                            )
+                            if width == 8:
+                                arm["origin"] = probe["origin"]
+                            elif probe["origin"] != arm["origin"]:
+                                raise ValueError(
+                                    "The full source changed across suffix widths"
+                                )
+                            for name_of_phase, phase in probe["phases"].items():
+                                arm["phases"][f"{width}/{name_of_phase}"] = (
+                                    phase
+                                )
+                            # Each cell has already been checkpointed; retain one origin
+                            # and one set of tensor fingerprints in the completed report.
+                            del arm["widths"][str(width)]
+                        del arm["widths"]
+                        save(args.output, report)
+                        print(
+                            name, "captured all four suffix widths", flush=True
+                        )
+                        continue
                     if args.short or args.operators:
                         short_continuations(
                             native,
@@ -299,7 +342,7 @@ def main():
         )
         for name in profiles
     }
-    if args.operators:
+    if args.operators or args.hyper:
         origins = [arm["origin"] for arm in report["arms"]]
         report["equal_origins"] = all(
             origin["state"]["target"] == origins[0]["state"]["target"]
