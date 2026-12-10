@@ -1,0 +1,20 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T161733Z-d2c09317": "74762d8a16703037b839086b4f3fd7007cc4e6daacd74e609547b8f422033a60"
+  },
+  "observation": "The release-source candidate completed 64/64 independent tickets at 43.24 correct jobs/min. Cache-enabled nanoattention completed 51/64 at 27.30. All 16 fresh-worker warmups returned the required answer. Development and held-out candidate/control rates were 44.72/28.97 and 41.85/25.75. Candidate/control P95 was 7.41/9.15 seconds and 8.29/9.84 seconds. Both cohorts passed every timing and correctness threshold.",
+  "limits": "One complete eight-seed paired sweep on one reference Mac with four independent clients. This profile combines several changes. The results do not establish the contribution of any individual change, independently repeated rates, the continuing-conversation record or the signed installer result.",
+  "lesson": "The release-source CLI and the freshly compiled worker now execute the exact opt-in profile used in this trial. The separate validation of latency, all warmups and each previously passing case supports this four-client qualification.",
+  "next": "Grade independent agent, GSM8K, code, multi-turn simulated tools and recurring single-client workloads on these exact binaries before considering a default change. Repeat the full timing protocol to characterize between-run variation.",
+  "evidence": {
+    "docs/performance/experiments/m2max-source-profile-integration/attempts/20261210T161733Z-d2c09317/cases.json": "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548",
+    "docs/evidence/m2max-candidate-release-source-timing.json": "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548"
+  },
+  "claims": [
+    {
+      "profile": "m2max-agent",
+      "file": "docs/evidence/m2max-candidate-release-source-timing.json"
+    }
+  ]
+}
