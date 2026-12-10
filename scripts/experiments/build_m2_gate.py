@@ -1,0 +1,103 @@
+"""Build the register-tiled Qwen4 gate in an isolated copy of the serving tree."""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ENTRY = "kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32("
+
+
+def overlay(source, register_gate):
+    """Specialize only the named entry point in a hardware-validated bundle."""
+    if source.count(ENTRY) != 1:
+        raise ValueError("The reference Metal entry point changed")
+    start = source.index(ENTRY)
+    body = source.index("{", start) + 1
+    end = source.index("\n}\n", body)
+    return (
+        source[:start]
+        + "#ifdef EVONINFER_QWEN4_M2MAX\n"
+        + register_gate
+        + "\n#endif\n"
+        + source[start:body]
+        + "\n#ifdef EVONINFER_QWEN4_M2MAX\n"
+        + "    evon_m2_register_gate(g_buf, u_buf, x_sorted, group_buf, arena, mx, tgid, simd, lane);\n"
+        + "#else\n"
+        + source[body:end]
+        + "\n#endif"
+        + source[end:]
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--reference-build", required=True, type=Path)
+    args = parser.parse_args()
+    stage = args.output.resolve()
+    stage.mkdir(parents=True, exist_ok=False)
+    reference = args.reference_build.resolve()
+    source = stage / "source"
+    source.mkdir()
+    archive = stage / "source.tar"
+    subprocess.run(
+        [
+            "git",
+            "archive",
+            "-o",
+            archive,
+            "HEAD",
+            "native/nanoattention",
+            "scripts",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    subprocess.run(["tar", "-xf", archive, "-C", source], check=True)
+    archive.unlink()
+    native = source / "native/nanoattention"
+    metal = native / "src/mega/qwen4.metal"
+    body = source / "scripts/experiments/m2max_register_gate.metal"
+    metal.write_text(overlay(metal.read_text(), body.read_text()))
+    # The model owner and the API must use exactly the reference fusion library.
+    (stage / "fusion").symlink_to(
+        reference / "fusion", target_is_directory=True
+    )
+    subprocess.run(
+        [
+            "zig",
+            "build",
+            "nano",
+            "-Doptimize=ReleaseFast",
+            "-Dinferd-core="
+            + str(reference / "fusion/release/libnano_inferd_core.a"),
+            "--prefix",
+            str(stage / "native"),
+            "--summary",
+            "all",
+        ],
+        cwd=native,
+        check=True,
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            source / "scripts/compile_qwen4_m2max.py",
+            "--weights",
+            "embedded",
+            "--output",
+            stage / "bundle",
+        ],
+        env=dict(os.environ, EVONINFER_BUILD=str(stage)),
+        check=True,
+    )
+    manifest = json.loads((stage / "bundle/manifest.json").read_bytes())
+    print("Verified experimental archive", manifest["source_sha256"])
+
+
+if __name__ == "__main__":
+    main()
