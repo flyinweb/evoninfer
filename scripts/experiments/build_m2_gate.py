@@ -54,6 +54,7 @@ def main():
             "semantic-root",
             "decode-profile",
             "decode-vector",
+            "direct-sparse",
             "indexed",
             "packed",
             "half",
@@ -129,12 +130,19 @@ def main():
                 cwd=source,
                 check=True,
             )
-    elif args.variant == "decode-vector":
-        for patch in (
+    elif args.variant in {"decode-vector", "direct-sparse"}:
+        patches = [
             "m2max_decode_profile.patch",
             "m2max_eight_rows.patch",
             "m2max_hyper_vector.patch",
-        ):
+        ]
+        if args.variant == "direct-sparse":
+            patches.append("m2max_qsa_direct.patch")
+            with metal.open("a") as f:
+                f.write(
+                    "\n" + (directory / "m2max_qsa_direct.metal").read_text()
+                )
+        for patch in patches:
             subprocess.run(
                 ["patch", "-p1", "-i", str(directory / patch)],
                 cwd=source,
@@ -189,17 +197,22 @@ def main():
         bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
         (stage / "bundle").symlink_to(bundle, target_is_directory=True)
         return
+    capture = None
+    if args.variant == "resident-vector":
+        capture = directory / "m2max_eight_pipelines.txt"
+    elif args.variant == "direct-sparse":
+        capture = stage / "direct-pipelines.txt"
+        capture.write_text(
+            (directory / "m2max_eight_pipelines.txt").read_text()
+            + "\nmk_qsa_attn_sparse_direct\n"
+        )
     subprocess.run(
         [
             sys.executable,
             source / "scripts/compile_qwen4_m2max.py",
             "--weights",
             "embedded",
-            *(
-                ["--capture", directory / "m2max_eight_pipelines.txt"]
-                if args.variant == "resident-vector"
-                else []
-            ),
+            *(["--capture", capture] if capture is not None else []),
             "--output",
             stage / "bundle",
         ],

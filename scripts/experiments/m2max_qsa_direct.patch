@@ -1,0 +1,60 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -209,6 +209,8 @@
+     wide_gpu: bool = false,
+     eight_path: EightPath = .original,
+     eight_path_calls: u64 = 0,
++    sparse_direct: bool = false,
++    sparse_calls: u64 = 0,
+     batch: u32,
+     context: u32,
+     /// All tokens/scratch states share one buffer; offsets in words.
+@@ -1484,6 +1486,10 @@
+             .store = store,
+             .knobs = knobs,
+             .eight_path = eightPath(ctx),
++            .sparse_direct = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_DIRECT_SPARSE") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+             .wide_gpu = std.mem.indexOf(u8, ctx.deviceName(), "Ultra") != null,
+             .batch = batch,
+             .context = context,
+@@ -5277,7 +5283,8 @@
+             const n_tiles = (top_blocks + 7) / 8;
+             const target_s: u32 = if (rows <= 2) 32 else if (rows <= 4) 16 else 8;
+             const stripes = @max(@as(u32, 1), @min(n_tiles, target_s));
+-            const kname: [:0]const u8 = "mk_qsa_attn_sparse_striped";
++            self.sparse_calls += 1;
++            const kname: [:0]const u8 = if (self.sparse_direct) "mk_qsa_attn_sparse_direct" else "mk_qsa_attn_sparse_striped";
+             var ap: gpu.Params = .{
+                 .rows = rows,
+                 .row0 = row0,
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -128,6 +128,8 @@
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
+     eight_path_calls: u64 = 0,
++    sparse_calls: u64 = 0,
++    sparse_direct: bool = false,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -333,6 +335,7 @@
+     const selected = try slots.select(gpa, primary, primary_draft, request.slot);
+     const engine = selected.engine;
+     const eight_before = engine.eight_path_calls;
++    const sparse_before = engine.sparse_calls;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+     if (request.tokens.len == 0 and request.max_tokens == 0 and request.kv_out != null and request.kv_in == null and !request.reset) {
+@@ -705,6 +708,8 @@
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
+         .eight_path_calls = engine.eight_path_calls - eight_before,
++        .sparse_calls = engine.sparse_calls - sparse_before,
++        .sparse_direct = engine.sparse_direct,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),
