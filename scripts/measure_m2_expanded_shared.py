@@ -11,6 +11,7 @@ from pathlib import Path
 
 from desktop_download import digest
 from experiments.host_load import sample
+from experiments.m2max_shared_pack import specialize
 from measure_m2_agent import CONTROL
 from perf_journal import save
 
@@ -22,7 +23,7 @@ N, K = 8192, 2048
 PREFIX = "model.layers.0.linear_attn.in_proj_qkv."
 
 
-def extract_shader(folder):
+def extract_shader(folder, compact):
     """Include the same production accumulation, nibble loader and unroll pragma."""
     directory = ROOT / "native/nanoattention/src/mega"
     source = (directory / "qwen4.metal").read_text()
@@ -41,9 +42,24 @@ def extract_shader(folder):
     ):
         start = source.index(f"inline void {name}(")
         parts.append(source[start : source.index("\n}\n", start) + 2])
-    parts.append(
-        (ROOT / "scripts/experiments/m2max_expanded_shared.metal").read_text()
-    )
+    wrapper = (
+        ROOT / "scripts/experiments/m2max_expanded_shared.metal"
+    ).read_text()
+    if compact:
+        parts.append(specialize(parts[-1]))
+        baseline = wrapper[: wrapper.index("// Tiles have")]
+        parts.append(
+            baseline.replace(
+                "void measured_q4(", "void measured_packed("
+            ).replace(
+                "mk_q4_g64_prefill_64x32_bk64_f16f32_core(",
+                "evon_packed_q4_core(",
+            )
+        )
+        parts.append(
+            (ROOT / "scripts/experiments/m2max_shared_pack.metal").read_text()
+        )
+    parts.append(wrapper)
     output = folder / "probe.metal"
     output.write_text("\n".join(parts))
     return digest(output)
@@ -90,6 +106,11 @@ def main():
     """Retain preparation, warmups, complete comparisons and every paired timing."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Keep the affine matrix in packed 4-bit tiles",
+    )
     args = parser.parse_args()
     binary = Path(os.environ["EVON_M2_EXPANDED_PROBE"]).resolve()
     target = config.model_path("target")
@@ -101,14 +122,16 @@ def main():
     save(args.output, report)
     with model_lease(target), tempfile.TemporaryDirectory() as home:
         folder = Path(home)
-        report["shader_sha256"] = extract_shader(folder)
+        report["shader_sha256"] = extract_shader(folder, args.compact)
         report["tensors"] = extract_weights(target, folder)
         for order in ("forward", "reverse"):
             worker = dict(order=order, outside_before=sample(), events=[])
             report["workers"].append(worker)
             save(args.output, report)
             with subprocess.Popen(
-                [binary, folder, order], stdout=subprocess.PIPE, text=True
+                [binary, folder, order, *(["compact"] if args.compact else [])],
+                stdout=subprocess.PIPE,
+                text=True,
             ) as proc:
                 for line in proc.stdout:
                     worker["events"].append(json.loads(line))

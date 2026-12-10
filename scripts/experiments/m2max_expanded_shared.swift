@@ -4,7 +4,9 @@ import Foundation
 import Metal
 
 enum ProbeError: Error { case input, command, mismatch }
-guard CommandLine.arguments.count == 3, let device = MTLCreateSystemDefaultDevice(),
+let compact = CommandLine.arguments.count == 4 && CommandLine.arguments[3] == "compact"
+let modeKey = compact ? "compacted" : "expanded"
+guard (CommandLine.arguments.count == 3 || compact), let device = MTLCreateSystemDefaultDevice(),
       device.name == "Apple M2 Max", let queue = device.makeCommandQueue() else {
   throw ProbeError.input
 }
@@ -27,7 +29,7 @@ func allocate(_ length: Int) throws -> MTLBuffer {
 let w = try load("weight", hidden * features / 2)
 let scales = try load("scales", 2 * hidden * features / 64)
 let biases = try load("biases", scales.length)
-let expanded = try allocate(features * hidden * 4)
+let expanded = try allocate(compact ? w.length + scales.length + biases.length : features * hidden * 4)
 let input = try allocate(maxRows * hidden * 4)
 let ordinary = try allocate(maxRows * features * 4)
 let prepared = try allocate(ordinary.length)
@@ -40,8 +42,8 @@ func pipeline(_ name: String) throws -> MTLComputePipelineState {
   guard let kernel = library.makeFunction(name: name) else { throw ProbeError.input }
   return try device.makeComputePipelineState(function: kernel)
 }
-let pack = try pipeline("expand_q4"), q4 = try pipeline("measured_q4")
-let fp32 = try pipeline("measured_expanded")
+let pack = try pipeline(compact ? "pack_dense_q4" : "expand_q4"), q4 = try pipeline("measured_q4")
+let alternate = try pipeline(compact ? "measured_packed" : "measured_expanded")
 func measure(_ body: (MTLComputeCommandEncoder) -> Void) throws -> Double {
   guard let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else {
     throw ProbeError.command
@@ -65,20 +67,32 @@ let prepMs = try measure { enc in
   for (i, buffer) in [w, scales, biases, expanded].enumerated() {
     enc.setBuffer(buffer, offset: 0, index: i)
   }
-  enc.dispatchThreads(MTLSize(width: features * hidden, height: 1, depth: 1),
+  enc.dispatchThreads(MTLSize(width: expanded.length / 4, height: 1, depth: 1),
                       threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
 }
 try emit(["event": "prepared", "device": device.name, "reverse": reverse,
-          "packed_bytes": w.length + scales.length + biases.length, "expanded_bytes": expanded.length,
+          "packed_bytes": w.length + scales.length + biases.length, (compact ? "tile_bytes" : "expanded_bytes"): expanded.length,
           "prepare_gpu_ms": prepMs])
 let packedWords = w.contents().bindMemory(to: UInt8.self, capacity: w.length)
 let scaleBits = scales.contents().bindMemory(to: UInt16.self, capacity: scales.length / 2)
 let biasBits = biases.contents().bindMemory(to: UInt16.self, capacity: biases.length / 2)
-let tiles = expanded.contents().bindMemory(to: Float.self, capacity: expanded.length / 4)
+let tiles = expanded.contents().assumingMemoryBound(to: Float.self)
+let words = expanded.contents().assumingMemoryBound(to: UInt32.self)
 var wrong = 0
 for out in 0..<features {
   for group in 0..<(hidden / 64) {
     let g = out * (hidden / 64) + group
+    if compact {
+      let start = ((out / 32) * (hidden / 64) + group) * 288
+      let row = out % 32, meta = UInt32(scaleBits[g]) | (UInt32(biasBits[g]) << 16)
+      let bytes = UnsafeRawPointer(expanded.contents())
+      if words[start + 256 + row] != meta ||
+          memcmp(bytes + (start + row * 4) * 4, packedWords + g * 32, 16) != 0 ||
+          memcmp(bytes + (start + 128 + row * 4) * 4, packedWords + g * 32 + 16, 16) != 0 {
+        wrong += 64
+      }
+      continue
+    }
     let scale = Float(bitPattern: UInt32(scaleBits[g]) << 16)
     let bias = Float(bitPattern: UInt32(biasBits[g]) << 16)
     let base = ((out / 32) * (hidden / 64) + group) * 2048 + (out % 32) * 64
@@ -97,9 +111,9 @@ let x = input.contents().bindMemory(to: Float.self, capacity: maxRows * hidden)
 func run(rows: Int, cached: Bool) throws -> Double {
   var shape = SIMD3<UInt32>(UInt32(rows), UInt32(hidden), UInt32(features))
   return try measure { enc in
-    enc.setComputePipelineState(cached ? fp32 : q4)
+    enc.setComputePipelineState(cached ? alternate : q4)
     enc.setBuffer(cached ? expanded : w, offset: 0, index: 0)
-    if !cached {
+    if !cached || compact {
       enc.setBuffer(scales, offset: 0, index: 1)
       enc.setBuffer(biases, offset: 0, index: 2)
     }
@@ -120,7 +134,7 @@ for rows in (reverse ? [2048, 1189, 512] : [512, 1189, 2048]) {
   memset(prepared.contents(), 0x7f, bytes)
   for choice in [reverse, !reverse] {
     let ms = try run(rows: rows, cached: choice)
-    try emit(["event": "warmup", "rows": rows, "expanded": choice, "gpu_ms": ms])
+    try emit(["event": "warmup", "rows": rows, modeKey: choice, "gpu_ms": ms])
   }
   let control = ordinary.contents().bindMemory(to: Float.self, capacity: count)
   let finite = (0..<count).allSatisfy { control[$0].isFinite }
@@ -132,7 +146,7 @@ for rows in (reverse ? [2048, 1189, 512] : [512, 1189, 2048]) {
   for mode in [reverse, !reverse, !reverse, reverse, !reverse, reverse, reverse, !reverse] {
     let ms = try run(rows: rows, cached: mode)
     let identical = memcmp(ordinary.contents(), prepared.contents(), bytes) == 0
-    try emit(["event": "timing", "rows": rows, "expanded": mode, "gpu_ms": ms, "same_bits": identical])
+    try emit(["event": "timing", "rows": rows, modeKey: mode, "gpu_ms": ms, "same_bits": identical])
     guard identical else { throw ProbeError.mismatch }
   }
   try emit(["event": "complete", "rows": rows, "sha256": hash])
