@@ -1,0 +1,46 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-joint-prefill-verification",
+  "baseline": "The frozen release-source M2 Max profile measured 64/64 at 43.23684 correct jobs/min with four clients. The absolute pooled target for an additional 40 percent is 60.53158. Run a fresh control beside the candidate for each seed.",
+  "change": "On this Qwen4/M2 Max build, fuse an uncached prompt suffix and a bounded terminal proposal into one causal target forward. Use up to 64 suffix rows and 48 proposed native IDs including EOS. Read the target argmax for every proposed token including EOS; commit draft state only if all match. On a mismatch discard the entire speculative state, restore the scoped checkpoint and run ordinary prefill and decode. Skip sampled, streaming, multi-phase and non-recoverable requests. Supply an argument only from the current user message as in the preceding experiment.",
+  "hypothesis": "Amortizing the repeated target weight reads, projection launches and rollback tape across a short prompt and its predictable response can lower four-client wall time while retaining all grades. The target may choose a different token with the wider floating-point shape.",
+  "metric": "Use the same current-source wall-clock throughput and per-case P95 controls. Retain the count and time of joint attempts, full acceptances, fallbacks and all API verdicts. Joint work is charged to the prefill timer. The primary clock always covers both phases.",
+  "controls": "Before timing, exercise the ordinary and modified native worker on the exact same prompt with a known complete target continuation, a wrong first token and a wrong late token. Fingerprint the generated IDs, EOS, committed positions and the following serial turn. These diagnostic proposals are never available to the timed API servers. For the measured crossover use eight seeds with new workers and homes, alternating order, four clients, standard warmup, same 64 case hashes, current Q4 and DFlash2, same context, cap, policy and scoring. The previous 33-ID attempt stopped at the serial reference. The generic complete tool call plus EOS matched all 34 serialized IDs. Increase only the bounded capacity; use the identical seed, tokenizer and native oracle without shortening its continuation.",
+  "decision_rule": "A mismatch must restore normal target output and subsequent continuation. Reject any candidate that commits an unverified token or changes that fixed continuation. Before shipping, require all eight seeds, at least 40 percent over historical and fresh controls on both cohorts, no P95 regressions and independent broad agent/code/math grades. Retain partial or failed diagnostics with the complete receipt. Do not infer full-workload speed from a standalone fused forward.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_agent.py",
+    "candidate_worker": "${EVON_JOINT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_JOINT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_JOINT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_joint_suffix.patch",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "oracle": "scripts/experiments/joint_verify.py",
+    "prompt": "scripts/measure_m2_prefill.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_agent.py",
+    "--candidate",
+    "joint-suffix",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}

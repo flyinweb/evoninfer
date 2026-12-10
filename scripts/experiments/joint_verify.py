@@ -132,7 +132,7 @@ def oracle(base, variant, bundle, candidate_bundle, report, checkpoint):
                     checkpoint()
                     if label == "control":
                         teacher = ordinary["tokens"]
-                    if not ordinary["eos"] or not 5 <= len(teacher) <= 33:
+                    if not ordinary["eos"] or not 5 <= len(teacher) <= 48:
                         raise ValueError(
                             "The frozen tool turn must end inside the bounded proposal"
                         )
