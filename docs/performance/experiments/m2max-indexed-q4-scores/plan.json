@@ -1,0 +1,46 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-indexed-q4-scores",
+  "baseline": "The archived incumbent scores from the five-shape control and its warmup. External CPU contention invalidated its timing; the complete native projection scores and input fingerprints were preserved.",
+  "change": "Use the same predeclared indexed expert activation binding in two independent candidate processes. Read source rows directly in the production M2 Max prefill kernel with the original Q4 arithmetic.",
+  "hypothesis": "If the input views do not overlap and the indexed mapping encodes the same expert assignment, it should eliminate logical staging bytes while preserving all output scores in the actual 40-layer model.",
+  "metric": "All 248320 FP32 scores via SHA-256, selected IDs, native dispatches, logical activation staging bytes avoided and strict archive misses. Record outside CPU before and after each request. Discard latency entirely.",
+  "controls": "Use the frozen 3268-token input from seed 1208. Same Q4 target, DFlash2 draft, preset, source worker and incumbent macro/layout as the previously reviewed control. Each fresh indexed worker runs the incumbent order: warmup 128, then 31, 511, 512, 2048, 3268. Compare all twelve responses.",
+  "decision_rule": "Require the indexed branch on 2048 and 3268 tokens in both workers. Require equality of every full-vocabulary score digest and token, and zero archive misses throughout. Record inactivity or any mismatch as a rejection. Grant no speed claim from these observations. The separate quiet paired timing and service protocol remain required.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "driver": "scripts/measure_m2_indexed_scores.py",
+    "release_source_control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "transform": "scripts/experiments/m2max_tile_source.py",
+    "indexed_worker": "${EVON_INDEXED_BUILD}/native/bin/nano",
+    "indexed_manifest": "${EVON_INDEXED_BUILD}/bundle/manifest.json",
+    "indexed_library": "${EVON_INDEXED_BUILD}/bundle/pipelines.metallib",
+    "indexed_patch": "scripts/experiments/m2max_indexed_gate.patch",
+    "host_load": "scripts/experiments/host_load.py",
+    "prompt_driver": "scripts/measure_m2_prefill.py",
+    "control_cases": "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json"
+  },
+  "retain_inputs": [
+    "indexed_worker",
+    "indexed_library"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_indexed_scores.py",
+    "--control",
+    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
