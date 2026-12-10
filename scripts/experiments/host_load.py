@@ -75,8 +75,8 @@ def contention(samples, limit):
 
 
 @contextmanager
-def monitor(record):
-    """Save each arm's CPU samples and check for sustained load on exit."""
+def monitor(record, *, enforce=True):
+    """Record outside CPU during an arm and optionally reject contended timing."""
     started = time.monotonic()
     limit = 25 * (os.cpu_count() or 1)
     samples = []
@@ -97,7 +97,7 @@ def monitor(record):
             errors.append(type(error).__name__)
 
     capture()
-    if samples[0]["total_cpu_pct"] >= limit:
+    if enforce and samples[0]["total_cpu_pct"] >= limit:
         time.sleep(INTERVAL)
         capture()
         if contention(samples, limit):
@@ -118,5 +118,5 @@ def monitor(record):
             record["sampling_error"] = errors[0]
     if errors:
         raise RuntimeError("Host CPU sampling failed during the arm")
-    if record["contended"]:
+    if enforce and record["contended"]:
         raise CpuContention("Sustained external CPU load during the arm")

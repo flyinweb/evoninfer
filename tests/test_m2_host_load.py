@@ -8,6 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import measure_m2_agent as trial  # noqa: E402
+from experiments import host_load  # noqa: E402
 from experiments.host_load import CpuContention, contention, outside_cpu  # noqa: E402
 
 
@@ -30,6 +31,18 @@ def test_transients_and_sustained_external_activity():
 
     assert not contention(observations(400, 99, 300), 300)
     assert contention(observations(99, 300, 400), 300)
+
+
+def test_loaded_diagnostic_keeps_the_trial_and_flags_busy_samples(monkeypatch):
+    monkeypatch.setattr(host_load.os, "cpu_count", lambda: 12)
+    monkeypatch.setattr(
+        host_load, "sample", lambda: {"total_cpu_pct": 900, "max_cpu_pct": 850}
+    )
+    record = {}
+    with host_load.monitor(record, enforce=False):
+        record["completed"] = True
+    assert record["completed"] and record["contended"]
+    assert len(record["samples"]) >= 2
 
 
 def test_only_contention_retries_both_arms_and_retains_their_results(

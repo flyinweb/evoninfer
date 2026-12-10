@@ -55,6 +55,11 @@ def test_complete_faster_synthetic_cases_pass_numeric_gate(evidence):
                 case["wall_s"] /= 2
     report["cohorts"] = summarize(report["arms"], frozen, report["profile"])
     assert uplift.evaluate(report, frozen) == []
+    report["timing_mode"] = "loaded-diagnostic"
+    assert uplift.evaluate(report, frozen) == [
+        "Loaded diagnostic timings cannot qualify for promotion"
+    ]
+    del report["timing_mode"]
     report["arms"][0]["warmup_passed"] = False
     assert any("warmup" in f for f in uplift.evaluate(report, frozen))
 

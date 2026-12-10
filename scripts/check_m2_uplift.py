@@ -83,6 +83,8 @@ def evaluate(report, frozen):
     if report.get("cohorts") != scores:
         raise ValueError("Stored cohort totals differ from the case ledger")
     failures = []
+    if report.get("timing_mode") == "loaded-diagnostic":
+        failures.append("Loaded diagnostic timings cannot qualify for promotion")
     limit = 25 * report["hardware"]["cpu_cores"]
     for pair in report.get("discarded_pairs", []):
         seed = pair[-1]["seed"]

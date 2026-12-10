@@ -36,6 +36,7 @@ def run_seed(
     checkpoint,
     *,
     timed_cpu=False,
+    record_contended=False,
 ):
     """Start a clean serving process with the frozen API workload and archive."""
     with socket.socket() as sock:
@@ -90,7 +91,11 @@ def run_seed(
         )
         record["warmup_passed"] = (warm.get("content") or "").strip() == "42"
         checkpoint()
-        window = monitor(record["outside_cpu"]) if timed_cpu else nullcontext()
+        window = (
+            monitor(record["outside_cpu"], enforce=not record_contended)
+            if timed_cpu
+            else nullcontext()
+        )
         try:
             with window:
                 record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
@@ -179,10 +184,16 @@ def main():
     """Record every warmup, ticket, request and matched scoring decision."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
+    load_mode = parser.add_mutually_exclusive_group()
+    load_mode.add_argument(
         "--retry-contended-pairs",
         action="store_true",
         help="Preserve and repeat the whole seed pair after measured outside CPU contention",
+    )
+    load_mode.add_argument(
+        "--record-contended",
+        action="store_true",
+        help="Finish each arm under observed load for quality diagnostics only",
     )
     parser.add_argument(
         "--candidate",
@@ -236,6 +247,8 @@ def main():
         protocol=gate.PROTOCOL,
         arms=[],
     )
+    if args.record_contended:
+        report["timing_mode"] = "loaded-diagnostic"
 
     def checkpoint():
         save(args.output, report)
@@ -297,6 +310,8 @@ def main():
     if args.retry_contended_pairs:
         report["discarded_pairs"] = []
 
+    timed_cpu = args.retry_contended_pairs or args.record_contended
+
     def run(arm):
         profile = arm["profile"]
         with tempfile.TemporaryDirectory() as home:
@@ -304,7 +319,7 @@ def main():
                 arm["outside_cpu"] = {}
                 conditions = (
                     nullcontext()
-                    if args.retry_contended_pairs
+                    if timed_cpu
                     else monitor(arm["outside_cpu"])
                 )
                 with conditions:
@@ -317,7 +332,8 @@ def main():
                         key,
                         arm,
                         checkpoint,
-                        timed_cpu=args.retry_contended_pairs,
+                        timed_cpu=timed_cpu,
+                        record_contended=args.record_contended,
                     )
             except Exception as error:
                 arm["error"] = type(error).__name__ + ": " + str(error)
