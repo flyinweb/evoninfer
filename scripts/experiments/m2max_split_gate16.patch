@@ -1,29 +1,14 @@
 --- a/native/nanoattention/src/mega/exec.zig
 +++ b/native/nanoattention/src/mega/exec.zig
-@@ -211,6 +211,8 @@
-     eight_path_calls: u64 = 0,
-     sparse_direct: bool = false,
-     sparse_calls: u64 = 0,
+@@ -213,0 +214,2 @@
 +    split_gate16: bool = false,
 +    split_gate16_calls: u64 = 0,
-     batch: u32,
-     context: u32,
-     /// All tokens/scratch states share one buffer; offsets in words.
-@@ -1486,6 +1488,10 @@
-             .store = store,
-             .knobs = knobs,
-             .eight_path = eightPath(ctx),
+@@ -1488,0 +1491,4 @@
 +            .split_gate16 = fm_qwen4_m2max_literals(ctx.handle) and blk: {
 +                const option = std.c.getenv("EVON_M2_SPLIT_GATE16") orelse break :blk false;
 +                break :blk std.mem.eql(u8, std.mem.span(option), "1");
 +            },
-             .sparse_direct = fm_qwen4_m2max_literals(ctx.handle) and blk: {
-                 const option = std.c.getenv("EVON_M2_DIRECT_SPARSE") orelse break :blk false;
-                 break :blk std.mem.eql(u8, std.mem.span(option), "1");
-@@ -5864,6 +5870,15 @@
- 
- /// Fused steps (plan.zig); each kernel reproduces the reference arithmetic.
- fn encodeFused(self: *Engine, step: plan.Step, row0: u32, rows: u32) !void {
+@@ -5866,0 +5873,9 @@
 +    // Only this row-independent projection changes geometry; other operators keep their normal rows.
 +    if (self.split_gate16 and self.eight_path == .vector and rows >= 9 and rows <= 16 and step == .hyper_down_gate) {
 +        self.split_gate16_calls += 1;
@@ -33,32 +18,11 @@
 +        self.force_barrier = true;
 +        return;
 +    }
-     if (self.eight_path == .barrier and rows >= 5 and rows <= 8 and step == .hyper_down_gate) {
-         self.eight_path_calls += 1;
-         self.ctx.nano_dispatch_flags = null;
 --- a/native/nanoattention/src/mega/session.zig
 +++ b/native/nanoattention/src/mega/session.zig
-@@ -129,6 +129,7 @@
-     qwen4_m2max_embedded: u32 = 0,
-     eight_path_calls: u64 = 0,
-     sparse_calls: u64 = 0,
+@@ -131,0 +132 @@
 +    split_gate16_calls: u64 = 0,
-     sparse_direct: bool = false,
-     prefill_forwards: usize,
-     dispatches: u64,
-@@ -336,6 +337,7 @@
-     const engine = selected.engine;
-     const eight_before = engine.eight_path_calls;
-     const sparse_before = engine.sparse_calls;
+@@ -338,0 +340 @@
 +    const split_before = engine.split_gate16_calls;
-     const draft = selected.draft;
-     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
-     if (request.tokens.len == 0 and request.max_tokens == 0 and request.kv_out != null and request.kv_in == null and !request.reset) {
-@@ -709,6 +711,7 @@
-         .expert_routes = routes,
-         .eight_path_calls = engine.eight_path_calls - eight_before,
-         .sparse_calls = engine.sparse_calls - sparse_before,
+@@ -711,0 +714 @@
 +        .split_gate16_calls = engine.split_gate16_calls - split_before,
-         .sparse_direct = engine.sparse_direct,
-         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
-         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
