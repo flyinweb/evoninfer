@@ -1,0 +1,28 @@
+{
+  "origin": "prospective",
+  "workload": "recurrent-four-ticket-diagnostic",
+  "baseline": "The original timed worker with DFlash2 early cutting enabled.",
+  "change": "Set NANO_DFLASH_DCUT to 0 in the same native executable.",
+  "hypothesis": "If adaptive early cutting is sufficient to explain the first selection's instability, disabling it should give identical first completions across fresh workers with identical inputs.",
+  "metric": "First differing generated token position, completed grades and generated tokens per ticket. The four-ticket diagnostic has its own scope.",
+  "controls": "One client on the reference M2 Max. Use seed 2610, the same Q4 and DFlash2 files, temperature zero, low effort, the compact contract and a width-32 history hint after one completed ticket. Run on, off, off, on. Each arm starts a private empty cache and worker, runs one strict warmup and records every verdict.",
+  "decision_rule": "A single differing first completion in two warmed off arms with identical input and native suffix disproves sufficiency. A matching pair warrants more trials. Preserve all arms and failed warmups. This probe cannot establish a stable full-cohort score.",
+  "inputs": {
+    "timed_worker": "${EVON_PERF_BUILD}/native/bin/nano",
+    "fusion": "${EVON_PERF_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "model_file_lock": "src/evoninfer/data/setup-files.json",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "driver": "scripts/probe_recurrent_verification.py",
+    "recurrent_grader": "scripts/recurrent_agent.py",
+    "runbook": "scripts/fixtures/recurrent-runbook.txt",
+    "python_lock": "uv.lock"
+  },
+  "command": [
+    "uv", "run", "--locked", "--extra", "inference", "python",
+    "scripts/probe_recurrent_verification.py",
+    "--build", "${EVON_PERF_BUILD}",
+    "--target", "${EVON_PERF_TARGET}",
+    "--draft", "${EVON_PERF_DRAFT}",
+    "--output", "{output}"
+  ]
+}

@@ -29,6 +29,7 @@ SEED = 2610
 
 
 def utc():
+    """Record the UTC time of an observation."""
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
@@ -41,6 +42,7 @@ def fingerprint(ids):
 
 
 def record_requests(pool, rows, first_outputs):
+    """Fingerprint synthetic completions and keep the first token sequence in memory."""
     execute = pool.execute
 
     def capture(request):
@@ -86,6 +88,7 @@ def record_requests(pool, rows, first_outputs):
 
 
 def measure_arm(home, dcut, limit, weight_bytes, arm, first_outputs):
+    """Measure a fresh local worker and release its model even on failure."""
     os.environ.update(EVONINFER_HOME=str(home), NANO_DFLASH_DCUT=str(dcut))
     pool = create(16384, 4096, "low", 8)
     guard = MemoryGuard(pool, limit, 900)
@@ -132,16 +135,19 @@ def measure_arm(home, dcut, limit, weight_bytes, arm, first_outputs):
 
 
 def first_difference(left, right):
+    """Locate the first divergence without writing generated reasoning."""
     (a, ar), (b, br) = left, right
     if a == b:
         return None
     pos = next(
-        (i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b))
+        (i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y),
+        min(len(a), len(b)),
     )
     return dict(position=pos + 1, in_both_reasoning=pos < min(ar, br))
 
 
 def main():
+    """Run the declared four arms against verified local checkpoints."""
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("build", "target", "draft", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
