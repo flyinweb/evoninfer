@@ -1,14 +1,16 @@
 {
   "decision": "iterate",
   "attempts": {
-    "20261210T212612Z-ae21a121": "b726e90b85525836c411a01491a3caab52eebc9f254623ddd3f6bb4743d3d899"
+    "20261210T212612Z-ae21a121": "b726e90b85525836c411a01491a3caab52eebc9f254623ddd3f6bb4743d3d899",
+    "20261210T212905Z-be32e559": "db5880a8d29b4b1d4cefeb5c8aab5b311358ef272a40b59fc2b9a643008f1bdb"
   },
-  "observation": "The first original API process exited before the model-list readiness check completed. No warmup or graded case was returned. A subsequent isolated startup smoke reached the ready state.",
-  "limits": "The first attempt captured aggregate outside load and the missing warmup, but its temporary service log did not survive. The immediate cause cannot be established from this run.",
-  "lesson": "Preserve the private local service log on startup errors and record its checksum before deleting temporary state.",
-  "next": "Repeat the same predeclared crossover with one model owner and the improved failure diagnostics. Retain the original failed attempt.",
+  "observation": "Both original API launches exited before readiness and graded no cases. The retained second service log identifies a private-state directory created with the caller's umask instead of mode 0700. A separately launched diagnostic with a private directory reached model readiness.",
+  "limits": "The first discarded temporary log prevents proving that the two startup errors were identical. The standalone readiness diagnostic inadvertently entered the ticket runner; it was interrupted after readiness and returned three passes out of eight. It has no complete case ledger and is ineligible for timing or quality comparisons.",
+  "lesson": "Create each per-seed state directory with mode 0700 explicitly, as required by the normal service. On failures retain a private local log and publish only its digest. Use a readiness-only endpoint for isolated startup diagnostics.",
+  "next": "Rerun the original paired protocol. The workload, order, policy and decision rule are unchanged.",
   "evidence": {
-    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T212612Z-ae21a121/cases.json": "03969398bac6fe733281de717f246ea645463e71d91b5256f0440f5aa61f2235"
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T212612Z-ae21a121/cases.json": "03969398bac6fe733281de717f246ea645463e71d91b5256f0440f5aa61f2235",
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T212905Z-be32e559/cases.json": "d95d4683e9b936799536bfe2172a74fc736742e01a83decec0f138f7e0f86309"
   },
   "claims": []
 }

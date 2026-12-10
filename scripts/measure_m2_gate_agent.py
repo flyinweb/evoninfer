@@ -126,7 +126,7 @@ def main():
             )
             for name in order:
                 directory = Path(temp) / f"{seed}-{name}"
-                directory.mkdir()
+                directory.mkdir(mode=0o700)
                 arm = dict(
                     seed=seed, profile=name, warmup_passed=None, outside_cpu=[]
                 )
