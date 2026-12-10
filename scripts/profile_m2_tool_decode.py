@@ -11,6 +11,7 @@ from array import array
 from pathlib import Path
 from unittest.mock import patch
 
+from check_m2_uplift import reviewed
 from desktop_download import digest
 from experiments import verified_argument
 from experiments.host_load import sample
@@ -150,6 +151,8 @@ def replay(cmd, frames, terminal, profile, empty):
             )
         },
     )
+    if "eight_path_calls" in terminal_reply:
+        row["vector_gate_calls"] = terminal_reply["eight_path_calls"]
     for phase in ("prefill", "final"):
         values = array("f", terminal_reply[phase + "_logits"])
         if len(values) != 248320 or not all(map(math.isfinite, values)):
@@ -166,13 +169,34 @@ def main():
     """Check unprofiled and decode-only replays against the observed transaction."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--vector-reference",
+        type=Path,
+        help="Prior reviewed vector service with the exact Metal archive",
+    )
+    parser.add_argument(
+        "--match-frames",
+        type=Path,
+        help="Prior reviewed source transaction with the exact frame fingerprints",
+    )
     args = parser.parse_args()
+    if bool(args.vector_reference) != bool(args.match_frames):
+        parser.error("Provide both vector archive and original frame records")
     base = json.loads(CONTROL.read_bytes())
     build = Path(os.environ["EVON_DECODE_PROFILE_BUILD"]).resolve()
     bundle = build / "bundle"
-    if hardware.identity() != base["hardware"] or (
-        {p.name: digest(p) for p in bundle.iterdir() if p.is_file()}
-        != base["bundle_files"]
+    reference = base
+    previous = None
+    if args.vector_reference:
+        reference, _ = reviewed(args.vector_reference)
+        previous, _ = reviewed(args.match_frames)
+    if (
+        reference["hardware"] != base["hardware"]
+        or hardware.identity() != base["hardware"]
+        or (
+            {p.name: digest(p) for p in bundle.iterdir() if p.is_file()}
+            != reference["bundle_files"]
+        )
     ):
         raise ValueError("Requires the reference Mac and exact Metal archive")
     target, draft = config.model_path("target"), config.model_path("draft")
@@ -212,6 +236,9 @@ def main():
             NANO_DRAFT_DIR=str(draft),
             NANO_DFLASH_FIRST_TOOL_EXACT="1",
         )
+        os.environ.pop("EVON_M2_EIGHT_PATH", None)
+        if args.vector_reference:
+            os.environ["EVON_M2_EIGHT_PATH"] = "vector"
         frames, output, terminals, ticket = capture_frames()
         report.update(
             ticket_sha256=ticket,
@@ -233,8 +260,24 @@ def main():
             ],
         )
         save(args.output, report)
+        if previous:
+
+            def inputs(data):
+                return [
+                    {
+                        k: v
+                        for k, v in frame.items()
+                        if k != "source_output_sha256"
+                    }
+                    for frame in data["frames"]
+                ]
+
+            report["same_input_frames"] = inputs(previous) == inputs(report)
+            save(args.output, report)
+            if not report["same_input_frames"]:
+                raise ValueError("Changed native input frames")
         refs = {}
-        for phase, profile, empty in (
+        order = (
             (0, True, True),
             (0, False, False),
             (1, False, False),
@@ -242,7 +285,10 @@ def main():
             (1, True, False),
             (1, True, False),
             (0, True, False),
-        ):
+        )
+        if args.vector_reference:
+            order += ((1, False, False), (0, False, False))
+        for phase, profile, empty in order:
             idx = terminals[phase]
             row = dict(
                 phase=["tool-call", "tool-result"][phase],
@@ -262,7 +308,7 @@ def main():
                     row["final_scores_sha256"],
                 )
                 if not profile:
-                    refs[phase] = identity
+                    refs.setdefault(phase, identity)
                 row["same_unprofiled_output_and_scores"] = (
                     identity == refs[phase]
                 )
