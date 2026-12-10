@@ -1,0 +1,40 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-verified-terminal-blocks-four-client",
+  "baseline": "Fresh verified-argument incumbent, the same release-source Q4 and DFlash2 worker and archive, alongside the registered historical EvonInfer source. The native matcher needs a minimum of three remaining IDs. The 33-token first-turn hint in the graded development transaction requested a 32-row block.",
+  "change": "When the implicit greedy tool proposal contains a completed tool serialization or a previously parsed complete JSON result, offer the model end-of-turn ID. For complete hints of 3 to 64 tokens use the smallest count of target verify blocks up to 32 rows that leaves a final block of at least three. Partial proposals, explicit decode overrides and truncations without a terminal ID retain their original width. Every proposed token including EOS is still verified by the existing target.",
+  "hypothesis": "A full recognized response can fit within a single target verify window for short JSON replies. Avoiding a final one- or two-token unmatched tool tail can prevent an entire DFlash block spent proposing a known suffix. Extra work on a wrong JSON format may erase the gain.",
+  "metric": "Pooled correct jobs per wall minute and per-case P95 using the existing grader, plus completion count, hint acceptance and GPU time from every turn. Review development and independent holdout separately.",
+  "controls": "Use the eight frozen CI seeds, eight tickets per seed, four clients, context 16384, cap 256 and 160 reference lines. Alternate incumbent/candidate order by seed with a fresh process, empty state directory and the standard untimed warmup every time. Keep the same binary, fusion library, archive, API, weights and scope rules on both arms. Compare case fingerprints to the frozen source record. No prior replies, prestaged benchmark prefixes or grader inputs are available to the proposer.",
+  "decision_rule": "Require both cohorts and the pooled crossover to gain 40 percent against the historical and the fresh incumbent, all 64 cases and warmups, no P95 regression and an independent repeat with broad quality before qualification. Smaller improvements can be retained only as a component. Preserve contended pairs and failed warmups; no benchmark time from a discarded pair counts toward the claim.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_agent.py",
+    "policy": "scripts/experiments/terminal_tiles.py",
+    "matcher": "native/nanoattention/src/mega/dflash2.zig",
+    "protocol": "src/evoninfer/vendor/qwen4_tool_protocol.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_agent.py",
+    "--candidate",
+    "terminal-tiles",
+    "--match-argument-control",
+    "--retry-contended-pairs",
+    "--output",
+    "{output}"
+  ]
+}

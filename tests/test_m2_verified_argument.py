@@ -72,3 +72,38 @@ def test_other_schemas_and_reasoning_keep_existing_behavior():
     plan = make_plan("Read X-7.")
     plan["thinking_prefilled"] = True
     assert proposal(plan) == ""
+
+
+def test_complete_proposals_leave_a_matchable_final_block():
+    from experiments.terminal_tiles import block_width
+
+    for length in range(3, 65):
+        width = block_width(length)
+        assert 3 <= width <= 32
+        assert length % width not in (1, 2)
+    assert [block_width(n) for n in (2, 32, 33, 34, 35, 65)] == [
+        None,
+        32,
+        30,
+        31,
+        32,
+        None,
+    ]
+
+
+def test_only_complete_greedy_tool_serializations_offer_the_terminator():
+    from experiments.terminal_tiles import proposal
+
+    from evoninfer.vendor.qwen4_tool_protocol import IM_END
+
+    assert proposal(make_plan("Inspect CASE-8.")).endswith(
+        "</tool_call>" + IM_END
+    )
+    assert not proposal(make_plan("Inspect CASE-8 and CASE-9.")).endswith(
+        IM_END
+    )
+    plan = make_plan("Inspect CASE-8.")
+    plan["reordered_messages"] = [{"role": "tool", "content": '{"ok":true}'}]
+    assert proposal(plan) == '{"ok":true}' + IM_END
+    plan["reordered_messages"][-1]["content"] = '{"ok":'
+    assert proposal(plan) == ""

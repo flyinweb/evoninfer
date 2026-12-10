@@ -208,13 +208,14 @@ def main():
     parser.add_argument(
         "--match-argument-control",
         action="store_true",
-        help="Isolate format selection against the ordinary argument policy on the same worker",
+        help="Pair the candidate with the ordinary argument policy on the same worker",
     )
     parser.add_argument(
         "--candidate",
         choices=[
             "argument-block",
             "anchor-formats",
+            "terminal-tiles",
             "joint-suffix",
             "serial-replay",
             "resident",
@@ -229,10 +230,11 @@ def main():
     )
     args = parser.parse_args()
     if args.match_argument_control and not (
-        args.candidate == "anchor-formats" and args.record_contended
+        (args.candidate == "anchor-formats" and args.record_contended)
+        or args.candidate == "terminal-tiles"
     ):
         parser.error(
-            "--match-argument-control requires a recorded anchor-formats diagnostic"
+            "A matched argument control requires terminal-tiles or a recorded anchor-formats diagnostic"
         )
     if (args.candidate == "resident-vector") != bool(args.stable_oracle):
         parser.error(
@@ -388,6 +390,10 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--serve"]:
         if sys.argv[2] == "argument-block":
             from experiments.verified_argument import install
+
+            install()
+        elif sys.argv[2] == "terminal-tiles":
+            from experiments.terminal_tiles import install
 
             install()
         elif sys.argv[2] == "anchor-formats":
