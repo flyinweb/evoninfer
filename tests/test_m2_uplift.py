@@ -77,3 +77,33 @@ def test_discarded_pair_requires_measured_contention_and_preserves_failures(
     assert any(
         "Discarded" in failure for failure in uplift.evaluate(report, frozen)
     )
+
+
+def test_stable_visible_replies_cannot_hide_accepted_cache_drift(evidence):
+    report, frozen = evidence
+    old = report["profile"]
+    report["profile"] = "resident-vector"
+    for arm in report["arms"]:
+        if arm["profile"] == old:
+            arm["profile"] = report["profile"]
+    oracle = (
+        ROOT
+        / "docs/performance/experiments/m2max-stable-resident-rollback/attempts/20261210T213800Z-ce3eff86/cases.json"
+    )
+    native, _ = uplift.reviewed(oracle)
+    report["oracle"] = native["oracle"]
+    assert all(
+        c["matched_control"]
+        for a in report["oracle"]["arms"]
+        for c in a["cases"]
+    )
+    report["cohorts"] = summarize(report["arms"], frozen, report["profile"])
+    failures = uplift.evaluate(report, frozen)
+    assert (
+        sum(
+            "joint match failed the stable state or score check" in f
+            for f in failures
+        )
+        == 2
+    )
+    assert not any("miss failed the stable state" in f for f in failures)
