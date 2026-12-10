@@ -1,6 +1,7 @@
 """Publish a qualified draft Mac release and deploy its measured website revision."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -55,7 +56,19 @@ def publish(tag, image, run_id, vercel):
     record = current_record()
     commit = output("git", "rev-parse", "HEAD")
     gh_api("commits/" + commit)
-    draft = gh_api("releases/tags/" + tag)
+    release_id = output(
+        "gh",
+        "release",
+        "view",
+        tag,
+        "--repo",
+        REPO,
+        "--json",
+        "databaseId",
+        "--jq",
+        ".databaseId",
+    )
+    draft = gh_api("releases/" + release_id)
     check_asset(
         record, draft, gh_api("commits/" + draft["target_commitish"])["sha"]
     )
@@ -74,7 +87,29 @@ def publish(tag, image, run_id, vercel):
         raise ValueError(
             "No successful hosted macOS run for this exact source and signed DMG"
         )
+    receipt = {
+        "tag": tag,
+        "website_commit": commit,
+        "installer_sha256": record["sha256"],
+        "case_ledger_sha256": hashlib.sha256(
+            (ROOT / "website/public/benchmarks" / (tag + ".json")).read_bytes()
+        ).hexdigest(),
+        "verification_run": run_id,
+    }
     if draft["draft"]:
+        with tempfile.TemporaryDirectory() as directory:
+            provenance = Path(directory) / "website-provenance.json"
+            provenance.write_text(json.dumps(receipt, indent=2) + "\n")
+            output(
+                "gh",
+                "release",
+                "upload",
+                tag,
+                str(provenance),
+                "--repo",
+                REPO,
+                "--clobber",
+            )
         args = ["gh", "release", "edit", tag, "--repo", REPO, "--draft=false"]
         if not version(tag)[3]:
             args += ["--prerelease", "--latest=false"]

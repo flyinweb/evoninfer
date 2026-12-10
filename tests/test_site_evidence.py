@@ -109,3 +109,38 @@ def test_headline_cannot_be_switched_to_an_experimental_binding(
     monkeypatch.setattr(gate, "SITE", tmp_path)
     with pytest.raises(ValueError, match="headline"):
         gate.render(gate.values(gate.current_record()))
+
+
+@pytest.mark.parametrize(
+    "old,wrong",
+    [
+        ("<h3>{{ rate }}</h3>", "<h3>45.00</h3>"),
+        ('value="{{ rate }}"', 'value="{{ single_rate }}"'),
+        (
+            '<strong>{{ rate }}</strong\n                  ><span class="mobile-unit"',
+            '<strong>45.00</strong\n                  ><span class="mobile-unit"',
+        ),
+    ],
+)
+def test_drift_in_each_surface_blocks_release(
+    monkeypatch, tmp_path, old, wrong
+):
+    template = (gate.SITE / "index.html.in").read_text()
+    assert old in template
+    (tmp_path / "index.html.in").write_text(template.replace(old, wrong, 1))
+    monkeypatch.setattr(gate, "SITE", tmp_path)
+    with pytest.raises(ValueError):
+        gate.render(gate.values(gate.current_record()))
+
+
+def test_only_unpublished_drafts_can_use_github_temporary_asset_address():
+    record = gate.current_record()
+    release = public_release(record)
+    a = release["assets"][0]
+    a["browser_download_url"] = a["browser_download_url"].replace(
+        "/" + record["tag"] + "/", "/untagged-0ad7/"
+    )
+    with pytest.raises(ValueError):
+        gate.check_asset(record, release, record["source"])
+    release["draft"] = True
+    gate.check_asset(record, release, record["source"])

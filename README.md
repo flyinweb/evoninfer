@@ -12,7 +12,7 @@ EvonWork is a fully open-source Mac and web client. In local mode, Qwen inferenc
 
 ## Quick start
 
-Download the [Mac disk image](https://github.com/flyinweb/evoninfer/releases/download/v0.1.0-preview.1/EvonWork-0.1.0-arm64.dmg) for Apple silicon on macOS 15 or later. Open it and drag **EvonWork** into Applications. The app includes EvonBot, EvonInfer and their runtimes. Model setup can download the selected weights or reuse a local copy.
+Download the signed installer from the [Mac download page](https://evonwork.vercel.app/#start) for Apple silicon on macOS 15 or later. Open it and drag **EvonWork** into Applications. The app includes EvonBot, EvonInfer and their runtimes. Model setup can download the selected weights or reuse a local copy.
 
 To run the web client from source, install [uv](https://docs.astral.sh/uv/) and use a source checkout.
 

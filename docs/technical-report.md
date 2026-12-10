@@ -1,8 +1,10 @@
 # EvonWork technical report
 
+The benchmark tables below preserve their original run dates, workload and software revisions. For the installer currently offered for download, the website reports the measured release tag, UTC timestamp and individual case records. [Current signed-installer benchmark](https://evonwork.vercel.app/#mac-runtimes)
+
 **Release candidate 0.1.0 · Client revision December 9, 2026 · Apple M2 Max, 96 GiB unified memory**
 
-On this M2 Max, the installed EvonInfer completed all 32 tickets at 12.00 correct jobs per minute. The fastest measured peer, nanoattention 0.3.77 with its cartridge cache enabled, completed 26/32 at 23.23. oMLX completed 28/32 at 11.67. The upstream nanoattention default with caching disabled delivered 3.24. These four profiles used the same target and draft files. [December Mac comparison](macos-agent-comparison.md) · [Case records](evidence/macos-agent-peers.json)
+In the original December 10 runtime comparison, the installed EvonInfer completed all 32 tickets at 12.00 correct jobs per minute. The fastest measured peer, nanoattention 0.3.77 with its cartridge cache enabled, completed 26/32 at 23.23. oMLX completed 28/32 at 11.67. The upstream nanoattention default with caching disabled delivered 3.24. These four profiles used the same target and draft files. [December Mac comparison](macos-agent-comparison.md) · [Case records](evidence/macos-agent-peers.json)
 
 The optional M2 Max agent profile subsequently passed 64/64 matched tickets at 35.61 correct jobs/min, compared with 49/64 at 22.67 on the cache-enabled upstream. This is a source-profile result on the two-call CI workflow. [Performance acceptance and limits](performance-acceptance.md)
 

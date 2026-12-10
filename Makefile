@@ -39,7 +39,7 @@ perf-measure:
 	uv run --locked --extra inference python scripts/compare_local.py --performance-gate --stock-checkout "$(STOCK_CHECKOUT)" --stock-binary "$(STOCK_BINARY)" $(if $(M2MAX_BUNDLE),--qwen4-m2max-bundle "$(M2MAX_BUNDLE)") --output "$(PERF_OUTPUT)"
 
 site-render:
-	$(PYTHON) scripts/site_evidence.py --write
+	uv run --locked python scripts/site_evidence.py --write
 
 site-lint:
 	uv run --locked python scripts/site_evidence.py

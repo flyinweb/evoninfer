@@ -1,5 +1,7 @@
 # Local release qualification
 
+The benchmark tables below preserve their original run dates, workload and software revisions. For the installer currently offered for download, the website reports the measured release tag, UTC timestamp and individual case records. [Current signed-installer benchmark](https://evonwork.vercel.app/#mac-runtimes)
+
 Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified memory running macOS 26.6.2. The four-client comparison uses clean stock nanoattention v0.3.75 and the integrated v0.3.75 native engine. Detailed records preserve the binary and checkpoint revisions, input hashes, individual grades and timing.
 
 ## Qwen4 on the 38-core M2 Max

@@ -21,3 +21,7 @@ Keep all distributed UI, documentation, errors, schemas and fixture labels in En
 ## Performance review
 
 Run `make lint` for every change. A change to serving code, native code, model locks or benchmark inputs needs current reference Mac evidence. The checks cover cached upstream nanoattention, a separate seeded cohort, single-client agent throughput, code, math and multi-turn quality. Candidate-only results belong in the review until each applicable check passes. [Performance acceptance and reproduction](docs/performance-acceptance.md)
+
+## Publishing measured releases
+
+Every Mac release and preview must pass [the signed-installer and website evidence rules](AGENTS.md). `make site-lint` is part of `make lint`. Run it before sending a change to an installer, a public metric or a download link. [Release commands](website/README.md#evidence-and-publication)

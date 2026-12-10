@@ -1,5 +1,7 @@
 # Performance acceptance on Apple silicon
 
+The benchmark tables below preserve their original run dates, workload and software revisions. For the installer currently offered for download, the website reports the measured release tag, UTC timestamp and individual case records. [Current signed-installer benchmark](https://evonwork.vercel.app/#mac-runtimes)
+
 EvonInfer measures the work a caller finishes. The reference agent task has two dependent model calls, an actual tool response and an exact receipt check. Four clients submit eight jobs per process. Both failed and successful jobs consume wall time. The candidate must finish every job correctly, preserve each upstream pass, deliver at least 40% more correct jobs per minute and match or improve P95 ticket latency in each seed group. Single-client generation has a separate 100 output tokens/s requirement across the full conversation.
 
 ## What went wrong in the first comparison

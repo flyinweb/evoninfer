@@ -79,6 +79,16 @@ def configure(app, kit, run):
     )
 
 
+def signing_command(tool_dir):
+    """Select the Sparkle Keychain identity or an operator-provisioned signing file."""
+    key_file = os.environ.get("EVONWORK_SPARKLE_KEY_FILE")
+    return (
+        [tool_dir / "sign_update", "--ed-key-file", key_file]
+        if key_file
+        else [tool_dir / "sign_update", "--account", ACCOUNT]
+    )
+
+
 def generate(image, tool_dir, output):
     """Sign the final stapled DMG and feed, then verify both before replacing the feed."""
     if image.name != f"EvonWork-{RELEASE}-arm64.dmg":
@@ -89,7 +99,7 @@ def generate(image, tool_dir, output):
     if key != PUBLIC:
         raise ValueError("The release key does not match the client trust root")
     subprocess.run(["xcrun", "stapler", "validate", image], check=True)
-    signer = [tool_dir / "sign_update", "--account", ACCOUNT]
+    signer = signing_command(tool_dir)
     signature = subprocess.check_output(
         [*signer, "-p", image], text=True
     ).strip()

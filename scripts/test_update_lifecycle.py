@@ -1,7 +1,6 @@
 """Exercise signed background updates on disposable app copies, including unhappy paths."""
 
 import argparse
-import contextlib
 import functools
 import http.server
 import os
@@ -15,7 +14,7 @@ import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from desktop_updates import ACCOUNT, BUILD, ROOT, sdk
+from desktop_updates import BUILD, ROOT, sdk, signing_command
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -66,7 +65,7 @@ def exercise(directory, kit, app, image, feed, identity, mode):
     url_server = http.server.ThreadingHTTPServer(
         ("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(web))
     )
-    with contextlib.closing(url_server):
+    with url_server:
         address = f"http://127.0.0.1:{url_server.server_port}/"
         info["SUFeedURL"] = address + "appcast.xml"
         (contents / "Info.plist").write_bytes(plistlib.dumps(info))
@@ -88,7 +87,7 @@ def exercise(directory, kit, app, image, feed, identity, mode):
         local_feed = web / "appcast.xml"
         tree.write(local_feed, encoding="utf-8", xml_declaration=True)
         subprocess.run(
-            [kit / "bin/sign_update", "--account", ACCOUNT, local_feed],
+            [*signing_command(kit / "bin"), local_feed],
             check=True,
         )
         if mode == "bad-feed":

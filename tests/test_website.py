@@ -569,7 +569,7 @@ def test_site_labels_the_high_throughput_source_profile_and_its_release_status()
         len(timing["cohort_checks"]) == 3
         and not timing["combined"]["qualified"]
     )
-    assert "One of three cohorts reached the 40% release threshold" in page
+    assert "1 of 3 cohorts reached the 40% release threshold" in page
     recurrent = evidence("m2max-candidate-96-quality")["recurrent"]["trials"]
     tps = sum(r["output_tokens"] for r in recurrent) / sum(
         r["elapsed_s"] for r in recurrent

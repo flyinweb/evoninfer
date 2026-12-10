@@ -7,12 +7,17 @@ import json
 import math
 import os
 import re
+import subprocess
 import time
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from desktop_updates import BUILD, NAMESPACE, RELEASE
+from desktop_updates import PUBLIC as UPDATE_KEY
 from score_agent_trials import pool_trials
+from site_history import historical_values
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
@@ -114,7 +119,9 @@ def values(record):
         title=tag[1:].replace("-preview.", " Preview "),
         image=record["image"],
         mib=round(record["bytes"] / (1 << 20)),
-        date=record["completed_at"][:10],
+        date=datetime.fromisoformat(record["completed_at"])
+        .astimezone(timezone.utc)
+        .strftime("%Y-%m-%d %H:%M UTC"),
         evidence=f"/benchmarks/{tag}.json",
         clients=record["trials"][0]["clients"],
         rate=f"{pool['correct_per_minute']:.2f}",
@@ -161,6 +168,7 @@ def values(record):
         single_wall=f"{seconds:.2f}",
         single_decode=f"{sum(t['output_tokens'] for t in trials) / sum(t['decode_s'] for t in trials):.2f}",
     )
+    data.update(historical_values(lambda name: load(docs / (name + ".json"))))
     return data
 
 
@@ -194,6 +202,23 @@ def render(data):
             )
         ):
             raise ValueError(f"Missing signed release binding in {scope}")
+    panel = template.split('id="mac-runtimes"', 1)[1].split(
+        'id="concurrent"', 1
+    )[0]
+    row = template.split('data-arm="evon"', 1)[1].split(
+        'data-arm="nano77cache"', 1
+    )[0]
+    if (
+        re.findall(r"<h3>(.*?)</h3>", panel, re.S) != ["{{ rate }}"]
+        or not re.search(
+            r'<strong>{{ rate }}</strong>\s*</div>\s*<meter[^>]*value="{{ rate }}"',
+            panel,
+        )
+        or "<strong>{{ rate }}</strong" not in row
+    ):
+        raise ValueError(
+            "The release heading, chart, meter and comparison table must all use the shipping rate"
+        )
     return re.sub(
         r"{{ (\w+) }}",
         lambda m: html.escape(str(data[m[1]]), quote=True),
@@ -233,11 +258,21 @@ def check_asset(record, release, source):
     name = record["image"]
     expected = f"https://github.com/flyinweb/evoninfer/releases/download/{record['tag']}/{name}"
     a = assets.get(name, {})
-    if (a.get("digest"), a.get("size"), a.get("browser_download_url")) != (
-        "sha256:" + record["sha256"],
-        record["bytes"],
-        expected,
-    ) or name + ".sha256" not in assets:
+    address = a.get("browser_download_url", "")
+    valid_address = address == expected or (
+        release["draft"]
+        and re.fullmatch(
+            r"https://github\.com/flyinweb/evoninfer/releases/download/untagged-[0-9a-f]+/"
+            + re.escape(name),
+            address,
+        )
+    )
+    if (
+        not valid_address
+        or (a.get("digest"), a.get("size"))
+        != ("sha256:" + record["sha256"], record["bytes"])
+        or name + ".sha256" not in assets
+    ):
         raise ValueError(
             "The GitHub download differs from the measured disk image"
         )
@@ -256,8 +291,58 @@ def online(record):
     if not releases:
         raise ValueError("No public Mac release found")
     latest = max(releases, key=lambda r: version(r["tag_name"]))
-    source = json.loads(fetch(f"{REPO}/commits/{latest['tag_name']}"))["sha"]
-    check_asset(record, latest, source)
+    commit = json.loads(fetch(f"{REPO}/commits/{latest['tag_name']}"))
+    check_asset(record, latest, commit["sha"])
+    committed = datetime.fromisoformat(
+        commit["commit"]["committer"]["date"].replace("Z", "+00:00")
+    )
+    if datetime.fromisoformat(record["started_at"]) < committed - timedelta(
+        minutes=5
+    ):
+        raise ValueError("The benchmark predates the signed source revision")
+
+
+def check_feed(record, image=None):
+    """Verify the signed official feed and enclosure for updater-enabled releases."""
+    if version(record["tag"]) < version("v0.1.0-preview.2"):
+        return None
+    path = PUBLIC / "updates/macos-arm64.xml"
+    data = path.read_bytes()
+    items = ET.fromstring(data).findall("./channel/item")
+    if not items:
+        raise ValueError("Missing Mac update feed entry")
+    item = items[0]
+    build = item.findtext(f"{{{NAMESPACE}}}version", "")
+    if (
+        not build.isdecimal()
+        or int(build) < 1
+        or ("v" + RELEASE == record["tag"] and build != str(BUILD))
+        or item.findtext(f"{{{NAMESPACE}}}shortVersionString")
+        != record["tag"][1:]
+    ):
+        raise ValueError("The signed feed points to a different app version")
+    asset = item.find("enclosure")
+    url = f"https://github.com/flyinweb/evoninfer/releases/download/{record['tag']}/{record['image']}"
+    if (
+        asset is None
+        or asset.get("url") != url
+        or asset.get("length") != str(record["bytes"])
+    ):
+        raise ValueError("The update feed and website download differ")
+    signature = asset.get(f"{{{NAMESPACE}}}edSignature", "")
+    if not re.fullmatch(r"[A-Za-z0-9+/]{86}==", signature):
+        raise ValueError("The release enclosure has no Ed25519 signature")
+    subprocess.run(
+        [
+            "node",
+            ROOT / "scripts/check_feed_signature.mjs",
+            UPDATE_KEY,
+            path,
+            *([image, signature] if image else []),
+        ],
+        check=True,
+    )
+    return data
 
 
 def main():
@@ -285,6 +370,7 @@ def main():
                     raise ValueError(
                         "The candidate image differs from the measured installer"
                     )
+        feed = check_feed(record, args.image)
         data = values(record)
         page = render(data)
         path = PUBLIC / "index.html"
@@ -302,6 +388,10 @@ def main():
             online(record)
         if args.deployed:
             base = "https://evonwork.vercel.app"
+            if feed and fetch(base + "/updates/macos-arm64.xml") != feed:
+                raise ValueError(
+                    "The production update feed differs from the qualified release"
+                )
             if (
                 fetch(base + "/") != page.encode()
                 or fetch(base + data["evidence"])
@@ -313,7 +403,15 @@ def main():
         print(
             f"{data['tag']} · {data['rate']} correct CI jobs/min · {data['passed']}/{data['total']} · {data['clients']} clients · {data['date']}"
         )
-    except (ValueError, KeyError, IndexError, TypeError, OSError) as exc:
+    except (
+        ValueError,
+        KeyError,
+        IndexError,
+        TypeError,
+        OSError,
+        ET.ParseError,
+        subprocess.CalledProcessError,
+    ) as exc:
         parser.exit(1, f"Website release lint failed: {exc}\n")
 
 

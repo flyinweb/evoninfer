@@ -1,10 +1,12 @@
 # Agent comparisons on Apple silicon
 
+The benchmark tables below preserve their original run dates, workload and software revisions. For the installer currently offered for download, the website reports the measured release tag, UTC timestamp and individual case records. [Current signed-installer benchmark](https://evonwork.vercel.app/#mac-runtimes)
+
 The reference host is a MacBook Pro with an M2 Max, 38 GPU cores, 96 GiB of unified memory and macOS 26.6.2. The [Agent lab](https://evonwork.vercel.app/#agent-lab) links each result to case-level records. Workloads involving different weights, templates or reasoning settings have their own labels.
 
 ## Four callers on one Mac
 
-On this M2 Max, the installed EvonInfer completed all 32 tickets at 12.00 correct jobs per minute. The fastest measured peer, nanoattention 0.3.77 with its cartridge cache enabled, completed 26/32 at 23.23. oMLX completed 28/32 at 11.67. The upstream nanoattention default with caching disabled delivered 3.24. These four profiles used the same target and draft files.
+In the original December 10 runtime comparison, the installed EvonInfer completed all 32 tickets at 12.00 correct jobs per minute. The fastest measured peer, nanoattention 0.3.77 with its cartridge cache enabled, completed 26/32 at 23.23. oMLX completed 28/32 at 11.67. The upstream nanoattention default with caching disabled delivered 3.24. These four profiles used the same target and draft files.
 
 | Runtime | Passed | Correct jobs/min | P95 ticket | Total wall time |
 | --- | ---: | ---: | ---: | ---: |

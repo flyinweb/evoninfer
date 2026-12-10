@@ -342,10 +342,10 @@
             ></a
           >
           <a href="#prefix"
-            ><strong>6,144</strong
+            ><strong>{{ prefix_hit }}</strong
             ><span
               >Prefix tokens restored<small
-                >One 6,186-token prompt on M2 Max</small
+                >One {{ prefix_input }}-token prompt on M2 Max</small
               ></span
             ></a
           >
@@ -415,8 +415,8 @@
                   <h3>A receipt only the file could supply.</h3>
                   <p>
                     EvonBot read the selected file and returned
-                    <code>EV-1A98DCEF</code>. Two model calls completed. The
-                    receipt appeared after 11.34 seconds.
+                    <code>{{ bot_receipt }}</code>. Two model calls completed. The
+                    receipt appeared after {{ bot_time }} seconds.
                   </p>
                 </div>
                 <a
@@ -574,24 +574,23 @@
                   </div>
                   <p>
                     In a separate 96-ticket trial, the experimental M2 Max
-                    profile completed 96/96 at 35.96 correct jobs/min.
-                    Cache-enabled nanoattention completed 82/96 at 25.47. The
-                    pooled gain was 41.2%. One of three cohorts reached the 40%
+                    profile completed {{ fused_grade }} at {{ fused_candidate_rate }} correct jobs/min.
+                    Cache-enabled nanoattention completed {{ stock_grade_candidate }} at {{ stock_candidate_rate }}. The
+                    pooled gain was {{ pooled_gain }}%. {{ qualifying_cohorts }} of {{ cohorts }} cohorts reached the 40%
                     release threshold.
                   </p>
                   <details class="candidate-detail">
                     <summary>Earlier packaged build and candidate diagnostics</summary>
                     <p>
-                      In the earlier comparison on {{ peer_date }}, the packaged build restored 2,048
-                      prefix tokens and upstream restored 3,236. First-turn
-                      prefill took 107.58 s and 28.12 s respectively across the
+                      In the earlier comparison on {{ peer_date }}, the packaged build restored {{ evon_first_cache }}
+                      prefix tokens and upstream restored {{ nano77cache_first_cache }}. First-turn
+                      prefill took {{ evon_first_prefill }} s and {{ nano77cache_first_prefill }} s respectively across the
                       original 32 jobs. The candidate adds an exact checkpoint
                       at the shared system and tool boundary.
                     </p>
                     <p>
-                      The candidate completed 64/64 single-client tickets at
-                      117.03 tok/s end to end. One group finished 31.22 correct
-                      jobs/min against the historical installed floor of 32.73.
+                      The candidate completed {{ candidate_serial_grade }} single-client tickets at
+                      {{ candidate_serial_tps }} tok/s end to end. One single-client group missed its historical installed throughput floor.
                       Two coding exercises and two multi-turn tool-use cases
                       also fell below their quality floors.
                     </p>
@@ -709,7 +708,7 @@
                   <span class="figure-kind"
                     >Earlier release repeat · 32 two-turn tickets</span
                   >
-                  <h3>2.93<span>×</span></h3>
+                  <h3>{{ repeat_ratio }}<span>×</span></h3>
                   <p>
                     as many correct jobs per minute on the packaged repeat as
                     stock nanoattention v0.3.75.
@@ -733,39 +732,39 @@
                   </h4>
                   <div class="bar">
                     <div>
-                      <span>EvonInfer · repeat</span><strong>10.26</strong>
+                      <span>EvonInfer · repeat</span><strong>{{ repeat_rate }}</strong>
                     </div>
                     <meter
                       aria-label="EvonInfer repeat, correct jobs per minute"
                       min="0"
                       max="12"
-                      value="10.26"
+                      value="{{ repeat_rate }}"
                     ></meter
-                    ><small>32 of 32 tickets passed</small>
+                    ><small>{{ repeat_grade }} tickets passed</small>
                   </div>
                   <div class="bar alternate">
                     <div>
-                      <span>EvonInfer · first run</span><strong>10.64</strong>
+                      <span>EvonInfer · first run</span><strong>{{ first_rate }}</strong>
                     </div>
                     <meter
                       aria-label="EvonInfer first run, correct jobs per minute"
                       min="0"
                       max="12"
-                      value="10.64"
+                      value="{{ first_rate }}"
                     ></meter
-                    ><small>32 of 32 tickets passed</small>
+                    ><small>{{ first_grade }} tickets passed</small>
                   </div>
                   <div class="bar control">
                     <div>
-                      <span>Stock nanoattention</span><strong>3.50</strong>
+                      <span>Stock nanoattention</span><strong>{{ stock_control }}</strong>
                     </div>
                     <meter
                       aria-label="Stock nanoattention, correct jobs per minute"
                       min="0"
                       max="12"
-                      value="3.50"
+                      value="{{ stock_control }}"
                     ></meter
-                    ><small>25 of 32 tickets passed</small>
+                    ><small>{{ stock_grade }} tickets passed</small>
                   </div>
                   <p class="chart-note">
                     Four seeds, eight tickets each. Reasoning off, 160 reference
@@ -808,38 +807,37 @@
                       max="54"
                       value="{{ single_rate }}"
                     ></meter
-                    ><small>32 of 32 passed · 88.23 end-to-end tok/s</small>
+                    ><small>{{ default_single_grade }} passed · {{ default_e2e }} end-to-end tok/s</small>
                   </div>
                   <div class="bar alternate">
                     <div>
-                      <span>Embedded draft weights</span><strong>42.68</strong>
+                      <span>Embedded draft weights</span><strong>{{ embedded_single_rate }}</strong>
                     </div>
                     <meter
                       aria-label="Embedded profile, correct jobs per minute"
                       min="0"
                       max="54"
-                      value="42.68"
+                      value="{{ embedded_single_rate }}"
                     ></meter
-                    ><small>32 of 32 passed · 95.99 end-to-end tok/s</small>
+                    ><small>{{ embedded_single_grade }} passed · {{ embedded_e2e }} end-to-end tok/s</small>
                   </div>
                   <p class="chart-note">
                     The tuned default completed all {{ single_total }} recurrent jobs in {{ single_wall }}
                     seconds. It measured {{ single_decode }} tok/s during native decode and
-                    88.23 tok/s end to end. The specialized build generated 816
-                    extra tokens and took longer to finish the same jobs.
+                    {{ default_e2e }} tok/s end to end. The specialized build generated {{ extra_tokens }} extra tokens and took longer to finish the same jobs.
                   </p>
                 </div>
               </article>
               <article id="prefix" class="bench-panel" data-panel>
                 <div class="bench-story">
                   <span class="figure-kind"
-                    >Shared prefix · 6,186 input tokens</span
+                    >Shared prefix · {{ prefix_input }} input tokens</span
                   >
-                  <h3>0.204<span> s</span></h3>
+                  <h3>{{ prefill_warm }}<span> s</span></h3>
                   <p>
-                    of native prefill after restoring 6,144 tokens in an
+                    of native prefill after restoring {{ prefix_hit }} tokens in an
                     eligible second conversation. The identical question in a
-                    fresh scope took 12.280 seconds to prefill.
+                    fresh scope took {{ prefill_cold }} seconds to prefill.
                   </p>
                   <div class="sources">
                     <a
@@ -853,26 +851,26 @@
                   <div class="bar">
                     <div>
                       <span>Warm · prefix restored</span
-                      ><strong>0.204 s</strong>
+                      ><strong>{{ prefill_warm }} s</strong>
                     </div>
                     <meter
                       aria-label="Warm prefill time in seconds"
                       min="0"
                       max="13"
-                      value="0.204"
+                      value="{{ prefill_warm }}"
                     ></meter
-                    ><small>6,144 tokens restored · returned CEDAR</small>
+                    ><small>{{ prefix_hit }} tokens restored · returned CEDAR</small>
                   </div>
                   <div class="bar control">
                     <div>
                       <span>Cold · separate scope</span
-                      ><strong>12.280 s</strong>
+                      ><strong>{{ prefill_cold }} s</strong>
                     </div>
                     <meter
                       aria-label="Cold prefill time in seconds"
                       min="0"
                       max="13"
-                      value="12.280"
+                      value="{{ prefill_cold }}"
                     ></meter
                     ><small>0 tokens restored · returned CEDAR</small>
                   </div>
@@ -888,7 +886,7 @@
                   <span class="figure-kind"
                     >Long sessions · 32 tickets per conversation</span
                   >
-                  <h3>128<span>/128</span></h3>
+                  <h3>{{ short_passed }}<span>/{{ short_total }}</span></h3>
                   <p>
                     tickets passed with each checkpoint policy across four
                     seeds. Every tool result had to survive the next turn and
@@ -911,28 +909,28 @@
                   <div class="bar">
                     <div>
                       <span>1,024-token first checkpoint</span
-                      ><strong>15.97</strong>
+                      ><strong>{{ short_rate }}</strong>
                     </div>
                     <meter
                       aria-label="Short checkpoint, correct jobs per minute"
                       min="0"
                       max="18"
-                      value="15.97"
+                      value="{{ short_rate }}"
                     ></meter
-                    ><small>480.77 seconds across all four conversations</small>
+                    ><small>{{ short_seconds }} seconds across all four conversations</small>
                   </div>
                   <div class="bar control">
                     <div>
                       <span>Conventional checkpoint grid</span
-                      ><strong>14.33</strong>
+                      ><strong>{{ grid_rate }}</strong>
                     </div>
                     <meter
                       aria-label="Conventional grid, correct jobs per minute"
                       min="0"
                       max="18"
-                      value="14.33"
+                      value="{{ grid_rate }}"
                     ></meter
-                    ><small>536.06 seconds across all four conversations</small>
+                    ><small>{{ grid_seconds }} seconds across all four conversations</small>
                   </div>
                   <p class="chart-note">
                     Output lengths and recovery counts varied. The shorter
@@ -946,7 +944,7 @@
                   <span class="figure-kind"
                     >M2 Max Metal profile · four clients</span
                   >
-                  <h3>42.6<span>%</span></h3>
+                  <h3>{{ metal_gain }}<span>%</span></h3>
                   <p>
                     more correct jobs per minute with the optional
                     model-specific build than with tuned EvonInfer on four
@@ -968,31 +966,31 @@
                   </h4>
                   <div class="bar">
                     <div>
-                      <span>Embedded draft weights</span><strong>15.27</strong>
+                      <span>Embedded draft weights</span><strong>{{ embedded_metal_rate }}</strong>
                     </div>
                     <meter
                       aria-label="Embedded profile, correct jobs per minute"
                       min="0"
                       max="18"
-                      value="15.27"
+                      value="{{ embedded_metal_rate }}"
                     ></meter
-                    ><small>32 of 32 passed</small>
+                    ><small>{{ embedded_metal_grade }} passed</small>
                   </div>
                   <div class="bar control">
                     <div>
-                      <span>Tuned EvonInfer</span><strong>10.71</strong>
+                      <span>Tuned EvonInfer</span><strong>{{ default_metal_rate }}</strong>
                     </div>
                     <meter
                       aria-label="Tuned control, correct jobs per minute"
                       min="0"
                       max="18"
-                      value="10.71"
+                      value="{{ default_metal_rate }}"
                     ></meter
-                    ><small>32 of 32 passed</small>
+                    ><small>{{ default_metal_grade }} passed</small>
                   </div>
                   <p class="chart-note">
                     One control seed included a worker recovery. Removing that
-                    seed from both arms reduces the gain to 20.7%. The
+                    seed from both arms reduces the gain to {{ metal_recovery_gain }}%. The
                     single-client comparison uses its own workload.
                   </p>
                 </div>
@@ -1002,7 +1000,7 @@
                   <span class="figure-kind"
                     >Energy · six tickets on one seed</span
                   >
-                  <h3>69.3<span>%</span></h3>
+                  <h3>{{ energy_gain }}<span>%</span></h3>
                   <p>
                     less measured CPU and GPU energy per correct ticket in a
                     separate four-client integration trial.
@@ -1020,27 +1018,27 @@
                   </h4>
                   <div class="bar">
                     <div>
-                      <span>Integrated engine</span><strong>150.70 J</strong>
+                      <span>Integrated engine</span><strong>{{ fused_joules }} J</strong>
                     </div>
                     <meter
                       aria-label="Integrated engine joules per correct ticket"
                       min="0"
                       max="530"
-                      value="150.70"
+                      value="{{ fused_joules }}"
                     ></meter
-                    ><small>6 of 6 passed · 35.65 seconds</small>
+                    ><small>{{ fused_energy_grade }} passed · {{ fused_energy_time }} seconds</small>
                   </div>
                   <div class="bar control">
                     <div>
-                      <span>Stock nanoattention</span><strong>490.68 J</strong>
+                      <span>Stock nanoattention</span><strong>{{ stock_joules }} J</strong>
                     </div>
                     <meter
                       aria-label="Stock nanoattention joules per correct ticket"
                       min="0"
                       max="530"
-                      value="490.68"
+                      value="{{ stock_joules }}"
                     ></meter
-                    ><small>4 of 6 passed · 78.86 seconds</small>
+                    ><small>{{ stock_energy_grade }} passed · {{ stock_energy_time }} seconds</small>
                   </div>
                   <p class="chart-note">
                     System-wide macOS CPU and GPU counters include background
@@ -1093,8 +1091,8 @@
                   DFlash2 proposes tokens and the Qwen target verifies them.
                   Separately, task graders check tool names, arguments and
                   receipts. The six selected Berkeley Function Calling
-                  Leaderboard multi-turn cases yielded 2/6 for the packaged
-                  engine and 1/6 for stock.
+                  Leaderboard multi-turn cases yielded {{ bfcl_packaged }}
+                  engine and {{ bfcl_stock }} for stock.
                 </p>
                 <a
                   class="text-link"
