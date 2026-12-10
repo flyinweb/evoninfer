@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T211351Z-8afb5a0a": "050144795ac6035e6daeceb8cd62ff2676fdb522e252d2dbce2e9c84d38ebce5"
+  },
+  "observation": "Each fresh candidate reproduced all 248320 FP32 score words and the chosen token for all six input lengths including warmup. All twelve archive loads used embedded weights with zero misses. Directly indexing original activations skipped 39 dispatches at 512 and 2048 tokens, and 78 at 3268 tokens. At 3268 tokens the counter recorded 8352694272 logical bytes of omitted sorted staging writes. At 31, 128 and 511 tokens the fallback retained the incumbent dispatch count and the counter was zero.",
+  "limits": "The report omits all latency. The byte count is a logical size from actual dispatched branches, not a physical DRAM counter. The independent workers cover one frozen input ladder and greedy output; neither cold-prefill speed nor end-to-end Agent quality is qualified.",
+  "lesson": "The actual full model takes the indexed path and preserves its compiled Q4 numerical result on this ladder. Removing an eightfold FP32 activation gather does not remove any model weight reads. Locality must still be measured.",
+  "next": "Measure both independent indexed workers against adjacent clean incumbent timings, then run the four-client graded crossover if the longer prompts actually speed up.",
+  "evidence": {
+    "docs/performance/experiments/m2max-indexed-q4-scores/attempts/20261210T211351Z-8afb5a0a/cases.json": "bb59f863a1ff78e3f58a130d4f0c8d5b52128aaff64557c1baad268c36658d7e"
+  },
+  "claims": []
+}
