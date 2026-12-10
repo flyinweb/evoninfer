@@ -38,6 +38,8 @@ For the Q4 target and DFlash2 draft, the CLI uses the same download and verifica
 evoninfer models fetch --workers 8
 ```
 
+On the reference M2 Max, resuming the same 64 MiB of a pinned DFlash2 weight from Hugging Face took 37.71 and 47.79 seconds with one connection, and 24.65 and 27.40 seconds with four. Pooling the two runs per setting gives 39.1% less transfer time with four. All four completed files passed their full SHA-256 check. These timings cover the missing bytes on one network route. [Download trial and case records](performance/experiments/dflash2-http-resume/review.json)
+
 **Engine ready** requires a complete event stream containing the expected answer and a correct two-turn agent exchange using a fresh receipt. The result records the first visible token delay and the engine's reported peak. **Open Playground** returns to the current conversation. **Files ready** confirms snapshot integrity for download-only work.
 
 Closing the EvonWork that started an engine releases that engine. EvonWork can attach to an independently managed API for background service. Each locally launched engine still uses the machine-wide model ownership lock. Engine startup diagnostics are written to the private state directory in setup-engine.log.
