@@ -104,6 +104,26 @@ class VerificationPolicy(urllib.request.BaseHandler):
     https_request = http_request
 
 
+def opening_history(manual, compact):
+    """Build the original system message shared by the grader and fixed-input probes."""
+    instruction = "You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt."
+    if compact:
+        instruction += " Report the observed values in two lines, labelled Status and Receipt. Omit explanations and alternatives."
+    return [
+        dict(
+            role="system", content=instruction + " Project runbook:\n" + manual
+        )
+    ]
+
+
+def ticket_message(ticket):
+    """Format a live ticket exactly as the recurrent evaluator submits it."""
+    return dict(
+        role="user",
+        content=f"Check live CI run {ticket} with read_ci_run. Report the current status and exact verification receipt.",
+    )
+
+
 def measure(
     url,
     seed,
@@ -136,15 +156,7 @@ def measure(
     manual = (
         Path(__file__).resolve().parent / "fixtures/recurrent-runbook.txt"
     ).read_text()
-    instruction = "You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt."
-    if compact:
-        instruction += " Report the observed values in two lines, labelled Status and Receipt. Omit explanations and alternatives."
-    history = [
-        dict(
-            role="system",
-            content=instruction + " Project runbook:\n" + manual,
-        )
-    ]
+    history = opening_history(manual, compact)
     records = []
 
     def turn(grade, phase):
@@ -175,12 +187,7 @@ def measure(
             .hexdigest()[:10]
             .upper()
         )
-        history.append(
-            dict(
-                role="user",
-                content=f"Check live CI run {ticket} with read_ci_run. Report the current status and exact verification receipt.",
-            )
-        )
+        history.append(ticket_message(ticket))
         grade = dict(ticket=ticket, passed=False)
         phase = "tool_selection"
         batch = None

@@ -1,0 +1,26 @@
+{
+  "origin": "prospective",
+  "workload": "recurrent-token20-diagnostic",
+  "baseline": "The December 8 timed native executable on the 38-core, 96 GiB M2 Max. Verify the archived first request and exact predecessor at token 20 of the first seed-2610 selection. Read its cold full-prefill logits, then use single-row target verification as the live control.",
+  "change": "Replay the same eight previously generated predecessor tokens with one, four or eight target verification rows. For widths four and eight, supply the eight known tokens as a synthetic hint. The target must accept every proposal. Width one uses the ordinary serial path. The disputed twentieth token is never supplied as a hint.",
+  "hypothesis": "On the same stored target and draft state and the same integer tokens, changing verifier layout can change the top choice at position 20.",
+  "metric": "Compare the live target top-two IDs and logit gap, full logit-vector fingerprints and the next token emitted by a separate nine-token continuation. This is a numerical diagnostic and has no ticket-throughput score.",
+  "controls": "Hash the original binary and all locked checkpoint files. Use identical FP32 target and draft cartridges for every request, greedy decoding, no adaptive early cutting or history copying. Require the same one-token prefill, restored length, eight emitted predecessor IDs, target-verification counters and emitted ninth token. Use one worker at a time. Run widths 1,4,8,8,4,1 in the first and 8,4,1,1,4,8 in the second fresh worker. Preserve every arm.",
+  "decision_rule": "A layout-specific winner reproduced in both workers with identical starting logits on eligible arms establishes a sufficient cause under this frozen state. Changes only in margin establish numerical sensitivity. Disagreement within a width limits attribution. Retain ineligible arms and invalid starting controls. This does not identify the verifier schedule of the historical high or confer release qualification.",
+  "inputs": {
+    "timed_worker": "${EVON_PERF_BUILD}/native/bin/nano",
+    "fusion": "${EVON_PERF_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "driver": "scripts/probe_recurrent_width.py",
+    "grader": "scripts/recurrent_agent.py",
+    "runbook": "scripts/fixtures/recurrent-runbook.txt",
+    "archived_prefix_hash": "docs/evidence/qwen4-agent-trajectory.json",
+    "python_lock": "uv.lock"
+  },
+  "retain_inputs": ["timed_worker", "fusion"],
+  "command": [
+    "uv", "run", "--locked", "--extra", "inference", "python", "scripts/probe_recurrent_width.py",
+    "--build", "${EVON_PERF_BUILD}", "--target", "${EVON_PERF_TARGET}", "--draft", "${EVON_PERF_DRAFT}", "--output", "{output}"
+  ]
+}
