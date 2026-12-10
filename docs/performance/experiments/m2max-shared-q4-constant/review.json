@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T223209Z-e0f19cb8": "e280b7b7a69b3b57e1cdcae5562d854b4a9079f1c0cd3fc95fdec1d78e7ca3a6"
+  },
+  "observation": "All 24 timed calls and both warmups matched the full 248320-score vocabulary and selected token. The two paths had identical dispatch counts. Every enabled 512- or 2048-token call used the fixed shared projection 41 times and each 3268-token call used it 82 times. At 512 tokens the two workers changed GPU throughput by -6.55% and -9.13%; at 2048 by -0.96% and -0.19%; at 3268 by +1.65% and -3.10%. Native wall throughput at these last two lengths changed -1.08%/-0.06% and +1.58%/-3.07%.",
+  "limits": "Two opposite-order workers exercised one pinned ticket at three cold lengths on a shared host. A single changed compiler constant is isolated; this result says nothing about other model shapes, the efficacy of caching expanded weights or the whole service.",
+  "lesson": "The model-specific constant is active in the real graph, but specializing the shared loop bound alone fails the predeclared threshold. The gain on the illustrative 64-element projection did not transfer to this full model.",
+  "next": "Keep the dynamic shared projection. Use the same measured hotspot to compare immutable, losslessly expanded weights with the original 4-bit affine representation and measure the GPU work and memory cost directly.",
+  "evidence": {
+    "docs/performance/experiments/m2max-shared-q4-constant/attempts/20261210T223209Z-e0f19cb8/cases.json": "73e5e32de15b7635eed4e502437371f8f4b46da667faebe948ddc8744b18df65"
+  },
+  "claims": []
+}

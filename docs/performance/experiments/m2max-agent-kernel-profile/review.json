@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T222842Z-a70c1c5a": "faeeaf189be7abd7619921c8e7cc596d72a8be7ae2eea04a31d68acba0e2f590"
+  },
+  "observation": "The empty reference worker reported zero GPU dispatches and time. All 7164 measured dispatches resolved with no failed or invalid timestamps. All six instrumented outputs matched the entire 248320-word reference vocabulary and chosen token. On the 2048-token chunk, the long shared Q4 multi-projection led at 21.31% and 21.50% of total encoder time; the routed expert gate was second at 20.63% and 19.83%. On the next 1189 tokens the same shared projection led at 18.45% and 18.38%. On the 31-token continuation the short shared projection accounted for 11.56% and 11.14%, ranking first and second. DFlash BF16 matrix projection ranked first in the second short run at 11.77%.",
+  "limits": "The device exposes encoder-boundary timestamp counters. Splitting compute encoders changes scheduling and includes resource binding in each interval. Each shape requests the terminal score for verification, whereas an internal prefix checkpoint can trim that output. Timings include work performed by this native path after restoring each exact reference target and draft. These fractions are diagnostic and are not additive predictions of end-to-end service improvement.",
+  "lesson": "The shared dense projection matters at both natural cold boundaries and on the common short suffix. Its share and actual Metal entry change with length. Neither dispatch count nor the model parameter count identifies the correct optimization target.",
+  "next": "Try a fixed-2048 long shared projection and a bounded real-weight expansion against the production FP32 tile. Test ordinary wall time and exact numerics before moving to the service.",
+  "evidence": {
+    "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json": "6da35c702679598843d5e044675b7a7b2c7ffe45ce08d5451830e66eb0f9cb27"
+  },
+  "claims": []
+}
