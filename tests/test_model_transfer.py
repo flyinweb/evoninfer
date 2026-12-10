@@ -64,7 +64,12 @@ def mirror(tmp_path, monkeypatch):
                 state.file_high[name] = max(
                     state.per_file[name], state.file_high[name]
                 )
-                cut = state.mode == "drop" and not probe and not state.cut
+                cut = (
+                    state.mode == "drop"
+                    and start == 0
+                    and last >= 2 * CHUNK
+                    and not state.cut
+                )
                 state.cut |= cut
             try:
                 if state.mode == "limitsize" and last - start + 1 > 2 * CHUNK:
@@ -184,9 +189,7 @@ def test_transient_disconnect_short_ranges_and_stream_only_source(mirror, mode):
         assert requests == ["bytes=0-0", None]
     if mode == "drop":
         assert mirror.cut
-        assert any(
-            start % SPAN == 2 * CHUNK for _, _, start, _ in mirror.records
-        )
+        assert any(start == 2 * CHUNK for _, _, start, _ in mirror.records)
     if mode == "capped":
         assert len(requests) > 8
     if mode == "limitsize":
