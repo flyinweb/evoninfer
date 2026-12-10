@@ -85,6 +85,24 @@ def inspect_workloads(report, timing):
     }:
         raise ValueError("Expected all four bundled quality suites")
     failures = []
+    if timing["protocol"]["version"] >= 2:
+        warmups = report.get("warmups")
+        if (
+            not isinstance(warmups, dict)
+            or warmups.keys()
+            != {
+                "suites",
+                "recurrent",
+                "bfcl",
+            }
+            or any(type(passed) is not bool for passed in warmups.values())
+        ):
+            raise ValueError("Missing or invalid per-worker quality warmup")
+        failures.extend(
+            f"{key} warmup failed"
+            for key, passed in warmups.items()
+            if not passed
+        )
     for original in reference["suites"]:
         name = original["dataset"]
         current = suites[name]
@@ -208,6 +226,13 @@ def sha(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def checkpoint(path, report):
+    """Keep the last complete grade or warmup even if a later worker fails."""
+    temp = path.with_suffix(".partial")
+    temp.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    temp.replace(path)
+
+
 def measure(args, timing):
     """Run three real evaluators through the selected local serving profile."""
     executable = config.build_dir() / "native/bin/nano"
@@ -236,6 +261,7 @@ def measure(args, timing):
         )
     }
     meta["evaluator_sha256"] = evaluator_digest()
+    meta["warmups"] = {}
     gates = {
         "suites": [
             "evaluate_release.py",
@@ -313,29 +339,36 @@ def measure(args, timing):
                                 "Quality worker startup failed"
                             ) from exc
                         time.sleep(0.35)
-                answer = Client(url, token, "warmup").turn(
-                    [{"role": "user", "content": "Reply only with 42."}], cap=32
-                )
-                if answer["content"].strip() != "42":
-                    raise ValueError("Quality warmup failed")
+                try:
+                    answer = Client(url, token, "warmup").turn(
+                        [{"role": "user", "content": "Reply only with 42."}],
+                        cap=32,
+                    )
+                    meta["warmups"][key] = answer["content"].strip() == "42"
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+                    meta["warmups"][key] = False
+                    checkpoint(args.evidence, meta)
+                    raise
+                checkpoint(args.evidence, meta)
                 dest = directory / (key + ".json")
-                subprocess.run(
-                    [
-                        sys.executable,
-                        str(gate.ROOT / "scripts" / script),
-                        "--url",
-                        url,
-                        *options,
-                        "--output",
-                        str(dest),
-                    ],
-                    env=env,
-                    check=True,
-                )
-                meta[key] = json.loads(dest.read_text())
-            temp = args.evidence.with_suffix(".partial")
-            temp.write_text(json.dumps(meta, indent=2, allow_nan=False) + "\n")
-            temp.replace(args.evidence)
+                try:
+                    subprocess.run(
+                        [
+                            sys.executable,
+                            str(gate.ROOT / "scripts" / script),
+                            "--url",
+                            url,
+                            *options,
+                            "--output",
+                            str(dest),
+                        ],
+                        env=env,
+                        check=True,
+                    )
+                finally:
+                    if dest.is_file():
+                        meta[key] = json.loads(dest.read_text())
+                        checkpoint(args.evidence, meta)
     return meta
 
 
@@ -347,11 +380,18 @@ def main(argv=None):
     )
     p.add_argument("--timing", type=Path, default=gate.EVIDENCE)
     p.add_argument("--measure", action="store_true")
+    p.add_argument(
+        "--record-study",
+        action="store_true",
+        help="Record a completed study including failed thresholds.",
+    )
     p.add_argument("--bundle", type=Path)
     p.add_argument("--bfcl-checkout", type=Path)
     args = p.parse_args(argv)
     if args.measure and not (args.bundle and args.bfcl_checkout):
         p.error("Set --bundle and --bfcl-checkout to measure")
+    if args.record_study and not args.measure:
+        p.error("--record-study requires --measure")
     try:
         timing = json.loads(args.timing.read_text())
         report = (
@@ -360,6 +400,13 @@ def main(argv=None):
             else json.loads(args.evidence.read_text())
         )
         rate, failures = inspect_workloads(report, timing)
+        if args.measure:
+            report["acceptance"] = dict(
+                qualified=not failures,
+                tokens_per_second=rate,
+                failures=failures,
+            )
+            checkpoint(args.evidence, report)
     except (
         KeyError,
         TypeError,
@@ -376,7 +423,7 @@ def main(argv=None):
     print(f"Single-client observed end-to-end rate: {rate:.2f} tok/s")
     for message in failures:
         print(message)
-    return int(bool(failures))
+    return int(bool(failures) and not args.record_study)
 
 
 if __name__ == "__main__":

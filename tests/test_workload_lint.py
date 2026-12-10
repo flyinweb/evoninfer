@@ -15,7 +15,18 @@ def measured(monkeypatch):
     report = json.loads(
         (lint.EVIDENCE / "agent-throughput-first-workloads.json").read_text()
     )
-    timing = json.loads((lint.EVIDENCE / "performance-gate.json").read_text())
+    timing = {
+        key: report[key]
+        for key in (
+            "source_sha256",
+            "native_sha256",
+            "fusion_sha256",
+            "profile",
+            "bundle_files",
+            "hardware",
+        )
+    }
+    timing["protocol"] = {"version": 1}
     # Regrade the archived collection here to test the terminal-error contract.
     monkeypatch.setattr(
         lint.gate, "source_digest", lambda: report["source_sha256"]
@@ -53,3 +64,41 @@ def test_cannot_substitute_an_unmeasured_pass(measured, field):
         timing["source_sha256"] = "0" * 64
     with pytest.raises(ValueError):
         lint.inspect_workloads(report, timing)
+
+
+def test_new_quality_evidence_requires_all_three_measured_warmups(measured):
+    lint, report, timing = measured
+    timing["protocol"]["version"] = 2
+    with pytest.raises(ValueError, match="quality warmup"):
+        lint.inspect_workloads(report, timing)
+    report["warmups"] = dict(suites=True, recurrent=False, bfcl=True)
+    _, failures = lint.inspect_workloads(report, timing)
+    assert "recurrent warmup failed" in failures
+    assert "suites warmup failed" not in failures
+
+
+def test_completed_study_keeps_failed_grade_and_normal_gate_blocks(
+    measured, monkeypatch, tmp_path
+):
+    lint, report, timing = measured
+    path = tmp_path / "grades.json"
+    clock = tmp_path / "timing.json"
+    clock.write_text(json.dumps(timing))
+    monkeypatch.setattr(lint, "measure", lambda args, timing: report)
+    options = ["--evidence", str(path), "--timing", str(clock)]
+    assert (
+        lint.main(
+            [
+                *options,
+                "--measure",
+                "--record-study",
+                "--bundle",
+                ".",
+                "--bfcl-checkout",
+                ".",
+            ]
+        )
+        == 0
+    )
+    assert json.loads(path.read_text())["acceptance"]["qualified"] is False
+    assert lint.main(options) == 1

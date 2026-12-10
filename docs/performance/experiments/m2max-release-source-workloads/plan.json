@@ -1,0 +1,29 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-release-source-quality",
+  "baseline": "Preserve every previously passing bundled case and Python test count, and every passing BFCL case in either the packaged or stock reference. The separate single-client two-label holdout has a floor of 100 end-to-end generated tokens per second with every requested ticket correct.",
+  "change": "Qualify the opt-in throughput serving path in the release sources on the exact native binary, fusion library and embedded specialization that produced the paired four-client timing report.",
+  "hypothesis": "The combined shared-prefix, tool-proposal and continuation-repair profile can clear the independent quality gates as well as improve useful throughput. A case loss, a wrong warmup or a sub-threshold single-client rate disproves qualification.",
+  "metric": "Grade all four built-in suites including individual Aider unit-test counts. Grade six held-out BFCL V4 cases with the upstream multi-turn state checker. Pool all output tokens over the full two-label recurrent wall clock for 16 tickets on each of seeds 27131 and 84137; check each ticket's tool, receipt, status words and final answer.",
+  "controls": "Use the identical M2 Max and binary digests from the supplied timing report, three new workers and private cache directories, and one untimed request for 42 per worker. Use the pinned BFCL checkout, fixture and reference output, original quality baselines, low reasoning on the single-client holdout and the fixed 32-token user history hint. Keep all warmup and case outcomes, including aborted conversations. Run one benchmark workload at a time.",
+  "decision_rule": "All warmups, per-case quality floors and the 100 tok/s holdout threshold must pass for workload acceptance. A completed study may retain negative results. Only the frozen recurrent-single-v1 runbook can qualify an observed 48.37 correct jobs/min replay. The installer has a separate artifact qualification.",
+  "inputs": {
+    "timing": "${EVON_PERF_TIMING}",
+    "worker": "${EVONINFER_BUILD}/native/bin/nano",
+    "fusion": "${EVONINFER_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "bundle": "${EVON_PERF_BUNDLE}/manifest.json",
+    "quality_baseline": "docs/evidence/shipped-quality.json",
+    "stock_bfcl": "docs/evidence/bfcl-stock.json",
+    "packaged_bfcl": "docs/evidence/bfcl-packaged.json",
+    "quality_driver": "scripts/workload_lint.py",
+    "suites": "scripts/evaluate_release.py",
+    "recurrent": "scripts/recurrent_agent.py",
+    "runbook": "scripts/fixtures/recurrent-runbook.txt",
+    "bfcl": "scripts/bfcl_holdout.py",
+    "bfcl_inputs": "${EVON_PERF_BFCL}/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_base.json",
+    "bfcl_answers": "${EVON_PERF_BFCL}/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_multi_turn_base.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "python_lock": "uv.lock"
+  },
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/workload_lint.py", "--measure", "--record-study", "--timing", "${EVON_PERF_TIMING}", "--bundle", "${EVON_PERF_BUNDLE}", "--bfcl-checkout", "${EVON_PERF_BFCL}", "--evidence", "{output}"]
+}
