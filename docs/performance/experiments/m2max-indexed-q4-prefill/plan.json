@@ -1,0 +1,43 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-indexed-q4-prefill",
+  "baseline": "Shipping-source Q4 group-64 Qwen4-35B-A3B, DFlash2, M2 Max 38 GPU cores and 96 GiB. The incumbent materializes each expert input in sorted order before the long-prefill 64-row gate/up kernel.",
+  "change": "Use the native route table to read FP32 activations directly from the original unified-memory arena when the input and output byte ranges are disjoint. Keep Q4 nibbles and BF16 scale/bias, current FP32 SIMD-group MMA, fusion and store order. Restrict the change to the specialized 2048-wide, 512-wide-expert, top-eight long-prefill entry. Keep the ordinary gather on alias or unsupported layouts.",
+  "hypothesis": "Eliminating the eight-fold activation staging writes and their dispatch can improve cold prefill without changing a single output score. The indirect access can also cost locality on this GPU, so retain a paired normal control.",
+  "metric": "Native wall seconds, input fingerprint, all 248320 float32 scores, selected ID, archive misses, actual dispatch count and logical staging bytes avoided, for each prompt length in every process. Logical bytes do not measure physical memory bandwidth.",
+  "controls": "Fresh control, indexed candidate, indexed candidate, control. Identical pinned shards, build toolchain, 2048 batch and standard DFlash2 configuration. Reset between requests, no prefix reuse. Warm up with 128 tokens and measure 31, 511, 512, 2048 and 3268 cold tokens. Monitor outside CPU use through each arm. The reference ticket is the original 1208 seed.",
+  "decision_rule": "Both candidate workers must actually take the new layout on 2048 and 3268 tokens, report zero missing pipelines, retain every reference score and selected ID across the ladder, and beat their nearest control on the sum of their 512, 2048 and 3268 token prefill times. A winning full-model diagnostic still needs a frozen 64-ticket service crossover, twice, full independent quality and exact signed qualification. Reject any transfer of kernel-only speed to advertised agent performance.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "driver": "scripts/measure_m2_prefill.py",
+    "release_source_control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "transform": "scripts/experiments/m2max_tile_source.py",
+    "indexed_worker": "${EVON_INDEXED_BUILD}/native/bin/nano",
+    "indexed_manifest": "${EVON_INDEXED_BUILD}/bundle/manifest.json",
+    "indexed_library": "${EVON_INDEXED_BUILD}/bundle/pipelines.metallib",
+    "indexed_patch": "scripts/experiments/m2max_indexed_gate.patch",
+    "host_load": "scripts/experiments/host_load.py"
+  },
+  "retain_inputs": [
+    "indexed_worker",
+    "indexed_library"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_prefill.py",
+    "--indexed",
+    "--output",
+    "{output}"
+  ]
+}

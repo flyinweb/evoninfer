@@ -1,0 +1,111 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -9,6 +9,7 @@
+ const weights = @import("weights");
+ const metal = weights.metal;
+ const Knobs = knobs_mod.Knobs;
++extern "c" fn fm_qwen4_m2max_literals(*anyopaque) bool;
+ const io = @import("io.zig"); // decode climb 2
+ // climb 2, exact prefill
+ const exact2 = @import("exact2.zig");
+@@ -358,6 +359,7 @@
+     moe_inter: u32 = 0,
+     moe_hidden: u32 = 0,
+     moe_prefill64_active: bool = false,
++    indexed_gather_bytes: u64 = 0,
+     /// Deferred-commit GDN tape per state ID (`[2]?metal.Buffer`) for zero-copy speculative rewind.
+     gdn_tapes: ?[][2]?metal.Buffer = null,
+     gdn_tape_curr_idx: u1 = 0,
+@@ -4519,18 +4521,31 @@
+                             (p.flags & (gpu.flag_round_bf16 | gpu.flag_round_out)) == 0 and e.x.width % 64 == 0;
+                         if (can_sorted64) {
+                             try gpu.dispatch(self.ctx, "mk_mlx_moe_group_prefill64", &.{ self.arena, gb }, &gp, 256, 256);
+-                            const x_sorted = self.moe_down_tmp.?;
+-                            var gxp: gpu.Params = .{
+-                                .rows = rows,
+-                                .row0 = row0,
+-                                .x = xv.off,
+-                                .xs = xv.stride,
+-                                .n = e.x.width,
+-                                .heads = e.top_k,
+-                                .pad_k = self.moe_max_tiles,
+-                            };
+-                            const gx_threads = n_pairs * (e.x.width / 4);
+-                            try gpu.dispatch(self.ctx, "mk_mlx_moe_gather_x", &.{ self.arena, gb, x_sorted }, &gxp, gx_threads, @min(gx_threads, 256));
++                            const input_begin = @as(usize, xv.off) + @as(usize, row0) * xv.stride;
++                            const input_end = input_begin + @as(usize, rows - 1) * xv.stride + e.x.width;
++                            const output_begin = @as(usize, ov.off) + @as(usize, row0) * ov.stride;
++                            const output_end = output_begin + n_pairs * inter;
++                            // The sorted output is written into the same arena. Only read
++                            // source activations directly when their full spans are disjoint.
++                            const indexed = fm_qwen4_m2max_literals(self.ctx.handle) and fast_ok and
++                                inter == 512 and e.top_k == 8 and (input_end <= output_begin or output_end <= input_begin);
++                            const x_sorted = if (indexed) self.arena else self.moe_down_tmp.?;
++                            if (indexed) {
++                                xp.p.pad_r = 1;
++                                self.indexed_gather_bytes += n_pairs * e.x.width * @sizeOf(f32);
++                            } else {
++                                var gxp: gpu.Params = .{
++                                    .rows = rows,
++                                    .row0 = row0,
++                                    .x = xv.off,
++                                    .xs = xv.stride,
++                                    .n = e.x.width,
++                                    .heads = e.top_k,
++                                    .pad_k = self.moe_max_tiles,
++                                };
++                                const gx_threads = n_pairs * (e.x.width / 4);
++                                try gpu.dispatch(self.ctx, "mk_mlx_moe_gather_x", &.{ self.arena, gb, x_sorted }, &gxp, gx_threads, @min(gx_threads, 256));
++                            }
+                             xp.p.flags = p.flags;
+                             const dispatch_tiles = @min(n_pairs, n_pairs / 64 + e.experts);
+                             const n_tiles16 = (inter + 15) / 16;
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -17192,8 +17192,18 @@
+         }
+ 
+     device const float *xa[2];
+-    MK_UNROLL for (uint i = 0u; i < 2u; ++i)
+-        xa[i] = x_sorted + ulong(t_start + min(16u * simd + 8u * i + sm, t_cnt - 1u)) * hidden + sn;
++    MK_UNROLL for (uint i = 0u; i < 2u; ++i) {
++        const uint pos = t_start + min(16u * simd + 8u * i + sm, t_cnt - 1u);
++#ifdef EVONINFER_QWEN4_M2MAX
++        if (p.pad_r != 0u) {
++            const uint row = group_buf[1u + 3u * max_tiles + pos] >> 8u;
++            xa[i] = x_sorted + p.x + ulong(p.row0 + row) * p.xs + sn;
++        } else
++#endif
++        {
++            xa[i] = x_sorted + ulong(pos) * hidden + sn;
++        }
++    }
+ 
+     const uint is_u = lid >> 6u, loc = lid & 63u;
+     const uint row_u = loc >> 2u, col_u = (loc & 3u) * 8u, o_safe = min(y_col + row_u, m - 1u);
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -126,6 +126,7 @@
+     qwen4_m2max_archive_hits: u32 = 0,
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
++    indexed_gather_bytes: u64 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -329,6 +330,7 @@
+         return error.ConversationSlotsRequireTextSession;
+     const selected = try slots.select(gpa, primary, primary_draft, request.slot);
+     const engine = selected.engine;
++    const indexed_before = engine.indexed_gather_bytes;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+     if (request.tokens.len == 0 and request.max_tokens == 0 and request.kv_out != null and request.kv_in == null and !request.reset) {
+@@ -695,6 +697,7 @@
+         .hint_rounds = hint_rounds,
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
++        .indexed_gather_bytes = engine.indexed_gather_bytes - indexed_before,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),

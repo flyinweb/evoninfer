@@ -1,15 +1,17 @@
 {
   "decision": "iterate",
   "attempts": {
-    "20261210T203545Z-f82c663a": "f63d03a415857c4571ce9e0fb0c7fcfe14d822a8d8f19d7381aed6fa3e97d95d"
+    "20261210T203545Z-f82c663a": "f63d03a415857c4571ce9e0fb0c7fcfe14d822a8d8f19d7381aed6fa3e97d95d",
+    "20261210T204546Z-e1cadbca": "b0f243a3ff2dcc5040c9fd890aba7326e12f8f719afc8f1b137de023f291ebc7"
   },
-  "observation": "The native serial-replay diagnostic returned the 34 expected target tokens on the frozen first response. Deliberately wrong initial and late proposals were rejected. Four subsequent tokens still differed in independent repetitions. Seven eight-ticket API arms completed with full grades and the eighth warmup passed before the measured crossover was interrupted. The first incumbent seed fell from 48.296 to 28.793 correct jobs/min during a sustained unrelated CPU test workload.",
-  "limits": "The crossover is incomplete and had competing CPU work. Its rates cannot establish the gain under the reference conditions or attribute a particular fraction of the difference to contention. The first-response oracle does not certify subsequent state.",
+  "observation": "The native serial-replay diagnostic returned the 34 expected target tokens on the frozen first response. Deliberately wrong initial and late proposals were rejected. Four subsequent tokens still differed in independent repetitions. Seven eight-ticket API arms completed with full grades and the eighth warmup passed before the measured crossover was interrupted. The first incumbent seed fell from 48.296 to 28.793 correct jobs/min during a sustained unrelated CPU test workload. A second attempt completed both arms on seed 1208. The new automatic monitor caught two consecutive external CPU samples of 433.6% and 327.7% on the candidate. Its 8/8 and timing are retained. The remaining seven seeds were not timed.",
+  "limits": "The crossover is incomplete and had competing CPU work. Its rates cannot establish the gain under the reference conditions or attribute a particular fraction of the difference to contention. The first-response oracle does not certify subsequent state. Neither attempt supplies a complete uncontended crossover.",
   "lesson": "A normal thermal status does not exclude sustained external work. Preserve the partial trials and compare both fresh arms under quiet-host conditions.",
   "next": "Collect outside-process CPU samples around the trials, repeat the frozen crossover on an idle reference host and test bounded rollback for an active conversation. Keep continuation mismatches ineligible for promotion.",
   "evidence": {
     "docs/performance/experiments/m2max-joint-serial-replay/attempts/20261210T203545Z-f82c663a/cases.json": "eba5346d8ebf6f644c649554a0d440d55e44d74e25a57757d485c6e8b9f0d322",
-    "docs/performance/experiments/m2max-joint-serial-replay/attempts/20261210T203545Z-f82c663a/host-contention.json": "28c06e1782d6952c9460424799d5a64ae56ea8a2d96c059b3582a56192a93ce3"
+    "docs/performance/experiments/m2max-joint-serial-replay/attempts/20261210T203545Z-f82c663a/host-contention.json": "28c06e1782d6952c9460424799d5a64ae56ea8a2d96c059b3582a56192a93ce3",
+    "docs/performance/experiments/m2max-joint-serial-replay/attempts/20261210T204546Z-e1cadbca/cases.json": "60a8415169cc5268f93ac38e19afa3deaaa05e8a31dea20d021c499d35367e79"
   },
   "claims": []
 }
