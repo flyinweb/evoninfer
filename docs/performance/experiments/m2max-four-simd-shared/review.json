@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T224404Z-d1dce9bd": "62e4e46c68f58a2d72c940a933ce8be7ffb830b29d65908dd445d058ebdd0245"
+  },
+  "observation": "Both fresh workers matched the reference 248320 scores and the next token on all 24 timed calls and both warmups. Every eligible launch used the 128-thread four-SIMD-group geometry; the kernel launch count was identical. Full-prefill GPU throughput changed +16.08% and -5.06% at 512, -5.11% and -5.36% at 2048, and -0.55% and +1.24% at 3268. On 2048 native wall throughput also fell 5.11% and 5.38%.",
+  "limits": "The paired orders remove some fixed sequencing effects and do not eliminate frequency or shared memory variation on a loaded laptop. The numeric comparison is on a representative real serialized prompt at three lengths.",
+  "lesson": "The existing four-SIMD-group single-projection arithmetic extends to a fused multi-projection without score drift. More cooperating SIMD groups did not make the complete long prompt faster; both 2048-token trials lost about five percent.",
+  "next": "Retain the original shared tile. Prioritize work discarded at the first target token of a resident tool reply and end-to-end verification under the true Agent traffic distribution.",
+  "evidence": {
+    "docs/performance/experiments/m2max-four-simd-shared/attempts/20261210T224404Z-d1dce9bd/cases.json": "747b9ef60710a166e4dbdfed3d015ead8a63ae6ea9cba243ee2c0f57819701a2"
+  },
+  "claims": []
+}
