@@ -1,0 +1,35 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-expanded-q4-projection",
+  "baseline": "The existing shared 64x32 group-64 Metal projection led both hardware-counter repetitions at 2048 and 1189 input tokens. Its reference is the unchanged production FP32 tile function and production nibble loader with the original arithmetic.",
+  "change": "Read the real 8192 by 2048 layer-zero QKV projection. Once per process, use its original U32 nibbles and BF16 scales and biases to expand every coefficient with FP32 FMA into immutable 32 by 64 tiles. Use direct SIMD-group loads on those tiles for the same MMA accumulation. Compare the full 64 MiB expansion with the 9 MiB affine source; leave the serving model intact.",
+  "hypothesis": "The 96 GiB M2 Max may trade capacity for compute on frequently reused dense model weights. Expanding a real matrix once could offset the heavier memory traffic on long prefills. A slower tile falsifies that layout for this operator.",
+  "metric": "One-time expansion GPU milliseconds and buffer bytes, and eight balanced real GPU command timings per width per process for widths 512, 1189 and 2048. Compare every FP32 output after warmup and each timed dispatch. Retain the per-width output checksum, generated Metal digest, real source tensor digests and every warmup.",
+  "controls": "Two independently launched processes in opposite width and dispatch order. Fix the real QKV weights, use deterministic finite signed input activations with a different pattern per worker, one native command buffer per timed dispatch, same FP32 multiply-accumulate order, identical 64-thread launch geometry and real production loader and baseline tile. Both modes run under the same compiler math settings. Synthetic input activations exclude this from any product throughput claim.",
+  "decision_rule": "Only consider an end-to-end cache implementation when all weights and output words qualify and the expanded layout beats the control at both 1189 and 2048 in both workers. Report prepare time, additional bytes and amortization. A public gain requires the full matching API and independent quality gates.",
+  "inputs": {
+    "driver": "scripts/measure_m2_expanded_shared.py",
+    "probe": "${EVON_M2_EXPANDED_PROBE}",
+    "swift": "scripts/experiments/m2max_expanded_shared.swift",
+    "shader": "scripts/experiments/m2max_expanded_shared.metal",
+    "reference_core": "native/nanoattention/src/mega/qwen4.metal",
+    "unroll": "native/nanoattention/src/mega/mlx.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "hardware": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "kernel_attribution": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_expanded_shared.py",
+    "--output",
+    "{output}"
+  ]
+}
