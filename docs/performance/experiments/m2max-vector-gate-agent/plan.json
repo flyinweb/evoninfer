@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-vector-gate-agent",
+  "baseline": "The same native worker and strict bundle with the ordinary hyper gate and the already tested argument-block proposal. Historical EvonInfer source achieved 43.23684 correct jobs/min over the same 64 tickets; the product threshold remains 60.53158 pooled.",
+  "change": "Select only the single-launch vector hyperconnection gate for eligible 5-8 row Q4 forwards. Serve both arms through the ordinary OpenAI-compatible API with the same verified-argument policy. Aggregate actual native gate executions per API arm.",
+  "hypothesis": "A stable Q4 short-row gate can preserve or improve real tool accuracy. Its dot-product implementation may change latency or have too few eligible calls to affect throughput. Case work and actual dispatch counters distinguish these outcomes.",
+  "metric": "Every warmup and actual graded case; correct jobs per pooled wall minute and P95 per cohort, actual gate executions, cache/prefill and generation counters. Sample outside CPU every three seconds across each whole serving arm. Mark sustained interference and preserve all grades and timing without retry.",
+  "controls": "Four clients, eight jobs for each of the eight original development/holdout seeds, 160-line context, cold worker for each arm. Alternate original/vector and vector/original by seed. Identical API, checkpoint, bundle, proposal, evidence sampling and grader. Use all 64 cases per profile. Record all attempted cases regardless of host load.",
+  "decision_rule": "Require comparable identical 64 fingerprints, passing warmups, 64/64 candidate and actual candidate gate execution. Distinguish any loaded-machine timings from quiet reference results. Any sustained two-sample outside CPU at or above 25 percent of logical capacity invalidates timing for promotion. Require separate clean repeated release-source crossovers and independent Aider/BFCL/GSM8K/recurrent quality before a product speed claim.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "driver": "scripts/measure_m2_gate_agent.py",
+    "capture": "scripts/measure_m2_state.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "candidate_worker": "${EVON_EIGHT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_EIGHT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_EIGHT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_eight_rows.patch",
+    "builder": "scripts/experiments/build_m2_eight_rows.sh",
+    "pipelines": "scripts/experiments/m2max_eight_pipelines.txt",
+    "gate_patch": "scripts/experiments/m2max_hyper_vector.patch",
+    "agent_driver": "scripts/measure_m2_agent.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "cpu": "scripts/experiments/host_load.py",
+    "scoring": "scripts/score_agent_trials.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_gate_agent.py",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}
