@@ -179,10 +179,15 @@ class Setup:
         def report(stage, detail, completed=None, total=None):
             nonlocal last_update
             now = time.monotonic()
-            if (stage, detail) == (
-                job["stage"],
-                job["detail"],
-            ) and now - last_update < 0.35:
+            transfer_stages = ("Downloading", "Verifying", "Verified")
+            if now - last_update < 0.35 and (
+                (stage, detail) == (job["stage"], job["detail"])
+                or (
+                    stage in transfer_stages
+                    and job["stage"] in transfer_stages
+                    and completed != job["total"]
+                )
+            ):
                 return
             job.update(stage=stage, detail=detail)
             if completed is not None:
@@ -210,7 +215,12 @@ class Setup:
 
                         folders.append(
                             model_files.prepare(
-                                snapshot, receipts, save, check, progress
+                                snapshot,
+                                receipts,
+                                save,
+                                check,
+                                progress,
+                                workers=choice["download_workers"],
                             )
                         )
                         base += snapshot["bytes"]

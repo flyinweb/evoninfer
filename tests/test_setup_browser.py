@@ -33,6 +33,9 @@ def test_choose_review_and_verify(system, width, contrast_ratio):
         expect(action).to_have_value("verify")
         action.select_option("download")
         page.get_by_label("Weight package").select_option("MLX Q3 text")
+        connections = page.get_by_label("Download connections")
+        expect(connections).to_have_value("4")
+        connections.select_option("7")
         page.get_by_text("Compare all 12 weight packages").click()
         selection = page.locator(".setup-selected td").first
         for tone in ("light", "dark"):
@@ -54,6 +57,9 @@ def test_choose_review_and_verify(system, width, contrast_ratio):
         page.get_by_role("button", name="Review configuration").click()
         expect(
             page.get_by_role("heading", name="MLX Q3 text", exact=True)
+        ).to_be_visible()
+        expect(
+            page.get_by_text("Up to 7 connections", exact=True)
         ).to_be_visible()
         page.locator(".setup-detail summary").first.click()
         expect(page.get_by_role("columnheader", name="Action")).to_be_visible()

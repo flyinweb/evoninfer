@@ -28,7 +28,15 @@ The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,38
 
 ## Run and resume
 
-Choose the final action on the review screen. A second window can observe or pause the same job. The downloader writes temporary files, resumes validated byte ranges, verifies pinned Hub digests and publishes complete files atomically. If the source ignores a range request, review the full download size before retrying. A damaged existing snapshot can be repaired into a separate managed folder. Verified files survive a pause, window exit and process interruption.
+Choose **Download connections** in **Model setup**. The default is four. The limit of one to eight applies across the whole download, including simultaneous files and 64 MiB ranges of a large weight shard. A source that only supports a full response uses one stream per file. The review shows the saved bytes and remaining transfer. [Narrow-screen setup](assets/model-setup-mobile.png)
+
+Choose **Pause setup** to stop. Return to **Resume download…** on the same Mac and select the same model library. You can change the connection limit under **Back to choices**. A second window can observe or pause the active job. Each file becomes available after its full pinned digest passes. Large shards write directly into one staging file on the destination volume. After an abrupt exit, each active range resumes from its last checkpoint, recorded every 8 MiB. Earlier EvonWork contiguous partial files can also be resumed. If the source stops supporting ranges on a partially downloaded file, review the revised full transfer size before proceeding.
+
+For the Q4 target and DFlash2 draft, the CLI uses the same download and verification path. Press Ctrl-C to pause, then run the command again. The wizard and CLI can share EvonWork partial transfers in the same destination folder. Both can reuse complete pinned Hugging Face snapshots. The CLI honors `NANO_TARGET_DIR` and `NANO_DRAFT_DIR`.
+
+```sh
+evoninfer models fetch --workers 8
+```
 
 **Engine ready** requires a complete event stream containing the expected answer and a correct two-turn agent exchange using a fresh receipt. The result records the first visible token delay and the engine's reported peak. **Open Playground** returns to the current conversation. **Files ready** confirms snapshot integrity for download-only work.
 

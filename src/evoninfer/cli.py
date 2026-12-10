@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -183,21 +184,56 @@ def _doctor():
         )
 
 
-def _fetch():
+def _fetch(workers):
+    from evoninfer import model_files
+
+    stopped = threading.Event()
+    last = 0.0
+
+    def check():
+        if stopped.is_set():
+            raise InterruptedError(
+                "Download paused. Run models fetch again to resume."
+            )
+
+    def report(stage, filename, amount, total):
+        nonlocal last
+        now = time.monotonic()
+        if now - last >= 1 or amount == total and stage == "Verified":
+            print(
+                f"{stage} {filename} · {amount / (1 << 20):,.1f}/{total / (1 << 20):,.1f} MiB",
+                file=sys.stderr,
+                flush=True,
+            )
+            last = now
+
+    # Let worker threads checkpoint before the main thread exits on Ctrl-C.
+    previous = signal.signal(signal.SIGINT, lambda *_: stopped.set())
     try:
-        from huggingface_hub import snapshot_download
-    except ImportError as exc:
-        raise ValueError(
-            "Run uv sync --extra inference to install the model downloader"
-        ) from exc
-    for role, (repo, revision) in config.MODEL_FILES.items():
-        snapshot_download(
-            repo_id=repo,
-            revision=revision,
-            local_dir=config.model_path(role),
-            allow_patterns=["*.json", "*.safetensors", "*.jinja", "*.txt"],
-        )
-        print(f"Verified snapshot downloaded for {role} at {revision}")
+        for role, name in (("target", "MLX Q4"), ("draft", "DFlash2")):
+            destination = config.model_path(role)
+            check()
+            receipts = {}
+            snapshot = model_files.inventory(
+                name, receipts, install_dir=destination
+            )
+            if snapshot["remaining"] and os.environ.get(
+                "HF_HUB_OFFLINE", ""
+            ).upper() in ("1", "ON", "YES", "TRUE"):
+                raise ValueError(
+                    "Model bytes are missing while HF_HUB_OFFLINE is enabled"
+                )
+            model_files.prepare(
+                snapshot,
+                receipts,
+                receipts.__setitem__,
+                check,
+                report,
+                workers=workers,
+            )
+            print(f"Verified {role} at {snapshot['revision']} in {destination}")
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def _pi(args):
@@ -322,8 +358,17 @@ def main(argv=None):
     model_commands = cmds.add_parser(
         "models", help="Manage Qwen4-35B-A3B weights"
     ).add_subparsers(dest="action", required=True)
-    model_commands.add_parser(
-        "fetch", help="Download the pinned release target and draft"
+    from evoninfer import model_transfer
+
+    p = model_commands.add_parser(
+        "fetch", help="Download or resume the pinned release target and draft"
+    )
+    p.add_argument(
+        "--workers",
+        type=int,
+        choices=range(1, model_transfer.MAX_WORKERS + 1),
+        default=model_transfer.DEFAULT_WORKERS,
+        help="Maximum concurrent download connections (default: %(default)s)",
     )
     p = model_commands.add_parser(
         "precisions", help="Compare Qwen4 weight formats offline"
@@ -379,7 +424,7 @@ def main(argv=None):
             print(config.api_key())
         elif args.cmd == "models":
             if args.action == "fetch":
-                _fetch()
+                _fetch(args.workers)
             else:
                 from evoninfer import precision
 

@@ -1,5 +1,9 @@
 # EvonWork changelog
 
+## Unreleased
+
+- Model setup and `evoninfer models fetch` now share resumable downloads with a configurable limit of one to eight connections across files and ranges. Partially downloaded weights survive a process restart.
+
 ## 0.1.0 release candidate · December 2026
 
 - Expanded the workspace to fit wide displays and made the model picker and weight comparison readable in dark and light appearances.

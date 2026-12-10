@@ -66,6 +66,9 @@ def test_invalid_plan_exits_before_loading_weights(arguments):
 
 def test_fetch_still_uses_the_release_path(monkeypatch):
     downloads = []
-    monkeypatch.setattr(cli, "_fetch", lambda: downloads.append(config.MODEL))
+    monkeypatch.setattr(
+        cli, "_fetch", lambda workers: downloads.append((config.MODEL, workers))
+    )
     assert cli.main(["models", "fetch"]) == 0
-    assert downloads == [config.MODEL]
+    assert cli.main(["models", "fetch", "--workers", "8"]) == 0
+    assert downloads == [(config.MODEL, 4), (config.MODEL, 8)]

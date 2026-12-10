@@ -46,8 +46,13 @@ function estimate(p) {
       <code>${p.endpoint}</code>. The current engine supplies its active
       configuration.
     </p>`;
+  const saved = p.snapshots.reduce(
+    (n, snapshot) =>
+      n + snapshot.files.reduce((total, f) => total + f.partial, 0),
+    0,
+  );
   return html`<div class="setup-stats">
-    ${metric('Model download', gib(p.download), 'Missing file bytes')}
+    ${metric('Model download', gib(p.download), `${saved ? gib(saved) + ' saved · ' : ''}Up to ${p.choice.download_workers} connections`)}
     ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
     ${metric('Weight files', gib(p.weights), p.choice.draft ? 'Target and DFlash2' : 'Target only')}
     ${metric('Engine budget', gib(p.budget), gib(p.headroom) + ' after weight files')}
@@ -169,6 +174,7 @@ function options(x) {
         <div class="setup-grid">
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
+          ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
           ${c.intent === 'verify' ? '' : html`<label class="setup-toggle"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
           ${
             c.intent === 'serve'
@@ -300,6 +306,7 @@ function review(x) {
 }
 function jobView(x) {
   const j = x.job,
+    resumable = j.state === 'paused' && j.choice.intent !== 'verify',
     r = j.result;
   return html`<section
     class="card inset setup-card"
@@ -332,7 +339,7 @@ function jobView(x) {
         : ''
     }
     <div class="actions">
-      ${j.state === 'running' ? btn(x.pausing ? 'Pause requested' : 'Pause setup', 'setup-pause', null, '') : btn(j.state === 'ready' ? 'Review choices' : 'Review and retry', 'setup-back', null, '')}
+      ${j.state === 'running' ? btn(x.pausing ? 'Pause requested' : 'Pause setup', 'setup-pause', null, '') : btn(j.state === 'ready' ? 'Review choices' : resumable ? 'Resume download…' : 'Review and retry', resumable ? 'setup-resume' : 'setup-back', null, '')}
       ${j.state === 'ready' && r ? btn('Open Playground', 'setup-playground', 'arrow', 'primary') : ''}
     </div>
   </section>`;
@@ -458,7 +465,7 @@ export async function update(s, ux, el) {
   c[name] =
     el.type === 'checkbox'
       ? el.checked
-      : el.type === 'number'
+      : el.type === 'number' || name === 'download_workers'
         ? Number(el.value)
         : el.value;
   if (name === 'workload') [c.context, c.slots] = shapes[c.workload];
@@ -505,8 +512,8 @@ export async function action(id, s, ux) {
     x.step = 'choose';
     await price(s, ux);
   }
-  if (id === 'setup-back') {
-    x.step = 'choose';
+  if (id === 'setup-back' || id === 'setup-resume') {
+    x.step = id === 'setup-resume' ? 'review' : 'choose';
     x.pausing = false;
     await price(s, ux);
   }

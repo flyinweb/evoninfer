@@ -69,6 +69,8 @@ uv run --locked --extra inference evoninfer models fetch
 uv run --locked --extra inference evoninfer serve
 ```
 
+Model downloads resume when you run the same fetch command again. Use `evoninfer models fetch --workers 8` or choose **Download connections** in the setup wizard to adjust parallel transfers. [Model setup](docs/model-setup.md#run-and-resume)
+
 The default API base URL is `http://127.0.0.1:18767/v1`. Each operator gets a private API key. The local EvonWork discovers the last endpoint started with the same state directory. To use another port, pass `--port` to `serve`. Run `evoninfer doctor` for setup diagnostics and `evoninfer selftest` to verify bundled fixtures.
 
 Agents that repeatedly send a shared tool catalog can start the engine with `evoninfer serve --prefix-first-tokens 1024`. The first 1,024 tokens must match within the same caller scope. EvonWork shows restored tokens and prefill time for each recorded request. [Cache settings](docs/development.md#configuration)

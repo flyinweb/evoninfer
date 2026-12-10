@@ -8,6 +8,7 @@ from evoninfer import (
     hardware,
     memory,
     model_files,
+    model_transfer,
     precision,
     preferences,
 )
@@ -114,6 +115,7 @@ def review(store, conn, request, facts=None):
         "kernel",
         "library",
         "source_folder",
+        "download_workers",
     }
     if not isinstance(request, dict) or request.keys() - allowed:
         raise ValueError("Unknown setup option")
@@ -181,6 +183,9 @@ def review(store, conn, request, facts=None):
         model_files.directory(request.get("source_folder", ""))
         if intent != "verify"
         else None
+    )
+    download_workers = model_transfer.worker_count(
+        request.get("download_workers", model_transfer.DEFAULT_WORKERS)
     )
     receipts = store.setting("setup_file_receipts", {})
     packs = (
@@ -277,6 +282,7 @@ def review(store, conn, request, facts=None):
         variant=variant,
         library=str(library or ""),
         source_folder=str(source_folder or ""),
+        download_workers=download_workers,
         kernel=kernel,
         intent=intent,
         draft=draft,
