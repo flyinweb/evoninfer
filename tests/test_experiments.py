@@ -168,6 +168,52 @@ def test_width_probe_keeps_independent_emissions_that_disagree_with_scoring(
     assert not arm["eligible"]
 
 
+def test_fixed_width_mode_study_freezes_both_requests_and_balances_workers(
+    scripts, tmp_path
+):
+    from collections import Counter
+    from types import SimpleNamespace
+
+    from probe_recurrent_width import replay, schedule
+
+    orders = schedule(SimpleNamespace(compare_moe=True))
+    assert len(orders) == 2
+    assert orders[1] == orders[0][::-1]
+    assert Counter(orders[0]) == {(8, 0): 12, (8, 1): 12, (8, 2): 12}
+    sent = []
+    window = list(range(8))
+    logits = [0.0] * 1302
+    logits[279], logits[1301] = 1.0, 1.25
+
+    class Session:
+        def request(self, req):
+            sent.append(req)
+            return dict(
+                tokens=window + ([279] if req["max_tokens"] == 9 else []),
+                cache_before=10,
+                prefill_tokens=1,
+                prefill_logits=logits,
+                final_logits=logits,
+                dispatches=117,
+                speculative_batches=1,
+                speculative_proposed=7,
+                speculative_accepted=7,
+                hint_rounds=1,
+                hint_accepted=7,
+            )
+
+    arm = replay(Session(), tmp_path / "frozen", [2] * 11, window, 8, 2)
+    assert [r["moe_mode"] for r in sent] == [2, 2]
+    assert all(r["verify_cap"] == 8 and r["hint_ids"] == window for r in sent)
+    assert (
+        arm["comparable"]
+        and arm["observed_next"] == 279
+        and not arm["eligible"]
+    )
+    assert arm["moe_mode"] == 2 and arm["margin_279_over_1301"] == -0.25
+    assert arm["scored_dispatches"] == arm["emitted_dispatches"] == 117
+
+
 @pytest.mark.parametrize("mode", [None, 0, 1, 2])
 def test_expert_mode_is_sent_on_both_turns(scripts, mode):
     from recurrent_agent import VerificationPolicy

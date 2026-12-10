@@ -23,6 +23,7 @@ from evoninfer.vendor.qwen4_adapter import native_command
 ROOT = Path(__file__).resolve().parents[1]
 ORDER = (1, 4, 8, 8, 4, 1)
 CONFIRMATION_ORDER = (8, 8, 4, 8, 8, 8, 8) * 4
+MOE_ORDER = (0, 1, 2, 1, 0, 2) * 6
 WINDOW = 8
 POSITION = 20
 
@@ -85,7 +86,7 @@ def check_width(response, width, *, extra_token=False):
     return counters, tuple(counters.values()) == expected
 
 
-def replay(session, path, prefix, window, width):
+def replay(session, path, prefix, window, width, moe_mode=None):
     """Score the next live target row and independently generate its actual token."""
     frozen = dict(
         id=4,
@@ -98,6 +99,8 @@ def replay(session, path, prefix, window, width):
         verify_cap=width,
         temperature=0,
     )
+    if moe_mode is not None:
+        frozen["moe_mode"] = moe_mode
     scored = session.request(
         dict(frozen, max_tokens=WINDOW, return_logits=True)
     )
@@ -125,7 +128,7 @@ def replay(session, path, prefix, window, width):
         and starting_sha == emitted_starting_sha
         and len(observed) == 1
     )
-    return dict(
+    result = dict(
         width=width,
         confirmed_layout=actual_width,
         counters=counters,
@@ -141,6 +144,31 @@ def replay(session, path, prefix, window, width):
         observed_next=observed[0] if len(observed) == 1 else None,
         eligible=comparable and observed == [ranked["top_id"]],
     )
+
+    if moe_mode is not None:
+        result.update(
+            moe_mode=moe_mode,
+            scored_dispatches=scored["dispatches"],
+            emitted_dispatches=generated["dispatches"],
+            margin_279_over_1301=scored["final_logits"][279]
+            - scored["final_logits"][1301],
+        )
+    return result
+
+
+def schedule(args):
+    """Keep the complete interleaved arm order for each independent process."""
+    if args.compare_moe:
+        return [
+            [(8, mode) for mode in order]
+            for order in (MOE_ORDER, MOE_ORDER[::-1])
+        ]
+    orders = (
+        (CONFIRMATION_ORDER, CONFIRMATION_ORDER[::-1])
+        if args.confirm_eight
+        else (ORDER, (8, 4, 1, 1, 4, 8))
+    )
+    return [[(width, None) for width in order] for order in orders]
 
 
 def measure(args, directory, report):
@@ -244,19 +272,14 @@ def measure(args, directory, report):
         draft_checkpoint_sha256=digest(Path(str(kv) + ".df2")),
     )
     save(args.output, report)
-    orders = (
-        (CONFIRMATION_ORDER, CONFIRMATION_ORDER[::-1])
-        if args.confirm_eight
-        else (ORDER, (8, 4, 1, 1, 4, 8))
-    )
-    for index, order in enumerate(orders, start=1):
+    for index, order in enumerate(schedule(args), start=1):
         with NativeSession(command) as session:
-            for width in order:
-                arm = replay(session, kv, prefix, window, width)
+            for width, mode in order:
+                arm = replay(session, kv, prefix, window, width, mode)
                 report["arms"].append(dict(worker=index, **arm))
                 save(args.output, report)
                 print(
-                    f"Worker {index}, width {width}, eligible {arm['eligible']}, margin {arm['final_row']['margin']:.6f}",
+                    f"Worker {index}, width {width}, expert mode {mode}, eligible {arm['eligible']}, margin {arm['final_row']['margin']:.6f}",
                     flush=True,
                 )
 
@@ -264,7 +287,13 @@ def measure(args, directory, report):
 def main():
     """Write the fixed-prefix diagnostic without exporting the synthetic reasoning."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument(
+        "--compare-moe",
+        action="store_true",
+        help="Compare expert modes 0, 1 and 2 at fixed width eight.",
+    )
+    study.add_argument(
         "--confirm-eight",
         action="store_true",
         help="Run the preregistered eight-row confirmation with four-row controls.",
