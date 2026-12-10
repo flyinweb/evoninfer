@@ -1,0 +1,211 @@
+"""Measure a new EvonInfer policy against its current source build on one Mac."""
+
+import argparse
+import json
+import os
+import secrets
+import socket
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import performance_lint as gate
+from compare_local import server
+from desktop_download import digest
+from perf_journal import save
+from score_agent_trials import pool_trials
+
+from evoninfer import benchmark, config, hardware, model_files
+from evoninfer.client import Client
+from evoninfer.connection import Connection
+
+CONTROL = gate.ROOT / "docs/evidence/m2max-candidate-release-source-timing.json"
+
+
+def run_seed(profile, seed, home, build, bundle, key, record, checkpoint):
+    """Start a clean serving process with the frozen API workload and archive."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    url = f"http://127.0.0.1:{port}/v1"
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(
+            ("NANO_", "NANOAGENT_", "NANOATTENTION_", "EVONINFER_", "FLINT_")
+        )
+    }
+    env.update(
+        EVONINFER_HOME=str(home),
+        NANOAGENT_HOME=str(home),
+        EVONINFER_BUILD=str(build),
+        EVONINFER_API_KEY=key,
+        NANO_TARGET_DIR=str(config.model_path("target")),
+        NANO_DRAFT_DIR=str(config.model_path("draft")),
+    )
+    cmd = [
+        sys.executable,
+        str(Path(__file__).resolve()),
+        "--serve",
+        profile,
+        "serve",
+        "--prefix-first-tokens",
+        "2048",
+        "--port",
+        str(port),
+        "--qwen4-m2max-bundle",
+        str(bundle),
+        "--agent-profile",
+        "throughput",
+    ]
+    with server(cmd, env, home / "service.log") as proc:
+        endpoint = Connection(url, key)
+        deadline = time.monotonic() + 150
+        while True:
+            try:
+                endpoint.request("/v1/models")
+                break
+            except ConnectionError:
+                if proc.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError(
+                        f"{profile} server did not start"
+                    ) from None
+                time.sleep(0.3)
+        warm = Client(url, key, "benchmark-warmup").turn(
+            [dict(role="user", content="Reply only with 42.")], cap=32
+        )
+        record["warmup_passed"] = (warm.get("content") or "").strip() == "42"
+        checkpoint()
+        record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
+        checkpoint()
+        result = record["trial"]
+        print(
+            profile,
+            seed,
+            result["passed"],
+            round(result["correct_per_minute"], 3),
+            flush=True,
+        )
+
+
+def summarize(arms, reference, candidate):
+    """Pool each independent cohort with the original case fingerprints."""
+    result = {}
+    for name, seeds in {**gate.GROUPS, "pooled": gate.SEEDS}.items():
+        frozen = {
+            "trials": [t for t in reference["trials"] if t["seed"] in seeds]
+        }
+        samples = [r for r in arms if r["seed"] in seeds]
+        profiles = {"historical": [r["fused"] for r in frozen["trials"]]}
+        for profile in ("control", candidate):
+            profiles[profile] = [
+                r["trial"] for r in samples if r["profile"] == profile
+            ]
+        scores = {}
+        for profile, trials in profiles.items():
+            pooled = pool_trials(trials, frozen)
+            scores[profile] = {k: v for k, v in pooled.items() if k != "seeds"}
+        new = scores[candidate]
+        for profile in ("control", "historical"):
+            base = scores[profile]
+            new[f"gain_vs_{profile}"] = (
+                new["correct_per_minute"] / base["correct_per_minute"] - 1
+                if base["correct_per_minute"]
+                else None
+            )
+        result[name] = scores
+    return result
+
+
+def main():
+    """Record every warmup, ticket, request and matched scoring decision."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--candidate", choices=["argument-block"], required=True
+    )
+    args = parser.parse_args()
+    build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
+    bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve()
+    reference = json.loads(CONTROL.read_bytes())
+    host = hardware.identity()
+    if host != reference["hardware"]:
+        raise ValueError(
+            "The measured hardware or OS differs from the reference"
+        )
+    native_hash = digest(build / "native/bin/nano")
+    fusion_hash = digest(build / "fusion/release/libnano_inferd_core.dylib")
+    manifest = {p.name: digest(p) for p in bundle.iterdir() if p.is_file()}
+    source_hash = gate.source_digest()
+    if (
+        native_hash != reference["native_sha256"]
+        or fusion_hash != reference["fusion_sha256"]
+        or manifest != reference["bundle_files"]
+        or source_hash != reference["source_sha256"]
+    ):
+        raise ValueError(
+            "Reference source, native worker, fusion library or Metal archive changed"
+        )
+    report = dict(
+        hardware=host,
+        source_sha256=source_hash,
+        native_sha256=native_hash,
+        fusion_sha256=fusion_hash,
+        bundle_files=manifest,
+        profile=args.candidate,
+        protocol=gate.PROTOCOL,
+        arms=[],
+    )
+
+    def checkpoint():
+        save(args.output, report)
+
+    checkpoint()
+    for role, path in (
+        ("MLX Q4", config.model_path("target")),
+        ("DFlash2", config.model_path("draft")),
+    ):
+        for entry in model_files.catalog()[role]["files"]:
+            model_files.verify_file(path / entry["path"], entry, lambda: None)
+    key = secrets.token_urlsafe(32)
+    for index, seed in enumerate(gate.SEEDS):
+        profiles = ("control", args.candidate)
+        for profile in reversed(profiles) if index % 2 else profiles:
+            record = dict(seed=seed, profile=profile, warmup_passed=None)
+            report["arms"].append(record)
+            checkpoint()
+            with tempfile.TemporaryDirectory() as home:
+                try:
+                    run_seed(
+                        profile,
+                        seed,
+                        Path(home),
+                        build,
+                        bundle,
+                        key,
+                        record,
+                        checkpoint,
+                    )
+                except Exception as error:
+                    record["error"] = type(error).__name__ + ": " + str(error)
+                    checkpoint()
+                    raise
+    report["cohorts"] = summarize(report["arms"], reference, args.candidate)
+    if source_hash != gate.source_digest():
+        raise ValueError("Serving sources changed during measurement")
+    checkpoint()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--serve"]:
+        if sys.argv[2] == "argument-block":
+            from experiments.verified_argument import install
+
+            install()
+        elif sys.argv[2] != "control":
+            raise SystemExit("Unknown experimental server profile")
+        from evoninfer.cli import main as cli
+
+        raise SystemExit(cli(sys.argv[3:]))
+    main()
