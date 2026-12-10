@@ -77,6 +77,11 @@ def main():
         help="Run the fixed eight-seed promotion protocol with upstream cartridge caching.",
     )
     parser.add_argument(
+        "--record-study",
+        action="store_true",
+        help="Finish a complete research record even when its recorded promotion verdict is negative. The release lint independently enforces that verdict.",
+    )
+    parser.add_argument(
         "--qwen4-m2max-bundle",
         type=Path,
         help="Measure the M2 Max bundle with scoped checkpoints, verified request proposals and bounded continuation repair.",
@@ -96,6 +101,10 @@ def main():
     rev = subprocess.check_output(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
     ).strip()
+    if args.record_study and not args.performance_gate:
+        parser.error(
+            "--record-study requires the complete performance-gate protocol"
+        )
     if args.performance_gate:
         if (
             args.stock_control
@@ -154,6 +163,7 @@ def main():
                 )
         report.update(
             protocol=gate.PROTOCOL,
+            warmups=[],
             hardware=hardware.identity(),
             source_sha256=gate.source_digest(),
             weights_sha256=gate.locked_weight_digest(),
@@ -313,13 +323,16 @@ def main():
                         [dict(role="user", content="Reply only with 42.")],
                         cap=32,
                     )
-                    if (
-                        args.performance_gate
-                        and (warm.get("content") or "").strip() != "42"
-                    ):
-                        raise RuntimeError(
-                            f"{build} did not pass the untimed startup request"
+                    if args.performance_gate:
+                        report["warmups"].append(
+                            dict(
+                                seed=seed,
+                                arm=build,
+                                passed=(warm.get("content") or "").strip()
+                                == "42",
+                            )
                         )
+                        save()
                     with energy.sample(meter) as counters:
                         paired[build] = measure(
                             url,
@@ -401,9 +414,17 @@ def main():
         preserved_all_baseline_passes=same,
         qualified=same and gain is not None and gain >= 40,
     )
+    if args.performance_gate:
+        checks = gate.evaluate(
+            report, json.loads(gate.PEERS.read_text()), gate.source_digest()
+        )
+        report["acceptance"] = dict(
+            qualified=not any(row["failures"] for row in checks), cohorts=checks
+        )
+        report["combined"]["qualified"] = report["acceptance"]["qualified"]
     save()
     print(json.dumps(report["combined"], indent=2))
-    if args.performance_gate:
+    if args.performance_gate and not args.record_study:
         raise SystemExit(gate.main(["--evidence", str(args.output)]))
 
 

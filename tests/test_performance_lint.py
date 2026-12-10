@@ -60,6 +60,11 @@ def evidence(gate):
         fusion_sha256="22" * 32,
         weights_sha256=gate.locked_weight_digest(),
         trials=rows,
+        warmups=[
+            dict(seed=row["seed"], arm=arm, passed=True)
+            for row in rows
+            for arm in row["order"]
+        ],
     ), peers
 
 
@@ -150,3 +155,15 @@ def test_cli_blocks_a_slow_but_correct_profile_and_missing_evidence(
     assert gate.main(["--evidence", str(path)]) == 2
     path.write_text(json.dumps(report))
     assert gate.main(["--evidence", str(path)]) == 1
+
+
+def test_failed_warmup_blocks_promotion_and_missing_warmup_blocks_evidence(
+    gate, evidence
+):
+    report, peers = evidence
+    report["warmups"][-1]["passed"] = False
+    first, second = gate.evaluate(report, peers, "current")
+    assert not first["failures"] and second["failures"] == ["warmup"]
+    report["warmups"].pop()
+    with pytest.raises(ValueError, match="warmup"):
+        gate.evaluate(report, peers, "current")
