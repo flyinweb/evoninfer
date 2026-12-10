@@ -1,0 +1,29 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-four-client-observed-pd-overlap-accounting",
+  "baseline": "Reviewed reference-Mac API timeline, 64 correct tickets across eight development and holdout seeds, unique native requests, four real client slots. Existing analysis joined the graded inputs to 24 groups of three compatible short prefills and 48 singletons.",
+  "change": "Extend the arithmetic to the recorded decode intervals of exactly the same groups and request IDs. Compare phase-aligned ideal overlap with independent prefill/decode progress inside each group. Keep the cold requests, singleton costs and all other work untouched in the accounting.",
+  "hypothesis": "The existing ready groups could offer materially more overlap across prefill and decode together than across just prefill. Quantify whether ideal overlap in these groups can cover a 40 percent improvement against this run and against the frozen historical throughput.",
+  "metric": "Seconds saved and modeled correct tickets per minute by development, holdout and pooled totals. Calculate perfect prefill, perfect decode, both phases with a barrier, independent progress, and effective phase throughput ratios of 1.25, 1.5 and 2 with the longest member as a lower time bound.",
+  "controls": "Read only the reviewed request-linked source ledger. Recompute all groups with the 2 ms eligibility rule, retain distinct slots and tickets, validate complete frozen seed fingerprints and all 128 graded request IDs, and match the previously reported ideal prefill budget. Do not change arrivals or rerun model execution.",
+  "decision_rule": "Compare the most optimistic savings with the measured seconds required for both thresholds. A scenario can justify real scheduler work only as an opportunity. All changing arrivals, contention, new GPU work, token divergence, memory and P95 require actual end-to-end measurement. Never present modeled rates as benchmarks.",
+  "inputs": {
+    "source": "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json",
+    "source_review": "docs/performance/experiments/m2max-batch-opportunities/review.json",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "driver": "scripts/measure_m2_phase_overlap.py",
+    "grouping": "scripts/measure_m2_batch_opportunities.py",
+    "grading": "scripts/score_agent_trials.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "python",
+    "scripts/measure_m2_phase_overlap.py",
+    "--source",
+    "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
