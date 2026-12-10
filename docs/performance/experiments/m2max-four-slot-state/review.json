@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T230033Z-a0f1f9fe": "9ab643537ad434db71b598ea1f487d8ea5c89f0f15835ddafe6fd88df44e157f"
+  },
+  "observation": "Two independent workers each tested four separate sessions, two consecutive turns, a warmup pair, three timed pairs and a changed first turn. All per-slot intermediate, output, complete convolution ring and 524288-word GDN state hashes matched serial execution, all values were finite and each unmodified run repeated. Changing only slot 1 affected its output on both turns and left the other three slots identical. Across six timed commands per mode per worker, GPU times were 21.788 to 18.683 ms (+16.62% throughput) and 19.296 to 17.834 ms (+8.20%).",
+  "limits": "This is a real single-layer QKV, two gate projections, 4-tap convolution and Gated DeltaNet subgraph on signed synthetic hidden inputs and initialized private histories. It excludes full attention, MoE, DFlash2, service queue wait and final answer grading. No full-model batching is enabled. Pooled intervals are GPU device time; process-wide initialization and hashing sit outside those intervals.",
+  "lesson": "Restoring history from a different session is unnecessary. Packing the immutable projection and scattering before session-specific computation preserved the entire checked state and inter-session isolation. Adding the unchanged gates and recurrent operators reduced the isolated projection advantage substantially.",
+  "next": "Measure compatible short-turn availability at actual service admissions, with distinct physical slots, cache dependencies, identical ticket inputs and a conservative timestamp tolerance. Account for cold work and decode before implementing scheduler changes.",
+  "evidence": {
+    "docs/performance/experiments/m2max-four-slot-state/attempts/20261210T230033Z-a0f1f9fe/cases.json": "c9c4ce01d38308efd03f599d43917e60774538f1cde05712998ff78c3bef1fce"
+  },
+  "claims": []
+}
