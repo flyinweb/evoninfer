@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T232906Z-b270d870": "acfbdd55d0c09cd8fa03c86da5a419bcc3b8913e1825885b1619de3e61680478"
+  },
+  "observation": "The audit ran all native frames and readbacks. Source activation showed 98, 120 and 123 archive hits, embedded weights active and zero misses. Four unmodified repeats reproduced the API output IDs in this execution. The two instrument-free readback repeats changed final FP32 scores by up to 7.091 on the call and 2.263 on the result. All eight generated 34 and 21 IDs with the same final top token as their reference. The enclosing receipt was invalidated when the shared build script changed during the audit.",
+  "limits": "The failed receipt is retained as a diagnostic only. It cannot qualify a numerical or performance claim. All 248320 float values can change without changing the top token. Earlier source captures included an alternate tool-result token trajectory. No experiment has established the cause of that earlier difference.",
+  "lesson": "Positive archive hit counts and actual selector counts measure different things. A target can use the specialized archive on all frames and never select its five-to-eight-row gate on this ticket. The two hypotheses can be checked independently.",
+  "next": "Replay from a frozen tree with the same build sources until the audit receipt is clean. Use the isolated ordinary 16-token prefill to localize numerical variance before promoting any change.",
+  "evidence": {
+    "docs/performance/experiments/m2max-tool-readback-audit/attempts/20261210T232906Z-b270d870/cases.json": "f7d210b4c1d59fea206171667f31ca6df77b3f84831d5d457c372c6484a84e60"
+  },
+  "claims": []
+}
