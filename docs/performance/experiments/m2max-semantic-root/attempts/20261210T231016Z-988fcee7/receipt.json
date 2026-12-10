@@ -1,0 +1,75 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-10T23:10:16.795347+00:00",
+  "plan_sha256": "637a7c07d37c76ddff112193ef352dc636e1b871cef10aefeb01968d09eefffd",
+  "commit": "bac1d40bd659116086de4e08cee8557b7c61ed54",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_semantic_root.py",
+    "--output",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "native": "ca44aa202e17e0258d0db5b55ec58b6888c1627fad72c392166bdf3709fe7452",
+    "manifest": "c374fb6732ad85c694a3bc083ea3336cc1266c51fc527e87362e0bc4589cffef",
+    "library": "67bd3b299447e86591de2d834f4a8d2bcb72918aba7ef58af24f1dff5b7d0023",
+    "fusion": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+    "driver": "8c726e8fcf005e9e9d7fa4923151c2b1d1984c302fc6d1702c43466438659e64",
+    "patch": "3047b6b6846bd16fb104bac5de0ded90ed5f75d0e356b642600a5ba3c1a63162",
+    "build": "9f0e4bc6cf480166ee3958e0a8b37f5d45c1b05ba56bc2164c650b9358677967",
+    "target_state": "ccb43bca8bf81eb55ba997723b292ab2e9b2247681bf95fb6cbff55286a07144",
+    "serialization": "68b0a2ebbac0b76c2327ee040381ed8d9809d5f7bc02e64275ae9874f9fd55c9",
+    "weights": "ce158e833f58f45a422a3554ca289c7d253503817dc13981e99ca677e537481a",
+    "source": "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548",
+    "prior": "ca5dc26a8c94391d23870682029b95854fadc7088a0cda91dc8968717f8343aa"
+  },
+  "retained_inputs": {
+    "native": "ca44aa202e17e0258d0db5b55ec58b6888c1627fad72c392166bdf3709fe7452"
+  },
+  "conditions_before": {
+    "sampled_at": 1796944217402,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 37666816,
+    "swap_used_bytes": 3987273154,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-10T23:12:19.391683+00:00",
+  "case_sha256": "6fbd06266e96ec8b268a44a4020fc0a23d2466f35c7eabbfdc5ae13fd130cc09",
+  "conditions_after": {
+    "sampled_at": 1796944339392,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 37666816,
+    "swap_used_bytes": 3987273154,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

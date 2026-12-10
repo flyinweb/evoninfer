@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T231016Z-988fcee7": "b044cbe6df4c5255990f4541dc6a086a066a692e494095435742f2757b4b6ba7"
+  },
+  "observation": "All 24 phases produced the same 248320-score digest, selected ID, entire physical draft and 102 live target tensor digests across matching inputs. Cold capture dropped from 3267 target hidden rows to 2078, and retained cache storage dropped from 290171918 to 213466944 bytes. Cold wall throughput changed by -5.54% and +2.53% in bracketed comparisons. Both workers reused the full 3237 tokens on an exact system hit and on fallback to an existing ordinary root. A late system edit reused 2048 tokens with ordinary checkpoints and zero with the single semantic root; native prefill increased from 2.17 and 2.01 s to 5.10 and 5.12 s. Fresh scopes reused zero tokens as required.",
+  "limits": "The two orders used four fresh processes with competing CPU work and one real prompt plus controlled edits. The benchmark isolates prefill and state, with no generated output. Finite vocabularies, target state and physical draft matched at all measured boundaries. This result concerns the tested 2048-token draft window and a 3237-token system segment.",
+  "lesson": "Skipping 1189 superseded draft capture rows and saving 73.15 MiB on the cold request did not provide a repeatable wall-time gain. Removing an intermediate checkpoint can more than double prefill time when an Agent edits its instructions.",
+  "next": "Keep intermediate roots. Profile the real tool-call and tool-result decode phases separately and validate their complete output against unprofiled workers before specializing another hot kernel.",
+  "evidence": {
+    "docs/performance/experiments/m2max-semantic-root/attempts/20261210T231016Z-988fcee7/cases.json": "6fbd06266e96ec8b268a44a4020fc0a23d2466f35c7eabbfdc5ae13fd130cc09"
+  },
+  "claims": []
+}
