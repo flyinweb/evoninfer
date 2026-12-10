@@ -52,6 +52,7 @@ def main():
             "register",
             "anchor-formats",
             "semantic-root",
+            "decode-profile",
             "indexed",
             "packed",
             "half",
@@ -127,7 +128,7 @@ def main():
                 cwd=source,
                 check=True,
             )
-    elif args.variant in {"anchor-formats", "semantic-root"}:
+    elif args.variant in {"anchor-formats", "semantic-root", "decode-profile"}:
         subprocess.run(
             [
                 "patch",
@@ -166,7 +167,7 @@ def main():
         cwd=native,
         check=True,
     )
-    if args.variant in {"anchor-formats", "semantic-root"}:
+    if args.variant in {"anchor-formats", "semantic-root", "decode-profile"}:
         # Only the native session protocol changed. Reuse the measured Metal archive.
         bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
         (stage / "bundle").symlink_to(bundle, target_is_directory=True)
