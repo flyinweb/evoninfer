@@ -1,0 +1,32 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-incumbent-boundaries",
+  "baseline": "The unmodified Qwen4-35B-A3B Q4 source worker on the reference M2 Max. Its next greedy turn and saved state can differ across independent processes even on the one-row diagnostic. No serving speed or peak is being asserted.",
+  "change": "Separately test two Qwen kernel scheduling choices in the original worker. Disable the single-row D2 gate and spin in one arm. Disable concurrent scratch scheduling in another. Keep the exact binary, weights, DFlash2 and archive fixed.",
+  "hypothesis": "The first discrepancy can be isolated to a cold prompt, an exact restored prefix, generation of one or eight or 34 tokens, or the following turn. A scheduling option may remove the within-profile variability.",
+  "metric": "For each boundary record all 102 named live target tensor fingerprints, positions, score hash over the complete 248320-token vocabulary, generated token IDs, physical draft fingerprint and restored prefix count. Compare workers within the same preset.",
+  "controls": "Control, ungated, ordered-scratch, ordered-scratch, ungated, control. New worker for every arm. Seed 1208, first ticket, same 3268 input IDs and 3237-token reusable prefix. Force verify_cap 1. Save-only after each phase in every arm. Use the same follow-up input and keep premature EOS or failures.",
+  "decision_rule": "Treat the first differing phase as the localization boundary. Identical repeats in a changed arm only support another independent confirmation. Do not assign cause to a single shader from downstream snapshots or promote a performance change from this diagnosis.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "driver": "scripts/measure_m2_boundaries.py",
+    "capture": "scripts/measure_m2_state.py",
+    "prompt": "scripts/measure_m2_prefill.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_boundaries.py",
+    "--output",
+    "{output}"
+  ]
+}

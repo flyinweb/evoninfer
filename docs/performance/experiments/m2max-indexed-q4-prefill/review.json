@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T205254Z-b4c48f06": "a8bc3c32d7bda3b2ef370c7db887f1b069622527ba5e6a40172c92a916dd2be4"
+  },
+  "observation": "The incumbent completed the 128-token warmup and all five input lengths. Sustained outside CPU usage invalidated this arm before the first indexed worker started.",
+  "limits": "This attempt contains no measured indexed kernel or paired speed. Full vocabulary scores and every input remain in the ledger.",
+  "lesson": "A quiet host at process start cannot guarantee clean conditions across a complete prompt ladder.",
+  "next": "Repeat the predeclared native comparison when the incumbent and both indexed workers can complete. Record the actual dispatch and bytes avoided alongside complete score equality.",
+  "evidence": {
+    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json": "aa480387227eb8e7c06657318b43bda017be42a08acb64a3d2dd38ccc9a0777f"
+  },
+  "claims": []
+}
