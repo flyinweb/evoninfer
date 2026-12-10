@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import performance_lint as gate
+from experiments.host_load import contention
 from measure_m2_agent import CONTROL, summarize
 from perf_journal import sha
 
@@ -91,6 +92,17 @@ def evaluate(report, frozen):
             "A native continuation diverged from the frozen reference"
         )
     for a in report["arms"]:
+        if "outside_cpu" in a:
+            cpu = a["outside_cpu"]
+            if (
+                len(cpu["samples"]) < 2
+                or cpu.get("sampling_error")
+                or cpu.get("contended") is not False
+                or contention(cpu["samples"], cpu["limit_cpu_pct"])
+            ):
+                failures.append(
+                    f"{a['profile']} seed {a['seed']} has invalid host CPU conditions"
+                )
         if a.get("warmup_passed") is not True:
             failures.append(f"{a['profile']} seed {a['seed']} failed warmup")
     for name, group in scores.items():

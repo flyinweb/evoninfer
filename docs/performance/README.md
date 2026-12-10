@@ -8,6 +8,8 @@ The reference source completed 64 CI tickets at 43.24 correct jobs/min. An addit
 
 Run `make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` with two independently reviewed case ledgers. The check recomputes every cohort, checks all warmups, request IDs, fingerprints and tail latencies, and reads the experiment receipts. Running the target without arguments shows how the initial proposal study compares with the thresholds. Quality and signed releases retain their own checks.
 
+The four-client crossover samples CPU use outside its process tree every three seconds. Two consecutive samples using at least a quarter of the host's logical CPU capacity invalidate the arm. The ledger retains completed tickets, warmups and aggregate CPU percentages. Timing resumes with a new attempt when the host is idle. These samples detect sustained CPU contention. GPU-only background work needs separate observation.
+
 ## What we learned from the M2 Max record
 
 The December 8 control completed 32 recurrent tickets in 39.69 s with 3,502 generated tokens. The December 10 replay used the same native executable inside the Preview 2 frontend, passed the same 32 tickets and used 7,539 tokens in 72.28 s. Native decode time grew from 23.58 s to 54.71 s. That accounts for 31.14 s of the 32.59 s wall-time difference. The highest-value investigation is the extra generation and its propagation through the conversation. The original first divergent token and exact verifier decisions cannot be recovered. [Reconstructed plan and review](experiments/m2max-recurrent-metal/review.json) · [Case-level replay](../evidence/preview2-recurrent-diagnosis.json)

@@ -13,6 +13,7 @@ from pathlib import Path
 import performance_lint as gate
 from compare_local import server
 from desktop_download import digest
+from experiments.host_load import monitor
 from perf_journal import save
 from score_agent_trials import pool_trials
 
@@ -208,20 +209,25 @@ def main():
             checkpoint()
             with tempfile.TemporaryDirectory() as home:
                 try:
-                    run_seed(
-                        profile,
-                        seed,
-                        Path(home),
-                        build if profile == "control" else candidate_build,
-                        bundle if profile == "control" else candidate_bundle,
-                        key,
-                        record,
-                        checkpoint,
-                    )
+                    record["outside_cpu"] = {}
+                    with monitor(record["outside_cpu"]):
+                        run_seed(
+                            profile,
+                            seed,
+                            Path(home),
+                            build if profile == "control" else candidate_build,
+                            bundle
+                            if profile == "control"
+                            else candidate_bundle,
+                            key,
+                            record,
+                            checkpoint,
+                        )
                 except Exception as error:
                     record["error"] = type(error).__name__ + ": " + str(error)
-                    checkpoint()
                     raise
+                finally:
+                    checkpoint()
     report["cohorts"] = summarize(report["arms"], reference, args.candidate)
     if source_hash != gate.source_digest():
         raise ValueError("Serving sources changed during measurement")
