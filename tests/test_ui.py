@@ -291,10 +291,18 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("combobox", name="Dataset", exact=True).select_option(
             "browser-suite"
         )
+        system.backend.entered.clear()
+        system.backend.resume.clear()
         page.get_by_role("button", name="Start evaluation").click()
+        assert system.backend.entered.wait(3)
         page.get_by_role("heading", name="Browser suite").wait_for()
         page.get_by_role("button", name="Refresh result").click()
+        page.get_by_text("0 / 1", exact=True).first.wait_for()
+        details = page.locator("#dialog details").first
+        details.locator("summary").click()
+        system.backend.resume.set()
         page.get_by_text("1 / 1", exact=True).first.wait_for()
+        assert details.get_attribute("open") is not None
         page.get_by_role("button", name="Close dialog").click()
         go("Request traces")
         page.get_by_role("button", name="Refresh", exact=True).click()

@@ -134,6 +134,7 @@ async function sync(foreground = true) {
     s.play = pg.restoreConversation(saved);
   }
   Object.assign(s, { ws, d, traces, bot });
+  dlg.updateOpenRun(ws.runs);
   if (!foreground && s.page === 'bot') paintBot(s, api, bindLens);
   if (!s.dirty) {
     s.settings = settings;
