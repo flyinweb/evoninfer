@@ -45,7 +45,7 @@ jobs:
           printf '%s  %s\n' "$EXPECTED_SHA256" "$image" | sha256sum --check -
       - uses: actions/upload-artifact@v4
         with:
-          name: notarized-disk-image
+          name: notarized-disk-image-${{ inputs.release_sha256 }}
           path: ${{ runner.temp }}/EvonWork.dmg
           compression-level: 0
           retention-days: 1
@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: notarized-disk-image
+          name: notarized-disk-image-${{ inputs.release_sha256 }}
           path: ${{ runner.temp }}
       - name: Verify notarization and start the packaged runtimes on a clean Mac
         env:
@@ -86,3 +86,4 @@ jobs:
           codesign --verify --deep --strict "$app"
           spctl --assess --type execute --verbose=4 "$app"
           python3 scripts/check_desktop_runtime.py "$app/Contents/Resources"
+          python3 scripts/check_update_bundle.py "$app"

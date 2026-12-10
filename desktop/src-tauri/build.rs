@@ -2,7 +2,14 @@ fn main() {
     #[cfg(target_os = "macos")]
     {
         println!("cargo:rerun-if-changed=src/workspace_toolbar.m");
-        cc::Build::new()
+        println!("cargo:rerun-if-changed=src/software_updates.m");
+        println!("cargo:rerun-if-env-changed=EVONWORK_SPARKLE_DIR");
+        let mut build = cc::Build::new();
+        if let Ok(sdk) = std::env::var("EVONWORK_SPARKLE_DIR") {
+            build.flag(format!("-F{sdk}"));
+        }
+        build
+            .file("src/software_updates.m")
             .file("src/workspace_toolbar.m")
             .flag("-fobjc-arc")
             .compile("workspace_toolbar");

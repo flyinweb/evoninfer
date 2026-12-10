@@ -97,3 +97,13 @@ uv run --locked --group desktop python scripts/build_desktop.py --developer-id a
 ```
 
 To verify a release on a fresh Apple silicon Mac, upload the stapled disk image to a draft GitHub release. Open the **Native Metal qualification** workflow and enter the asset ID and its post-stapling SHA-256. The hosted macOS job checks the download, Gatekeeper and the notarization ticket, mounts the image read-only and starts both bundled runtimes. Leave both inputs empty to run the existing inference qualification on the Metal host.
+
+### Desktop software updates and availability
+
+Signed Mac distributions include Sparkle 2.10.1. Use **EvonWork → Check for Updates…** for a manual check and **Software Update Settings…** to change daily checks and background downloads. A verified background download waits for normal app termination. Let running tasks finish before choosing Quit or explicitly choosing Install and Relaunch in a manual update. The update replaces the application bundle. Workspaces, user settings, credentials, model weights and caches are stored outside it. A Mac with no internet can use its installed build and existing local weights.
+
+The native window supervises a single local console child. An unexpected exit triggers retries after 1, 3 and 10 seconds. Two minutes of healthy service resets the retry budget. After repeated failures, choose **View → Retry Local Service**. A new host issues its own loopback session ticket. Check the persisted conversation before resuming any interrupted task. Tool calls are never automatically replayed.
+
+The Sparkle SDK is verified against its pinned release SHA-256. Distribution builds sign the nested updater and ship its license. Give each release a unique, increasing build number in `scripts/desktop_updates.py`. Generate the signed feed from the final stapled disk image with `python scripts/desktop_updates.py dist/distribution/EvonWork-VERSION-arm64.dmg`. Use the existing release signing key in the macOS Keychain. Publish the feed at its configured HTTPS address only after the signed disk image is publicly available. The signed feed and enclosure are verified before installation. Preview 1 users must install an updater-enabled DMG once.
+
+The website release runbook in [the website README](../website/README.md) measures the actual installer, verifies its GitHub Release and checks the public deployment.

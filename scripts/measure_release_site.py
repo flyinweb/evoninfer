@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import json
 import os
+import plistlib
 import secrets
 import socket
 import subprocess
@@ -136,6 +137,20 @@ def main():
         tempfile.TemporaryDirectory() as volume,
         mounted(image, Path(volume)) as engine,
     ):
+        info = plistlib.loads((engine.parents[1] / "Info.plist").read_bytes())
+        if (
+            info.get("EvonSourceCommit") != args.source
+            or "v" + info["CFBundleShortVersionString"] != args.tag
+        ):
+            # Preview 1 predates the embedded release revision. Its published bytes are immutable.
+            if (args.tag, args.source, digest(image)) != (
+                "v0.1.0-preview.1",
+                "938ca3ebd9e00d3e0a353ef8db26295de4f852e1",
+                "02e1431acc8cda0d43e1150c7d45dd3de31bda318cc8d3f4c347690683fb283c",
+            ):
+                parser.error(
+                    "The signed app's release identity differs from the requested tag or commit"
+                )
         native = digest(engine / "libexec/native/bin/nano")
         locks = json.loads(
             (engine / "src/evoninfer/data/setup-files.json").read_text()

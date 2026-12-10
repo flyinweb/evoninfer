@@ -75,7 +75,19 @@ def sign_app(app, identity, stage, run):
         "--sign",
         identity,
     ]
+    framework = contents / "Frameworks/Sparkle.framework"
+    if framework.exists():
+        version = framework / "Versions/B"
+        for nested in [
+            *sorted((version / "XPCServices").glob("*.xpc")),
+            version / "Autoupdate",
+            version / "Updater.app",
+            framework,
+        ]:
+            run([*sign, nested])
     for path in sorted(contents.rglob("*")):
+        if framework in path.parents:
+            continue
         if not path.is_file() or path.is_symlink():
             continue
         with path.open("rb") as stream:
@@ -94,7 +106,7 @@ def sign_app(app, identity, stage, run):
     run([contents / "Resources/evoninfer-client-host", "selftest"])
 
 
-def notarize(image, identity, profile, run):
+def notarize(image, identity, profile, run, keychain=None):
     """Submit the signed image and require an accepted, stapled distribution."""
     run(["/usr/bin/codesign", "--timestamp", "--sign", identity, image])
     result = json.loads(
@@ -106,6 +118,7 @@ def notarize(image, identity, profile, run):
                 str(image),
                 "--keychain-profile",
                 profile,
+                *(["--keychain", str(keychain)] if keychain else []),
                 "--wait",
                 "--output-format",
                 "json",

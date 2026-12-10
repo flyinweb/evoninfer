@@ -1,15 +1,18 @@
 """Build and verify the standalone Apple silicon client and its disk image."""
 
 import argparse
+import atexit
 import hashlib
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 import bundle_bot_runtime
+import desktop_updates
 import sign_desktop
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +31,11 @@ def main():
     )
     parser.add_argument(
         "--notary-profile", help="Name of a stored notarytool keychain profile"
+    )
+    parser.add_argument(
+        "--notary-keychain",
+        type=Path,
+        help="Keychain file containing the notarytool profile",
     )
     args = parser.parse_args()
     if (
@@ -61,6 +69,12 @@ def main():
 
     def run(cmd, cwd=ROOT):
         subprocess.run([str(i) for i in cmd], cwd=cwd, env=env, check=True)
+
+    kit = None
+    if identity:
+        kit = desktop_updates.sdk(work)
+        atexit.register(shutil.rmtree, kit, ignore_errors=True)
+        env["EVONWORK_SPARKLE_DIR"] = str(kit)
 
     # Keep inference in a separate process from the Studio host.
     excluded = [
@@ -167,6 +181,7 @@ def main():
             ]
         )
         if identity:
+            desktop_updates.configure(app, kit, run)
             sign_desktop.sign_app(app, identity, stage, run)
         else:
             run(
@@ -190,7 +205,10 @@ def main():
         (volume / "Applications").symlink_to(
             "/Applications", target_is_directory=True
         )
-        image = stage / f"{NAME}-{VERSION}-arm64.dmg"
+        image = (
+            stage
+            / f"{NAME}-{desktop_updates.RELEASE if identity else VERSION}-arm64.dmg"
+        )
         run(
             [
                 "/usr/bin/hdiutil",
@@ -209,7 +227,7 @@ def main():
         run(["/usr/bin/hdiutil", "verify", image])
         if identity:
             submission = sign_desktop.notarize(
-                image, identity, args.notary_profile, run
+                image, identity, args.notary_profile, run, args.notary_keychain
             )
             print(f"Apple accepted submission {submission}")
         with image.open("rb") as stream:

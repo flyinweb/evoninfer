@@ -1,0 +1,137 @@
+"""Publish a qualified draft Mac release and deploy its measured website revision."""
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from site_evidence import ROOT, check_asset, current_record, version
+
+REPO = "flyinweb/evoninfer"
+SCOPE = "datacloud2100"
+
+
+def output(*command, stdin=None):
+    """Execute one checked CLI operation without shell interpolation."""
+    return subprocess.check_output(
+        command, cwd=ROOT, input=stdin, text=True
+    ).strip()
+
+
+def gh_api(path):
+    """Read metadata for this repository using the authenticated GitHub CLI."""
+    return json.loads(output("gh", "api", f"repos/{REPO}/{path}"))
+
+
+def publish(tag, image, run_id, vercel):
+    """Block before publication on missing evidence, draft identity or hosted verification."""
+    local = [
+        sys.executable,
+        "scripts/site_evidence.py",
+        "--tag",
+        tag,
+        "--image",
+        str(image),
+    ]
+    subprocess.run(local, cwd=ROOT, check=True)
+    subprocess.run(["make", "site-lint"], cwd=ROOT, check=True)
+    if output(
+        "git",
+        "status",
+        "--porcelain",
+        "--",
+        "website",
+        "scripts",
+        "tests",
+        ".github",
+        "AGENTS.md",
+    ):
+        raise ValueError(
+            "Commit the exact measured release and website sources before publication"
+        )
+    record = current_record()
+    commit = output("git", "rev-parse", "HEAD")
+    gh_api("commits/" + commit)
+    draft = gh_api("releases/tags/" + tag)
+    check_asset(
+        record, draft, gh_api("commits/" + draft["target_commitish"])["sha"]
+    )
+    run = gh_api(f"actions/runs/{run_id}")
+    names = [
+        a["name"]
+        for a in gh_api(f"actions/runs/{run_id}/artifacts")["artifacts"]
+        if not a["expired"]
+    ]
+    if (
+        run["path"] != ".github/workflows/native.yml"
+        or run["conclusion"] != "success"
+        or run["head_sha"] != record["source"]
+        or "notarized-disk-image-" + record["sha256"] not in names
+    ):
+        raise ValueError(
+            "No successful hosted macOS run for this exact source and signed DMG"
+        )
+    if draft["draft"]:
+        args = ["gh", "release", "edit", tag, "--repo", REPO, "--draft=false"]
+        if not version(tag)[3]:
+            args += ["--prerelease", "--latest=false"]
+        output(*args)
+    subprocess.run([*local, "--online"], cwd=ROOT, check=True)
+    spec = {
+        "name": "evonwork",
+        "project": "evonwork",
+        "target": "production",
+        "gitSource": {"type": "github", "repoId": 1489542861, "ref": commit},
+    }
+    with tempfile.NamedTemporaryFile("w", suffix=".json") as data:
+        json.dump(spec, data)
+        data.flush()
+        deployment = json.loads(
+            output(
+                vercel,
+                "api",
+                "/v13/deployments",
+                "--scope",
+                SCOPE,
+                "--method",
+                "POST",
+                "--input",
+                data.name,
+            )
+        )
+    print(f"Production deployment {deployment['url']}", flush=True)
+    for _ in range(60):
+        state = json.loads(
+            output(
+                vercel,
+                "api",
+                f"/v13/deployments/{deployment['id']}",
+                "--scope",
+                SCOPE,
+            )
+        )["readyState"]
+        if state == "READY":
+            break
+        if state in ("ERROR", "CANCELED"):
+            raise RuntimeError(f"Website deployment ended with state {state}")
+        time.sleep(5)
+    for _ in range(6):
+        if subprocess.run([*local, "--deployed"], cwd=ROOT).returncode == 0:
+            return
+        time.sleep(5)
+    raise RuntimeError(
+        "Public release data did not appear on the production alias"
+    )
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--tag", required=True)
+    p.add_argument("--image", required=True, type=Path)
+    p.add_argument("--run-id", required=True, type=int)
+    p.add_argument("--vercel", default="vercel")
+    a = p.parse_args()
+    publish(a.tag, a.image, a.run_id, a.vercel)
