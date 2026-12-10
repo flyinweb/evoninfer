@@ -1,0 +1,15 @@
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -13752,7 +13752,12 @@
+         }
+     }
+     // Deterministic per-expert ordering so full4 vs rem bucket assignment never depends on atomic scheduling.
++#ifdef EVONINFER_QWEN4_M2MAX
++    // Keep the lane assignment stable even for a single full bucket or a short remainder.
++    if (lid < num_experts && cnt > 1u) {
++#else
+     if (lid < num_experts && full4 != 0u && rem != 0u) {
++#endif
+         for (uint a = 1u; a < cnt; ++a) {
+             const uint key = sorted_pairs[e_off + a];
+             uint b = a;

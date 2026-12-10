@@ -1,0 +1,52 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-deterministic-routing",
+  "baseline": "The frozen release-source M2 Max profile measured 64/64 at 43.23684 correct jobs/min with four clients. The absolute pooled target for an additional 40 percent is 60.53158. Run a fresh control beside the candidate for each seed.",
+  "change": "In the M2 Max short-prefill MoE router, order expert rows for every occupied multi-row bucket, including pure four-row and remainder-only buckets. Preserve the fixed Q4 affine arithmetic and all eight experts. In a second build also replace concurrent dispatch flags with a Metal barrier before every direct or indirect D2 dispatch. Keep the same 48-ID joint suffix prototype in both experimental binaries.",
+  "hypothesis": "Unstable row placement in a SIMD group or missing ordering between adjacent dispatches could contribute to differing native continuation state. Forcing order can also cost throughput and may leave upstream variation intact.",
+  "metric": "For each fresh worker retain warmup, proposal and generation fingerprints, speculative/hint acceptance, committed positions, target tensor SHA-256 values, full physical draft cartridge digest, next four native IDs, and full vocabulary fingerprints before and after the continuation. No timing or release claim.",
+  "controls": "For each binary repeat the same control/variant/variant/control four-worker state experiment, all three proposal types, one saved F32 cartridge per worker and full continuation score readbacks. Same native prompt, position, seeds, models, bundle recipe, host and execution settings. Compare each candidate to its independent repeat. Run only one GPU workload at a time.",
+  "decision_rule": "Identify reproducibility only if independent repetitions agree on every serialized live target tensor, every generated ID and the follow-up scores; report physical draft hashing separately. Compare ordered-only and ordered-plus-explicit-barrier outcomes; no speed or release claim from this diagnostic.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_state.py",
+    "patch": "scripts/experiments/m2max_joint_suffix.patch",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "oracle": "scripts/experiments/joint_verify.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "ordered_worker": "${EVON_ORDER_BUILD}/native/bin/nano",
+    "ordered_library": "${EVON_ORDER_BUILD}/bundle/pipelines.metallib",
+    "ordered_manifest": "${EVON_ORDER_BUILD}/bundle/manifest.json",
+    "serial_worker": "${EVON_SERIAL_BUILD}/native/bin/nano",
+    "serial_library": "${EVON_SERIAL_BUILD}/bundle/pipelines.metallib",
+    "serial_manifest": "${EVON_SERIAL_BUILD}/bundle/manifest.json",
+    "order_patch": "scripts/experiments/m2max_ordered_experts.patch",
+    "barrier_patch": "scripts/experiments/m2max_serial_dispatch.patch"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_state.py",
+    "--routing",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "ordered_worker",
+    "ordered_library",
+    "serial_worker",
+    "serial_library"
+  ]
+}

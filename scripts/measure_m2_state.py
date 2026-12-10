@@ -72,9 +72,13 @@ def main():
     """Replay both workers in reversed order on the reference Mac."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--routing",
+        action="store_true",
+        help="Test ordered experts and explicit GPU barriers",
+    )
     args = parser.parse_args()
     base = Path(os.environ["EVON_BASE_BUILD"])
-    joint = Path(os.environ["EVON_JOINT_BUILD"])
     reference = json.loads(
         Path(
             "docs/evidence/m2max-candidate-release-source-timing.json"
@@ -86,15 +90,31 @@ def main():
     ):
         raise ValueError("Reference Mac or native worker changed")
     report = dict(hardware=hardware.identity())
-    oracle(
-        base,
-        joint,
-        Path(os.environ["EVON_BASE_BUNDLE"]),
-        joint / "bundle",
-        report,
-        lambda: save(args.output, report),
-        diagnostic=capture,
-    )
+    profiles = {"joint": "EVON_JOINT_BUILD"}
+    if args.routing:
+        profiles = {
+            "ordered": "EVON_ORDER_BUILD",
+            "ordered-serial": "EVON_SERIAL_BUILD",
+        }
+        report["profiles"] = {}
+    for profile, variable in profiles.items():
+        subject = report
+        if args.routing:
+            subject = {}
+            report["profiles"][profile] = subject
+        candidate = Path(os.environ[variable])
+        subject["candidate_worker_sha256"] = digest(
+            candidate / "native/bin/nano"
+        )
+        oracle(
+            base,
+            candidate,
+            Path(os.environ["EVON_BASE_BUNDLE"]),
+            candidate / "bundle",
+            subject,
+            lambda: save(args.output, report),
+            diagnostic=capture,
+        )
 
 
 if __name__ == "__main__":

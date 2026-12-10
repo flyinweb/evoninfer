@@ -1,0 +1,20 @@
+--- a/native/nanoattention/src/metal.m
++++ b/native/nanoattention/src/metal.m
+@@ -731,6 +731,8 @@
+ 
+ int fm_d2_dispatch(void *opaque, const char *name, void *const *buffers, size_t count,
+                    const void *params, size_t param_size, size_t threads, size_t group, int flags) {
++    // Research control for dependency ordering between adjacent GPU dispatches.
++    flags = FM_D2_BARRIER;
+     FMContext *c = opaque;
+     if (c->profile || c->replay) return fm_dispatch(opaque, name, buffers, count, params, param_size, threads, group);
+     if (!c->encoder && (flags & FM_D2_CONCURRENT)) {
+@@ -747,6 +749,8 @@
+ int fm_d2_dispatch_indirect(void *opaque, const char *name, void *const *buffers, size_t count,
+                             const void *params, size_t param_size,
+                             void *indirect_buf, size_t indirect_off, size_t group, int flags) {
++    // Research control for dependency ordering between adjacent GPU dispatches.
++    flags = FM_D2_BARRIER;
+     FMContext *c = opaque;
+     if (c->profile || c->replay) {
+         return fm_dispatch_indirect(opaque, name, buffers, count, params, param_size, indirect_buf, indirect_off, group);
