@@ -50,6 +50,7 @@ def main():
         "--variant",
         choices=(
             "register",
+            "anchor-formats",
             "indexed",
             "packed",
             "half",
@@ -125,6 +126,17 @@ def main():
                 cwd=source,
                 check=True,
             )
+    elif args.variant == "anchor-formats":
+        subprocess.run(
+            [
+                "patch",
+                "-p1",
+                "-i",
+                str(directory / "m2max_anchor_formats.patch"),
+            ],
+            cwd=source,
+            check=True,
+        )
     elif args.variant == "register":
         body = directory / "m2max_register_gate.metal"
         metal.write_text(overlay(metal.read_text(), body.read_text()))
@@ -150,6 +162,11 @@ def main():
         cwd=native,
         check=True,
     )
+    if args.variant == "anchor-formats":
+        # Only the native session protocol changed. Reuse the measured Metal archive.
+        bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
+        (stage / "bundle").symlink_to(bundle, target_is_directory=True)
+        return
     subprocess.run(
         [
             sys.executable,

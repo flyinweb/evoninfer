@@ -1,0 +1,130 @@
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -53,6 +53,7 @@
+     lookup_width: u32 = 0,
+     hint_width: u32 = 0,
+     hint_ids: []const u32 = &.{},
++    hint_alternatives: []const []const u32 = &.{},
+     hint_after_start: bool = false,
+     moe_mode: u32 = 0,
+     route_probe: bool = false,
+@@ -122,6 +123,8 @@
+     lookup_accepted: usize = 0,
+     hint_rounds: usize = 0,
+     hint_accepted: usize = 0,
++    hint_anchor_count: usize = 0,
++    hint_anchor_choice: usize = 0,
+     expert_routes: dflash2.RouteStats = .{},
+     qwen4_m2max_archive_hits: u32 = 0,
+     qwen4_m2max_archive_misses: u32 = 0,
+@@ -204,7 +207,7 @@
+     var fields = object.iterator();
+     while (fields.next()) |field| {
+         const name = field.key_ptr.*;
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_alternatives", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+             if (std.mem.eql(u8, name, known)) break;
+         } else return error.UnknownRequestField;
+     }
+@@ -222,6 +225,18 @@
+         const ids = try a.alloc(u32, v.array.items.len);
+         for (v.array.items, ids) |item, *id| id.* = try jsonU32(item);
+         hint = ids;
++    }
++    var alternatives: []const []const u32 = &.{};
++    if (object.get("hint_alternatives")) |v| {
++        if (v != .array or v.array.items.len == 0 or v.array.items.len > 3 or hint.len < 3) return error.InvalidDraftBlock;
++        const suggestions = try a.alloc([]const u32, v.array.items.len);
++        for (v.array.items, suggestions) |entry, *suggestion| {
++            if (entry != .array or entry.array.items.len < 3 or entry.array.items.len > 64) return error.InvalidDraftBlock;
++            const ids = try a.alloc(u32, entry.array.items.len);
++            for (entry.array.items, ids) |item, *id| id.* = try jsonU32(item);
++            suggestion.* = ids;
++        }
++        alternatives = suggestions;
+     }
+     var images: []const []const u8 = &.{};
+     if (object.get("images")) |iv| {
+@@ -247,6 +262,7 @@
+         .lookup_width = if (object.get("lookup_width")) |v| try jsonU32(v) else 0,
+         .hint_width = if (object.get("hint_width")) |v| try jsonU32(v) else 0,
+         .hint_ids = hint,
++        .hint_alternatives = alternatives,
+         .hint_after_start = if (object.get("hint_after_start")) |v| try jsonBool(v) else false,
+         .moe_mode = if (object.get("moe_mode")) |v| try jsonU32(v) else 0,
+         .route_probe = if (object.get("route_probe")) |v| try jsonBool(v) else false,
+@@ -281,6 +297,23 @@
+     return .{ .cache_before = before, .required = required };
+ }
+ 
++// Only an already-selected target token can choose a different hint. All subsequent
++// tokens still pass through the original greedy DFlash2 verifier and rejection logic.
++fn chooseHint(anchor: u32, primary: []const u32, alternatives: []const []const u32) usize {
++    if (primary.len > 0 and primary[0] == anchor) return 1;
++    for (alternatives, 0..) |hint, i| {
++        if (hint.len > 0 and hint[0] == anchor) return i + 2;
++    }
++    return 0;
++}
++
++test "real target anchor selects only a compatible format hint" {
++    const alternatives: []const []const u32 = &.{ &.{ 8, 2, 3 }, &.{ 7, 4, 3 } };
++    try std.testing.expectEqual(@as(usize, 1), chooseHint(7, &.{ 7, 1, 0 }, alternatives));
++    try std.testing.expectEqual(@as(usize, 2), chooseHint(8, &.{ 7, 1, 0 }, alternatives));
++    try std.testing.expectEqual(@as(usize, 0), chooseHint(5, &.{ 7, 1, 0 }, alternatives));
++}
++
+ fn finite(logits: []const f32) !void {
+     for (logits) |v| if (!std.math.isFinite(v)) return error.NonFiniteLogits;
+ }
+@@ -315,6 +348,12 @@
+     const a = arena.allocator();
+     const request = try parse(a, line);
+     if (request.moe_mode > 2) return error.InvalidMoeMode;
++    if (request.hint_alternatives.len != 0) {
++        if (request.hint_width < 3 or request.hint_after_start or request.max_thinking_tokens != 0) return error.InvalidDraftBlock;
++        for (request.hint_alternatives) |suggestion| {
++            for (suggestion) |id| if (id >= primary.program.meta.vocab) return error.InvalidDraftToken;
++        }
++    }
+     if (request.verify_cap > 0 or request.lookup_width > 0 or request.hint_width > 0) {
+         const d = primary_draft orelse return error.DraftRequired;
+         if (request.verify_cap > d.cfg.block_size or @max(request.lookup_width, request.hint_width) > exec.Engine.max_gdn_tape_rows) return error.InvalidDraftBlock;
+@@ -486,6 +525,7 @@
+     var lookup_accepted: usize = 0;
+     var hint_rounds: usize = 0;
+     var hint_accepted: usize = 0;
++    var hint_anchor_choice: usize = 0;
+     var routes: dflash2.RouteStats = .{};
+     const StreamEmitter = struct {
+         id: u32,
+@@ -553,6 +593,11 @@
+                     try s.sample(gpa, try engine.logits(row))
+                 else
+                     try engine.next(row);
++                var suggestion = request.hint_ids;
++                if (sampler_val == null and phase == 0 and request.hint_alternatives.len > 0) {
++                    hint_anchor_choice = chooseHint(first_tok, suggestion, request.hint_alternatives);
++                    if (hint_anchor_choice > 1) suggestion = request.hint_alternatives[hint_anchor_choice - 2];
++                }
+                 const res = try d.decodeGreedy(engine, first_tok, generated[count..phase_end], .{
+                     .stop_on_eos = true,
+                     .commit_all = true,
+@@ -562,7 +607,7 @@
+                     .sampler_gpa = gpa,
+                     .verify_cap = request.verify_cap, .lookup_width = request.lookup_width,
+                     .lookup_prompt = history.items, .hint_width = request.hint_width,
+-                    .hint_ids = request.hint_ids, .hint_after_start = request.hint_after_start,
++                    .hint_ids = suggestion, .hint_after_start = request.hint_after_start,
+                     .moe_mode = request.moe_mode, .route_probe = request.route_probe,
+                 });
+                 count += res.count;
+@@ -694,6 +739,8 @@
+         .lookup_accepted = lookup_accepted,
+         .hint_rounds = hint_rounds,
+         .hint_accepted = hint_accepted,
++        .hint_anchor_count = if (request.hint_alternatives.len > 0) 1 + request.hint_alternatives.len else 0,
++        .hint_anchor_choice = hint_anchor_choice,
+         .expert_routes = routes,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),

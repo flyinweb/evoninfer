@@ -100,6 +100,16 @@ def run_seed(
             with window:
                 record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
         finally:
+            if profile == "anchor-formats":
+                counters = home / "format-counters.jsonl"
+                record["formats"] = (
+                    [
+                        json.loads(line)
+                        for line in counters.read_text().splitlines()
+                    ]
+                    if counters.exists()
+                    else []
+                )
             if profile in {
                 "joint-suffix",
                 "serial-replay",
@@ -196,9 +206,15 @@ def main():
         help="Finish each arm under observed load for quality diagnostics only",
     )
     parser.add_argument(
+        "--match-argument-control",
+        action="store_true",
+        help="Isolate format selection against the ordinary argument policy on the same worker",
+    )
+    parser.add_argument(
         "--candidate",
         choices=[
             "argument-block",
+            "anchor-formats",
             "joint-suffix",
             "serial-replay",
             "resident",
@@ -212,6 +228,12 @@ def main():
         help="Reviewed three-turn oracle for the resident-vector worker",
     )
     args = parser.parse_args()
+    if args.match_argument_control and not (
+        args.candidate == "anchor-formats" and args.record_contended
+    ):
+        parser.error(
+            "--match-argument-control requires a recorded anchor-formats diagnostic"
+        )
     if (args.candidate == "resident-vector") != bool(args.stable_oracle):
         parser.error(
             "--stable-oracle is required only with the resident-vector profile"
@@ -249,6 +271,8 @@ def main():
     )
     if args.record_contended:
         report["timing_mode"] = "loaded-diagnostic"
+    if args.match_argument_control:
+        report["control_policy"] = "argument-block on the same candidate worker"
 
     def checkpoint():
         save(args.output, report)
@@ -261,6 +285,12 @@ def main():
         for entry in model_files.catalog()[role]["files"]:
             model_files.verify_file(path / entry["path"], entry, lambda: None)
     candidate_build, candidate_bundle = build, bundle
+    if args.candidate == "anchor-formats":
+        candidate_build = Path(os.environ["EVON_ANCHOR_BUILD"]).resolve()
+        report["candidate_native_sha256"] = digest(
+            candidate_build / "native/bin/nano"
+        )
+        checkpoint()
     if args.candidate in {
         "joint-suffix",
         "serial-replay",
@@ -314,20 +344,24 @@ def main():
 
     def run(arm):
         profile = arm["profile"]
+        matched = args.match_argument_control and profile == "control"
+        served = "argument-block" if matched else profile
+        if args.match_argument_control:
+            arm["served_profile"] = served
         with tempfile.TemporaryDirectory() as home:
             try:
                 arm["outside_cpu"] = {}
                 conditions = (
-                    nullcontext()
-                    if timed_cpu
-                    else monitor(arm["outside_cpu"])
+                    nullcontext() if timed_cpu else monitor(arm["outside_cpu"])
                 )
                 with conditions:
                     run_seed(
-                        profile,
+                        served,
                         arm["seed"],
                         Path(home),
-                        build if profile == "control" else candidate_build,
+                        build
+                        if profile == "control" and not matched
+                        else candidate_build,
                         bundle if profile == "control" else candidate_bundle,
                         key,
                         arm,
@@ -354,6 +388,10 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--serve"]:
         if sys.argv[2] == "argument-block":
             from experiments.verified_argument import install
+
+            install()
+        elif sys.argv[2] == "anchor-formats":
+            from experiments.anchor_formats import install
 
             install()
         elif sys.argv[2] in {"resident", "resident-vector"}:
