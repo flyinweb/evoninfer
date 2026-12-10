@@ -95,7 +95,12 @@ def run_seed(
             with window:
                 record["trial"] = benchmark.measure(url, key, seed, 8, 4, 160)
         finally:
-            if profile in {"joint-suffix", "serial-replay", "resident"}:
+            if profile in {
+                "joint-suffix",
+                "serial-replay",
+                "resident",
+                "resident-vector",
+            }:
                 counters = home / "joint-counters.jsonl"
                 record["joint"] = (
                     [
@@ -181,10 +186,25 @@ def main():
     )
     parser.add_argument(
         "--candidate",
-        choices=["argument-block", "joint-suffix", "serial-replay", "resident"],
+        choices=[
+            "argument-block",
+            "joint-suffix",
+            "serial-replay",
+            "resident",
+            "resident-vector",
+        ],
         required=True,
     )
+    parser.add_argument(
+        "--stable-oracle",
+        type=Path,
+        help="Reviewed three-turn oracle for the resident-vector worker",
+    )
     args = parser.parse_args()
+    if (args.candidate == "resident-vector") != bool(args.stable_oracle):
+        parser.error(
+            "--stable-oracle is required only with the resident-vector profile"
+        )
     build = Path(os.environ["EVON_BASE_BUILD"]).resolve()
     bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve()
     reference = json.loads(CONTROL.read_bytes())
@@ -228,7 +248,12 @@ def main():
         for entry in model_files.catalog()[role]["files"]:
             model_files.verify_file(path / entry["path"], entry, lambda: None)
     candidate_build, candidate_bundle = build, bundle
-    if args.candidate in {"joint-suffix", "serial-replay", "resident"}:
+    if args.candidate in {
+        "joint-suffix",
+        "serial-replay",
+        "resident",
+        "resident-vector",
+    }:
         from experiments.joint_verify import oracle
 
         candidate_build = Path(os.environ["EVON_JOINT_BUILD"]).resolve()
@@ -239,16 +264,35 @@ def main():
         report["candidate_bundle_files"] = {
             p.name: digest(p) for p in candidate_bundle.iterdir() if p.is_file()
         }
-        oracle(
-            build,
-            candidate_build,
-            bundle,
-            candidate_bundle,
-            report,
-            checkpoint,
-            serial_oracle=args.candidate in {"serial-replay", "resident"},
-            resident=args.candidate == "resident",
-        )
+        if args.stable_oracle:
+            from check_m2_uplift import reviewed
+
+            stable, proof = reviewed(args.stable_oracle)
+            if (
+                stable["candidate_sha256"] != report["candidate_native_sha256"]
+                or proof["inputs_sha256"]["candidate_library"]
+                != report["candidate_bundle_files"]["pipelines.metallib"]
+                or proof["inputs_sha256"]["candidate_manifest"]
+                != report["candidate_bundle_files"]["manifest.json"]
+                or stable["hardware"] != host
+            ):
+                raise ValueError(
+                    "The reviewed oracle describes a different resident worker"
+                )
+            report["oracle"] = stable["oracle"]
+            report["oracle_sha256"] = proof["case_sha256"]
+            checkpoint()
+        else:
+            oracle(
+                build,
+                candidate_build,
+                bundle,
+                candidate_bundle,
+                report,
+                checkpoint,
+                serial_oracle=args.candidate in {"serial-replay", "resident"},
+                resident=args.candidate == "resident",
+            )
     key = secrets.token_urlsafe(32)
     if args.retry_contended_pairs:
         report["discarded_pairs"] = []
@@ -296,7 +340,7 @@ if __name__ == "__main__":
             from experiments.verified_argument import install
 
             install()
-        elif sys.argv[2] == "resident":
+        elif sys.argv[2] in {"resident", "resident-vector"}:
             from experiments.resident_suffix import install
 
             install()

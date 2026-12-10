@@ -119,6 +119,41 @@ def evaluate(report, frozen):
         failures.append(
             "A native continuation diverged from the frozen reference"
         )
+    if profile == "resident-vector":
+        oracle = report.get("oracle", {})
+        arms = oracle.get("arms", [])
+        if [a["name"] for a in arms] != [
+            "control",
+            "joint",
+            "joint",
+            "control",
+        ]:
+            failures.append(
+                "Missing independent stable control or resident rollback oracle"
+            )
+        for arm in arms:
+            if [c["kind"] for c in arm["cases"]] != [
+                "match",
+                "early-miss",
+                "late-miss",
+            ]:
+                failures.append("Incomplete resident hit and rejection oracle")
+            for case in arm["cases"]:
+                state = case.get("state_comparison", {})
+                if (
+                    set(state)
+                    != {"first_state", "continuation_state", "following_state"}
+                    or not case.get("same_following_scores")
+                    or any(
+                        not x["position_equal"]
+                        or x["different_targets"]
+                        or not x["draft_equal"]
+                        for x in state.values()
+                    )
+                ):
+                    failures.append(
+                        f"{arm['name']} {case['kind']} failed the stable state or score check"
+                    )
     for a in report["arms"]:
         if "outside_cpu" in a:
             cpu = a["outside_cpu"]
