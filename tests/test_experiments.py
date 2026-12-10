@@ -138,6 +138,36 @@ def test_recurrent_message_fingerprints_preserve_call_binding_and_semantic_chang
     )
 
 
+@pytest.mark.parametrize("emission_batch_count", [1, 2])
+def test_width_probe_keeps_independent_emissions_that_disagree_with_scoring(
+    scripts, tmp_path, emission_batch_count
+):
+    from probe_recurrent_width import replay
+
+    window = list(range(8))
+
+    class Session:
+        def request(self, req):
+            emitting = req["max_tokens"] == 9
+            return dict(
+                tokens=window + ([1] if emitting else []),
+                cache_before=10,
+                prefill_tokens=1,
+                prefill_logits=[1.0, 1.5],
+                final_logits=[2.0, 1.5],
+                speculative_batches=emission_batch_count if emitting else 1,
+                speculative_proposed=7,
+                speculative_accepted=7,
+                hint_rounds=1,
+                hint_accepted=7,
+            )
+
+    arm = replay(Session(), tmp_path / "test.kv", [2] * 11, window, 8)
+    assert arm["observed_next"] == 1 and arm["final_row"]["top_id"] == 0
+    assert arm["comparable"] == (emission_batch_count == 1)
+    assert not arm["eligible"]
+
+
 @pytest.mark.parametrize("mode", [None, 0, 1, 2])
 def test_expert_mode_is_sent_on_both_turns(scripts, mode):
     from recurrent_agent import VerificationPolicy

@@ -1,0 +1,12 @@
+{
+  "decision": "iterate",
+  "attempts": {"20261210T101531Z-29b807cb": "d7e302cddf38328311ae3e40a95ec9a673fa0a1f69f074d8d429f559f31abb3b"},
+  "observation": "All 56 pairs passed the cache, starting-logit, eight-token and native geometry checks. The first worker emitted ID 1301 in 4 of 24 eight-row continuations and the second in 2 of 24. All other eight-row continuations emitted 279. Across the separate 48 scored restores, 47 ranked 279 first and one ranked 1301 first. All 48 full-vocabulary fingerprints differed. The signed margin for 279 over 1301 ranged from -0.011797 to 0.391205. The independent score and emission disagreed in seven pairs. All eight four-row controls emitted 279 with one shared full-vector fingerprint and a margin of 0.071352.",
+  "limits": "One synthetic predecessor on the original worker. Both layouts used target-verified known predecessor tokens and a restored FP32 state. This measures a sufficient path to divergence on this input. The exact live verifier schedule of the historical run and the net effect on ticket throughput remain unmeasured.",
+  "lesson": "Eight-row target verification can produce both previously observed tokens from identical inputs on each of two independent processes. Early cutting and history copying were disabled. Independent emissions capture variation that an argmax from a separate scoring request can miss.",
+  "next": "Hold eight rows fixed and vary the expert verification backend independently. Test any stabilizing change on both full 16-ticket seeds with the original grading, then qualify the exact installer before promotion.",
+  "evidence": {
+    "docs/performance/experiments/recurrent-eight-row-confirmation/attempts/20261210T101531Z-29b807cb/cases.json": "33f40fad787da295800a482c8718303e2d100292d4423915496e1e8d15c61ec9"
+  },
+  "claims": []
+}
