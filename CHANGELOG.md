@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the opt-in agent throughput profile to the release-source server. It restores a matching system and tool prefix and verifies speculative proposals against the target model.
 - Model setup and `evoninfer models fetch` now share resumable downloads with a configurable limit of one to eight connections across files and ranges. Partially downloaded weights survive a process restart.
 
 ## 0.1.0 release candidate · December 2026

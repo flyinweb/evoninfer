@@ -57,7 +57,7 @@ make perf-measure-workloads M2MAX_BUNDLE=.build/qwen4-m2max/embedded BFCL_CHECKO
 make perf-lint PERF_EVIDENCE=.build/performance/latest.json QUALITY_EVIDENCE=.build/performance/workloads.json
 ```
 
-To exercise the measured candidate manually, launch `evoninfer serve --agent-profile throughput --qwen4-m2max-bundle .build/qwen4-m2max/embedded` on the compatible Mac. This command applies to the candidate checkout. The installed default remains the separate packaged profile. The measured specialization requires the matching local artifact.
+To exercise the measured candidate manually, launch `evoninfer serve --agent-profile throughput --qwen4-m2max-bundle .build/qwen4-m2max/embedded` on the compatible Mac. The release-source CLI exposes this profile as an opt-in. The API reports the selected agent profile in diagnostics. The published Preview 2 installer uses its packaged configuration. The measured specialization requires the matching local artifact.
 
 ## How a change earns promotion
 
