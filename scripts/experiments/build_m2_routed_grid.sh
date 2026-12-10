@@ -1,10 +1,15 @@
 #!/bin/sh
-# Build the measurement-only indirect expert grid on the Qwen4 M2 Max archive.
+# Build a measured Q4 expert dispatch policy on the M2 Max archive.
 set -eu
-if [ "$#" -ne 2 ]; then
-  echo 'Usage: build_m2_routed_grid.sh NEW_BUILD_DIRECTORY REFERENCE_BUILD' >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+  echo 'Usage: build_m2_routed_grid.sh NEW_BUILD_DIRECTORY REFERENCE_BUILD [joined-down]' >&2
   exit 2
 fi
+case "${3-routed-grid}" in
+  routed-grid) policy=m2max_routed_grid ;;
+  joined-down) policy=m2max_joined_down ;;
+  *) exit 2 ;;
+esac
 root=$(git rev-parse --show-toplevel)
 reference=$(cd "$2" && pwd)
 mkdir "$1"
@@ -14,7 +19,7 @@ git -C "$root" archive -o "$stage/source.tar" HEAD native/nanoattention scripts
 tar -xf "$stage/source.tar" -C "$stage/source"
 rm "$stage/source.tar"
 cd "$stage/source"
-for part in m2max_indexed_gate m2max_indexed_clock m2max_routed_grid; do
+for part in m2max_indexed_gate m2max_indexed_clock "$policy"; do
   patch -p1 -i "scripts/experiments/$part.patch"
 done
 ln -s "$reference/fusion" "$stage/fusion"
@@ -23,5 +28,9 @@ zig build nano -Doptimize=ReleaseFast \
   "-Dinferd-core=$reference/fusion/release/libnano_inferd_core.a" \
   --prefix "$stage/native" --summary all
 cd "$root"
+set --
+if [ "$policy" = m2max_joined_down ]; then
+  set -- --capture "$stage/source/scripts/experiments/m2max_joined_pipelines.txt"
+fi
 EVONINFER_BUILD="$stage" uv run --locked --extra inference python \
-  "$stage/source/scripts/compile_qwen4_m2max.py" --weights embedded --output "$stage/bundle"
+  "$stage/source/scripts/compile_qwen4_m2max.py" --weights embedded "$@" --output "$stage/bundle"

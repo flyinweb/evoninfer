@@ -1,0 +1,203 @@
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -13728,6 +13728,14 @@
+     o2 += g2;
+     o3 += g3;
+ 
++#ifdef EVONINFER_QWEN4_M2MAX
++    // Header words 41..43 follow the three per-bucket indirect grids.
++    if (p.pad_k != 0u && lid == 0u) {
++        group_buf[41u] = (p.taps + 7u) >> 3u;
++        group_buf[42u] = t1 + t2 + t3;
++        group_buf[43u] = 1u;
++    }
++#endif
+     if (lid < 4u) {
+         const uint b_tot = (lid == 0u) ? t0 : ((lid == 1u) ? t1 : ((lid == 2u) ? t2 : t3));
+         const bool hi_gu = (p.kind & 0x80000000u) != 0u;
+@@ -14324,7 +14332,7 @@
+ 
+ // Tuned 8-rows/TG half-SIMD MoE down (`dn_ntiles = (p.m + 7) / 8`) for k_dim=512:
+ // s2_bn2 (64 threads) for rows <= 4, s1_bn4 (32 threads) for rows >= 5.
+-template <uint M_FIX, uint TASK_OFF, uint CNT_IDX, uint SIMDS_PER_TG, uint BN, bool AL16 = false>
++template <uint M_FIX, uint TASK_OFF, uint CNT_IDX, uint SIMDS_PER_TG, uint BN, bool AL16 = false, bool JOIN_WIDE = false>
+ kernel void mk_mlx_moe_down_q4_h16_b_fp32(
+     device const uchar *dw [[buffer(0)]], device const uchar *ds [[buffer(1)]],
+     device const uchar *db [[buffer(2)]], device const float *arena [[buffer(3)]],
+@@ -14333,10 +14341,27 @@
+     uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]]) {
+     const uint hidden = qwen4_m2max_dimension<2048u>(p.m);
+     const uint routes_per_token = qwen4_m2max_dimension<8u>(p.heads);
+-    const uint uid = tgid.y;
+-    if (uid >= group_buf[CNT_IDX]) return;
+-
+-    device const uint *task = group_buf + ulong(TASK_OFF) + ulong(uid) * 6ul;
++    uint uid = tgid.y;
++    uint task_off = TASK_OFF;
++    uint actual = M_FIX;
++    if constexpr (JOIN_WIDE) {
++        const uint two = group_buf[25u], three = group_buf[26u];
++        if (uid < two) {
++            actual = 2u;
++            task_off = 1600u;
++        } else if (uid < two + three) {
++            uid -= two;
++            actual = 3u;
++            task_off = 3200u;
++        } else {
++            uid -= two + three;
++            if (uid >= group_buf[27u]) return;
++        }
++    } else if (uid >= group_buf[CNT_IDX]) {
++        return;
++    }
++
++    device const uint *task = group_buf + ulong(task_off) + ulong(uid) * 6ul;
+     const uint eid = task[0];
+     uint rl[M_FIX], sl[M_FIX];
+     #pragma unroll
+@@ -14451,8 +14476,8 @@
+     const uint q4 = tid & 31u;
+     const uint cc = q4 >> 3u, j0 = (q4 & 7u) * 2u;
+     const uint k_lo = cc * 2u, k_hi = k_lo + 1u;
+-    const bool r_valid = (r_load < M_FIX);
+-    const uint pr_load = task[2u + min(r_load, M_FIX - 1u)];
++    const bool r_valid = (r_load < actual);
++    const uint pr_load = task[2u + min(r_load, actual - 1u)];
+     const device float *x_load = arena + p.x + ulong(p.row0 + (pr_load >> 8u)) * p.xs + ulong(pr_load & 0xffu) * 512ul + q4 * 4u;
+ 
+     uint buf = 0u;
+@@ -14495,21 +14520,26 @@
+         buf ^= 1u;
+     }
+ 
+-    const uint pr0 = task[2u + min(fc + 0u, M_FIX - 1u)];
+-    const uint pr1 = task[2u + min(fc + 1u, M_FIX - 1u)];
++    const uint pr0 = task[2u + min(fc + 0u, actual - 1u)];
++    const uint pr1 = task[2u + min(fc + 1u, actual - 1u)];
+     const uint rl0 = pr0 >> 8u, sl0 = pr0 & 0xffu;
+     const uint rl1 = pr1 >> 8u, sl1 = pr1 & 0xffu;
+-    const float rw0 = (fc + 0u < M_FIX) ? arena[p.z + ulong(p.row0 + rl0) * p.zs + routes_per_token + sl0] : 0.0f;
+-    const float rw1 = (fc + 1u < M_FIX) ? arena[p.z + ulong(p.row0 + rl1) * p.zs + routes_per_token + sl1] : 0.0f;
++    const float rw0 = (fc + 0u < actual) ? arena[p.z + ulong(p.row0 + rl0) * p.zs + routes_per_token + sl0] : 0.0f;
++    const float rw1 = (fc + 1u < actual) ? arena[p.z + ulong(p.row0 + rl1) * p.zs + routes_per_token + sl1] : 0.0f;
+     #pragma unroll
+     for (uint nt = 0u; nt < 2u; ++nt) {
+         const uint col = tile_col0 + nt * 8u + fr;
+         if (col < hidden) {
+-            if (fc + 0u < M_FIX) moe_down_tmp[(ulong(rl0) * routes_per_token + sl0) * hidden + col] = C[nt].thread_elements()[0] * rw0;
+-            if (fc + 1u < M_FIX) moe_down_tmp[(ulong(rl1) * routes_per_token + sl1) * hidden + col] = C[nt].thread_elements()[1] * rw1;
+-        }
+-    }
+-}
++            if (fc + 0u < actual) moe_down_tmp[(ulong(rl0) * routes_per_token + sl0) * hidden + col] = C[nt].thread_elements()[0] * rw0;
++            if (fc + 1u < actual) moe_down_tmp[(ulong(rl1) * routes_per_token + sl1) * hidden + col] = C[nt].thread_elements()[1] * rw1;
++        }
++    }
++}
++#ifdef EVONINFER_QWEN4_M2MAX
++template [[host_name("mk_evon_m2_moe_down_wide_joined")]] kernel void mk_mlx_moe_down_q4_h16_b_fp32<4u, 4800u, 27u, 2u, 2u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const float*,
++    device const uint*, device float*, constant MK&, uint2, uint, uint);
++#endif
+ 
+ template [[host_name("mk_mlx_moe_down_q4_s2_bn2_b1_fp32")]] kernel void mk_mlx_moe_down_q4_h16_b_fp32<1u, 32u, 24u, 2u, 2u>(
+     device const uchar*, device const uchar*, device const uchar*, device const float*,
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -361,6 +361,8 @@
+     moe_prefill64_active: bool = false,
+     indexed_gather_bytes: u64 = 0,
+     indexed_prefill: bool = false,
++    joined_short_down: bool = false,
++    joined_down_calls: u32 = 0,
+     /// Deferred-commit GDN tape per state ID (`[2]?metal.Buffer`) for zero-copy speculative rewind.
+     gdn_tapes: ?[][2]?metal.Buffer = null,
+     gdn_tape_curr_idx: u1 = 0,
+@@ -4485,6 +4487,7 @@
+                     const b4_regmma_tgs: u32 = if (use_hi_gu) (0x8000_0000 | ((inter + 1) / 2)) else (inter + 31) / 32;
+                     self.ctx.nano_dispatch_flags = null;
+                     var gp: gpu.Params = .{ .rows = rows, .row0 = row0, .x = rv.off, .xs = rv.stride, .heads = e.top_k, .dim = e.experts, .pad_r = gu_ntiles, .taps = dn_ntiles, .kind = b4_regmma_tgs };
++                    if (self.joined_short_down and e.top_k == 8 and e.experts == 256) gp.pad_k = 1;
+                     try gpu.dispatch(self.ctx, "mk_mlx_moe_group_routes_tasks_b4_wide", &.{ self.arena, gb }, &gp, 256, 256);
+                     self.moe_group_ready = .{ .out_state = e.routes.state, .off = rv.off, .stride = rv.stride, .row0 = row0, .rows = rows, .top_k = e.top_k, .experts = e.experts, .gu_ntiles = gu_ntiles, .dn_ntiles = dn_ntiles, .b4_regmma_tgs = b4_regmma_tgs, .bucket4 = true, .wide = true };
+                     const bufs = [_]metal.Buffer{ gw.buffer, qg.scales, qg.biases, uw.buffer, qu.scales, qu.biases, self.arena, gb };
+@@ -4756,9 +4759,14 @@
+                         (@as(usize, e.out.width) * (k_dim / 2)) % 16 == 0;
+                     try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s1_bn4_wb1_fp32_al16" else "mk_mlx_moe_down_q4_s1_bn4_wb1_fp32", &bufs, &p, gb, 48, 32);
+                     self.ctx.nano_dispatch_flags = if (!self.cur_traced and self.tap == null) gpu.d2_concurrent else null;
+-                    try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s2_bn2_wb2_fp32_al16" else "mk_mlx_moe_down_q4_s2_bn2_wb2_fp32", &bufs, &p, gb, 128, 128);
+-                    try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s2_bn2_wb3_fp32_al16" else "mk_mlx_moe_down_q4_s2_bn2_wb3_fp32", &bufs, &p, gb, 140, 128);
+-                    try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s2_bn2_wb4_fp32_al16" else "mk_mlx_moe_down_q4_s2_bn2_wb4_fp32", &bufs, &p, gb, 152, 128);
++                    if (self.joined_short_down and moe_al16 and e.top_k == 8 and e.experts == 256 and e.out.width == 2048) {
++                        try gpu.dispatchIndirect(self.ctx, "mk_evon_m2_moe_down_wide_joined", &bufs, &p, gb, 41 * @sizeOf(u32), 128);
++                        self.joined_down_calls += 1;
++                    } else {
++                        try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s2_bn2_wb2_fp32_al16" else "mk_mlx_moe_down_q4_s2_bn2_wb2_fp32", &bufs, &p, gb, 128, 128);
++                        try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s2_bn2_wb3_fp32_al16" else "mk_mlx_moe_down_q4_s2_bn2_wb3_fp32", &bufs, &p, gb, 140, 128);
++                        try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_down_q4_s2_bn2_wb4_fp32_al16" else "mk_mlx_moe_down_q4_s2_bn2_wb4_fp32", &bufs, &p, gb, 152, 128);
++                    }
+                     self.ctx.nano_dispatch_flags = null;
+                     if (self.moe_defer_reduce) {
+                         self.moe_down_deferred = .{ .out_state = e.out.state, .out_off = ov.off, .out_stride = ov.stride, .row0 = row0, .rows = rows, .top_k = e.top_k, .width = e.out.width };
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -44,6 +44,7 @@
+     slot: u32 = 0,
+     static_prefix: u32 = 0,
+     m2_indexed_prefill: bool = false,
++    m2_joined_down: bool = false,
+     prefix_boundary: u32 = 0,
+     prefix_scope: []const u8 = "",
+     tokens: []const u32,
+@@ -129,6 +130,7 @@
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
+     indexed_gather_bytes: u64 = 0,
++    joined_down_calls: u32 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -207,7 +209,7 @@
+     var fields = object.iterator();
+     while (fields.next()) |field| {
+         const name = field.key_ptr.*;
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "m2_joined_down", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+             if (std.mem.eql(u8, name, known)) break;
+         } else return error.UnknownRequestField;
+     }
+@@ -240,6 +242,7 @@
+         .id = if (object.get("id")) |v| try jsonU32(v) else 0,
+         .tokens = tokens,
+         .slot = if (object.get("slot")) |v| try jsonU32(v) else 0,
++        .m2_joined_down = if (object.get("m2_joined_down")) |v| try jsonBool(v) else false,
+         .m2_indexed_prefill = if (object.get("m2_indexed_prefill")) |v| try jsonBool(v) else false,
+         .static_prefix = if (object.get("static_prefix")) |v| try jsonU32(v) else 0,
+         .prefix_boundary = if (object.get("prefix_boundary")) |v| try jsonU32(v) else 0,
+@@ -335,6 +338,9 @@
+     const engine = selected.engine;
+     engine.indexed_prefill = request.m2_indexed_prefill;
+     defer engine.indexed_prefill = false;
++    engine.joined_short_down = request.m2_joined_down and fm_qwen4_m2max_literals(engine.ctx.handle);
++    defer engine.joined_short_down = false;
++    const joined_before = engine.joined_down_calls;
+     const indexed_before = engine.indexed_gather_bytes;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+@@ -475,6 +481,7 @@
+     try finite(try engine.logits(row));
+     const prefill_seconds = try io.now() - prefill_start;
+     const gpu_prefill = engine.ctx.stats().gpu_seconds - gpu_start;
++    const joined_prefill = engine.joined_down_calls - joined_before;
+     if (prefill_copy) |c| @memcpy(c, try engine.logits(row));
+ 
+     const history = &slots.histories[request.slot];
+@@ -706,6 +713,7 @@
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
+         .indexed_gather_bytes = engine.indexed_gather_bytes - indexed_before,
++        .joined_down_calls = joined_prefill,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),

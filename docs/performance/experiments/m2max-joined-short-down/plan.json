@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-joined-short-down",
+  "baseline": "In both 64-ticket current-source profiles, 120 of 128 API calls had 29 to 34 new input tokens, and eight had 3268. None had a whole prompt increment between 512 and 767. The specialized long grid gains at 512 do not measure this traffic. The existing short-row Q4 route launches separate aligned down projections for buckets of two, three and four expert rows.",
+  "change": "For the fixed 256-expert top-eight Qwen4 M2 Max path, emit one combined indirect Metal grid from the existing route-group builder. Inline the constant 512-by-2048 group-64 down projection and choose the real row count per threadgroup. Keep the one-expert path, expert ordering, target precision, reduction and all weights. Use the ordinary arithmetic, kernels and hardware selection elsewhere.",
+  "hypothesis": "Avoiding two indirect submissions per eligible layer may help the 29\u201334 row Agent window. A dynamic row limit can also cost occupancy. The comparison must expose both effects.",
+  "metric": "For each width retain full 248320-score SHA-256, argmax, cache position and exact restored prefix, Metal and wall seconds, actual joined dispatch count and total dispatches. At 31 and 34 also compare every target tensor and draft state. Keep the measured physical conditions.",
+  "controls": "The confirmed release source provides the independent score and state reference. Then run two fresh candidate workers with opposite adjacent ABBA orders at each of 29,30,31,32,33,34 rows. Each request restores the same 3234-token source checkpoint and takes a contiguous suffix of the frozen real ticket. Use the pinned model, draft, strict archive, original M2 Max and greedy prefill without generated output. Keep both cold warmups plus the independent reference warmup.",
+  "decision_rule": "Require every full vocabulary and argmax to match the independent source. At both saved widths require full target/draft/position equality. Require the counter to execute for each joined request and the native dispatch count to drop by exactly two per joined call. Advance to an Agent-service diagnostic only if all six widths have positive pooled GPU throughput in both workers, native pooled throughput also improves in both, and observed host conditions are reported. A production change requires fresh end-to-end timing and the independent quality grades.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "indexed_patch": "scripts/experiments/m2max_indexed_gate.patch",
+    "host_load": "scripts/experiments/host_load.py",
+    "prompt_driver": "scripts/measure_m2_prefill.py",
+    "clock_patch": "scripts/experiments/m2max_indexed_clock.patch",
+    "builder": "scripts/experiments/build_m2_routed_grid.sh",
+    "compiler": "scripts/compile_qwen4_m2max.py",
+    "driver": "scripts/measure_m2_short_down.py",
+    "state_reader": "scripts/measure_m2_state.py",
+    "short_patch": "scripts/experiments/m2max_joined_down.patch",
+    "pipeline": "scripts/experiments/m2max_joined_pipelines.txt",
+    "worker": "${EVON_SHORT_DOWN_BUILD}/native/bin/nano",
+    "manifest": "${EVON_SHORT_DOWN_BUILD}/bundle/manifest.json",
+    "library": "${EVON_SHORT_DOWN_BUILD}/bundle/pipelines.metallib",
+    "actual_agent_calls": "docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json",
+    "timing_reference": "docs/evidence/m2max-candidate-release-source-timing.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "library"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_short_down.py",
+    "--output",
+    "{output}"
+  ]
+}
