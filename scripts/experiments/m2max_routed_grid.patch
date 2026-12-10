@@ -1,0 +1,170 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -361,6 +361,10 @@
+     moe_prefill64_active: bool = false,
+     indexed_gather_bytes: u64 = 0,
+     indexed_prefill: bool = false,
++    routed_grid: bool = false,
++    routed_gate_calls: u32 = 0,
++    routed_down_calls: u32 = 0,
++    routed_grid_word: ?u32 = null,
+     /// Deferred-commit GDN tape per state ID (`[2]?metal.Buffer`) for zero-copy speculative rewind.
+     gdn_tapes: ?[][2]?metal.Buffer = null,
+     gdn_tape_curr_idx: u1 = 0,
+@@ -4521,6 +4525,17 @@
+                         const can_sorted64 = can_sorted and same_g_buf and same_u_buf and rows >= 512 and
+                             (p.flags & (gpu.flag_round_bf16 | gpu.flag_round_out)) == 0 and e.x.width % 64 == 0;
+                         if (can_sorted64) {
++                            self.routed_grid_word = null;
++                            if (self.routed_grid and fm_qwen4_m2max_literals(self.ctx.handle) and fast_ok and
++                                inter == 512 and e.x.width == 2048 and e.top_k == 8 and e.experts == 256)
++                            {
++                                // The final 16 words are reserved outside every sorted routing pair.
++                                const word: u32 = @intCast(gb.floats().len - 8);
++                                if (1 + 3 * @as(usize, self.moe_max_tiles) + n_pairs <= word) {
++                                    gp.pad_r = word;
++                                    self.routed_grid_word = word;
++                                }
++                            }
+                             try gpu.dispatch(self.ctx, "mk_mlx_moe_group_prefill64", &.{ self.arena, gb }, &gp, 256, 256);
+                             const input_begin = @as(usize, xv.off) + @as(usize, row0) * xv.stride;
+                             const input_end = input_begin + @as(usize, rows - 1) * xv.stride + e.x.width;
+@@ -4550,7 +4565,14 @@
+                             xp.p.flags = p.flags;
+                             const dispatch_tiles = @min(n_pairs, n_pairs / 64 + e.experts);
+                             const n_tiles16 = (inter + 15) / 16;
+-                            try gpu.dispatch(self.ctx, "mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32", &.{ gw.buffer, uw.buffer, x_sorted, gb, self.arena }, &xp, dispatch_tiles * n_tiles16 * 128, 128);
++                            const buffers = [_]metal.Buffer{ gw.buffer, uw.buffer, x_sorted, gb, self.arena };
++                            const kernel = "mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32";
++                            if (self.routed_grid_word) |word| {
++                                try gpu.dispatchIndirect(self.ctx, kernel, &buffers, &xp, gb, @as(usize, word) * 4, 128);
++                                self.routed_gate_calls += 1;
++                            } else {
++                                try gpu.dispatch(self.ctx, kernel, &buffers, &xp, dispatch_tiles * n_tiles16 * 128, 128);
++                            }
+                             self.moe_prefill64_active = true;
+                         } else {
+                             try gpu.dispatch(self.ctx, "mk_mlx_moe_group_prefill32", &.{ self.arena, gb }, &gp, 256, 256);
+@@ -4737,6 +4759,8 @@
+                 else
+                     false;
+                 const use_sorted64 = self.moe_prefill64_active;
++                const routed_grid_word = self.routed_grid_word;
++                self.routed_grid_word = null;
+                 self.moe_prefill64_active = false;
+                 const small_b4_dn_ok = fast_ok and self.knobs.q4_verify_mma and rows >= 2 and rows <= 16 and rows <= self.moe_down_rows and
+                     e.experts <= 256 and e.top_k <= 16 and @as(usize, rows) * e.top_k <= 128 and
+@@ -4779,7 +4803,15 @@
+                         {
+                             const dispatch_tiles = @min(n_pairs, n_pairs / 64 + e.experts);
+                             const n_tiles32 = (e.out.width + 31) / 32;
+-                            try gpu.dispatch(self.ctx, "mk_mlx_moe_down_q4_prefill_sorted64_f16f32", &.{ dw.buffer, qd.scales, qd.biases, self.arena, self.moe_group_buf.?, self.moe_down_tmp.? }, &p, dispatch_tiles * n_tiles32 * 128, 128);
++                            const gb = self.moe_group_buf.?;
++                            const buffers = [_]metal.Buffer{ dw.buffer, qd.scales, qd.biases, self.arena, gb, self.moe_down_tmp.? };
++                            const kernel = "mk_mlx_moe_down_q4_prefill_sorted64_f16f32";
++                            if (routed_grid_word != null and e.out.width == 2048 and e.top_k == 8 and k_dim == 512) {
++                                try gpu.dispatchIndirect(self.ctx, kernel, &buffers, &p, gb, (@as(usize, routed_grid_word.?) + 3) * 4, 128);
++                                self.routed_down_calls += 1;
++                            } else {
++                                try gpu.dispatch(self.ctx, kernel, &buffers, &p, dispatch_tiles * n_tiles32 * 128, 128);
++                            }
+                         } else {
+                             const dispatch_tiles = @min(n_pairs, n_pairs / 32 + e.experts);
+                             if (use_sorted) {
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -5123,6 +5123,17 @@
+             toff += (c + TILE_BM - 1u) / TILE_BM;
+         }
+         group_buf[0] = toff;
++#ifdef EVONINFER_QWEN4_M2MAX
++        if (TILE_BM == 64u && p.pad_r != 0u) {
++            // MTLDispatchThreadgroupsIndirectArguments for the 512-wide gate
++            // (16 columns per tile) and 2048-wide output (32 columns per tile).
++            device uint *grid = group_buf + p.pad_r;
++            grid[0] = toff * 32u; grid[1] = 1u; grid[2] = 1u;
++            grid[3] = toff * 64u; grid[4] = 1u; grid[5] = 1u;
++            grid[6] += min(n_pairs, n_pairs / 64u + p.dim);
++            grid[7] += toff;
++        }
++#endif
+     }
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+ 
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -44,6 +44,7 @@
+     slot: u32 = 0,
+     static_prefix: u32 = 0,
+     m2_indexed_prefill: bool = false,
++    m2_routed_grid: bool = false,
+     prefix_boundary: u32 = 0,
+     prefix_scope: []const u8 = "",
+     tokens: []const u32,
+@@ -129,6 +130,10 @@
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
+     indexed_gather_bytes: u64 = 0,
++    routed_gate_calls: u32 = 0,
++    routed_down_calls: u32 = 0,
++    routed_bounded_tiles: u32 = 0,
++    routed_actual_tiles: u32 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -207,7 +212,7 @@
+     var fields = object.iterator();
+     while (fields.next()) |field| {
+         const name = field.key_ptr.*;
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "m2_routed_grid", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+             if (std.mem.eql(u8, name, known)) break;
+         } else return error.UnknownRequestField;
+     }
+@@ -240,6 +245,7 @@
+         .id = if (object.get("id")) |v| try jsonU32(v) else 0,
+         .tokens = tokens,
+         .slot = if (object.get("slot")) |v| try jsonU32(v) else 0,
++        .m2_routed_grid = if (object.get("m2_routed_grid")) |v| try jsonBool(v) else false,
+         .m2_indexed_prefill = if (object.get("m2_indexed_prefill")) |v| try jsonBool(v) else false,
+         .static_prefix = if (object.get("static_prefix")) |v| try jsonU32(v) else 0,
+         .prefix_boundary = if (object.get("prefix_boundary")) |v| try jsonU32(v) else 0,
+@@ -335,6 +341,16 @@
+     const engine = selected.engine;
+     engine.indexed_prefill = request.m2_indexed_prefill;
+     defer engine.indexed_prefill = false;
++    engine.routed_grid = request.m2_routed_grid;
++    defer engine.routed_grid = false;
++    engine.routed_grid_word = null;
++    engine.routed_down_calls = 0;
++    engine.routed_gate_calls = 0;
++    const grid_counts: ?[]u32 = if (request.m2_routed_grid and engine.moe_group_buf != null) blk: {
++        const words = engine.moe_group_buf.?.structs(u32);
++        break :blk words[words.len - 2 ..];
++    } else null;
++    if (grid_counts) |counts| @memset(counts, 0);
+     const indexed_before = engine.indexed_gather_bytes;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+@@ -475,6 +491,10 @@
+     try finite(try engine.logits(row));
+     const prefill_seconds = try io.now() - prefill_start;
+     const gpu_prefill = engine.ctx.stats().gpu_seconds - gpu_start;
++    const grid_bounded = if (grid_counts) |counts| counts[0] else 0;
++    const grid_actual = if (grid_counts) |counts| counts[1] else 0;
++    const grid_gates = engine.routed_gate_calls;
++    const grid_down = engine.routed_down_calls;
+     if (prefill_copy) |c| @memcpy(c, try engine.logits(row));
+ 
+     const history = &slots.histories[request.slot];
+@@ -706,6 +726,10 @@
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
+         .indexed_gather_bytes = engine.indexed_gather_bytes - indexed_before,
++        .routed_bounded_tiles = grid_bounded,
++        .routed_actual_tiles = grid_actual,
++        .routed_gate_calls = grid_gates,
++        .routed_down_calls = grid_down,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),

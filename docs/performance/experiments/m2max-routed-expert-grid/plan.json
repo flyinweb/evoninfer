@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-routed-expert-grid",
+  "baseline": "Use the ordinary bounded launch for the grouped 64-row Q4 MoE gate and down projection. Keep the sorted activation gather on both sides. Compare within each native M2 Max worker.",
+  "change": "Have the existing expert histogram place two Metal indirect threadgroup dimensions in the reserved tail of its own buffer. Launch only occupied 64-row tiles for the Qwen4 256-expert, top-eight, 512-intermediate and 2048-hidden layout. Use the existing FP32 products and reduction. Collect the actual and bounded counts in the same GPU pass.",
+  "hypothesis": "Avoiding early-exit threadgroups may improve the real 35B-A3B prefill. Kernel launch order, row grouping and output arithmetic should be preserved. Indirect scheduling may also cost time on this GPU.",
+  "metric": "Per request collect the output ID, SHA-256 of all 248320 FP32 scores, native prefill seconds, summed Metal command seconds, gate and down launches, bound and actual expert tiles, prefix reuse, and outside CPU samples. Each omitted expert tile avoids 32 gate and 64 down workgroups on this shape.",
+  "controls": "Two fresh native processes with opposite ABBA orders, four adjacent timings per length per process over 512, 2048 and 3268 frozen input IDs. Reset the target and disable prefix reuse. Warm with 128 tokens. Check all fingerprints against the reviewed incumbent source case, fixed Q4 target, DFlash2, fusion and preset. Both arms use the same executable and Metal library.",
+  "decision_rule": "Require identical IDs and every FP32 score, zero specialized archive misses, equal nonzero gate/down dispatch counts on eligible inputs, and 0 < actual < bounded GPU tiles. Advance to a service comparison only when pooled GPU throughput improves in both independent processes with no loss at any measured length in either. Retain results under outside load as diagnostic. This experiment cannot establish agent throughput or a release gain.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "driver": "scripts/measure_m2_indexed_clock.py",
+    "indexed_patch": "scripts/experiments/m2max_indexed_gate.patch",
+    "host_load": "scripts/experiments/host_load.py",
+    "prompt_driver": "scripts/measure_m2_prefill.py",
+    "control_cases": "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json",
+    "clock_patch": "scripts/experiments/m2max_indexed_clock.patch",
+    "worker": "${EVON_ROUTED_GRID_BUILD}/native/bin/nano",
+    "manifest": "${EVON_ROUTED_GRID_BUILD}/bundle/manifest.json",
+    "library": "${EVON_ROUTED_GRID_BUILD}/bundle/pipelines.metallib",
+    "builder": "scripts/experiments/build_m2_routed_grid.sh",
+    "grid_patch": "scripts/experiments/m2max_routed_grid.patch",
+    "compiler": "scripts/compile_qwen4_m2max.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_indexed_clock.py",
+    "--routed-grid",
+    "--control",
+    "docs/performance/experiments/m2max-indexed-q4-prefill/attempts/20261210T205254Z-b4c48f06/cases.json",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "worker",
+    "library"
+  ]
+}
