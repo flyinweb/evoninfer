@@ -1,0 +1,11 @@
+{
+  "origin": "reconstructed",
+  "workload": "recurrent-single-v1",
+  "baseline": "The Dec 8 integrated default worker, SHA-256 48c2e2a2613d894802b4621853b9d70600452ee07f1b4a852b233247faa66293. It used the ordinary shader path and production adaptive verification.",
+  "change": "The two alternative builds fixed model dimensions or also embedded draft weights. The default control had neither specialization.",
+  "hypothesis": "The original study tested whether model-specific Metal pipelines improved end-to-end completion. The default control subsequently became the observed single-client record.",
+  "metric": "Correct recurrent tickets per minute across both measured wall times and all 32 grades. Record total output tokens and native decode time separately.",
+  "controls": "38-core M2 Max, 96 GiB, macOS build 25G83. Qwen MLX Q4 and DFlash2, seeds 2609 and 2610, 16 continuing tickets each, one client, low effort, two-label reporting. Hint width 32 after one completed ticket. A strict warmup precedes each timed worker. Mode order reverses on the second seed. Archive metadata contains the two checkpoint revisions.",
+  "decision_rule": "The historical qualification checked per-ticket tool selection, arguments, status and receipt. The current publication rule requires both complete seeds and all 32 grades.",
+  "missing_at_measurement": "The winning control has one timed cohort. The first run preserved counts and verdicts. It did not retain per-step generated-token fingerprints, verifier widths, machine load, thermal state or a complete restorable checkout and launch manifest. The evidence publication commit is identifiable. The precise working tree of the timed binary is unknown."
+}

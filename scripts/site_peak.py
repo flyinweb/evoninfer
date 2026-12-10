@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+import re
 from datetime import datetime, timezone
 
 SOURCE = "https://github.com/flyinweb/evoninfer/blob/ceeb7bb6f7e6a7f4b441e64b63eb42d9544b59eb/docs/evidence/qwen4-m2max.json"
@@ -11,6 +12,38 @@ ARCHIVE_SHA256 = (
 )
 SEEDS = (2609, 2610)
 CHECKS = {"tool_and_arguments", "final_answer", "status_words", "receipt"}
+PRE_TRACE_RELEASE = (
+    "91455aadd302470b017e357906cf4c0e2b29730165ea31d48b57b07701576575"
+)
+
+
+def check_turns(case):
+    """Check new release ledgers preserve each attempted call, including failures."""
+    turns = case.get("turns", [])
+    phases = [turn["phase"] for turn in turns]
+    valid = ["tool_selection", "final_answer"]
+    if phases != valid and not (phases == valid[:1] and not case["passed"]):
+        raise ValueError("Missing recurrent per-turn evidence")
+    for i, turn in enumerate(turns):
+        response = turn["response_sha256"]
+        if (
+            not re.fullmatch("[0-9a-f]{64}", turn["history_sha256"])
+            or (response is None and (case["passed"] or i != len(turns) - 1))
+            or (
+                response is not None
+                and not re.fullmatch("[0-9a-f]{64}", response)
+            )
+            or type(turn["completion_tokens"]) is not int
+            or turn["completion_tokens"] < 0
+        ):
+            raise ValueError(
+                "Invalid recurrent turn fingerprints or token counts"
+            )
+    if (
+        sum(turn["completion_tokens"] for turn in turns)
+        != case["output_tokens"]
+    ):
+        raise ValueError("Recurrent turn tokens disagree with the ticket total")
 
 
 def cohort(trials, name, date, source, runbook, packaged=False):
@@ -97,7 +130,7 @@ def cohort(trials, name, date, source, runbook, packaged=False):
 
 
 def peak_values(root, public, current):
-    """Select the best fully correct, repeatable cohort and preserve each release score."""
+    """Select the best measured fully correct cohort and preserve each release score."""
     runbook = hashlib.sha256(
         (root / "scripts/fixtures/recurrent-runbook.txt").read_bytes()
     ).hexdigest()
@@ -132,11 +165,18 @@ def peak_values(root, public, current):
             for t in historic["initial_trials"]
             if t["mode"] == mode and t["warmup_passed"] == 1
         ]
-        records.append(cohort(trials, name, historic["date"], SOURCE, runbook))
+        row = cohort(trials, name, historic["date"], SOURCE, runbook)
+        row["experiment"] = (mode, "docs/evidence/qwen4-m2max.json")
+        records.append(row)
 
     current_run = None
     for path in sorted((public / "benchmarks/recurrent").glob("v*.json")):
-        r = json.loads(path.read_text())
+        raw = path.read_bytes()
+        r = json.loads(raw)
+        if hashlib.sha256(raw).hexdigest() != PRE_TRACE_RELEASE:
+            for trial in r["trials"]:
+                for case in trial["cases"]:
+                    check_turns(case)
         shipping = json.loads((public / "benchmarks" / path.name).read_text())
         if (
             r["tag"] != path.stem
@@ -182,6 +222,7 @@ def peak_values(root, public, current):
             raise ValueError(
                 "Recurrent wall time exceeds the measurement window"
             )
+        row["experiment"] = (r["tag"], "website/public" + source)
         records.append(row)
         if r["tag"] == current["tag"]:
             current_run = row
@@ -199,6 +240,7 @@ def peak_values(root, public, current):
     )
     return {
         "peak_rate": f"{best['rate']:.2f}",
+        "peak_experiment": best["experiment"],
         "peak_profile": best["name"],
         "peak_kind": "Benchmark build"
         if best["source"] == SOURCE

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
+from perf_journal import check as check_journal
 from score_agent_trials import pool_trials
 from site_comparison import comparison_values, measured_profiles, source_url
 from site_history import historical_values
@@ -200,6 +201,21 @@ def values(record):
     )
     data.update(historical_values(lambda name: load(docs / (name + ".json"))))
     data.update(peak_values(ROOT, PUBLIC, record))
+    required = [("recurrent-single-v1", *data["peak_experiment"])]
+    required.extend(
+        ("ci-four-v1", entry["profile"], "docs/evidence/" + entry["file"])
+        for entry in catalog
+    )
+    four_source = data["comparison_source"]
+    if four_source.startswith("/benchmarks/"):
+        required.append(
+            (
+                "ci-four-v1",
+                Path(four_source).stem,
+                "website/public" + four_source,
+            )
+        )
+    check_journal(ROOT, required)
     return data
 
 

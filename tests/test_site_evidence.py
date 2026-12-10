@@ -30,6 +30,53 @@ def public_release(record):
     }
 
 
+def test_site_requires_engineering_review_for_both_workloads(monkeypatch):
+    record = gate.current_record()
+    selected = gate.peak_values(gate.ROOT, gate.PUBLIC, record)[
+        "peak_experiment"
+    ]
+    profiles = gate.load(gate.ROOT / "website/four-client-profiles.json")
+
+    def missing(root, required):
+        assert ("recurrent-single-v1", *selected) in required
+        for entry in profiles:
+            assert (
+                "ci-four-v1",
+                entry["profile"],
+                "docs/evidence/" + entry["file"],
+            ) in required
+        raise ValueError("Missing reviewed performance experiment")
+
+    monkeypatch.setattr(gate, "check_journal", missing)
+    with pytest.raises(ValueError, match="Missing reviewed"):
+        gate.values(record)
+
+
+def test_release_trace_rejects_missing_turn_and_unaccounted_tokens():
+    from site_peak import check_turns
+
+    step = {
+        "completion_tokens": 1,
+        "history_sha256": "a" * 64,
+        "response_sha256": "b" * 64,
+    }
+    case = {
+        "passed": True,
+        "output_tokens": 2,
+        "turns": [
+            dict(step, phase="tool_selection"),
+            dict(step, phase="final_answer"),
+        ],
+    }
+    check_turns(case)
+    case["output_tokens"] = 1
+    with pytest.raises(ValueError, match="ticket total"):
+        check_turns(case)
+    case["turns"].pop()
+    with pytest.raises(ValueError, match="per-turn evidence"):
+        check_turns(case)
+
+
 @pytest.mark.parametrize(
     "mutation",
     ["seed", "duplicate", "missing", "grade", "weight", "clock", "hardware"],

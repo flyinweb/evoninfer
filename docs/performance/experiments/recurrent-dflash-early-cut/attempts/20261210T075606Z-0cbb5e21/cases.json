@@ -1,0 +1,836 @@
+{
+  "schema": 1,
+  "started_at": "2026-12-10T07:56:07.234+00:00",
+  "status": "complete",
+  "question": "Does disabling DFlash2 early cutting reproduce the first tool selection across two fresh workers?",
+  "varied": "NANO_DFLASH_DCUT",
+  "order": [
+    1,
+    0,
+    0,
+    1
+  ],
+  "seed": 2610,
+  "tickets_per_arm": 4,
+  "warmup": "One two-call JSON ticket per fresh worker and empty private cache, seed 2710, 160 lines. Retain failed warmups and mark their arms separately.",
+  "protocol": "Single client, low effort, temperature zero, two-label report, hint width 32 after the first ticket. Hash complete token IDs in memory on each request. Diagnostic wall time includes tracing.",
+  "host": {
+    "chip": "Apple M2 Max",
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104,
+    "os": "macOS 26.6.2"
+  },
+  "worker_sha256": "48c2e2a2613d894802b4621853b9d70600452ee07f1b4a852b233247faa66293",
+  "fusion_sha256": "1030e92cd833278474c000283f26cd2485c18b41314d2f25ea363b1a4852dd7b",
+  "driver_sha256": "189ca812179f1a7bd667e86d4e80e83f524b1b16cad7b48227bf696d2a284269",
+  "runbook_sha256": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+  "frontend_commit": "66073da9891eeeacad5b1f00b87587fdfa2724c5",
+  "revisions": {
+    "MLX Q4": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+    "DFlash2": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+  },
+  "arms": [
+    {
+      "dcut": 1,
+      "started_at": "2026-12-10T07:56:23.202+00:00",
+      "requests": [
+        {
+          "phase": "user",
+          "prompt_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "suffix_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "output_sha256": "cdb29f8ddb0366830c3bc05bf6da9353029ffb45e73a20486059db6542d3bd6e",
+          "output_tokens": 59,
+          "reasoning_tokens": 23,
+          "prompt_tokens": 1295,
+          "prefix_reused": 0,
+          "reset": true,
+          "proposed": 104,
+          "accepted": 46,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "69270da47131b8a424ffe218900ceff56a72b897b3ff5b7aaac990e888d3e1c5",
+          "suffix_sha256": "0a732c20460952d7fb81fe7d089378f118ca5c5c0d45602b00d7dba48099da9c",
+          "output_sha256": "1affa1bcd25ca76e80bc918e65ef1c8e8554f9434f6b02312b8a7bf157bad847",
+          "output_tokens": 145,
+          "reasoning_tokens": 128,
+          "prompt_tokens": 1402,
+          "prefix_reused": 1355,
+          "reset": false,
+          "proposed": 0,
+          "accepted": 0,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "aff25d2d3c9c0aad9f90fa4aa5f430d351f65f354a3f13fefce9af09b51a8647",
+          "suffix_sha256": "835fa31a6d19983a9cb4081a6696eb481f3721e252fa369836addebf29b698d2",
+          "output_sha256": "0ac05e12c0f58386246d14cb24846f774675f11ffc2bd730689cf3cfdc4ce1bf",
+          "output_tokens": 67,
+          "reasoning_tokens": 31,
+          "prompt_tokens": 1585,
+          "prefix_reused": 1548,
+          "reset": false,
+          "proposed": 119,
+          "accepted": 58,
+          "history_hint_rounds": 5
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "873773b9a6a61bf2cc4756573f256a6f4191fa3de1b9283d20e78eb25464cf68",
+          "suffix_sha256": "8c5f5d837915ad5aa237b36eb168191306c294c39643aa1abcf8497e5951bab5",
+          "output_sha256": "9fbef02041397be9b65b792a169dcf051132fdf86449426560c78fb68d5196fc",
+          "output_tokens": 146,
+          "reasoning_tokens": 129,
+          "prompt_tokens": 1700,
+          "prefix_reused": 1653,
+          "reset": false,
+          "proposed": 195,
+          "accepted": 127,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "192b5b283eeab8052cb8e0da5b49b4d8d89d6f32d11db4b5bc1237e0895f2427",
+          "suffix_sha256": "00037d6113e1373a4b3399b6e91cbec46a1f6153efab24bb7124f6b88e51e2c2",
+          "output_sha256": "612a81aac824d20dd5d6bd28d2391cede9a12fc973d435524b73ee578b42cd57",
+          "output_tokens": 169,
+          "reasoning_tokens": 133,
+          "prompt_tokens": 1884,
+          "prefix_reused": 1847,
+          "reset": false,
+          "proposed": 257,
+          "accepted": 143,
+          "history_hint_rounds": 3
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "b7f83c85f4e496bbf69423a638c7f3e2e03e93bff91dc6e981629cb9d176fa86",
+          "suffix_sha256": "558f12982125de157dd73352d21924aeba55edc5b165de5df99a6f385a8d4237",
+          "output_sha256": "321048f126b53f921bdf13c12ff9b343b388999d6da8cf1b9626e166aefc4661",
+          "output_tokens": 149,
+          "reasoning_tokens": 131,
+          "prompt_tokens": 2103,
+          "prefix_reused": 2054,
+          "reset": false,
+          "proposed": 196,
+          "accepted": 132,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "1a6c9d8a2d241dc5b37f9df859233eaf5cbb3ee7d4071d5785397eb9f8236f92",
+          "suffix_sha256": "f4ba22d2220a431f33299d3acc3bc5aff72d5d47daf14b948fabfce54b0dba1b",
+          "output_sha256": "6301816d6cbadeb970bc9163143f03c62b7e42e8a140cfd55fc150a3688c5a11",
+          "output_tokens": 169,
+          "reasoning_tokens": 133,
+          "prompt_tokens": 2290,
+          "prefix_reused": 2253,
+          "reset": false,
+          "proposed": 164,
+          "accepted": 164,
+          "history_hint_rounds": 6
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "4597559f9cd83f5be74392178f1442f8dae01d387d6933f14fc8fb3f1f771c9a",
+          "suffix_sha256": "a3335d54476c8e9fb748edf199aef110ecaf01d2d43f2715e07bacd87e47cbc6",
+          "output_sha256": "558a9e556f5f61fbbe4f688c032cea60b1450ed0a49ad3c24defb69a674ad194",
+          "output_tokens": 152,
+          "reasoning_tokens": 133,
+          "prompt_tokens": 2509,
+          "prefix_reused": 2460,
+          "reset": false,
+          "proposed": 167,
+          "accepted": 139,
+          "history_hint_rounds": 1
+        }
+      ],
+      "warmup_passed": 0,
+      "warmup_failures": [
+        "ValueError: Receipt or status mismatch"
+      ],
+      "passed": 4,
+      "requested_jobs": 4,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 5.814530708827078,
+          "output_tokens": 204
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.2101643746718764,
+          "output_tokens": 213
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 3.4362618746235967,
+          "output_tokens": 318
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.1689397925511003,
+          "output_tokens": 321
+        }
+      ],
+      "output_tokens": 1056,
+      "elapsed_s": 13.629911332391202,
+      "decode_s": 9.460704999044538,
+      "phases": {
+        "queue_ms": 0.148,
+        "prepare_ms": 27.539000000000005,
+        "prefill_seconds": 3.800532002002001,
+        "new_prefill_tokens": 1598,
+        "static_prefix_reused": 0,
+        "hint_accepted": 295,
+        "numerical_retries": 0
+      },
+      "ended_at": "2026-12-10T07:56:49.987+00:00"
+    },
+    {
+      "dcut": 0,
+      "started_at": "2026-12-10T07:56:49.988+00:00",
+      "requests": [
+        {
+          "phase": "user",
+          "prompt_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "suffix_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "output_sha256": "f5cce01b8988d55962b54023840a9dc2ada45cb309e66cac4a424008a06528c8",
+          "output_tokens": 61,
+          "reasoning_tokens": 25,
+          "prompt_tokens": 1295,
+          "prefix_reused": 0,
+          "reset": true,
+          "proposed": 128,
+          "accepted": 46,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "0657ad9e7ab7e36865a21ff88f7a96a2e777308e629239f6f8175caac65c267e",
+          "suffix_sha256": "0a732c20460952d7fb81fe7d089378f118ca5c5c0d45602b00d7dba48099da9c",
+          "output_sha256": "b83a574d472f103cc03e947b4251907b2eed089a9e57cbabaa890e0ccf2cf587",
+          "output_tokens": 178,
+          "reasoning_tokens": 161,
+          "prompt_tokens": 1404,
+          "prefix_reused": 1357,
+          "reset": false,
+          "proposed": 0,
+          "accepted": 0,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "1b131a7c7012a6ece89c5088a285f58b742a42ad339a8dbbae0b7d955cf2146c",
+          "suffix_sha256": "835fa31a6d19983a9cb4081a6696eb481f3721e252fa369836addebf29b698d2",
+          "output_sha256": "9350f6f65d8b1f42cfa15b0ecd6a7792a34329dc2c602a32a57b3a089dd1a009",
+          "output_tokens": 60,
+          "reasoning_tokens": 24,
+          "prompt_tokens": 1620,
+          "prefix_reused": 1583,
+          "reset": false,
+          "proposed": 131,
+          "accepted": 52,
+          "history_hint_rounds": 5
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "e5b1abb13a4aff99efda7f1c289b7f23077018bf3adbc2c7b26e2ca571b326c5",
+          "suffix_sha256": "8c5f5d837915ad5aa237b36eb168191306c294c39643aa1abcf8497e5951bab5",
+          "output_sha256": "2f314e55c2e37ea5a3a67bd9c2719f837109954a960a4e4a052a190ab79cb6d4",
+          "output_tokens": 178,
+          "reasoning_tokens": 161,
+          "prompt_tokens": 1728,
+          "prefix_reused": 1681,
+          "reset": false,
+          "proposed": 241,
+          "accepted": 157,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "2c053d86677e2359f290669fcb19df443d8fc3e5b2fd36bb36b5e8deb8e517b9",
+          "suffix_sha256": "00037d6113e1373a4b3399b6e91cbec46a1f6153efab24bb7124f6b88e51e2c2",
+          "output_sha256": "957153f45421a483460caff18499957e0aff8ea33c65c7bcc7fa50276ee1e105",
+          "output_tokens": 68,
+          "reasoning_tokens": 32,
+          "prompt_tokens": 1944,
+          "prefix_reused": 1907,
+          "reset": false,
+          "proposed": 132,
+          "accepted": 61,
+          "history_hint_rounds": 5
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "819453e688644355e89f687468169d81c43074c5e28565fb15052e4ef3c800f4",
+          "suffix_sha256": "558f12982125de157dd73352d21924aeba55edc5b165de5df99a6f385a8d4237",
+          "output_sha256": "00dbbea38421025374e6f66f8fb654df6a1f18633628cfdbadbb0cd97a95d1d8",
+          "output_tokens": 182,
+          "reasoning_tokens": 164,
+          "prompt_tokens": 2062,
+          "prefix_reused": 2013,
+          "reset": false,
+          "proposed": 257,
+          "accepted": 160,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "490d7d841ac6cb6c49c5db1faabc98a3ae2c1959b03718904da1b5c8442d3ba3",
+          "suffix_sha256": "f4ba22d2220a431f33299d3acc3bc5aff72d5d47daf14b948fabfce54b0dba1b",
+          "output_sha256": "2b3daa2035950d38851750b901e46d53e249ee976dd3ab0afec069ddb85f6f53",
+          "output_tokens": 68,
+          "reasoning_tokens": 32,
+          "prompt_tokens": 2282,
+          "prefix_reused": 2245,
+          "reset": false,
+          "proposed": 66,
+          "accepted": 66,
+          "history_hint_rounds": 3
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "180a04dbc2228f2a914a893ccde1b02b34d2c4e353cfa74ac979eef950f0cd31",
+          "suffix_sha256": "a3335d54476c8e9fb748edf199aef110ecaf01d2d43f2715e07bacd87e47cbc6",
+          "output_sha256": "921ecd92c5a4e974ec7c364eff308c7fc487389688a0ba3c73799646dfc6c805",
+          "output_tokens": 184,
+          "reasoning_tokens": 165,
+          "prompt_tokens": 2400,
+          "prefix_reused": 2351,
+          "reset": false,
+          "proposed": 229,
+          "accepted": 165,
+          "history_hint_rounds": 1
+        }
+      ],
+      "warmup_passed": 1,
+      "warmup_failures": [],
+      "passed": 4,
+      "requested_jobs": 4,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 6.444057292304933,
+          "output_tokens": 239
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.7634306671097875,
+          "output_tokens": 238
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.541340958327055,
+          "output_tokens": 250
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.0696402080357075,
+          "output_tokens": 252
+        }
+      ],
+      "output_tokens": 979,
+      "elapsed_s": 13.818483750335872,
+      "decode_s": 9.8142170002684,
+      "phases": {
+        "queue_ms": 0.17100000000000004,
+        "prepare_ms": 27.581999999999997,
+        "prefill_seconds": 3.5600440008565784,
+        "new_prefill_tokens": 1598,
+        "static_prefix_reused": 0,
+        "hint_accepted": 203,
+        "numerical_retries": 0
+      },
+      "ended_at": "2026-12-10T07:57:19.930+00:00"
+    },
+    {
+      "dcut": 0,
+      "started_at": "2026-12-10T07:57:19.933+00:00",
+      "requests": [
+        {
+          "phase": "user",
+          "prompt_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "suffix_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "output_sha256": "f5cce01b8988d55962b54023840a9dc2ada45cb309e66cac4a424008a06528c8",
+          "output_tokens": 61,
+          "reasoning_tokens": 25,
+          "prompt_tokens": 1295,
+          "prefix_reused": 0,
+          "reset": true,
+          "proposed": 128,
+          "accepted": 46,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "0657ad9e7ab7e36865a21ff88f7a96a2e777308e629239f6f8175caac65c267e",
+          "suffix_sha256": "0a732c20460952d7fb81fe7d089378f118ca5c5c0d45602b00d7dba48099da9c",
+          "output_sha256": "b971967bdf470a10d5aa97090c2334e1d73dd26402bdab0650904d4e5081b5eb",
+          "output_tokens": 73,
+          "reasoning_tokens": 56,
+          "prompt_tokens": 1404,
+          "prefix_reused": 1357,
+          "reset": false,
+          "proposed": 0,
+          "accepted": 0,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "83c2eed9459ae71e8e323d2eeb042892cad41b3f7d7bc6aebb13f994ea9d118a",
+          "suffix_sha256": "835fa31a6d19983a9cb4081a6696eb481f3721e252fa369836addebf29b698d2",
+          "output_sha256": "894b582bc0a9c92f39b52a53335eeff0a919051ec67fc1352255dcb21748533c",
+          "output_tokens": 68,
+          "reasoning_tokens": 32,
+          "prompt_tokens": 1515,
+          "prefix_reused": 1478,
+          "reset": false,
+          "proposed": 138,
+          "accepted": 59,
+          "history_hint_rounds": 5
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "e9a6244496b79c7b18085d9cc100226f367c7c2087ad91efc10e7c5a7c51e776",
+          "suffix_sha256": "8c5f5d837915ad5aa237b36eb168191306c294c39643aa1abcf8497e5951bab5",
+          "output_sha256": "0585bbb67966294d8f9632485b4a57ee4610707fc8ba54468782302f1f3e1dc5",
+          "output_tokens": 73,
+          "reasoning_tokens": 56,
+          "prompt_tokens": 1631,
+          "prefix_reused": 1584,
+          "reset": false,
+          "proposed": 102,
+          "accepted": 65,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "0a25fe40410c0b7efdc82e1ff01c48df23318b610c9bf5bbb20fbc405b74cd88",
+          "suffix_sha256": "00037d6113e1373a4b3399b6e91cbec46a1f6153efab24bb7124f6b88e51e2c2",
+          "output_sha256": "957153f45421a483460caff18499957e0aff8ea33c65c7bcc7fa50276ee1e105",
+          "output_tokens": 68,
+          "reasoning_tokens": 32,
+          "prompt_tokens": 1742,
+          "prefix_reused": 1705,
+          "reset": false,
+          "proposed": 66,
+          "accepted": 66,
+          "history_hint_rounds": 3
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "1752184bb85d965cfcfd6c7f05a5a36fbc4250656075ed56a9cb09ae05de27e8",
+          "suffix_sha256": "558f12982125de157dd73352d21924aeba55edc5b165de5df99a6f385a8d4237",
+          "output_sha256": "9ca9527895341341d9e065c6a4ff42e10ec52e56e22207db492e0c37bfa23b4e",
+          "output_tokens": 74,
+          "reasoning_tokens": 56,
+          "prompt_tokens": 1860,
+          "prefix_reused": 1811,
+          "reset": false,
+          "proposed": 97,
+          "accepted": 67,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "27609be602669824f289a4161cead8a227defd0552a0ba53fc2500e7b6c1e4d6",
+          "suffix_sha256": "f4ba22d2220a431f33299d3acc3bc5aff72d5d47daf14b948fabfce54b0dba1b",
+          "output_sha256": "2b3daa2035950d38851750b901e46d53e249ee976dd3ab0afec069ddb85f6f53",
+          "output_tokens": 68,
+          "reasoning_tokens": 32,
+          "prompt_tokens": 1972,
+          "prefix_reused": 1935,
+          "reset": false,
+          "proposed": 66,
+          "accepted": 66,
+          "history_hint_rounds": 3
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "98252bc0eb7da497800ba1e117f5e4c50390bc7da7fe23b503344f0814ce127c",
+          "suffix_sha256": "a3335d54476c8e9fb748edf199aef110ecaf01d2d43f2715e07bacd87e47cbc6",
+          "output_sha256": "4e4543e534b3274d6d3c1843555db0b94389b2e5b251305015f66f12127df2a9",
+          "output_tokens": 75,
+          "reasoning_tokens": 56,
+          "prompt_tokens": 2090,
+          "prefix_reused": 2041,
+          "reset": false,
+          "proposed": 84,
+          "accepted": 70,
+          "history_hint_rounds": 1
+        }
+      ],
+      "warmup_passed": 1,
+      "warmup_failures": [],
+      "passed": 4,
+      "requested_jobs": 4,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 4.867788208648562,
+          "output_tokens": 134
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.023139332421124,
+          "output_tokens": 141
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 1.228173416107893,
+          "output_tokens": 142
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 1.0965656666085124,
+          "output_tokens": 143
+        }
+      ],
+      "output_tokens": 560,
+      "elapsed_s": 9.215677875094116,
+      "decode_s": 5.22668900154531,
+      "phases": {
+        "queue_ms": 0.153,
+        "prepare_ms": 26.365000000000002,
+        "prefill_seconds": 3.6307350005954504,
+        "new_prefill_tokens": 1598,
+        "static_prefix_reused": 0,
+        "hint_accepted": 225,
+        "numerical_retries": 0
+      },
+      "ended_at": "2026-12-10T07:57:44.920+00:00"
+    },
+    {
+      "dcut": 1,
+      "started_at": "2026-12-10T07:57:44.922+00:00",
+      "requests": [
+        {
+          "phase": "user",
+          "prompt_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "suffix_sha256": "5cd2284c2f964f6c43d9db741fadfce1199bb9b4c89c482a6e4a300bd33f4e5a",
+          "output_sha256": "f5cce01b8988d55962b54023840a9dc2ada45cb309e66cac4a424008a06528c8",
+          "output_tokens": 61,
+          "reasoning_tokens": 25,
+          "prompt_tokens": 1295,
+          "prefix_reused": 0,
+          "reset": true,
+          "proposed": 116,
+          "accepted": 45,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "0657ad9e7ab7e36865a21ff88f7a96a2e777308e629239f6f8175caac65c267e",
+          "suffix_sha256": "0a732c20460952d7fb81fe7d089378f118ca5c5c0d45602b00d7dba48099da9c",
+          "output_sha256": "7bc7d9312031fdc44d7890d985a290e6cadae49f45670f57af2cba834ecd7a5a",
+          "output_tokens": 165,
+          "reasoning_tokens": 148,
+          "prompt_tokens": 1404,
+          "prefix_reused": 1357,
+          "reset": false,
+          "proposed": 0,
+          "accepted": 0,
+          "history_hint_rounds": 0
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "e2fbffc10cdf25b582ba6898a1ba36b6c5e0ee425abc6acf1aace498354dae5a",
+          "suffix_sha256": "835fa31a6d19983a9cb4081a6696eb481f3721e252fa369836addebf29b698d2",
+          "output_sha256": "665bfa89e52dc19ddc216564c07124923b0b02f6ab0d3ae90e53837505819fcf",
+          "output_tokens": 91,
+          "reasoning_tokens": 55,
+          "prompt_tokens": 1607,
+          "prefix_reused": 1570,
+          "reset": false,
+          "proposed": 145,
+          "accepted": 81,
+          "history_hint_rounds": 5
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "9aed9a5f1525fd481ddc040ae8a020ea09369d274f88bb4f6de2d0b5189a5b86",
+          "suffix_sha256": "8c5f5d837915ad5aa237b36eb168191306c294c39643aa1abcf8497e5951bab5",
+          "output_sha256": "46d5fd41579f5edbde87d0cdd115d229de07f267012a4eedc7ccbfb0eedd883b",
+          "output_tokens": 139,
+          "reasoning_tokens": 122,
+          "prompt_tokens": 1746,
+          "prefix_reused": 1699,
+          "reset": false,
+          "proposed": 168,
+          "accepted": 122,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "9ebf641c59dd7149569e553b2f0668a02be44e28082c4789ea4004c1c8efbc2d",
+          "suffix_sha256": "00037d6113e1373a4b3399b6e91cbec46a1f6153efab24bb7124f6b88e51e2c2",
+          "output_sha256": "5bb06a38d8f4557b833f1de36fe28e52f44d285a869b061be151f72538133d70",
+          "output_tokens": 91,
+          "reasoning_tokens": 55,
+          "prompt_tokens": 1923,
+          "prefix_reused": 1886,
+          "reset": false,
+          "proposed": 89,
+          "accepted": 89,
+          "history_hint_rounds": 3
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "a409cc2247e0f69195f4b9fcc13571e5b3e36d0e33e1e8d322fbc7454d5d29c1",
+          "suffix_sha256": "558f12982125de157dd73352d21924aeba55edc5b165de5df99a6f385a8d4237",
+          "output_sha256": "358c05448d1be2609347423786341b1f437e95040013cd8fe57140fd4c9a7d9a",
+          "output_tokens": 141,
+          "reasoning_tokens": 123,
+          "prompt_tokens": 2064,
+          "prefix_reused": 2015,
+          "reset": false,
+          "proposed": 190,
+          "accepted": 125,
+          "history_hint_rounds": 1
+        },
+        {
+          "phase": "user",
+          "prompt_sha256": "d311825ceede4a64033e863d5a7aa4b36785d662d7c5367b92a2c9cbdbc7a338",
+          "suffix_sha256": "f4ba22d2220a431f33299d3acc3bc5aff72d5d47daf14b948fabfce54b0dba1b",
+          "output_sha256": "29ccf23974c859e73f5b91c8acd7ed72032023aa7f431eb9d5f7403921f48f95",
+          "output_tokens": 91,
+          "reasoning_tokens": 55,
+          "prompt_tokens": 2243,
+          "prefix_reused": 2206,
+          "reset": false,
+          "proposed": 89,
+          "accepted": 89,
+          "history_hint_rounds": 3
+        },
+        {
+          "phase": "tool",
+          "prompt_sha256": "b83ef44d151c6f0a557c8848279eb7e4cb5ce40795b4cbf416578f5010cb8d92",
+          "suffix_sha256": "a3335d54476c8e9fb748edf199aef110ecaf01d2d43f2715e07bacd87e47cbc6",
+          "output_sha256": "02cf40d60dc684f555fdfe80b1eeb09e9bec19d1e6957b9891775898a1e222f9",
+          "output_tokens": 144,
+          "reasoning_tokens": 125,
+          "prompt_tokens": 2384,
+          "prefix_reused": 2335,
+          "reset": false,
+          "proposed": 175,
+          "accepted": 130,
+          "history_hint_rounds": 1
+        }
+      ],
+      "warmup_passed": 1,
+      "warmup_failures": [],
+      "passed": 4,
+      "requested_jobs": 4,
+      "cases": [
+        {
+          "ticket": "CI-2610-01",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 6.369678624905646,
+          "output_tokens": 226
+        },
+        {
+          "ticket": "CI-2610-02",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 2.5019531659781933,
+          "output_tokens": 230
+        },
+        {
+          "ticket": "CI-2610-03",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 1.9568570423871279,
+          "output_tokens": 232
+        },
+        {
+          "ticket": "CI-2610-04",
+          "passed": true,
+          "checks": {
+            "tool_and_arguments": true,
+            "final_answer": true,
+            "status_words": true,
+            "receipt": true
+          },
+          "elapsed_s": 1.855917458422482,
+          "output_tokens": 235
+        }
+      ],
+      "output_tokens": 923,
+      "elapsed_s": 12.684419833123684,
+      "decode_s": 8.629947000183165,
+      "phases": {
+        "queue_ms": 0.14500000000000002,
+        "prepare_ms": 30.887999999999998,
+        "prefill_seconds": 3.687849998474121,
+        "new_prefill_tokens": 1598,
+        "static_prefix_reused": 0,
+        "hint_accepted": 278,
+        "numerical_retries": 0
+      },
+      "ended_at": "2026-12-10T07:58:13.976+00:00"
+    }
+  ],
+  "first_request_comparisons": [
+    {
+      "arms": [
+        1,
+        2
+      ],
+      "identical_inputs": true,
+      "first_difference": {
+        "position": 20,
+        "in_both_reasoning": true
+      }
+    },
+    {
+      "arms": [
+        1,
+        3
+      ],
+      "identical_inputs": true,
+      "first_difference": {
+        "position": 20,
+        "in_both_reasoning": true
+      }
+    },
+    {
+      "arms": [
+        2,
+        3
+      ],
+      "identical_inputs": true,
+      "first_difference": null
+    },
+    {
+      "arms": [
+        1,
+        4
+      ],
+      "identical_inputs": true,
+      "first_difference": {
+        "position": 20,
+        "in_both_reasoning": true
+      }
+    },
+    {
+      "arms": [
+        2,
+        4
+      ],
+      "identical_inputs": true,
+      "first_difference": null
+    },
+    {
+      "arms": [
+        3,
+        4
+      ],
+      "identical_inputs": true,
+      "first_difference": null
+    }
+  ],
+  "ended_at": "2026-12-10T07:58:13.977+00:00"
+}

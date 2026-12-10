@@ -9,3 +9,4 @@ List the commands, environment and results. For performance changes, include bas
 - [ ] Failure paths and supported older data are covered.
 - [ ] Public documentation, third-party notices and project board are current.
 - [ ] Remaining risks and unverified claims are identified.
+- [ ] Performance claims link the experiment plan, all attempts, measured implementation, decision and outstanding uncertainty. Both the journal and the workload-specific checks were run.

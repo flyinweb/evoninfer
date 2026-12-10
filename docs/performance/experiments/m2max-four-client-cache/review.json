@@ -1,0 +1,13 @@
+{
+  "decision": "iterate",
+  "observation": "The source profile passed 96/96 at 35.96 correct/min across three cohorts. The fresh cached upstream passed 82/96 at 25.47. Pooled gain was 41.2 percent. Only the confirmation cohort cleared the 40 percent per-cohort requirement. The four-seed website chart uses the development rows.",
+  "limits": "The combined profile and a changing generation length confound per-feature attribution. These measurements cover independent four-client CI work. The long recurring conversation has a different protocol.",
+  "lesson": "Use a cache-enabled control and measure useful prefill at the shared boundary. A pooled win can conceal reproducible cohort-level misses. Commit each unsuccessful arm as well as the winning one.",
+  "next": "Retest the boundary checkpoint against a matched control while recording new-prefill tokens and time. Pair broader tool, code, long-history and memory results with the same native digest before production promotion.",
+  "evidence": {
+    "docs/evidence/m2max-candidate-96-timing.json": "4c58171afd068a3b59f650522b1d29778267270b5acde4982682a60b74d5e344",
+    "docs/evidence/m2max-candidate-96-quality.json": "46ca7a043cfc593a9f409e28a2a73d5973c2915b2b988a07fe68a57180313d6e",
+    "docs/evidence/agent-throughput-pilots.json": "835edd1082550037c89da84124c3df113c8e6b5dfd9e575796a1a8246b532197"
+  },
+  "claims": [{"profile": "m2max-agent", "file": "docs/evidence/m2max-candidate-96-timing.json"}]
+}

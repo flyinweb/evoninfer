@@ -28,6 +28,56 @@ TOOL = tools_for(
 )
 
 
+def message_bytes(message, call_ids):
+    """Encode a message for comparisons, numbering transport call IDs in order."""
+    data = dict(message)
+    if "tool_calls" in data:
+        calls = []
+        for original in data["tool_calls"] or ():
+            call = dict(original)
+            if "id" in call:
+                call["id"] = call_ids.setdefault(call["id"], len(call_ids))
+            calls.append(call)
+        data["tool_calls"] = calls
+    if "tool_call_id" in data:
+        key = data["tool_call_id"]
+        data["tool_call_id"] = call_ids.setdefault(key, len(call_ids))
+    return json.dumps(
+        data, separators=(",", ":"), sort_keys=True, ensure_ascii=False
+    ).encode()
+
+
+def attach_turns(history, records):
+    """Fingerprint completed and interrupted turns after the timed conversation."""
+    prefix = hashlib.sha256()
+    hashes = [prefix.hexdigest()]
+    call_ids = {}
+    for message in history:
+        raw = message_bytes(message, call_ids)
+        prefix.update(len(raw).to_bytes(8, "big"))
+        prefix.update(raw)
+        hashes.append(prefix.hexdigest())
+    for grade, phase, length, reply, request in records:
+        usage = request.get("usage", {})
+        grade.setdefault("turns", []).append(
+            dict(
+                phase=phase,
+                history_sha256=hashes[length],
+                response_sha256=hashlib.sha256(
+                    message_bytes(reply, {})
+                ).hexdigest()
+                if reply is not None
+                else None,
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens", 0),
+                reasoning_tokens=usage.get("completion_tokens_details", {}).get(
+                    "reasoning_tokens"
+                ),
+                native=request.get("metrics", {}),
+            )
+        )
+
+
 class VerificationPolicy(urllib.request.BaseHandler):
     """Apply explicit verification caps only to their configured turn types."""
 
@@ -95,6 +145,23 @@ def measure(
             content=instruction + " Project runbook:\n" + manual,
         )
     ]
+    records = []
+
+    def turn(grade, phase):
+        if not capture:
+            return client.turn(history, TOOL, 512)
+        offset = len(client.requests)
+        length = len(history)
+        reply = None
+        try:
+            reply = client.turn(history, TOOL, 512)
+            return reply
+        finally:
+            request = (
+                client.requests[offset] if len(client.requests) > offset else {}
+            )
+            records.append((grade, phase, length, reply, request))
+
     start = time.monotonic()
     grades = []
     for index in range(jobs):
@@ -119,7 +186,7 @@ def measure(
         batch = None
         content = None
         try:
-            select = client.turn(history, TOOL, 512)
+            select = turn(grade, phase)
             history.append(select)
             batch = calls(select)
             correct = len(batch) == 1 and batch[0][1:] == (
@@ -145,7 +212,7 @@ def measure(
                     )
                 )
             phase = "final_answer"
-            answer = client.turn(history, TOOL, 512)
+            answer = turn(grade, phase)
             history.append(answer)
             content = answer.get("content") or ""
             checks = dict(
@@ -186,6 +253,8 @@ def measure(
         if "detail" in grade:
             break
     elapsed = time.monotonic() - start
+    if capture:
+        attach_turns(history, records)
     output = sum(
         row.get("usage", {}).get("completion_tokens", 0)
         for row in client.requests
@@ -254,7 +323,7 @@ def main():
     p.add_argument(
         "--capture-failures",
         action="store_true",
-        help="Save each failed synthetic ticket's tool calls, receipts and per-turn token counts.",
+        help="Save synthetic per-turn history and response fingerprints, token and native phase counters, plus failing tool calls and receipts.",
     )
     p.add_argument(
         "--compact-report",

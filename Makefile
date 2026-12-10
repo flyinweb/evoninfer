@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-agent-lint perf-workload-lint perf-measure-workloads
+.PHONY: site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -24,7 +24,10 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-agent-lint perf-workload-lint
+	$(MAKE) -k perf-journal-lint perf-agent-lint perf-workload-lint
+
+perf-journal-lint:
+	$(PYTHON) scripts/perf_journal.py check
 
 perf-agent-lint:
 	uv run --locked python scripts/performance_lint.py --evidence "$(PERF_EVIDENCE)"
@@ -43,7 +46,7 @@ site-render:
 
 site-lint:
 	uv run --locked python scripts/site_evidence.py
-	uv run --locked pytest -q tests/test_site_evidence.py tests/test_website.py -m 'not browser'
+	uv run --locked pytest -q tests/test_site_evidence.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
 
 lint: site-lint
 	uv run --locked ruff check

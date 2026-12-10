@@ -45,6 +45,8 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         "--porcelain",
         "--",
         "website",
+        "docs/performance",
+        "docs/evidence",
         "scripts",
         "tests",
         ".github",

@@ -1,0 +1,45 @@
+# Performance experiments
+
+A performance change earns its place when another engineer can explain what changed, reproduce the work, find the first regression and decide whether to ship it. Each study has a plan, its attempts and a review. Keep the fastest observation, the repeated range and the signed installer's result under their own workload and build identities.
+
+## What we learned from the M2 Max record
+
+The December 8 control completed 32 recurrent tickets in 39.69 s with 3,502 generated tokens. The December 10 replay used the same native executable inside the Preview 2 frontend, passed the same 32 tickets and used 7,539 tokens in 72.28 s. Native decode time grew from 23.58 s to 54.71 s. That accounts for 31.14 s of the 32.59 s wall-time difference. The highest-value investigation is the extra generation and its propagation through the conversation. The original first divergent token and exact verifier decisions cannot be recovered. [Reconstructed plan and review](experiments/m2max-recurrent-metal/review.json) · [Case-level replay](../evidence/preview2-recurrent-diagnosis.json)
+
+| Engineering question | Evidence | Decision |
+| --- | --- | --- |
+| Which implementation produced 48.37 correct tickets/min? | The default control. Fixed dimensions scored 20.34 and embedded draft weights scored 42.68 in the same experiment. | Retain the observed control score with its date and conditions. Per-feature credit needs its own comparison. [Metal study](experiments/m2max-recurrent-metal/plan.json) |
+| Does disabling DFlash2 early cutting restore a repeatable trajectory? | Both settings diverged on the same first request in a fresh four-arm experiment. Two warmed off arms used 686 and 1,248 tokens for the same four successful tickets. | Reject sufficiency. Trace the first divergent verifier step. [Decision and both blocks of runs](experiments/recurrent-dflash-early-cut/review.json) |
+| Can the four-client profile ship on its pooled 41.2% gain? | It passed 96/96. Two of three cohorts missed their throughput threshold. | Keep it experimental while testing shared-prefix prefill and quality on the working artifact. [Four-client review](experiments/m2max-four-client-cache/review.json) |
+
+## Plan and run an experiment
+
+1. Give the study a directory in `docs/performance/experiments/`. Write `plan.json` before timing. Name the suspected bottleneck, the one change being tested, the baseline, frozen controls, the primary metric and the observation that would disprove the hypothesis. For a multi-change profile, name the components and treat the measured effect as a combined result. Commit the driver and plan when starting a new record attempt. [Runnable plan](experiments/recurrent-dflash-early-cut/plan.json)
+2. Use a fresh worker and a private cache for each independent measured arm. Record cold and warm conditions separately. Predeclare seeds, order, correctness floor and replicate count. Use an alternating order and repeat the baseline itself to measure its variance. Hold out new tickets before tuning. For a sustained-performance claim, repeat under sustained load and record pressure, swap and power conditions.
+3. Run the declared command through the journal. It creates an exclusive attempt directory, fingerprints the binary and named inputs, records the source revision and working-copy changes, and executes the argument vector. It stores the exit status, measured bytes and before/after hardware conditions. A retry gets a new directory. The benchmark owns grading and per-case telemetry. Use synthetic or redistributable cases and include only non-secret flags in a checked-in plan.
+
+```sh
+export EVON_PERF_BUILD=/path/to/verified/build
+export EVON_PERF_TARGET=/path/to/Qwen4-35B-A3B-4bit
+export EVON_PERF_DRAFT=/path/to/Qwen4-35B-A3B-Dflash2
+uv run --locked python scripts/perf_journal.py run recurrent-dflash-early-cut
+make perf-journal-lint
+```
+
+The example expects the original worker for a historical replay. Verify its SHA-256 against the Metal study before comparing those results. The driver verifies every target and draft file against the model lock. A different build belongs in a new plan with its own baseline identity.
+
+To repeat a specific attempt, check out the receipt's `commit` into a separate worktree, apply its recorded source patch if present and verify every `inputs_sha256` entry. For the second DFlash2 block the clean checkout is `66073da9891eeeacad5b1f00b87587fdfa2724c5`. Use the original worker and fusion objects for that attempt. The recorded command writes a new case file on each run.
+
+Add `"retain_inputs": ["timed_worker", "fusion"]` to a new plan to keep the exact executables outside temporary build directories. To preserve files from an existing plan, run `uv run --locked python scripts/perf_journal.py pin recurrent-dflash-early-cut timed_worker fusion`. On the reference Mac this has preserved the recovered December 8 worker and the fusion library used in the December 10 diagnostic. Each object lives under its SHA-256 in `~/Library/Application Support/EvonWork/Performance/objects`. Set `EVON_PERF_ARTIFACTS` to use a backed-up location. For replay, copy each object to the input path declared by the plan. The receipt supplies the digest for each role.
+
+4. Start the review at the user-visible outcome. Pool correct jobs over all wall time, count failed jobs and report P95. Break elapsed time into queue, unmatched prefill, native decode, tool execution and other work. For recurring agents also compare output and reasoning tokens per turn, hint acceptance, retries and the first incorrect tool or receipt. For concurrent work, phase sums may overlap. Recheck the arithmetic against the critical path before assigning a bottleneck.
+5. Write `review.json` with the observation, what the control establishes, remaining uncertainty, decision and the next discriminating experiment. Link the raw files and their SHA-256s. Map every finished attempt directory to the SHA-256 of its receipt under `attempts`. Preserve failed warmups, quality losses, partial runs and disappointing attempts. CI compares finished attempts against the base revision. An observed maximum may be published under the reference-record protocol. Describe stable performance with independent whole-cohort repetitions, their median and range, and the predeclared tolerance. A four-ticket probe supports a diagnosis.
+6. Freeze the candidate and repeat on new holdout seeds. Check matched cached nanoattention, GSM8K, code assertions, tool contracts, long-history correctness and memory pressure. Qualify the exact signed, stapled DMG before changing a release claim. The 40% goodput, full-quality and tail latency gates remain workload-specific. [Acceptance criteria](../performance-acceptance.md) · [Release procedure](../../AGENTS.md)
+
+## How the checks work
+
+`make perf-journal-lint` verifies plans, decisions and the digests of their raw evidence. `make site-lint` also binds the selected single-client peak and the registered four-client profiles to the reviewed workload, profile and case file. A new public record requires an attempt from the reference Mac, recoverable source and a byte-for-byte match to the published case ledger. Historical exceptions identify the two pre-journal studies by original file digest. A pending investigation can keep running and a failing observation can be recorded.
+
+For new signed recurrent measurements the grader fingerprints the message history and the returned assistant message and keeps the reported completion, reasoning and native phase counters for every attempted call. It computes the hashes after the timed workload, using ordered, length-prefixed UTF-8 messages and canonical transport call IDs. These are API-message fingerprints. Use the native diagnostic when token IDs or verifier behavior matter. It retains token fingerprints, counts and the position of a divergence without publishing reasoning text. [Recurrent grader](../../scripts/recurrent_agent.py) · [Native diagnostic](../../scripts/probe_recurrent_verification.py)
+
+For a new installer record use `scripts/measure_release_site.py` as the planned command for its workload and pass `--output {output}`. Promote the resulting case file byte for byte into the matching website benchmark directory. A new benchmark-build claim needs its own workload, profile and reviewed raw case file.

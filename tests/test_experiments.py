@@ -80,11 +80,62 @@ def test_recurrent_failure_keeps_both_turns_of_a_missing_tool_call(
     assert case["turn_tokens"] == [12, 512 if capped else 8]
     assert case["output_tokens"] == sum(case["turn_tokens"])
     assert "private fixture field" not in json.dumps(case)
+    assert [t["phase"] for t in case["turns"]] == [
+        "tool_selection",
+        "final_answer",
+    ]
+    assert [t["completion_tokens"] for t in case["turns"]] == case[
+        "turn_tokens"
+    ]
+    assert (case["turns"][1]["response_sha256"] is None) == capped
+    from site_peak import check_turns
+
+    check_turns(case)
     if capped:
         assert case["failed_phase"] == "final_answer"
         assert "observed_answer" not in case
     else:
         assert case["observed_answer"] == "Unknown."
+
+
+def test_recurrent_message_fingerprints_preserve_call_binding_and_semantic_changes(
+    scripts,
+):
+    from recurrent_agent import attach_turns
+
+    def hashed(identifier, content):
+        history = [
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": identifier,
+                        "function": {"name": "read_ci_run", "arguments": "{}"},
+                    }
+                ],
+            },
+            {"role": "tool", "tool_call_id": identifier, "content": content},
+        ]
+        grade = {}
+        attach_turns(
+            history,
+            [
+                (
+                    grade,
+                    "final_answer",
+                    2,
+                    {"role": "assistant", "content": "done"},
+                    {"usage": {"completion_tokens": 1}},
+                )
+            ],
+        )
+        return grade["turns"][0]
+
+    assert hashed("call-a", "passed") == hashed("call-b", "passed")
+    assert (
+        hashed("call-a", "passed")["history_sha256"]
+        != hashed("call-a", "failed")["history_sha256"]
+    )
 
 
 @pytest.mark.parametrize("mode", [None, 0, 1, 2])
