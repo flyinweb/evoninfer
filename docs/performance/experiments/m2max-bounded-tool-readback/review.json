@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261211T000241Z-0584859c": "0bd403fa8780bbedc89d9417c87ef4273a0657ad2d91aa1d64f1ddb2e43eac7f"
+  },
+  "observation": "The source model returned the same graded tool and receipt as the original study and the identical three source output digests. Source bounded input counters were zero throughout; source bounded target-verification counts were 0, 1 and 2, with 0, 81 and 162 stable vector gate calls. Four independent unmodified replays and all eight nonempty readback runs reproduced all 34 and 21 generated IDs. At both phases all 248320 prefill and terminal FP32 scores matched across hardware-profiled and ordinary replays (maximum difference zero). Previous ordinary vector-only repeats on these exact frames had maximum final-score differences of 5.1041 and 3.3042. The empty decode reference dispatched zero kernels; the two full encoder traces per phase each recorded 2315 or 3586 dispatches respectively.",
+  "limits": "A single graded two-turn Qwen transaction with fixed native inputs. The change selected the generation verifier but never the bounded prefill branch. Encoder splitting adds overhead and neither the native duration nor the number of dispatched kernels establishes service throughput. Equality across replays says nothing about the unrecoverable native states of the historical recurrent peak.",
+  "lesson": "On this transaction the bounded generation path removed the observed run-to-run full-vocabulary drift while preserving both graded answers. The exact state oracle and exact native frames now permit performance experiments on a numerically reproducible unit of real Agent work.",
+  "next": "Run a matched full cohort with the exact worker, pinned archive and measured selection counters. Compare the stationary incumbent and bounded verifier through the ordinary service interface, including quality, P95 and independent code and tool cases.",
+  "evidence": {
+    "docs/performance/experiments/m2max-bounded-tool-readback/attempts/20261211T000241Z-0584859c/cases.json": "88e638ff12b542cb5707a68ef9796163bd0b2714888278b43255ba7ed7d42699"
+  },
+  "claims": []
+}
