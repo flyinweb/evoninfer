@@ -1,0 +1,46 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-bounded-target-four-client-agent",
+  "baseline": "Identical M2 Max vector-gate worker, certified source and fusion library, original verified-argument proposals and unbounded target verification. The separate historical reference has 64/64 at 43.237 correct jobs/min.",
+  "change": "Enable the same bounded nine-to-sixteen-row continuation and greedy target verifier that stabilized the full vocabulary on the real tool-call and tool-result frames. Keep the stable vector gate and original argument-block proposal in both arms. Attach native branch counters to the HTTP trace ID for every graded request.",
+  "hypothesis": "Restoring deterministic target verification might prevent unstable extra generation or tool retries. Splitting a verification can instead increase passes and wall time. A usable optimization must preserve the independently graded answers.",
+  "metric": "Complete eight warmups and 64 graded tickets per arm, with two cohorts and four clients. Pool correct jobs over wall time, nearest-rank P95, per-case output lengths, actual timed-frame prefill/verify/vector counts, active archive and outside CPU. Keep all source and case digests.",
+  "controls": "Same binary and Metal archive in each pair, same full pinned model files, identical real API tickets, context 16384, 160 reference lines, fresh server/cache every arm, reverse arm order on alternate seeds. Restrict control/candidate difference to the one opt-in native flag. Use the exact state oracle and reviewed real tool trajectory.",
+  "decision_rule": "Complete all cohorts even on the shared Mac. Require active archive on each measured frame and positive bounded verification to assign a result to the new verifier. Reject a wrong grade or degraded tails for a release. Loaded observations do not qualify the 40 percent goal, which additionally needs independent quality and quiet repeat results.",
+  "inputs": {
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "worker": "${EVON_EIGHT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_EIGHT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "manifest": "${EVON_EIGHT_BUILD}/bundle/manifest.json",
+    "archive": "${EVON_EIGHT_BUILD}/bundle/pipelines.metallib",
+    "driver": "scripts/measure_m2_bounded_service.py",
+    "service": "scripts/measure_m2_agent.py",
+    "aggregation": "scripts/score_agent_trials.py",
+    "load": "scripts/experiments/host_load.py",
+    "state": "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "trajectory": "docs/performance/experiments/m2max-bounded-tool-readback/attempts/20261211T000241Z-0584859c/cases.json",
+    "selector": "scripts/experiments/m2max_bounded_short.patch"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_bounded_service.py",
+    "--state",
+    "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "--trajectory",
+    "docs/performance/experiments/m2max-bounded-tool-readback/attempts/20261211T000241Z-0584859c/cases.json",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "worker"
+  ]
+}

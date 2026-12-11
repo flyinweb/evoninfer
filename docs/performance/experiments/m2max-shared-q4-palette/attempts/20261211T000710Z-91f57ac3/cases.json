@@ -1,0 +1,601 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "probe_sha256": "63bb8c3910d2dc351df931e4060cc5e2ca4334f265398abcb08d3700ac8ba5ef",
+  "workers": [
+    {
+      "order": "forward",
+      "outside_before": {
+        "total_cpu_pct": 121.4,
+        "max_cpu_pct": 103.0
+      },
+      "events": [
+        {
+          "device": "Apple M2 Max",
+          "event": "prepared",
+          "packed_bytes": 9437184,
+          "palette_bytes": 9189120,
+          "reverse": false
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 5.83262462168932,
+          "palette": false,
+          "rows": 512
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 5.969500169157982,
+          "palette": true,
+          "rows": 512
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 4194304,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.9108338057994843,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.7369167655706406,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.912166528403759,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.669583074748516,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.8801672160625458,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.6593338698148727,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.6698745787143707,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 2.8345417231321335,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 512,
+          "sha256": "ed53fff906364d2cd568022017a0ee4013acbacc335036c84e46de929826d661"
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 6.220624782145023,
+          "palette": false,
+          "rows": 1189
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 6.7635830491781235,
+          "palette": true,
+          "rows": 1189
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 9740288,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.471042521297932,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.680457852780819,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.770249456167221,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.598750129342079,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.864000111818314,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.684916093945503,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 6.764749996364117,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.0258332416415215,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 1189,
+          "sha256": "24ff978c220944057787d4b6d8f8554bb59090b99cf2984d29ce5b9997918dcc"
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 11.594542302191257,
+          "palette": false,
+          "rows": 2048
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 10.517125017940998,
+          "palette": true,
+          "rows": 2048
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 16777216,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 9.049749933183193,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.612291723489761,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.439374923706055,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.164499722421169,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.434374652802944,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.164625450968742,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.167666219174862,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.425541989505291,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 2048,
+          "sha256": "908b1874fd2e9362d7681298bd2a2f89529c95da660c218303e4859686d0c22a"
+        }
+      ],
+      "preparation": [
+        {
+          "distinct_affine_pairs": 4316,
+          "event": "layout",
+          "groups": 262144,
+          "index_bytes": 524288,
+          "original_bytes": 9437184,
+          "prepare_cpu_ms": 4.825125,
+          "table_bytes": 276224,
+          "top_64_group_count": 42967,
+          "weight_bytes": 8388608
+        },
+        {
+          "compared": 16777216,
+          "different": 0,
+          "event": "weights",
+          "exact_fp16": 16776755
+        }
+      ],
+      "prepare_exit_code": 0,
+      "palette_files": {
+        "palette-ids": "807723c9a1e103271cb271656d6e9767d62e1d44bbcdb2a0f6b7bb4727a940f0",
+        "palette-f32": "824db83396cef2f562f1b920deaf2cf23d206dffa39b16ed7309e57f98f8db09"
+      },
+      "exit_code": 0,
+      "outside_after": {
+        "total_cpu_pct": 131.2,
+        "max_cpu_pct": 100.2
+      }
+    },
+    {
+      "order": "reverse",
+      "outside_before": {
+        "total_cpu_pct": 120.7,
+        "max_cpu_pct": 100.2
+      },
+      "events": [
+        {
+          "device": "Apple M2 Max",
+          "event": "prepared",
+          "packed_bytes": 9437184,
+          "palette_bytes": 9189120,
+          "reverse": true
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 13.628499582409859,
+          "palette": true,
+          "rows": 2048
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 7.163000293076038,
+          "palette": false,
+          "rows": 2048
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 16777216,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.468791678547859,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.164250127971172,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.161499932408333,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.417749613523483,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.192375138401985,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.410665974020958,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.413959130644798,
+          "palette": true,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 7.174625061452389,
+          "palette": false,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 2048,
+          "sha256": "00b8cb4f7f0c6fe8e6e257a7d82b2f1f814ecf65d6c5684efdcdbb6642cbb11f"
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 4.455999471247196,
+          "palette": true,
+          "rows": 1189
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 4.295459017157555,
+          "palette": false,
+          "rows": 1189
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 9740288,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.450833424925804,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.299750551581383,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.297458566725254,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.447249695658684,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.29762527346611,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.4517507776618,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.441874101758003,
+          "palette": true,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 4.294999875128269,
+          "palette": false,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 1189,
+          "sha256": "53b9b26eea2a4bf71da93b07ff8bb4163ae71fc052cf4a4965f6cebdc6c711f8"
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 1.9267918542027473,
+          "palette": true,
+          "rows": 512
+        },
+        {
+          "event": "warmup",
+          "gpu_ms": 1.8660416826605797,
+          "palette": false,
+          "rows": 512
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 4194304,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.92995835095644,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.8662912771105766,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.865500584244728,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.922333613038063,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.8629999831318855,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.9231243059039116,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.9243750721216202,
+          "palette": true,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "gpu_ms": 1.8659168854355812,
+          "palette": false,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 512,
+          "sha256": "9ecfb5a987b0257be39c95bd99aa20c23e12378aa8a0af91ad58c4cd73412a89"
+        }
+      ],
+      "preparation": [
+        {
+          "distinct_affine_pairs": 4316,
+          "event": "layout",
+          "groups": 262144,
+          "index_bytes": 524288,
+          "original_bytes": 9437184,
+          "prepare_cpu_ms": 4.807,
+          "table_bytes": 276224,
+          "top_64_group_count": 42967,
+          "weight_bytes": 8388608
+        },
+        {
+          "compared": 16777216,
+          "different": 0,
+          "event": "weights",
+          "exact_fp16": 16776755
+        }
+      ],
+      "prepare_exit_code": 0,
+      "palette_files": {
+        "palette-ids": "807723c9a1e103271cb271656d6e9767d62e1d44bbcdb2a0f6b7bb4727a940f0",
+        "palette-f32": "824db83396cef2f562f1b920deaf2cf23d206dffa39b16ed7309e57f98f8db09"
+      },
+      "exit_code": 0,
+      "outside_after": {
+        "total_cpu_pct": 121.6,
+        "max_cpu_pct": 101.2
+      }
+    }
+  ],
+  "shader_sha256": "5414a097da09b93565f33829bb122b285e381f47a0593f72a0835b360b8cbd2b",
+  "tensors": {
+    "model.layers.0.linear_attn.in_proj_qkv.weight": {
+      "shard": "model-00001-of-00007.safetensors",
+      "sha256": "283a8d902b93b3b05e2af432e45c0f5de9102289615840fd29122b904d6e804b",
+      "bytes": 8388608
+    },
+    "model.layers.0.linear_attn.in_proj_qkv.scales": {
+      "shard": "model-00001-of-00007.safetensors",
+      "sha256": "0c80c13ed1d14433ddb24547444e96fe5e9d2a1f0bebfa45fcf3b3f5cf610851",
+      "bytes": 524288
+    },
+    "model.layers.0.linear_attn.in_proj_qkv.biases": {
+      "shard": "model-00001-of-00007.safetensors",
+      "sha256": "316e8c768d6585f638f71cc123f303c0ae1fd702bd03fbb405a8c4f54375c91a",
+      "bytes": 524288
+    }
+  }
+}
