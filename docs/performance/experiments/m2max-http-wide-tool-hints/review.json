@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T222130Z-66cdde2f": "c846742048ada9e084b079ecedc54279a53dabe110eeaabf530035b1896fb688"
+  },
+  "observation": "All eight warmups, 64/64 tickets and 128 HTTP turns completed. Every one of 16 candidate tool calls used one synchronous 34-row target forward. None of the controls used a wide forward. All arms reused 22,659 cached root tokens, used one native model owner, and had normal pressure and zero archive misses. Development measured 54.64 correct jobs/min with P95 6.668 s versus serial 51.93 and 6.267 s. The development owner-warm control exceeded the outside CPU limit on two successive samples (395.9% and 346.1%). The uncontended holdout measured 57.80 with P95 5.818 s versus serial 52.78 and 6.231 s, owner-warm 55.83 and 6.010 s, and marker-only 55.16 and 6.047 s.",
+  "limits": "There are eight tickets per cohort. The clean holdout gain was 9.53% versus fresh serial, 3.54% versus owner-warm and 38.66% versus the frozen seed. It missed the prespecified owner-warm threshold and the requested 40% gain against both controls. Development is ineligible for a four-arm timing conclusion. Its candidate P95 also exceeded the clean serial control by 0.401 s. No full crossover, repeat or signed installer claim follows.",
+  "lesson": "A correct tool call and a matching four-token synthetic continuation do not guarantee identical production trajectories. Development ticket index 1 had the same 34-token first result and the same 32-token follow-up input at cache position 3302 for all four services. Serial, owner-warm and marker-only emitted 28 native IDs with digest 67e675643e4b and no fence. The wide worker emitted 33 with digest 4af890fb7fa6 and stripped a JSON fence. Every graded status and receipt still passed. Holdout had no changed output turns. The timing gain from removing a verifier dispatch cannot be promoted with this mismatch.",
+  "next": "Replay the exact development follow-up, case fingerprint 124e4969b278, on independent lanes and compare native state at position 3302 before exploring alternate tile shapes. Move the larger batch opportunity to the already-waiting four 31-token suffixes at shared-prefix admission. Preserve independent recurrent state and compare real queued joins, cold latency, throughput and P95 to both controls.",
+  "evidence": {
+    "docs/performance/experiments/m2max-http-wide-tool-hints/attempts/20261211T222130Z-66cdde2f/cases.json": "fe8b4c114e7855d5c9085aade1ad06e72fa2219115e7c981f6c19f57d6deddb7"
+  },
+  "claims": []
+}
