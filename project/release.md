@@ -23,7 +23,7 @@ For a reported visual defect, reproduce it in the same workspace, engine state a
 
 | Surface | Acceptance |
 | --- | --- |
-| Model setup | The DFlash2 checkbox keeps its native width. Its text starts beside it, stays inside the field and clears the resource panel. Selecting Q3 disables the control. A delayed resource estimate preserves focus and typed values in the next field. |
+| Model setup | The DFlash2 checkbox keeps its native width. Its text stays beside it, inside Configuration. The Download connections and Weight package selectors have the same rendered height within one CSS pixel. Selecting Q3 disables DFlash2. Updating the estimate preserves focus and typed values in the next field. |
 | Work and Server | The native title bar reserves space after the traffic lights and between the two choices. The whole tab responds to clicks and keyboard selection. |
 | Server commands | Offline, restartable and externally managed engines expose the corresponding action and accessible name. The desktop toolbar stays compact. |
 | Settings | The window material shows around the rounded setting groups in both color schemes. |

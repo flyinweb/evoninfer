@@ -76,6 +76,8 @@ def test_signed_setup_capture_rejects_an_internal_overlap():
         viewport=1280,
         pageWidth=1280,
         touch=False,
+        downloadSelectHeight=21,
+        weightSelectHeight=21,
     )
     check_setup(box)
     for change in (
@@ -85,6 +87,15 @@ def test_signed_setup_capture_rejects_an_internal_overlap():
     ):
         with pytest.raises(ValueError, match="bounds"):
             check_setup(box | change)
+    for height in (0, 53):
+        with pytest.raises(ValueError, match="select heights"):
+            check_setup(box | {"downloadSelectHeight": height})
+    old_capture = box.copy()
+    del old_capture["downloadSelectHeight"]
+    del old_capture["weightSelectHeight"]
+    check_setup(old_capture, require_select_heights=False)
+    with pytest.raises(ValueError, match="select heights"):
+        check_setup(old_capture)
     with pytest.raises(ValueError, match="transparent"):
         check_settings(
             dict(transparentOuter=False, groupRadius=14, groupRows=4)
