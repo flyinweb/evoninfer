@@ -1,0 +1,227 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -211,6 +211,8 @@
+     eight_path_calls: u64 = 0,
+     sparse_direct: bool = false,
+     sparse_calls: u64 = 0,
++    short_experts: @import("evon_short_experts.zig").Cache = .{},
++    short_expert_calls: u64 = 0,
+     wide_cold: bool = false,
+     wide_cold_calls: u64 = 0,
+     sampled_q4_groups: u64 = 0,
+@@ -1573,6 +1575,8 @@
+             .moe_hidden = moe_hidden,
+             .aligned_q4_buf = aligned_q4_buf,
+             .aligned_moe_bufs = aligned_moe_bufs,
++            .short_experts = if (parent) |p| p.short_experts.borrowed() else if (fm_qwen4_m2max_literals(ctx.handle))
++                @import("evon_short_experts.zig").Cache.init(ctx, program, bound) else .{},
+         };
+     }
+ 
+@@ -1656,6 +1660,7 @@
+         if (self.moe_down_tmp) |b| b.deinit();
+         if (self.moe_group_buf) |b| b.deinit();
+         if (self.aligned_q4_buf) |b| b.deinit();
++        self.short_experts.deinit();
+         for (self.aligned_moe_bufs) |b| b.deinit();
+         if (self.aligned_moe_bufs.len > 0) self.gpa.free(self.aligned_moe_bufs);
+         if (self.gdn_tapes) |ts| {
+@@ -4519,15 +4524,21 @@
+                     const moe_al16 = gw.tensor.offset % 16 == 0 and uw.tensor.offset % 16 == 0 and
+                         qg.scale_offset % 2 == 0 and qg.bias_offset % 2 == 0 and qu.scale_offset % 2 == 0 and qu.bias_offset % 2 == 0 and
+                         e.x.width % 32 == 0;
+-                    try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb1_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb1_fp32", &bufs, &xp, gb, 0, 32);
++                    const packed_pair = if (moe_al16) self.short_experts.find(e.gate_w, e.up_w) else null;
++                    var paired_bufs = bufs;
++                    if (packed_pair) |buf| paired_bufs[0] = buf;
++                    if (packed_pair != null) self.short_expert_calls += 1;
++                    try gpu.dispatchIndirect(self.ctx, if (packed_pair != null) "mk_evon_m2_short_wb1" else if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb1_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb1_fp32", &paired_bufs, &xp, gb, 0, 32);
+                     self.ctx.nano_dispatch_flags = if (!self.cur_traced and self.tap == null) gpu.d2_concurrent else null;
+                     if (use_hi_gu) {
+                         try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_hi_wb2_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_hi_wb2_fp32", &bufs, &xp, gb, 12, 64);
+                         try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_hi_wb3_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_hi_wb3_fp32", &bufs, &xp, gb, 24, 64);
+                         try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_hi_wb4_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_hi_wb4_fp32", &bufs, &xp, gb, 36, 64);
+                     } else {
+-                        try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb2_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb2_fp32", &bufs, &xp, gb, 12, 128);
+-                        try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb3_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb3_fp32", &bufs, &xp, gb, 24, 128);
++                        if (packed_pair != null) self.short_expert_calls += 1;
++                        try gpu.dispatchIndirect(self.ctx, if (packed_pair != null) "mk_evon_m2_short_wb2" else if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb2_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb2_fp32", &paired_bufs, &xp, gb, 12, 128);
++                        if (packed_pair != null) self.short_expert_calls += 1;
++                        try gpu.dispatchIndirect(self.ctx, if (packed_pair != null) "mk_evon_m2_short_wb3" else if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb3_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb3_fp32", &paired_bufs, &xp, gb, 24, 128);
+                         try gpu.dispatchIndirect(self.ctx, "mk_mlx_moe_gate_up_q4_wb4_regmma_fp32", &bufs, &xp, gb, 112, 128);
+                     }
+                     self.ctx.nano_dispatch_flags = null;
+@@ -4659,15 +4670,21 @@
+                         const moe_al16 = gw.tensor.offset % 16 == 0 and uw.tensor.offset % 16 == 0 and
+                             qg.scale_offset % 2 == 0 and qg.bias_offset % 2 == 0 and qu.scale_offset % 2 == 0 and qu.bias_offset % 2 == 0 and
+                             e.x.width % 32 == 0;
+-                        try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_b1_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_b1_fp32", &bufs, &xp, gb, 0, 32);
++                        const packed_pair = if (moe_al16) self.short_experts.find(e.gate_w, e.up_w) else null;
++                        var paired_bufs = bufs;
++                        if (packed_pair) |buf| paired_bufs[0] = buf;
++                        if (packed_pair != null) self.short_expert_calls += 1;
++                        try gpu.dispatchIndirect(self.ctx, if (packed_pair != null) "mk_evon_m2_short_b1" else if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_b1_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_b1_fp32", &paired_bufs, &xp, gb, 0, 32);
+                         self.ctx.nano_dispatch_flags = if (!self.cur_traced and self.tap == null) gpu.d2_concurrent else null;
+                         if (use_hi_gu) {
+                             try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_hi_b2_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_hi_b2_fp32", &bufs, &xp, gb, 12, 64);
+                             try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_hi_b3_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_hi_b3_fp32", &bufs, &xp, gb, 24, 64);
+                             try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_hi_b4_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_hi_b4_fp32", &bufs, &xp, gb, 36, 64);
+                         } else {
+-                            try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_b2_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_b2_fp32", &bufs, &xp, gb, 12, 128);
+-                            try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_b3_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_b3_fp32", &bufs, &xp, gb, 24, 128);
++                            if (packed_pair != null) self.short_expert_calls += 1;
++                            try gpu.dispatchIndirect(self.ctx, if (packed_pair != null) "mk_evon_m2_short_b2" else if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_b2_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_b2_fp32", &paired_bufs, &xp, gb, 12, 128);
++                            if (packed_pair != null) self.short_expert_calls += 1;
++                            try gpu.dispatchIndirect(self.ctx, if (packed_pair != null) "mk_evon_m2_short_b3" else if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_b3_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_b3_fp32", &paired_bufs, &xp, gb, 24, 128);
+                             try gpu.dispatchIndirect(self.ctx, "mk_mlx_moe_gate_up_q4_b4_regmma_fp32", &bufs, &xp, gb, 112, 128);
+                         }
+                         self.ctx.nano_dispatch_flags = null;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -144,6 +144,8 @@
+     qwen4_m2max_embedded: u32 = 0,
+     eight_path_calls: u64 = 0,
+     sparse_calls: u64 = 0,
++    short_expert_calls: u64 = 0,
++    short_expert_bytes: usize = 0,
+     wide_cold_calls: u64 = 0,
+     sampled_q4_groups: u64 = 0,
+     bounded_prefills: u64 = 0,
+@@ -355,6 +357,7 @@
+     const engine = selected.engine;
+     const eight_before = engine.eight_path_calls;
+     const sparse_before = engine.sparse_calls;
++    const short_expert_before = engine.short_expert_calls;
+     const wide_before = engine.wide_cold_calls;
+     const groups_before = engine.sampled_q4_groups;
+     const prefill_before = engine.bounded_prefills;
+@@ -739,6 +742,8 @@
+         .expert_routes = routes,
+         .eight_path_calls = engine.eight_path_calls - eight_before,
+         .sparse_calls = engine.sparse_calls - sparse_before,
++        .short_expert_calls = engine.short_expert_calls - short_expert_before,
++        .short_expert_bytes = engine.short_experts.size(),
+         .wide_cold_calls = engine.wide_cold_calls - wide_before,
+         .sampled_q4_groups = engine.sampled_q4_groups - groups_before,
+         .bounded_prefills = engine.bounded_prefills - prefill_before,
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -13897,7 +13897,7 @@
+     device float*, device const uint*, constant MKX&, uint2, uint, uint);
+ 
+ // Single-pass 64-thread (2 SIMDs) SK=2 MoE gate+up+SwiGLU for n=2048 (`gu_ntiles = p.m`, group 64).
+-template <uint M_FIX, uint TASK_OFF, uint CNT_IDX, bool AL16 = false>
++template <uint M_FIX, uint TASK_OFF, uint CNT_IDX, bool AL16 = false, bool PAIRED = false>
+ kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32(
+     device const uchar *gw [[buffer(0)]], device const uchar *gs [[buffer(1)]],
+     device const uchar *gb [[buffer(2)]], device const uchar *uw [[buffer(3)]],
+@@ -13943,16 +13943,31 @@
+                 const uint rr = min(r0 + r, expert_width - 1u);
+                 const ulong wr = eid_w + ulong(rr) * row_wb + wk;
+                 const ulong sbr = eid_sb + ulong(rr) * sb_stride + sbk;
+-                const float sg = AL16 ? mk_load_bf16_al2(gs, mg.s + sbr) : m1_ld_pbf16(gs + mg.s + sbr);
+-                const float bg = AL16 ? mk_load_bf16_al2(gb, mg.b + sbr) : m1_ld_pbf16(gb + mg.b + sbr);
+-                const float su = AL16 ? mk_load_bf16_al2(us, mu.s + sbr) : m1_ld_pbf16(us + mu.s + sbr);
+-                const float bu = AL16 ? mk_load_bf16_al2(ub, mu.b + sbr) : m1_ld_pbf16(ub + mu.b + sbr);
+-                const float dg = AL16
+-                    ? m1_dot32_u4_f32(*reinterpret_cast<const device uint4 *>(gw + mg.w + wr), x04, x15, x26, x37, bias_corr)
+-                    : m1_dot32_pu4_f32(reinterpret_cast<const device packed_uchar4 *>(gw + mg.w + wr), x04, x15, x26, x37, bias_corr);
+-                const float du = AL16
+-                    ? m1_dot32_u4_f32(*reinterpret_cast<const device uint4 *>(uw + mu.w + wr), x04, x15, x26, x37, bias_corr)
+-                    : m1_dot32_pu4_f32(reinterpret_cast<const device packed_uchar4 *>(uw + mu.w + wr), x04, x15, x26, x37, bias_corr);
++                float sg, bg, su, bu, dg, du;
++                if constexpr (PAIRED) {
++                    const device uchar *tile = gw + (wr >> 7u) * 288ul;
++                    const ulong offset = wr & 127ul;
++                    const ulong affine = 128ul + ((wr >> 5u) & 3ul) * 4ul;
++                    const uint gm = *reinterpret_cast<device const uint *>(tile + affine);
++                    const uint um = *reinterpret_cast<device const uint *>(tile + 144ul + affine);
++                    sg = as_type<float>(gm << 16u);
++                    bg = as_type<float>(gm & 0xffff0000u);
++                    su = as_type<float>(um << 16u);
++                    bu = as_type<float>(um & 0xffff0000u);
++                    dg = m1_dot32_u4_f32(*reinterpret_cast<device const uint4 *>(tile + offset), x04, x15, x26, x37, bias_corr);
++                    du = m1_dot32_u4_f32(*reinterpret_cast<device const uint4 *>(tile + 144ul + offset), x04, x15, x26, x37, bias_corr);
++                } else {
++                    sg = AL16 ? mk_load_bf16_al2(gs, mg.s + sbr) : m1_ld_pbf16(gs + mg.s + sbr);
++                    bg = AL16 ? mk_load_bf16_al2(gb, mg.b + sbr) : m1_ld_pbf16(gb + mg.b + sbr);
++                    su = AL16 ? mk_load_bf16_al2(us, mu.s + sbr) : m1_ld_pbf16(us + mu.s + sbr);
++                    bu = AL16 ? mk_load_bf16_al2(ub, mu.b + sbr) : m1_ld_pbf16(ub + mu.b + sbr);
++                    dg = AL16
++                        ? m1_dot32_u4_f32(*reinterpret_cast<const device uint4 *>(gw + mg.w + wr), x04, x15, x26, x37, bias_corr)
++                        : m1_dot32_pu4_f32(reinterpret_cast<const device packed_uchar4 *>(gw + mg.w + wr), x04, x15, x26, x37, bias_corr);
++                    du = AL16
++                        ? m1_dot32_u4_f32(*reinterpret_cast<const device uint4 *>(uw + mu.w + wr), x04, x15, x26, x37, bias_corr)
++                        : m1_dot32_pu4_f32(reinterpret_cast<const device packed_uchar4 *>(uw + mu.w + wr), x04, x15, x26, x37, bias_corr);
++                }
+                 ga[r] = fma(dg, sg, fma(xsum, bg, ga[r]));
+                 ua[r] = fma(du, su, fma(xsum, bu, ua[r]));
+             }
+@@ -14003,16 +14018,31 @@
+         cur_As[((j0 + 1u) * 8u + k_hi) * 8u + r_load] = v.w;
+         const ulong g_sb = (ulong(k0 >> 6u) + ulong(c >> 1u)) * 2ul;
+         const ulong kb = ulong((k0 >> 1u) + c * 16u);
+-        const uint4 wg = AL16 ? *reinterpret_cast<const device uint4 *>(ga + kb) : m1_ld_u4_pu4(ga + kb);
+-        const uint4 wu = AL16 ? *reinterpret_cast<const device uint4 *>(ua + kb) : m1_ld_u4_pu4(ua + kb);
+-        const float fg_m = AL16 ? mk_load_bf16_al2(is_b ? gb : gs, (is_b ? eg_b : eg_s) + g_sb)
+-                                : m1_ld_pbf16((is_b ? gb : gs) + (is_b ? eg_b : eg_s) + g_sb);
+-        const float fg_o = simd_shuffle_xor(fg_m, 1u);
+-        const float scg = is_b ? fg_o : fg_m, big = is_b ? fg_m : fg_o;
+-        const float fu_m = AL16 ? mk_load_bf16_al2(is_b ? ub : us, (is_b ? eu_b : eu_s) + g_sb)
+-                                : m1_ld_pbf16((is_b ? ub : us) + (is_b ? eu_b : eu_s) + g_sb);
+-        const float fu_o = simd_shuffle_xor(fu_m, 1u);
+-        const float scu = is_b ? fu_o : fu_m, biu = is_b ? fu_m : fu_o;
++        uint4 wg, wu;
++        float scg, big, scu, biu;
++        if constexpr (PAIRED) {
++            const ulong wr = eid_w + ulong(col_c) * row_wb + kb;
++            const device uchar *tile = gw + (wr >> 7u) * 288ul;
++            const ulong offset = wr & 127ul;
++            const ulong affine = 128ul + ((wr >> 5u) & 3ul) * 4ul;
++            const uint gm = *reinterpret_cast<device const uint *>(tile + affine);
++            const uint um = *reinterpret_cast<device const uint *>(tile + 144ul + affine);
++            wg = *reinterpret_cast<device const uint4 *>(tile + offset);
++            wu = *reinterpret_cast<device const uint4 *>(tile + 144ul + offset);
++            scg = as_type<float>(gm << 16u); big = as_type<float>(gm & 0xffff0000u);
++            scu = as_type<float>(um << 16u); biu = as_type<float>(um & 0xffff0000u);
++        } else {
++            wg = AL16 ? *reinterpret_cast<const device uint4 *>(ga + kb) : m1_ld_u4_pu4(ga + kb);
++            wu = AL16 ? *reinterpret_cast<const device uint4 *>(ua + kb) : m1_ld_u4_pu4(ua + kb);
++            const float fg_m = AL16 ? mk_load_bf16_al2(is_b ? gb : gs, (is_b ? eg_b : eg_s) + g_sb)
++                                    : m1_ld_pbf16((is_b ? gb : gs) + (is_b ? eg_b : eg_s) + g_sb);
++            const float fg_o = simd_shuffle_xor(fg_m, 1u);
++            scg = is_b ? fg_o : fg_m; big = is_b ? fg_m : fg_o;
++            const float fu_m = AL16 ? mk_load_bf16_al2(is_b ? ub : us, (is_b ? eu_b : eu_s) + g_sb)
++                                    : m1_ld_pbf16((is_b ? ub : us) + (is_b ? eu_b : eu_s) + g_sb);
++            const float fu_o = simd_shuffle_xor(fu_m, 1u);
++            scu = is_b ? fu_o : fu_m; biu = is_b ? fu_m : fu_o;
++        }
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+ 
+         MK_UNROLL
+@@ -14049,6 +14079,25 @@
+         }
+     }
+ }
++
++template [[host_name("mk_evon_m2_short_b1")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<1u, 32u, 24u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,
++    device float*, device const uint*, constant MKX&, uint2, uint, uint);
++template [[host_name("mk_evon_m2_short_b2")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<2u, 800u, 25u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,
++    device float*, device const uint*, constant MKX&, uint2, uint, uint);
++template [[host_name("mk_evon_m2_short_b3")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<3u, 1184u, 26u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,
++    device float*, device const uint*, constant MKX&, uint2, uint, uint);
++template [[host_name("mk_evon_m2_short_wb1")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<1u, 64u, 24u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,
++    device float*, device const uint*, constant MKX&, uint2, uint, uint);
++template [[host_name("mk_evon_m2_short_wb2")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<2u, 1600u, 25u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,
++    device float*, device const uint*, constant MKX&, uint2, uint, uint);
++template [[host_name("mk_evon_m2_short_wb3")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<3u, 3200u, 26u, true, true>(
++    device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,
++    device float*, device const uint*, constant MKX&, uint2, uint, uint);
+ 
+ template [[host_name("mk_mlx_moe_gate_up_q4_sk2_64_b1_fp32")]] kernel void mk_mlx_moe_gate_up_q4_sk2_64_b_fp32<1u, 32u, 24u>(
+     device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*, device const uchar*,

@@ -68,6 +68,11 @@ def main():
         help="Compare paired BF16 metadata loads in the sorted expert gate and up projections",
     )
     parser.add_argument(
+        "--short-experts",
+        action="store_true",
+        help="Build the bounded interleaved gate/up readers for short routed batches",
+    )
+    parser.add_argument(
         "--row-pairs",
         action="store_true",
         help="Compare ordinary and paired 64-row dispatch using one timed worker",
@@ -110,7 +115,10 @@ def main():
     if args.weight_advice and not args.prefill_clock:
         parser.error("--weight-advice requires --prefill-clock")
     if args.expert_affine_pairs and (
-        not args.prefill_clock or args.weight_advice or args.row_pairs
+        not args.prefill_clock
+        or args.weight_advice
+        or args.row_pairs
+        or args.short_experts
     ):
         parser.error(
             "--expert-affine-pairs requires an otherwise unmodified prefill clock"
@@ -119,6 +127,10 @@ def main():
         parser.error(
             "--row-pairs requires --prefill-clock without --weight-advice"
         )
+    if args.short_experts and (
+        not args.prefill_clock or args.row_pairs or args.weight_advice
+    ):
+        parser.error("--short-experts requires the ordinary prefill clock")
     if args.resident_counters and args.variant != "resident-vector":
         parser.error("--resident-counters requires --variant resident-vector")
     stage = args.output.resolve()
@@ -239,6 +251,12 @@ def main():
                 if args.expert_affine_pairs:
                     patches.append("m2max_expert_affine_pairs.patch")
                     metal.write_text(specialize_affine_pairs(metal.read_text()))
+                if args.short_experts:
+                    patches.append("m2max_short_experts.patch")
+                    shutil.copyfile(
+                        directory / "m2max_short_experts.zig",
+                        native / "src/mega/evon_short_experts.zig",
+                    )
                 if args.row_pairs:
                     patches.append("m2max_row_pair_order.patch")
                 if args.weight_advice:
@@ -319,7 +337,9 @@ def main():
         cwd=native,
         check=True,
     )
-    if args.prefill_clock and not (args.row_pairs or args.expert_affine_pairs):
+    if args.prefill_clock and not (
+        args.row_pairs or args.expert_affine_pairs or args.short_experts
+    ):
         # Only the measurement boundaries changed. Keep the exact reviewed archive.
         (stage / "bundle").symlink_to(
             (reference / "bundle").resolve(strict=True),
@@ -355,6 +375,12 @@ def main():
             extra = "mk_evon_m2_q4_shared_128x32\n"
             if args.expert_affine_pairs:
                 extra += CANDIDATE + "\n"
+            if args.short_experts:
+                extra += "".join(
+                    f"mk_evon_m2_short_{width}b{count}\n"
+                    for width in ("", "w")
+                    for count in (1, 2, 3)
+                )
             if args.row_pairs:
                 extra += "mk_evon_m2_q4_multi_row_pairs\n"
         capture.write_text(
