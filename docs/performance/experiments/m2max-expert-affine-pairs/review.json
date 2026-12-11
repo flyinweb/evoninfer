@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T171708Z-7844450b": "76bb2aff6974276d8dab87fe5dcf4afb1cd42381e1fb99840629ed629cec9463",
+    "20261211T171746Z-23696dbe": "636285f3a977faf76332c2569de52cfa31d88d781f50b8d961ae9fd06f938d82"
+  },
+  "observation": "Both candidate workers dispatched the new reader 39 times on each long chunk and zero times on both short continuations. All 16 full-vocabulary, greedy and target/draft state comparisons matched. All requests had normal memory pressure. Native throughput changed by +32.85% and -25.13% in the opposite process orders. Combined GPU time increased by 0.57% and 1.44%.",
+  "limits": "This screen used one serialized agent input, two long prefills and four fresh processes. Process disk reads and startup wall time varied. An earlier attempt recorded a missing worker path before a request was issued. The compiler required the pinned Lean toolchain before building its 150-entry Metal archive. This study measured neither serving throughput nor individual shader time.",
+  "lesson": "Two aligned BF16 groups fit in one integer and selecting either word preserved all 248320 FP32 outputs at every boundary. Fewer source-level reads and lane broadcasts did not reduce the measured total GPU interval. The first pair alone would have overstated the gain.",
+  "next": "Retain the original expert metadata reader. Use the existing stage attribution to prioritize work paid by the real four-client path. Test a bounded short-row interleaved expert layout separately from long-context metadata loads, with reference-state checks and a real API crossover before promotion.",
+  "evidence": {
+    "docs/performance/experiments/m2max-expert-affine-pairs/attempts/20261211T171746Z-23696dbe/cases.json": "96c6dbefc4cb1fa7777806394f118c18aa41a5fc4096a52656a0f9df74cf8e67"
+  },
+  "claims": []
+}
