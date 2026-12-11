@@ -1,0 +1,49 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-common-prefix-suffix-submission",
+  "baseline": "Run ordinary serial HTTP and private owner-warm services using a single fresh worker each, the existing argument proposal and bounded-eight path. Both use the same new executable with group submission disabled, the reviewed Metal archive and the original Q4 target and DFlash2. Reset the workspace and cache and grade both tool turns.",
+  "change": "At private shared-prefix admission register only independent lanes with the same tenant and exact cacheable token prefix. The first lane restores or builds the root immediately. At the end of that restore it takes only peers that are already waiting. For at least two compatible 17-to-32-row suffixes, restore each private state and encode its ordinary target forward, target feature capture and draft KV commit on a single Metal command stream. Insert an explicit dependency before the draft reads target features. Finish once before releasing the lanes to normal independent verification. Fall back to independent ordinary prefill for singletons, incomplete restores and unsupported shapes. Record actual command completions, group size and identity per request. Use ordinary 32-row hints.",
+  "hypothesis": "Sharing one command buffer for short target prefills and draft projections may remove repeated host/GPU waits after the common root. It may also delay the earliest decode and hurt P95. The measured previous 0.31-to-0.35 s spread is not assumed to be a saving.",
+  "metric": "Record every graded HTTP request, wall time, P95, input and output-ID fingerprints, resident cache position, per-group hardware submission count and membership, unmatched requests, pressure, strict archive status, outside load, warmups and number of model owners. Compare against both fresh services and frozen EvonInfer. Report complete throughput including the cold cache.",
+  "controls": "Run serial, owner-warm, grouped in that order on seed 1217 and reverse on 28301. Eight tickets, four HTTP clients, two turns, 160-line runbook, temperature zero, ordinary evaluator reasoning_effort=off, fresh process and empty prefix store for each arm. Use a single common implementation for scored inputs and all three services. Keep target, draft, archive, grading and exact case fingerprints frozen. Never use a known answer or a benchmark-specific key to choose peers.",
+  "decision_rule": "Require all six warmups and 48 timed tickets, no outside contention, normal pressure and zero archive misses, one model owner, both generated turns matching owner-warm for each ticket, equal root tokens reused across arms, no change to any passing grade. Require actual two-to-four-lane groups and exactly one device submission in every grouped cohort with no dropped member or reused mutable state. Advance only with at least 5% more correct jobs/min and no P95 regression versus both fresh controls in each seed. A passing pilot requires a separate full crossover and independent repeat for a 40% claim. Preserve failed warmups and negative results.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "queue_patch": "scripts/experiments/m2max_http_queues.patch",
+    "queues": "scripts/experiments/m2max_http_queues.zig",
+    "adapter": "scripts/experiments/private_http_queues.py",
+    "driver": "scripts/measure_m2_http_queues.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "service": "scripts/measure_m2_agent.py",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "prior_owner": "docs/performance/experiments/m2max-http-owner-warmup/attempts/20261211T210603Z-a2a712cf/cases.json",
+    "readiness": "docs/performance/experiments/m2max-http-verifier-readiness/attempts/20261211T214701Z-a7a16700/cases.json",
+    "group": "scripts/experiments/m2max_ready_prefix.zig",
+    "native_patch": "scripts/experiments/m2max_ready_prefix.patch",
+    "metal_bridge": "scripts/experiments/m2max_ready_prefix.inc",
+    "audit": "scripts/measure_m2_ready_prefix.py",
+    "prior_wide": "docs/performance/experiments/m2max-http-wide-tool-hints/attempts/20261211T222130Z-66cdde2f/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_ready_prefix.py",
+    "--output",
+    "{output}"
+  ]
+}
