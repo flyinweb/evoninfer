@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261211T004443Z-3f1445b9": "e08db273ae8c10d9e6474211f013434e43e154ef73c0255cfa9576cd8c18a578"
+  },
+  "observation": "Each of five distinct live-graded two-turn transactions selected the right tool and returned its actual observation. The independent serial checkpoint replay matched all ten completions. Four fresh native processes repeated 84 per-lane jobs, all 168 output token digests, complete final vocabularies, target and draft states and following-token states matching their own references. Three lanes changed timed wall throughput +1.44% and +10.75% (serial/parallel 4.056/3.999 s and 4.529/4.089 s). Four lanes changed +16.97% and +0.40% (6.120/5.232 s and 5.577/5.555 s). Both copies, all state guards and the changed-ticket intervention passed.",
+  "limits": "These are native warm jobs after an independently authenticated 3237-token checkpoint. There are five distinct development tickets and 84 repeated lane observations. The experiment excludes cold prefill, HTTP admission, and real tool turnaround. The second observation was delivered only after each matching tool call. A positive result close to zero does not resolve timing variance.",
+  "lesson": "Concurrent complete tool transactions can be correct with one weight owner, but several matched gains nearly disappear. The 31-row prefill-only improvement did not transfer proportionally to whole transactions. Do not extrapolate a further 40% in the service.",
+  "next": "Retain the queue-local runtime for experiments and attack the cold prefix and weight memory layout separately. Bind any real service scheduler to actual per-request queue/backend counters and all existing graded gates.",
+  "evidence": {
+    "docs/performance/experiments/m2max-queue-local-tool-jobs/attempts/20261211T004443Z-3f1445b9/cases.json": "6ae498d1cf12157f1c4e96b50c1ca8d9a8f02e2a5fb1a3eb79dd039a1d5efcb8"
+  },
+  "claims": []
+}

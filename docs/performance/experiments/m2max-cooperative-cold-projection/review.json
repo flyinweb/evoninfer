@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T005009Z-532a6721": "28d2fbf25642fdff2f1087fba54dc822b27d584699e93d0d82315b0c7ef53629"
+  },
+  "observation": "Both real-weight processes completed every baseline reference, 30 route warmups and 120 counterbalanced timed projections in total. Every compared FP32 output matched the registered native digest exactly, including MPS, Accelerate SGEMM and both CPU/GPU splits. One-time 64 MiB dense expansion took 5.87 and 5.27 ms. At 1189 rows median native/quarter-CPU wall time was 7.07/6.27 ms then 7.29/8.44 ms. At 2048 it was 13.25/12.33 then 14.83/13.46 ms. GPU-only MPS was slower at 1189 in both workers and faster at 2048 only in the second. CPU-only SGEMM was slower at both long shapes in both processes.",
+  "limits": "The real matrix was paired with two deterministic signed activation patterns. They are not ordinary activation histories. Device duration and wall completion are reported separately, including split copies. The macOS BLAS library does not report the underlying instruction backend. External CPU activity can affect all results, especially hybrid execution.",
+  "lesson": "A common dense FP32 layout can use all three public Apple computation paths without losing any of these output words. Partitioning one shared projection between the CPU and GPU does not satisfy the two-order 10% rule at both cold widths.",
+  "next": "Keep the production packed Q4 kernel. Inspect the entire runtime weight binding path for avoidable alignment copies and double residency while retaining the original quantized tensors and fused matrix entries.",
+  "evidence": {
+    "docs/performance/experiments/m2max-cooperative-cold-projection/attempts/20261211T005009Z-532a6721/cases.json": "13f5f7a6f7c4bfdca8fd803548caff2198c2802c0a9f7a1e55026bd8939d2476"
+  },
+  "claims": []
+}
