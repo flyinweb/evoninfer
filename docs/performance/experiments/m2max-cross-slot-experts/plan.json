@@ -1,0 +1,28 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-agent-warm-suffix-routed-expert-projection",
+  "baseline": "The M2 Max source profile runs the MLX Q4 switched gate and up projections independently for each ready conversation. Replay the first four distinct warm first-turn suffixes (development seed 1208, ticket indices 1 through 4) from the reviewed 3237-token target and DFlash2 checkpoint. Each suffix is 31 tokens. Use the same immutable layer-zero weights and compiled Metal pipelines for both arms.",
+  "change": "Copy the actual routed expert IDs for every executed target MoE layer and the first layer's input and gate/up output into a private diagnostic buffer. Replay the layer-zero grouped Q4 kernels in one Metal command buffer, either once per lane or once over their concatenated independent rows. The pooled arm includes GPU input packing and output scattering. The four-lane projection is a hardware experiment within the shader's 1024-pair capacity, including beyond the serving policy's 96-row threshold.",
+  "hypothesis": "Overlap between the experts selected by separate conversations can fill the existing groups of up to four rows and avoid repeated gate and up weight reads. Actual savings must exceed packing, routing and scattering. Row-wise computation is independent after routing.",
+  "metric": "Retain four case fingerprints, full-vocabulary and target/draft state hashes, per-row expert IDs and group counts by layer. Measure complete layer-zero GPU command duration and submit-to-completion wall time, comparing separate and pooled projections of two, three and four lanes. Include every warmup and sample. Retain per-lane finite-output checks, maximum element error and bit difference counts against the independently captured native activation.",
+  "controls": "Exact reference M2 Max 38-core GPU and 96 GiB, reviewed Q4 target, DFlash2, archive, kernel source, case hashes and both checkpoint stages. Validate each capture against the independent complete score and state record. Keep original top-k order and all 512 outputs per routed pair. Cold and verification forwards, live concurrent arrival and the complete HTTP service are outside this diagnostic. Use two independent Metal allocations per group size in forward and reverse series. In each, warm both arms and run six paired comparisons, alternating arm order.",
+  "decision_rule": "Do not advance if capturing any lane changes a score or serialized state digest, any route is invalid or any projected value differs from its native reference by more than 0.0001 + 0.001 * abs(reference). Require an actual reduction in group count and at least 10% improvement in median paired GPU duration and positive submit-to-completion wall improvement for three and four lanes in both series. Report individual and unsuccessful widths. A pass qualifies only for integrated service work. End-to-end quality, P95, full two-cohort crossover and independent repeat remain necessary for any 40% claim.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "probe": "${EVON_CROSS_SLOT_PROBE}",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "metal": "native/nanoattention/src/mega/qwen4.metal",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "capture": "scripts/experiments/m2max_route_capture.patch",
+    "capture_source": "scripts/experiments/m2max_route_capture.zig",
+    "projection": "scripts/experiments/m2max_cross_slot_experts.swift",
+    "driver": "scripts/measure_m2_cross_slot_experts.py",
+    "reference": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json"
+  },
+  "retain_inputs": ["worker", "archive", "probe"],
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_cross_slot_experts.py", "--output", "{output}"]
+}
