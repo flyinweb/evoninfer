@@ -157,15 +157,10 @@ def advice_pairs(workers):
         )
         if control["weight_advice"] or not hinted["weight_advice"]:
             raise ValueError("Each pair requires one worker per setting")
-        first_gain = (
-            1
-            - hinted["launch_to_first_reply_s"]
-            / control["launch_to_first_reply_s"]
-        )
-        steady_ratio = (
-            hinted["requests"][1]["prefill_seconds"]
-            / control["requests"][1]["prefill_seconds"]
-        )
+        first_control = control["launch_to_first_reply_s"]
+        first_hint = hinted["launch_to_first_reply_s"]
+        steady_control = control["requests"][1]["prefill_seconds"]
+        steady_hint = hinted["requests"][1]["prefill_seconds"]
         peak_delta = (
             hinted["requests"][-1]["worker_peak_bytes"]
             - control["requests"][-1]["worker_peak_bytes"]
@@ -174,19 +169,19 @@ def advice_pairs(workers):
             dict(
                 control_worker=control["worker"],
                 hinted_worker=hinted["worker"],
-                first_wall_reduction=first_gain,
-                resident_time_ratio=steady_ratio,
+                first_wall_reduction=1 - first_hint / first_control,
+                resident_time_ratio=steady_hint / steady_control,
                 peak_delta_bytes=peak_delta,
-                qualifies=first_gain >= 0.10
-                and steady_ratio <= 1.10
-                and peak_delta <= 1 << 30,
+                qualifies=10 * first_hint <= 9 * first_control
+                and 10 * steady_hint <= 11 * steady_control
+                and peak_delta <= (1 << 30),
             )
         )
     return pairs
 
 
 def main():
-    """Verify the prior ordinary-tile case, then run four independent model workers."""
+    """Verify the prior ordinary-tile case and execute the declared process order."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument(

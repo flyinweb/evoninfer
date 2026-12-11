@@ -49,6 +49,39 @@ def test_prefix_replay_compares_the_first_request_to_its_own_resident_median(
     assert result["gpu_tracks_penalty"] is gpu_tracks
 
 
+@pytest.mark.parametrize(
+    "launch,reset,extra,qualifies",
+    [
+        (9.0, 2.2, 1 << 30, True),
+        (9.01, 1.0, 0, False),
+        (7.0, 2.21, 0, False),
+        (7.0, 1.0, (1 << 30) + 1, False),
+    ],
+)
+def test_advice_pairs_charge_startup_and_enforce_resident_and_memory_limits(
+    scripts, launch, reset, extra, qualifies
+):
+    from measure_m2_prefix_replay import advice_pairs
+
+    def worker(index, hint, wall, resident_time, peak):
+        return dict(
+            worker=index,
+            weight_advice=hint,
+            launch_to_first_reply_s=wall,
+            requests=[
+                {},
+                dict(prefill_seconds=resident_time, worker_peak_bytes=peak),
+            ],
+        )
+
+    control = worker(2, False, 10.0, 2.0, 20 << 30)
+    hinted = worker(1, True, launch, reset, (20 << 30) + extra)
+    for pair in ([hinted, control], [control, hinted]):
+        (result,) = advice_pairs(pair)
+        assert result["control_worker"] == 2
+        assert result["qualifies"] is qualifies
+
+
 def test_verification_policy_is_local_to_its_requested_turn(scripts):
     from recurrent_agent import VerificationPolicy
 
