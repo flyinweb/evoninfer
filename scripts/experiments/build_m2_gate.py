@@ -62,6 +62,11 @@ def main():
         help="Enable the experimental Qwen shared-weight read-ahead switch",
     )
     parser.add_argument(
+        "--row-pairs",
+        action="store_true",
+        help="Compare ordinary and paired 64-row dispatch using one timed worker",
+    )
+    parser.add_argument(
         "--variant",
         choices=(
             "register",
@@ -98,6 +103,10 @@ def main():
         parser.error("--prefill-clock requires --variant wide-cold")
     if args.weight_advice and not args.prefill_clock:
         parser.error("--weight-advice requires --prefill-clock")
+    if args.row_pairs and (not args.prefill_clock or args.weight_advice):
+        parser.error(
+            "--row-pairs requires --prefill-clock without --weight-advice"
+        )
     if args.resident_counters and args.variant != "resident-vector":
         parser.error("--resident-counters requires --variant resident-vector")
     stage = args.output.resolve()
@@ -215,6 +224,8 @@ def main():
                 patches.append("m2max_wide_cold.patch")
                 if args.prefill_clock:
                     patches.append("m2max_prefix_clock.patch")
+                if args.row_pairs:
+                    patches.append("m2max_row_pair_order.patch")
                 if args.weight_advice:
                     patches.append("m2max_weight_advice.patch")
                     shutil.copyfile(
@@ -293,7 +304,7 @@ def main():
         cwd=native,
         check=True,
     )
-    if args.prefill_clock:
+    if args.prefill_clock and not args.row_pairs:
         # Only the measurement boundaries changed. Keep the exact reviewed archive.
         (stage / "bundle").symlink_to(
             (reference / "bundle").resolve(strict=True),
@@ -327,6 +338,8 @@ def main():
             extra = (directory / "m2max_draft_pipelines.txt").read_text()
         elif args.variant == "wide-cold":
             extra = "mk_evon_m2_q4_shared_128x32\n"
+            if args.row_pairs:
+                extra += "mk_evon_m2_q4_multi_row_pairs\n"
         capture.write_text(
             (directory / "m2max_eight_pipelines.txt").read_text().rstrip("\n")
             + "\nmk_qsa_attn_sparse_direct\n"

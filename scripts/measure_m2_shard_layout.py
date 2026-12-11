@@ -150,6 +150,7 @@ def probe(
                             "kv_allocated_bytes",
                             "prefill_forwards",
                             "wide_cold_calls",
+                            "row_pair_calls",
                             "sampled_q4_groups",
                             "qwen4_m2max_archive_hits",
                             "qwen4_m2max_archive_misses",
@@ -157,6 +158,14 @@ def probe(
                         )
                     }
                 )
+                if "prefill_usage_before" in reply:
+                    row.update(
+                        gpu_s=reply["prefill_gpu_seconds"],
+                        disk_read_bytes=reply["prefill_usage_after"][
+                            "disk_read_bytes"
+                        ]
+                        - reply["prefill_usage_before"]["disk_read_bytes"],
+                    )
                 write()
                 values = score(reply, start, start + len(tokens))
                 selected = values["selected"]
