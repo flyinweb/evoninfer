@@ -28,6 +28,56 @@ TOOL = tools_for(
 )
 
 
+def message_bytes(message, call_ids):
+    """Encode a message for comparisons, numbering transport call IDs in order."""
+    data = dict(message)
+    if "tool_calls" in data:
+        calls = []
+        for original in data["tool_calls"] or ():
+            call = dict(original)
+            if "id" in call:
+                call["id"] = call_ids.setdefault(call["id"], len(call_ids))
+            calls.append(call)
+        data["tool_calls"] = calls
+    if "tool_call_id" in data:
+        key = data["tool_call_id"]
+        data["tool_call_id"] = call_ids.setdefault(key, len(call_ids))
+    return json.dumps(
+        data, separators=(",", ":"), sort_keys=True, ensure_ascii=False
+    ).encode()
+
+
+def attach_turns(history, records):
+    """Fingerprint completed and interrupted turns after the timed conversation."""
+    prefix = hashlib.sha256()
+    hashes = [prefix.hexdigest()]
+    call_ids = {}
+    for message in history:
+        raw = message_bytes(message, call_ids)
+        prefix.update(len(raw).to_bytes(8, "big"))
+        prefix.update(raw)
+        hashes.append(prefix.hexdigest())
+    for grade, phase, length, reply, request in records:
+        usage = request.get("usage", {})
+        grade.setdefault("turns", []).append(
+            dict(
+                phase=phase,
+                history_sha256=hashes[length],
+                response_sha256=hashlib.sha256(
+                    message_bytes(reply, {})
+                ).hexdigest()
+                if reply is not None
+                else None,
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens", 0),
+                reasoning_tokens=usage.get("completion_tokens_details", {}).get(
+                    "reasoning_tokens"
+                ),
+                native=request.get("metrics", {}),
+            )
+        )
+
+
 class VerificationPolicy(urllib.request.BaseHandler):
     """Apply explicit verification caps only to their configured turn types."""
 
@@ -54,6 +104,26 @@ class VerificationPolicy(urllib.request.BaseHandler):
     https_request = http_request
 
 
+def opening_history(manual, compact):
+    """Build the original system message shared by the grader and fixed-input probes."""
+    instruction = "You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt."
+    if compact:
+        instruction += " Report the observed values in two lines, labelled Status and Receipt. Omit explanations and alternatives."
+    return [
+        dict(
+            role="system", content=instruction + " Project runbook:\n" + manual
+        )
+    ]
+
+
+def ticket_message(ticket):
+    """Format a live ticket exactly as the recurrent evaluator submits it."""
+    return dict(
+        role="user",
+        content=f"Check live CI run {ticket} with read_ci_run. Report the current status and exact verification receipt.",
+    )
+
+
 def measure(
     url,
     seed,
@@ -66,11 +136,14 @@ def measure(
     first_tool_cap=0,
     shared_scope=None,
     moe_mode=None,
+    *,
+    api_key=None,
 ):
     """Grade both turns and count all generated tokens over full wall time."""
+    key = api_key if api_key is not None else config.api_key()
     client = Client(
         url,
-        config.api_key(),
+        key,
         shared_scope or ("recurrent-" + secrets.token_hex(8)),
         effort=effort,
         metrics=True,
@@ -83,15 +156,24 @@ def measure(
     manual = (
         Path(__file__).resolve().parent / "fixtures/recurrent-runbook.txt"
     ).read_text()
-    instruction = "You are a release engineer. Use read_ci_run for every live CI check. Report the exact current status and receipt."
-    if compact:
-        instruction += " Report the observed values in two lines, labelled Status and Receipt. Omit explanations and alternatives."
-    history = [
-        dict(
-            role="system",
-            content=instruction + " Project runbook:\n" + manual,
-        )
-    ]
+    history = opening_history(manual, compact)
+    records = []
+
+    def turn(grade, phase):
+        if not capture:
+            return client.turn(history, TOOL, 512)
+        offset = len(client.requests)
+        length = len(history)
+        reply = None
+        try:
+            reply = client.turn(history, TOOL, 512)
+            return reply
+        finally:
+            request = (
+                client.requests[offset] if len(client.requests) > offset else {}
+            )
+            records.append((grade, phase, length, reply, request))
+
     start = time.monotonic()
     grades = []
     for index in range(jobs):
@@ -105,15 +187,13 @@ def measure(
             .hexdigest()[:10]
             .upper()
         )
-        history.append(
-            dict(
-                role="user",
-                content=f"Check live CI run {ticket} with read_ci_run. Report the current status and exact verification receipt.",
-            )
-        )
-        valid = False
+        history.append(ticket_message(ticket))
+        grade = dict(ticket=ticket, passed=False)
+        phase = "tool_selection"
+        batch = None
+        content = None
         try:
-            select = client.turn(history, TOOL, 512)
+            select = turn(grade, phase)
             history.append(select)
             batch = calls(select)
             correct = len(batch) == 1 and batch[0][1:] == (
@@ -138,7 +218,8 @@ def measure(
                         content="No tool result was available. Report that verification failed.",
                     )
                 )
-            answer = client.turn(history, TOOL, 512)
+            phase = "final_answer"
+            answer = turn(grade, phase)
             history.append(answer)
             content = answer.get("content") or ""
             checks = dict(
@@ -151,35 +232,36 @@ def measure(
                 receipt=set(re.findall(r"EV-[0-9A-F]{10}", content))
                 == {receipt},
             )
-            valid = all(checks.values())
+            grade.update(checks=checks, passed=all(checks.values()))
         except (ValueError, KeyError, TypeError, OSError) as exc:
-            grades.append(
-                dict(
-                    ticket=ticket,
-                    passed=False,
-                    detail=str(exc)[:120],
-                    elapsed_s=time.monotonic() - begin,
-                    output_tokens=sum(
-                        r.get("usage", {}).get("completion_tokens", 0)
-                        for r in client.requests[issued:]
-                    ),
-                )
+            grade.update(detail=str(exc)[:120], failed_phase=phase)
+        grade["elapsed_s"] = time.monotonic() - begin
+        tokens = [
+            r.get("usage", {}).get("completion_tokens", 0)
+            for r in client.requests[issued:]
+        ]
+        grade["output_tokens"] = sum(tokens)
+        if capture and not grade["passed"]:
+            grade.update(
+                expected_status=status,
+                expected_receipt=receipt,
+                turn_tokens=tokens,
             )
-            break
-        grade = dict(
-            ticket=ticket,
-            passed=valid,
-            checks=checks,
-            elapsed_s=time.monotonic() - begin,
-            output_tokens=sum(
-                r.get("usage", {}).get("completion_tokens", 0)
-                for r in client.requests[issued:]
-            ),
-        )
-        if capture and not valid:
-            grade.update(expected_status=status, observed_answer=content[:500])
+            if batch is not None:
+                grade["selected_calls"] = [
+                    {"name": name, "arguments": args} for _, name, args in batch
+                ]
+                grade["selection_receipts"] = re.findall(
+                    r"EV-[0-9A-F]{10}", select.get("content") or ""
+                )
+            if content is not None:
+                grade["observed_answer"] = content[:500]
         grades.append(grade)
+        if "detail" in grade:
+            break
     elapsed = time.monotonic() - start
+    if capture:
+        attach_turns(history, records)
     output = sum(
         row.get("usage", {}).get("completion_tokens", 0)
         for row in client.requests
@@ -188,7 +270,7 @@ def measure(
         row.get("metrics", {}).get("decode_seconds", 0)
         for row in client.requests
     )
-    diagnostics = Connection(url, config.api_key())
+    diagnostics = Connection(url, key)
     phases = {
         "queue_ms": 0,
         "prepare_ms": 0,
@@ -248,7 +330,7 @@ def main():
     p.add_argument(
         "--capture-failures",
         action="store_true",
-        help="Save synthetic failed answers for diagnosis.",
+        help="Save synthetic per-turn history and response fingerprints, token and native phase counters, plus failing tool calls and receipts.",
     )
     p.add_argument(
         "--compact-report",

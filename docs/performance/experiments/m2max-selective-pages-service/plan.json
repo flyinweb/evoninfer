@@ -1,0 +1,44 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-selective-ngram-weight-pages",
+  "baseline": "Ordinary four-client verified-argument service with bounded short verification, canonical original Q4 shard and linear/expert alignment. Use the frozen historical EvonInfer source score separately. The exact selective/ordinary worker used here reproduced all 20 independent full-state comparisons at 2048, 3237, 3268 and 3269 tokens.",
+  "change": "Expose the verified selective native binding through the normal four-client Agent HTTP service. Only the placement of hot decoder weights and file-backed n-gram and vision tensors changes. Matching runs share the Mac, worker, fusion library, compiled pipelines, original model files, request proposal policy, prefix checkpoints and default memory limits.",
+  "hypothesis": "Freeing 18 GiB of Metal allocation may affect admission, prefix retention and GPU paging during a real four-client conversation. A reduction in reserved bytes alone does not predict the completed-job rate or P95.",
+  "metric": "Score every complete job, all case and original input fingerprints, actual four-client wall time and task P95 per development and holdout cohort. Record native per-HTTP-request output digests, allocator and macOS physical footprint, slots, static prefix hits, original and actual tensor binding sizes, warmup grades and external CPU activity.",
+  "controls": "Run the eight frozen seeds, eight unique jobs each, four live API clients, 160 reference lines and unchanged checks. Alternate ordinary/selective order by seed and start a fresh process/empty state for every arm. Bind every completed request to the exact measured native layout witness and strict archive. Record outside activity without using contended arms for an independent release claim.",
+  "decision_rule": "Require all warmups and 64/64 jobs with identical frozen case inputs and no cohort P95 regression. Require each cohort to gain 40 percent vs both historical and matched controls, then a separate quiet repetition and full independent quality suite for release. A capacity improvement with preserved grades can be retained for a dedicated constrained-Mac qualification even when this ordinary-cap throughput gate fails.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "source": "docs/performance/experiments/m2max-selective-weight-pages/attempts/20261211T012227Z-ec54afa8/cases.json",
+    "driver": "scripts/measure_m2_page_service.py",
+    "frontend": "scripts/measure_m2_agent.py",
+    "mapping": "scripts/experiments/m2max_selective_shards.zig",
+    "map_patch": "scripts/experiments/m2max_selective_shards.patch",
+    "loader_patch": "scripts/experiments/m2max_shard_layout.patch",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "historical": "docs/evidence/m2max-candidate-release-source-timing.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_page_service.py",
+    "--origin",
+    "docs/performance/experiments/m2max-selective-weight-pages/attempts/20261211T012227Z-ec54afa8/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

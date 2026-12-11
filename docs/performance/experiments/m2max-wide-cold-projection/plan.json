@@ -1,0 +1,45 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-qwen4-shared-q4-wide-cold-projection",
+  "baseline": "The released Q4 long-prefill projection uses 64 prompt rows and 32 output channels per workgroup. Keep the original arithmetic, the same worker, the same strict archive and unchanged Qwen4 target and DFlash2 draft. The previous batch-size study rejected smaller internal chunks. In the terminal-policy service crossover two long prefills explained most of the opposite cohort changes.",
+  "change": "Compile a second Q4 group-64 projection for the 2048-wide shared input on this M2 Max. Decode each 32-channel weight tile once for 128 prompt rows. Four SIMD groups perform FP32 accumulation in the original K order. Select by an experiment-only worker option and count native groups in both geometries.",
+  "hypothesis": "Halving the number of workgroups that unpack the same weights can lower combined model prefill time while preserving full scores and state. Higher register pressure or less parallel work may erase the saving.",
+  "metric": "For each adjacent control/candidate pair compute 3237 divided by the sum of native prefill seconds for the 2048- and 1189-token calls. Compare the 64/128 and 128/64 orders independently. Count selected Q4 threadgroups and wide dispatches for both chunks. At each of four boundaries compare all 248320 logits, the greedy token and the full target and draft state hashes to the external case ledger.",
+  "controls": "Use the seed 1208 ticket with the frozen 3268-token fingerprint from the reference state study. Use four fresh workers in the fixed order 64/128/128/64, a new 2048-token request, its 1189-token continuation, a 31-token suffix restored from the checkpoint and the next greedy token. Verify both model catalogs, embedded coefficients, strict pipeline hits, context 16384 and one model owner. Preserve every result, startup cost and outside-load sample.",
+  "decision_rule": "Require all sixteen reference-state comparisons, wide dispatch on both cold chunks only for the candidate, fewer selected threadgroups in both chunks, and at least 10 percent higher combined native cold throughput in each paired order before graded service testing. A static kernel result alone cannot qualify a service or installer improvement.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "pipelines": "${EVON_LAYOUT_BUILD}/bundle/kernels.txt",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "driver": "scripts/measure_m2_shard_layout.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "dispatch": "scripts/experiments/m2max_wide_cold.patch",
+    "shader": "scripts/experiments/m2max_wide_cold.metal",
+    "reference_shader": "native/nanoattention/src/mega/qwen4.metal",
+    "runtime": "native/nanoattention/src/mega/exec.zig",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "reference": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_shard_layout.py",
+    "--source",
+    "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "--wide-cold",
+    "--output",
+    "{output}"
+  ]
+}

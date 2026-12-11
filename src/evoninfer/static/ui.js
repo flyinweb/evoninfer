@@ -42,6 +42,7 @@ const paths = {
   trace: 'M2 13h5l3-8 4 15 3-9 2 2h3',
   plug: 'M5 4l4 4m5-8 0 0 M10 2l4 4 M5 11l6-6 5 5-6 6z M12 14l2 2q2 2 5-1l2-2',
   book: 'M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2z M12 6v15',
+  chat: 'M5 3h13a2 2 0 012 2v8a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V6a3 3 0 013-3z',
   server: 'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h1m-1 11h1',
   chevron: 'M9 5l7 7-7 7',
   arrow: 'M4 12h15m-6-6 6 6-6 6',

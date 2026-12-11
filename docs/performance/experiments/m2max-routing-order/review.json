@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T203146Z-9a288293": "012e5087c661f19377056028367d52caa53387a17e4d5a3e22b977526da5ddae"
+  },
+  "observation": "With deterministic row assignment in all expert buckets, the two candidate late-miss repetitions still differed on 58/102 target tensors, beginning at conv17/rec17, and their four subsequent IDs differed. Ordering the rows and forcing direct and indirect D2 Metal dispatch barriers reduced neither the discrepancy count nor the score divergence: 67/102 tensors differed, beginning at rec13/conv14. The latter pair produced the same four subsequent IDs. The corresponding incumbent repetitions also varied, across 67 and 74 target tensors respectively. Every arm returned the expected current-turn IDs and had zero missing pipelines.",
+  "limits": "These perturbations do not isolate every possible ordering dependency in the GPU, nor do they attribute variation to a specific operation. Serializing D2 launch flags and sorting expert IDs proved insufficient for state reproducibility. This is a native diagnostic without service throughput.",
+  "lesson": "A stable emitted prefix is compatible with different recurrent state. Stable per-expert lane assignment and inter-dispatch ordering alone cannot certify subsequent greedy decisions.",
+  "next": "Stage a serial target replay after rejected proposals, preserve native oracle and workload evidence, then test a transaction on active sessions using bounded unified memory with the same checks.",
+  "evidence": {
+    "docs/performance/experiments/m2max-routing-order/attempts/20261210T203146Z-9a288293/cases.json": "17d5a4ed3b01a9ce8177a7cbb84daab7bc3a1465cea63be79b682babfbbe41cd"
+  },
+  "claims": []
+}

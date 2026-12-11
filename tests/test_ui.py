@@ -12,6 +12,166 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("width,touch", [(320, True), (1200, False)])
+def test_compact_navigation_and_family_usage(system, width, touch):
+    from evoninfer import keys
+
+    system.store.set("local_endpoint", system.url)
+    keys.issue(system.store, "Family tablet")
+    with sync_playwright() as pw:
+        chrome = os.environ.get("CHROMIUM_PATH") or (
+            CHROME if Path(CHROME).is_file() else pw.chromium.executable_path
+        )
+        if not Path(chrome).is_file():
+            pytest.skip("Install Chromium")
+        with pw.chromium.launch(executable_path=chrome) as browser:
+            page = browser.new_page(
+                viewport={"width": width, "height": 820}, has_touch=touch
+            )
+            page.goto(system.studio.launch_url())
+            switch = page.get_by_role(
+                "navigation", name="Workspace", exact=True
+            )
+            work = switch.get_by_role("button", name="Work", exact=True)
+            server = switch.get_by_role("button", name="Server", exact=True)
+            expect(work).to_have_attribute("aria-pressed", "true")
+            initial = switch.bounding_box()
+            assert initial["x"] <= 16
+            assert 140 <= initial["width"] <= 176
+            assert work.evaluate("e => getComputedStyle(e).fontSize") == "13px"
+            assert (
+                work.locator("svg").count()
+                == server.locator("svg").count()
+                == 1
+            )
+            assert page.locator("#topbar").bounding_box()["height"] <= (
+                44 if touch else 32
+            )
+            welcome = page.get_by_role("region", name="Welcome to EvonWork")
+            expect(welcome).to_be_visible()
+            welcome.get_by_role("button", name="Skip").click()
+            expect(welcome).to_be_hidden()
+            page.reload()
+            expect(work).to_be_visible()
+            expect(welcome).to_be_hidden()
+            page.get_by_role(
+                "button", name="Workspace guide", exact=True
+            ).click()
+            expect(welcome).to_be_visible()
+            if touch:
+                for button in (work, server):
+                    box = button.bounding_box()
+                    assert box["width"] >= 44 and box["height"] >= 44
+            welcome.get_by_role(
+                "button", name="Server Manage models, API keys and traces"
+            ).click()
+            expect(welcome).to_be_hidden()
+            if touch:
+                page.get_by_role("button", name="Toggle navigation").click()
+            page.get_by_role("button", name="Usage", exact=True).click()
+            family = page.get_by_role("row", name="Family tablet", exact=False)
+            expect(family).to_be_visible()
+            today = page.get_by_role("button", name="Today", exact=True)
+            today.click()
+            expect(today).to_have_attribute("aria-pressed", "true")
+            work.click()
+            server.click()
+            expect(family).to_be_visible()
+            assert switch.bounding_box()["x"] == initial["x"]
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            page.reload()
+            expect(family).to_be_visible()
+            page.get_by_role("button", name="Manage keys").click()
+            expect(
+                page.get_by_role("textbox", name="Application key name")
+            ).to_be_visible()
+
+
+@pytest.mark.browser
+def test_native_guide_survives_sidecar_relaunch_and_keeps_playground_draft(
+    system,
+):
+    from conftest import running
+
+    from evoninfer.studio import StudioServer
+
+    with sync_playwright() as pw, pw.chromium.launch() as browser:
+        page = browser.new_page(viewport={"width": 960, "height": 720})
+        page.add_init_script(
+            "window.webkit = { messageHandlers: { evonWorkspaceMode: {"
+            "postMessage: value => window.workspaceToolbar = value } } };"
+        )
+        page.goto(system.studio.launch_url())
+        welcome = page.get_by_role("region", name="Welcome to EvonWork")
+        expect(welcome).to_be_visible()
+        expect(page.locator("#topbar")).to_be_hidden()
+        with page.expect_response("**/api/settings/workspace-guide"):
+            welcome.get_by_role(
+                "button", name="Server Manage models, API keys and traces"
+            ).click()
+        prompt = page.locator("#pg-prompt")
+        prompt.fill("Keep this unfinished draft.")
+        expect(welcome).to_be_hidden()
+        change = "(mode) => window.dispatchEvent(new CustomEvent('evon-workspace-mode', {detail:mode}))"
+        page.evaluate(change, "bot")
+        expect(page.locator("#topbar")).to_be_hidden()
+        page.evaluate(change, "server")
+        expect(prompt).to_have_value("Keep this unfinished draft.")
+        with running(StudioServer(0, system.url)) as relaunched:
+            page.goto(relaunched.launch_url())
+            expect(page.locator("#pg-prompt")).to_be_visible()
+            expect(welcome).to_be_hidden()
+            page.evaluate(
+                "window.dispatchEvent(new Event('evon-workspace-guide'))"
+            )
+            expect(welcome).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(welcome).to_be_hidden()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_grading_consent_label_and_checkbox_share_a_row(system, engine):
+    with sync_playwright() as driver:
+        browser_type = getattr(driver, engine)
+        if not Path(browser_type.executable_path).is_file():
+            pytest.skip(f"Install the Playwright {engine} browser")
+        with browser_type.launch() as browser:
+            page = browser.new_page(viewport={"width": 1260, "height": 780})
+            page.goto(system.studio.launch_url())
+            page.get_by_role("button", name="Server", exact=True).click()
+            page.get_by_role("button", name="Overview", exact=True).click()
+            page.get_by_role("button", name="New evaluation").click()
+            page.get_by_role(
+                "combobox", name="Dataset", exact=True
+            ).select_option("aider-python")
+            caption = page.get_by_text(
+                "Allow code grading for this run", exact=True
+            )
+            checkbox = page.get_by_role(
+                "checkbox", name="Allow code grading for this run"
+            )
+            expect(checkbox).not_to_be_checked()
+            assert checkbox.evaluate("e => e.validity.valueMissing")
+            for width in (1260, 390, 320):
+                page.set_viewport_size({"width": width, "height": 780})
+                control, label = checkbox.bounding_box(), caption.bounding_box()
+                assert control["x"] + control["width"] <= label["x"]
+                assert (
+                    label["y"]
+                    <= control["y"] + control["height"] / 2
+                    <= label["y"] + label["height"]
+                )
+                assert label["x"] + label["width"] <= width
+            caption.click()
+            expect(checkbox).to_be_checked()
+            checkbox.press("Space")
+            expect(checkbox).not_to_be_checked()
+
+
+@pytest.mark.browser
 def test_live_conversation_survives_reload_and_inspector_eviction(
     system, monkeypatch
 ):
@@ -42,7 +202,7 @@ def test_live_conversation_survives_reload_and_inspector_eviction(
         browser = pw.chromium.launch(executable_path=executable, headless=True)
         page = browser.new_page()
         page.goto(system.studio.launch_url())
-        page.get_by_role("button", name="EvonInfer", exact=True).click()
+        page.get_by_role("button", name="Server", exact=True).click()
         page.locator("#pg-prompt").fill("First message")
         page.get_by_role("button", name="Send request").click()
         page.locator(".pg-answer").get_by_text("4", exact=True).wait_for()
@@ -124,7 +284,7 @@ def test_studio_workflow(system, viewport):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
-        page.get_by_role("button", name="EvonInfer", exact=True).click()
+        page.get_by_role("button", name="Server", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
         assert page.title().endswith("EvonWork")
         if viewport[0] < 760:
@@ -291,10 +451,18 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("combobox", name="Dataset", exact=True).select_option(
             "browser-suite"
         )
+        system.backend.entered.clear()
+        system.backend.resume.clear()
         page.get_by_role("button", name="Start evaluation").click()
+        assert system.backend.entered.wait(3)
         page.get_by_role("heading", name="Browser suite").wait_for()
         page.get_by_role("button", name="Refresh result").click()
+        page.get_by_text("0 / 1", exact=True).first.wait_for()
+        details = page.locator("#dialog details").first
+        details.locator("summary").click()
+        system.backend.resume.set()
         page.get_by_text("1 / 1", exact=True).first.wait_for()
+        assert details.get_attribute("open") is not None
         page.get_by_role("button", name="Close dialog").click()
         go("Request traces")
         page.get_by_role("button", name="Refresh", exact=True).click()
@@ -308,6 +476,18 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("button", name="Test & connect").click()
         page.get_by_text("Connected to inference server.").wait_for()
         go("Settings")
+        # Only the rounded settings group paints a surface over the workspace.
+        transparent = "rgba(0, 0, 0, 0)"
+        for selector in (".preferences", "#profile-form", ".profile-actions"):
+            wrapper = page.locator(selector)
+            expect(wrapper).to_have_css("background-color", transparent)
+            expect(wrapper).to_have_css("background-image", "none")
+        group = page.locator(".preferences .settings-group").first
+        expect(group).not_to_have_css("background-color", transparent)
+        page.emulate_media(contrast="more")
+        expect(group).to_have_css("backdrop-filter", "none")
+        expect(page.locator("#studio-scene")).to_be_hidden()
+        page.emulate_media(contrast="no-preference")
         page.get_by_role("button", name="Appearance", exact=True).click()
         material = page.locator("#workspace-material")
         material.select_option("solid")
@@ -316,6 +496,7 @@ def test_studio_workflow(system, viewport):
         page.locator("html[data-material=solid]").wait_for(state="attached")
         page.get_by_role("button", name="Appearance", exact=True).click()
         assert material.input_value() == "solid"
+        expect(group).to_have_css("backdrop-filter", "none")
         assert (
             page.locator("#topbar").evaluate(
                 "el => getComputedStyle(el).backdropFilter"

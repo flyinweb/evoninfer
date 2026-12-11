@@ -21,7 +21,7 @@ def installation():
     """Locate the engine paired with this client, including a packaged Mac app."""
     frozen = getattr(sys, "frozen", False)
     project = (
-        Path(sys.executable).resolve().parent / "local-engine"
+        config.desktop_engine()
         if frozen
         else Path(__file__).resolve().parents[2]
     )
@@ -54,10 +54,18 @@ def installation():
                         )
                         break
     env = {}
-    if not frozen and importlib.util.find_spec("transformers"):
+    dependencies = False
+    if frozen:
+        python = project / "python/bin/python3.12"
+        command = (
+            [str(python), "-I", "-B", "-m", "evoninfer"]
+            if os.access(python, os.X_OK)
+            else []
+        )
+    elif importlib.util.find_spec("transformers"):
         command = [sys.executable, "-m", "evoninfer"]
     else:
-        uv = str(project / "bin/uv") if frozen else shutil.which("uv")
+        uv = shutil.which("uv")
         if (
             not uv
             or not Path(uv).is_file()
@@ -65,6 +73,7 @@ def installation():
         ):
             command = []
         else:
+            dependencies = True
             command = [
                 uv,
                 "run",
@@ -98,7 +107,7 @@ def installation():
         minimum=minimum,
         command=command,
         env=env,
-        dependencies=bool(command and command[0] != sys.executable),
+        dependencies=dependencies,
     )
 
 

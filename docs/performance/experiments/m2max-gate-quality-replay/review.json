@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T220343Z-85a33b0b": "a7ba0d3344698954cf022ce322437b04f9aad85d93c7a074d6f2daf24aa52354"
+  },
+  "observation": "All four independent workers passed the warmup. In original/vector/vector/original order the complete two-suite grades were 11/12, 11/12, 11/12 and 12/12. On gsm-111 the same input produced exactly 166 completion tokens in every worker. Both original workers returned the same passing reply fingerprint and both vector workers returned the same failing fingerprint. The vector executed 2349 and 2430 gates on that case. All other math cases passed in all four workers. Both vector workers passed every agent case. The original workers split on ci-3. No native archive missed.",
+  "limits": "The unchanged agent grader generates a fresh tool receipt each time. All four runs have the same first input per fixture, while every second agent turn has a different receipt and input history as intended. The ci-3 failure cannot be attributed to a gate change on an identical continuation. The math prompt and its message history are identical on every run. A failing strict final-number grade alone does not distinguish arithmetic from formatting.",
+  "lesson": "The math regression reproduces with frozen weights and a common executable, even though both replies have the same completion length. The earlier agent regression did not reproduce on both vector workers. Validating response fingerprints, live gate execution and every initial prompt narrows the next numerical investigation to one genuine graded difference.",
+  "next": "Inspect the final numeric value and response format on gsm-111 through the ordinary API. Compare a serial target reference and locate the first changed visible token on a pair of reproduced replies before choosing an arithmetic intervention.",
+  "evidence": {
+    "docs/performance/experiments/m2max-gate-quality-replay/attempts/20261210T220343Z-85a33b0b/cases.json": "755288f2094ccc5d8674de33177e5738b5032571a85705358d13261d82c2e1f4"
+  },
+  "claims": []
+}

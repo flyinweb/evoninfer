@@ -1,0 +1,16 @@
+{
+  "event": "sustained independent CPU test workload during local timing",
+  "observation_utc": "2026-12-10T20:39:00Z",
+  "cpu_convention": "100 percent is one logical CPU",
+  "observed_outside_benchmark_cpu_percent": [
+    605.4,
+    63.3
+  ],
+  "earlier_peak_external_process_cpu_percent_approximate": 787,
+  "response": "Interrupted only the benchmark driver and deferred its queued experiment. Preserved all completed arms and the last warmup.",
+  "control_seed": 1208,
+  "earlier_control_correct_jobs_per_min": 48.296151806553596,
+  "earlier_control_source": "docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json",
+  "contended_control_correct_jobs_per_min": 28.793371550480547,
+  "promotion_eligible": false
+}

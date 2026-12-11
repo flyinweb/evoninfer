@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T223731Z-9f5d2cee": "d717afaa73a8521042e4b8afa7a8f1feb1886a1ce9d92582645990a390525f5a"
+  },
+  "observation": "Both 9 MiB packed representations preserved every group of Q4 nibbles and both BF16 fields, covering 16,777,216 coefficients per worker. All FP32 outputs matched on warmup and all 48 timed dispatches. One-time reconstruction took 0.196 and 0.199 ms. The 2048-row GPU throughput changes were +0.13% and +2.64%, but 1189 changed +3.16% and -5.26%, and 512 changed +5.83% and -0.26%.",
+  "limits": "Each process used a different deterministic activation pattern with the same real projection. Both layouts coexisted for verification, so a runtime retaining both would need an extra 9 MiB for this matrix. The measured target is one long projection. Neither qualification on complete Agent tickets nor global cache behavior is measured.",
+  "lesson": "Retaining Q4 density avoids the large regression seen with lossless FP32 expansion. Rearranging payload and affine metadata alone did not give a repeatable advantage at both common cold lengths.",
+  "next": "Keep the production layout. Diagnose the real verifier misses by recording where proposals first diverge and separate the time spent copying live state from the verification forward, then optimize the useful accepted work.",
+  "evidence": {
+    "docs/performance/experiments/m2max-compact-shared-q4/attempts/20261210T223731Z-9f5d2cee/cases.json": "970068db55298162ab06c9ca1f55bffbefdddf019d15fcdf07c89c52ef227091"
+  },
+  "claims": []
+}

@@ -1,0 +1,43 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-eight-row-operators",
+  "baseline": "The original native eight-row path on the frozen M2 Max and the reviewed short-continuation input. Compare using the same experimental binary and Metal archive with all overrides off.",
+  "change": "One override at a time splits only row-independent hyperconnection gates, only grouped Q4 projections, or uses separate convolution and GDN when the fused tape branch is active. A fifth arm consumes the original single eight-token session request in two native four-row prefill forwards, keeping one history append and the original decoding limit.",
+  "hypothesis": "Switching only one operator can associate it with the earliest differing target cache. The two-forward arm checks whether an ordinary API request can reproduce the independently repeatable four-row reference.",
+  "metric": "Full 248320 pre-generation and final scores, all 102 target tensor SHA-256s, generated token IDs, physical draft fingerprint, positions, number of specialized path executions and prefill forwards. No serving time claim.",
+  "controls": "Fresh original, hyper, projections, convolution and chunks processes, then the exact reverse order. Same binary, archive, eight suffix IDs and 3268-token source, requesting caps 0, 1 and 4 after identical 34-token responses. Verify target/draft weights and archived reference. No change to model arithmetic outside the selected branch.",
+  "decision_rule": "Require matching origin state and checked cache positions. Attribute a change only if counters confirm the override actually executed. Check both independent workers at all three caps and the six pre-generation score hashes. Report inactive branches as untested. A consistent arm must pass separate held-out tool and performance trials before release; this experiment cannot qualify a speedup.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "driver": "scripts/measure_m2_boundaries.py",
+    "capture": "scripts/measure_m2_state.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "candidate_worker": "${EVON_EIGHT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_EIGHT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_EIGHT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_eight_rows.patch",
+    "builder": "scripts/experiments/build_m2_eight_rows.sh",
+    "pipelines": "scripts/experiments/m2max_eight_pipelines.txt"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_boundaries.py",
+    "--operators",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}

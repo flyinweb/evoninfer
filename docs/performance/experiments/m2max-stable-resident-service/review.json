@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T214018Z-63883091": "2278343411819d91c6f4d17387b74ee69285bc06c671e5590f6d503c27dbb34d"
+  },
+  "observation": "Only seed 1208 completed both fresh uncontended arms. Control and resident-vector each passed 8/8 at 44.576 and 54.844 correct jobs/min respectively. Two attempts at seed 1209 were excluded by the predeclared contention rule. All three excluded arms completed warmup and graded 8/8; peak outside CPU reached 958.5%. The driver was interrupted between pairs after its independent numerical qualification failed. All five workers and CPU samples are retained.",
+  "limits": "One of eight seeds qualifies for timing. There is no full development, holdout or pooled result. The completed seed cannot establish an additional 40 percent. The separate three-turn oracle found state differences after accepted suggestions.",
+  "lesson": "Waiting for idle periods protects correctness-adjusted timing but cannot resolve a mismatch in accepted recurrent state. Real API quality and acceptance frequency can still be measured with explicitly labelled scheduling interference.",
+  "next": "Record all eight seeds once under observed load to diagnose the accepted and rejected blocks. Exclude this diagnostic from performance promotion and keep the independent state oracle as a separate requirement.",
+  "evidence": {
+    "docs/performance/experiments/m2max-stable-resident-service/attempts/20261210T214018Z-63883091/cases.json": "f4f8f6647e6d063c09ee3e44c0a0e127e700e961fd26b9572e644ef6aaa32232"
+  },
+  "claims": []
+}

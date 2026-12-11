@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T230251Z-72028fdc": "44bdbd774c5df919ec7d990d16c8d9a27517e1c15bf37206020b6fdf600ce857"
+  },
+  "observation": "Eight fresh source workers passed all warmups and 64/64 tickets. All 128 graded requests matched their service traces. The no-extra-wait grouping found 24 disjoint groups of three requests and 48 singletons among 120 short suffixes; eight cold requests were separate. This pattern occurred in both cohorts. Even ideal full native-prefill overlap for those groups saves 10.135 s of 109.929 s (10.16% throughput). Development and holdout estimates were 10.59% and 9.73%. Eight cold prefills consumed 48.652 s and all decoding consumed 34.137 s.",
+  "limits": "All eight arms were contended. The observed serial schedule, retrospectively known hit lengths, two-millisecond integer-clock margin, physical slot choice and three-member grouping are frozen. Faster execution could change arrivals and eligibility; the computed value is a what-if on this timeline, not a bound on all possible schedulers or a measured speedup.",
+  "lesson": "Real short-suffix work is available in groups of three on this workload. A system-wide 40% gain on this run would require saving 31.408 s. Optimizing the shared QKV part of the short requests alone cannot close that gap on the observed schedule.",
+  "next": "Validate three-slot direct addressing and focus the next full-model trial on the 48.652 s cold phase, including repeated draft-window construction at nested cache checkpoints.",
+  "evidence": {
+    "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json": "f742e88b83bf2fda9b9f2708cc63b8f44c2321d043fd42eaaaff8b7ce040dcb7"
+  },
+  "claims": []
+}

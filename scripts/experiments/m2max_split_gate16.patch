@@ -1,0 +1,28 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -213,0 +214,2 @@
++    split_gate16: bool = false,
++    split_gate16_calls: u64 = 0,
+@@ -1488,0 +1491,4 @@
++            .split_gate16 = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_SPLIT_GATE16") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+@@ -5866,0 +5873,9 @@
++    // Only this row-independent projection changes geometry; other operators keep their normal rows.
++    if (self.split_gate16 and self.eight_path == .vector and rows >= 9 and rows <= 16 and step == .hyper_down_gate) {
++        self.split_gate16_calls += 1;
++        try encodeFusedRows(self, step, row0, 8);
++        self.ctx.nano_dispatch_flags = null;
++        try encodeFusedRows(self, step, row0 + 8, rows - 8);
++        self.force_barrier = true;
++        return;
++    }
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -131,0 +132 @@
++    split_gate16_calls: u64 = 0,
+@@ -338,0 +340 @@
++    const split_before = engine.split_gate16_calls;
+@@ -711,0 +714 @@
++        .split_gate16_calls = engine.split_gate16_calls - split_before,

@@ -1,79 +1,150 @@
-"""Stage the pinned, independently launched local engine inside the Mac client."""
+"""Build the Mac client's relocatable, offline inference environment."""
 
-import hashlib
 import os
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.request
 from pathlib import Path
 
-from package_engine import package
+from desktop_download import digest, verified_download
+from package_engine import ROOT, package
 
-UV_VERSION = "0.11.8"
-UV_ARCHIVE_SHA256 = (
-    "c729adb365114e844dd7f9316313a7ed6443b89bb5681d409eebac78b0bd06c8"
+PYTHON_BUILD = "20260414"
+PYTHON_VERSION = "3.12.13"
+PYTHON_ASSET = f"cpython-{PYTHON_VERSION}%2B{PYTHON_BUILD}-aarch64-apple-darwin-pgo%2Blto-full.tar.zst"
+PYTHON_SHA256 = (
+    "612b1af85f33fe57351c0e8e40677c95d9ef63774c1f13ae8054c59c785a84ca"
 )
-UV_LICENSES = {
-    "LICENSE-APACHE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
-    "LICENSE-MIT": "014835144877ea9c926d027ece3e1a26290cf481",
-}
+STDLIB = "lib/python3.12"
+
+
+def python_archive(work):
+    """Return the pinned CPython distribution and its redistribution notices."""
+    return verified_download(
+        work,
+        f"cpython-{PYTHON_VERSION}-arm64-full.tar.zst",
+        f"https://github.com/astral-sh/python-build-standalone/releases/download/{PYTHON_BUILD}/{PYTHON_ASSET}",
+        PYTHON_SHA256,
+    )
+
+
+def install_runtime(stage, work, temp):
+    """Install only the portable runtime and hash-locked inference wheels."""
+    # macOS bsdtar reads zstd. The archive also includes compiler inputs which
+    # the installed app never uses. Preserve upstream redistribution notices.
+    subprocess.run(
+        [
+            "/usr/bin/tar",
+            "-xf",
+            python_archive(work),
+            "-C",
+            temp,
+            "--exclude",
+            "*/site-packages/*",
+            "--exclude",
+            "*/ensurepip/*",
+            "--exclude",
+            "*/idlelib/*",
+            "--exclude",
+            "*/tkinter/*",
+            "--exclude",
+            "*/_tkinter*.so",
+            "--exclude",
+            "*/config-3.12-darwin/*",
+            "python/install/bin/python3.12",
+            "python/install/lib/libpython3.12.dylib",
+            f"python/install/{STDLIB}",
+            "python/licenses",
+            "python/PYTHON.json",
+        ],
+        check=True,
+    )
+    runtime = stage / "python"
+    (temp / "python/install").rename(runtime)
+    notices = stage / "licenses/cpython-build"
+    (temp / "python/licenses").rename(notices)
+    (temp / "python/PYTHON.json").rename(notices / "PYTHON.json")
+    for alias in ("python", "python3"):
+        (runtime / "bin" / alias).symlink_to("python3.12")
+    site = runtime / STDLIB / "site-packages"
+    site.mkdir(exist_ok=True)
+    requirements = temp / "inference-requirements.txt"
+    subprocess.run(
+        [
+            "uv",
+            "export",
+            "--locked",
+            "--no-default-groups",
+            "--extra",
+            "inference",
+            "--no-emit-project",
+            "--no-header",
+            "--no-annotate",
+            "--output-file",
+            requirements,
+        ],
+        cwd=ROOT,
+        stdout=subprocess.DEVNULL,
+        check=True,
+    )
+    subprocess.run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            runtime / "bin/python3.12",
+            "--target",
+            site,
+            "--require-hashes",
+            "--no-deps",
+            "--only-binary",
+            ":all:",
+            "--link-mode",
+            "copy",
+            "-r",
+            requirements,
+        ],
+        check=True,
+    )
+    # Wheel console scripts contain build-machine shebangs. The app only
+    # imports these packages and supplies its own relocatable CLI.
+    shutil.rmtree(site / "bin", ignore_errors=True)
+    for cache in site.rglob("__pycache__"):
+        shutil.rmtree(cache)
+    (site / "evoninfer-engine.pth").write_text("../../../../src\n")
+    requirements.rename(notices.parent / "inference-requirements.txt")
 
 
 def bundle(resources, work):
-    """Copy verified native binaries, source, dependency lock and uv notices."""
+    """Stage the same engine used in the standalone CLI with offline Python."""
     archive = work / "setup-engine.tar.gz"
     package(archive)
-    cached = work / f"uv-{UV_VERSION}-arm64.tar.gz"
-    if (
-        not cached.is_file()
-        or hashlib.sha256(cached.read_bytes()).hexdigest() != UV_ARCHIVE_SHA256
-    ):
-        tmp = cached.with_suffix(".partial")
-        url = f"https://github.com/astral-sh/uv/releases/download/{UV_VERSION}/uv-aarch64-apple-darwin.tar.gz"
-        with (
-            urllib.request.urlopen(url, timeout=120) as response,
-            tmp.open("wb") as out,
-        ):
-            shutil.copyfileobj(response, out)
-        if hashlib.sha256(tmp.read_bytes()).hexdigest() != UV_ARCHIVE_SHA256:
-            raise ValueError("Checksum mismatch for the uv runtime launcher")
-        os.replace(tmp, cached)
-    with tempfile.TemporaryDirectory(dir=work) as tmp:
+    with tempfile.TemporaryDirectory(dir=work) as folder:
+        temp = Path(folder)
         with tarfile.open(archive) as pkg:
-            pkg.extractall(tmp, filter="data")
-        (stage,) = Path(tmp).iterdir()
-        launcher = stage / "bin/uv"
-        launcher.parent.mkdir()
-        with tarfile.open(cached) as pkg, launcher.open("wb") as out:
-            shutil.copyfileobj(
-                pkg.extractfile("uv-aarch64-apple-darwin/uv"), out
-            )
-        launcher.chmod(0o755)
-        notices = stage / "licenses" / ("uv-" + UV_VERSION)
-        notices.mkdir()
-        for name, digest in UV_LICENSES.items():
-            cache = work / ("uv-" + UV_VERSION + "-" + name)
-            if not cache.exists():
-                with urllib.request.urlopen(
-                    f"https://raw.githubusercontent.com/astral-sh/uv/{UV_VERSION}/{name}",
-                    timeout=30,
-                ) as source:
-                    cache.write_bytes(source.read())
-            data = cache.read_bytes()
-            if (
-                hashlib.sha1(
-                    f"blob {len(data)}\0".encode() + data, usedforsecurity=False
-                ).hexdigest()
-                != digest
-            ):
-                raise ValueError("Invalid uv license file")
-            (notices / name).write_bytes(data)
+            pkg.extractall(temp, filter="data")
+        (stage,) = temp.iterdir()
+        install_runtime(stage, work, temp)
+        (stage / "START-HERE.txt").write_text(
+            "EvonWork includes its Python and Metal runtimes. Open EvonInfer → Model setup "
+            "to choose existing local weights or download them. From this folder run "
+            "./evoninfer selftest to check the bundled evaluation datasets.\n"
+        )
+        shutil.copyfile(stage / "START-HERE.txt", stage / "README.md")
+        manifest = stage / "SHA256SUMS"
+        with manifest.open("w") as out:
+            for path in sorted(stage.rglob("*")):
+                if path.is_file() and path != manifest:
+                    out.write(
+                        f"{digest(path)}  {path.relative_to(stage).as_posix()}\n"
+                    )
         destination = resources / "local-engine"
         if destination.exists():
             shutil.rmtree(destination)
-        shutil.move(str(stage), destination)
+        os.replace(stage, destination)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 from pathlib import Path
@@ -18,7 +19,7 @@ from evoninfer.client import NoRedirect, endpoint
 from evoninfer.store import Store
 
 
-def _serve(server, before_close=None):
+def _serve(server, before_close=None, *, owner_pipe=None):
     stopping = False
 
     def request_stop(_signal, _frame):
@@ -29,6 +30,8 @@ def _serve(server, before_close=None):
 
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, request_stop)
+    if owner_pipe:
+        _watch_owner(owner_pipe)
     server.timeout = 0.5
     try:
         while not stopping:
@@ -50,7 +53,10 @@ def _console(args):
         print("Open Studio at " + url, flush=True)
         if not args.no_browser:
             webbrowser.open(url)
-    _serve(server)
+    _serve(
+        server,
+        owner_pipe="EVONWORK_WINDOW_LIFELINE_FD" if args.desktop else None,
+    )
 
 
 def _open(port):
@@ -75,8 +81,9 @@ def _open(port):
     webbrowser.open(url)
 
 
-def _watch_setup_owner():
-    descriptor = os.environ.pop("EVONINFER_SETUP_LIFELINE_FD", None)
+def _watch_owner(variable):
+    """Stop this managed child when its exclusive parent pipe reaches EOF."""
+    descriptor = os.environ.pop(variable, None)
     if descriptor is None:
         return
     fd = int(descriptor)
@@ -90,18 +97,61 @@ def _watch_setup_owner():
     threading.Thread(target=watch, daemon=True).start()
 
 
-def _inference(args):
-    from evoninfer import preferences
-    from evoninfer.api import create_server
+def _build_backend(args, profile):
+    """Create a fresh tokenizer and guarded pool for a validated engine profile."""
     from evoninfer.engine.load import create
     from evoninfer.hardware import identity
-    from evoninfer.instance import model_lease
     from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
 
-    _watch_setup_owner()
+    backend = create(
+        profile["context"],
+        profile["max_tokens"],
+        profile["effort"],
+        profile["slots"],
+        not args.no_draft,
+    )
+    total = effective_limit(profile["total_mib"], identity()["ram_bytes"])
+    remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
+    os.environ["EVONINFER_METAL_LIMIT_MIB"] = str(
+        min(remaining, profile["metal_limit_mib"] or remaining)
+    )
+    weight_bytes = sum(
+        p.stat().st_size
+        for role in (("target",) if args.no_draft else ("target", "draft"))
+        for p in config.model_path(role).glob("*.safetensors")
+    )
+    guard = MemoryGuard(backend, total, profile["idle_seconds"])
+    guard.weight_bytes = weight_bytes
+    backend.guard = guard
+    backend.profile = dict(
+        profile,
+        dflash=not args.no_draft,
+        agent_profile=args.agent_profile,
+        kernel="Qwen4 M2 Max Metal archive"
+        if args.qwen4_m2max_bundle
+        else "NanoAttention Metal · affine Q4",
+    )
+    return backend
+
+
+def _inference(args):
+    from functools import partial
+
+    from evoninfer import preferences
+    from evoninfer.engine.host import EngineHost
+    from evoninfer.instance import model_lease
+
+    _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
     profile = preferences.launch(store, args)
     with model_lease(config.model_path("target")):
+        if args.agent_profile == "throughput":
+            os.environ.update(
+                EVONINFER_SEMANTIC_PREFIX="1",
+                EVONINFER_CONTINUATION_REPAIR="1",
+                EVONINFER_REQUEST_PROPOSALS="1",
+                NANO_DFLASH_FIRST_TOOL_EXACT="1",
+            )
         if args.qwen4_m2max_bundle is not None:
             bundle = args.qwen4_m2max_bundle.expanduser().resolve()
             if not (bundle / "manifest.json").is_file():
@@ -110,51 +160,20 @@ def _inference(args):
                 )
             os.environ["EVONINFER_QWEN4_M2MAX_BUNDLE"] = str(bundle)
         os.environ["EVONINFER_ENGINE_OWNER_PID"] = str(os.getpid())
-        backend = create(
-            profile["context"],
-            profile["max_tokens"],
-            profile["effort"],
-            profile["slots"],
-            not args.no_draft,
+        host = EngineHost(
+            profile, config.api_key(), store, partial(_build_backend, args)
         )
-        total = effective_limit(profile["total_mib"], identity()["ram_bytes"])
-        remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
-        os.environ["EVONINFER_METAL_LIMIT_MIB"] = str(
-            min(remaining, profile["metal_limit_mib"] or remaining)
+        print(
+            json.dumps(
+                {
+                    "state": "ready",
+                    "base_url": host.url(host.server),
+                    "model": config.MODEL,
+                }
+            ),
+            flush=True,
         )
-        guard = MemoryGuard(backend, total, profile["idle_seconds"])
-        guard.weight_bytes = sum(
-            p.stat().st_size
-            for role in (("target",) if args.no_draft else ("target", "draft"))
-            for p in config.model_path(role).glob("*.safetensors")
-        )
-        backend.guard = guard
-        try:
-            server = create_server(
-                profile["port"], backend, config.api_key(), store
-            )
-            backend.profile = dict(
-                profile,
-                dflash=not args.no_draft,
-                kernel="Qwen4 M2 Max Metal archive"
-                if args.qwen4_m2max_bundle
-                else "NanoAttention Metal · affine Q4",
-            )
-            url = f"http://127.0.0.1:{server.server_port}/v1"
-            store.set("local_endpoint", url)
-            print(
-                json.dumps(
-                    {"state": "ready", "base_url": url, "model": config.MODEL}
-                ),
-                flush=True,
-            )
-            _serve(server)
-        finally:
-            backend.gate.shutdown()
-            guard.close()
-            backend.abort()
-            backend.gate.wait_idle(5)
-            backend.close()
+        _serve(host)
 
 
 def _doctor():
@@ -183,21 +202,56 @@ def _doctor():
         )
 
 
-def _fetch():
+def _fetch(workers):
+    from evoninfer import model_files
+
+    stopped = threading.Event()
+    last = 0.0
+
+    def check():
+        if stopped.is_set():
+            raise InterruptedError(
+                "Download paused. Run models fetch again to resume."
+            )
+
+    def report(stage, filename, amount, total):
+        nonlocal last
+        now = time.monotonic()
+        if now - last >= 1 or amount == total and stage == "Verified":
+            print(
+                f"{stage} {filename} · {amount / (1 << 20):,.1f}/{total / (1 << 20):,.1f} MiB",
+                file=sys.stderr,
+                flush=True,
+            )
+            last = now
+
+    # Let worker threads checkpoint before the main thread exits on Ctrl-C.
+    previous = signal.signal(signal.SIGINT, lambda *_: stopped.set())
     try:
-        from huggingface_hub import snapshot_download
-    except ImportError as exc:
-        raise ValueError(
-            "Run uv sync --extra inference to install the model downloader"
-        ) from exc
-    for role, (repo, revision) in config.MODEL_FILES.items():
-        snapshot_download(
-            repo_id=repo,
-            revision=revision,
-            local_dir=config.model_path(role),
-            allow_patterns=["*.json", "*.safetensors", "*.jinja", "*.txt"],
-        )
-        print(f"Verified snapshot downloaded for {role} at {revision}")
+        for role, name in (("target", "MLX Q4"), ("draft", "DFlash2")):
+            destination = config.model_path(role)
+            check()
+            receipts = {}
+            snapshot = model_files.inventory(
+                name, receipts, install_dir=destination
+            )
+            if snapshot["remaining"] and os.environ.get(
+                "HF_HUB_OFFLINE", ""
+            ).upper() in ("1", "ON", "YES", "TRUE"):
+                raise ValueError(
+                    "Model bytes are missing while HF_HUB_OFFLINE is enabled"
+                )
+            model_files.prepare(
+                snapshot,
+                receipts,
+                receipts.__setitem__,
+                check,
+                report,
+                workers=workers,
+            )
+            print(f"Verified {role} at {snapshot['revision']} in {destination}")
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def _pi(args):
@@ -258,7 +312,7 @@ def main(argv=None):
         prog="evoninfer",
         description="Local agent inference and evaluation studio",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.2.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
@@ -271,6 +325,12 @@ def main(argv=None):
     )
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p = cmds.add_parser("serve", help="Start the native inference API")
+    p.add_argument(
+        "--agent-profile",
+        choices=("default", "throughput"),
+        default="default",
+        help="Enable measured cache checkpoints, target-verified proposals and bounded format repair.",
+    )
     p.add_argument(
         "--qwen4-m2max-bundle",
         metavar="DIRECTORY",
@@ -322,8 +382,17 @@ def main(argv=None):
     model_commands = cmds.add_parser(
         "models", help="Manage Qwen4-35B-A3B weights"
     ).add_subparsers(dest="action", required=True)
-    model_commands.add_parser(
-        "fetch", help="Download the pinned release target and draft"
+    from evoninfer import model_transfer
+
+    p = model_commands.add_parser(
+        "fetch", help="Download or resume the pinned release target and draft"
+    )
+    p.add_argument(
+        "--workers",
+        type=int,
+        choices=range(1, model_transfer.MAX_WORKERS + 1),
+        default=model_transfer.DEFAULT_WORKERS,
+        help="Maximum concurrent download connections (default: %(default)s)",
     )
     p = model_commands.add_parser(
         "precisions", help="Compare Qwen4 weight formats offline"
@@ -379,7 +448,7 @@ def main(argv=None):
             print(config.api_key())
         elif args.cmd == "models":
             if args.action == "fetch":
-                _fetch()
+                _fetch(args.workers)
             else:
                 from evoninfer import precision
 

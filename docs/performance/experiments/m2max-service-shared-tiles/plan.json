@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-warmed-api-cold-shared-projection-tiles",
+  "baseline": "Use the identical resident-prefix instrumentation worker, strict embedded archive and service profile from the reviewed four-worker service trace. The control uses the ordinary 64-row projection in all eligible long shared Q4 operations.",
+  "change": "Select the already state-checked 128-row shared Q4 tile for the candidate on the same worker. Leave model files, ordinary warmup, serving profile, numerical reduction, grader and all other runtime settings fixed.",
+  "hypothesis": "With the standard service warmup, measured first-prefill disk reads may be absent. Halving the workgroups unpacking shared weights could then shorten first-request GPU execution and the admission wait seen by other clients.",
+  "metric": "Within each seed pair compare correct jobs per minute, first graded request GPU prefill seconds, P95 ticket wall seconds, target dispatch counts, input fingerprints, all grades and request IDs. Retain per-frame paging to distinguish prefill wall from GPU execution.",
+  "controls": "Same 38-core GPU 96 GiB M2 Max, Q4 target and DFlash2, exact worker and archive as the verified service study. Eight fresh services, separate homes and warmups, four clients and eight tickets each. Pair order is 1217 ordinary/wide, 28301 wide/ordinary, 28301 ordinary/wide, 1217 wide/ordinary. No retries or deletions. Include CPU contention and sampled memory pressure.",
+  "decision_rule": "Advance the wide tile to the eight-seed crossover only if each of four pairs has at least 5% correct-throughput gain and 5% reduction in first graded GPU prefill seconds with no P95 regression, all 64 tickets and eight warmups correct, candidate-only wide dispatches, normal sampled pressure and no sustained external CPU contention. Retain failures and distinguish these two diagnostic seeds from independent holdout qualification.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "driver": "scripts/measure_m2_service_prefix.py",
+    "runbook": "scripts/measure_m2_agent.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "client": "src/evoninfer/client.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "receipt_binder": "scripts/check_m2_uplift.py",
+    "clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "reference": "docs/performance/experiments/m2max-service-prefix-residency/attempts/20261211T133221Z-f5146c3e/cases.json",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "numerical_reference": "docs/performance/experiments/m2max-wide-cold-projection/attempts/20261211T054903Z-4c26f21b/cases.json",
+    "tile": "scripts/experiments/m2max_wide_cold.metal"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_service_prefix.py",
+    "--source",
+    "docs/performance/experiments/m2max-service-prefix-residency/attempts/20261211T133221Z-f5146c3e/cases.json",
+    "--compare-tiles",
+    "--output",
+    "{output}"
+  ]
+}

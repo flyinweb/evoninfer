@@ -1,0 +1,40 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -11,7 +11,7 @@
+ const Knobs = knobs_mod.Knobs;
+ extern "c" fn fm_qwen4_m2max_literals(*anyopaque) bool;
+ 
+-const EightPath = enum { original, hyper, projections, convolution, chunks };
++const EightPath = enum { original, hyper, projections, convolution, chunks, vector, barrier };
+ fn eightPath(ctx: metal.Context) EightPath {
+     if (!fm_qwen4_m2max_literals(ctx.handle)) return .original;
+     const value = std.c.getenv("EVON_M2_EIGHT_PATH") orelse return .original;
+@@ -5857,6 +5857,13 @@
+ 
+ /// Fused steps (plan.zig); each kernel reproduces the reference arithmetic.
+ fn encodeFused(self: *Engine, step: plan.Step, row0: u32, rows: u32) !void {
++    if (self.eight_path == .barrier and rows >= 5 and rows <= 8 and step == .hyper_down_gate) {
++        self.eight_path_calls += 1;
++        self.ctx.nano_dispatch_flags = null;
++        try encodeFusedRows(self, step, row0, rows);
++        self.force_barrier = true;
++        return;
++    }
+     // These two projections are independent across rows. The recurrent,
+     // attention and token positions still consume all eight rows together.
+     if (rows == 8 and ((self.eight_path == .hyper and step == .hyper_down_gate) or
+@@ -6551,7 +6558,13 @@
+                 const al16 = p.w % 16 == 0 and p.s % 2 == 0 and p.b % 2 == 0;
+                 if (p.n == 8192) {
+                     if (!self.wide_gpu and stream_q4 and al16 and rows >= 5 and rows <= 8) {
+-                        try gpu.dispatch(self.ctx, "mk_m1_hyper_down_gate_sk8_mma_al16", &.{ qb[0], qb[1], qb[2], self.arena }, &p, ((@as(usize, p.m) + 7) / 8) * 256, 256);
++                        // Alternative single launch, same input/output row span and bindings.
++                        if (self.eight_path == .vector and p.m % 2 == 0) {
++                            self.eight_path_calls += 1;
++                            try gpu.dispatch(self.ctx, "mk_m1_hyper_down_gate_v8_al16", &.{ qb[0], qb[1], qb[2], self.arena }, &p, (@as(usize, p.m) / 2) * 256, 256);
++                        } else {
++                            try gpu.dispatch(self.ctx, "mk_m1_hyper_down_gate_sk8_mma_al16", &.{ qb[0], qb[1], qb[2], self.arena }, &p, ((@as(usize, p.m) + 7) / 8) * 256, 256);
++                        }
+                     } else if (stream_q4 and al16 and p.m % 2 == 0) {
+                         const k: [:0]const u8 = if (rows <= 4) "mk_m1_hyper_down_gate_v4_al16" else "mk_m1_hyper_down_gate_v8_al16";
+                         try gpu.dispatch(self.ctx, k, &.{ qb[0], qb[1], qb[2], self.arena }, &p, (@as(usize, p.m) / 2) * 256, 256);

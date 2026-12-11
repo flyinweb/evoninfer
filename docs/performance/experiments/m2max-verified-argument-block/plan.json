@@ -1,0 +1,23 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-qwen4-same-build-four-clients",
+  "baseline": "The frozen release-source M2 Max profile measured 64/64 at 43.23684 correct jobs/min with four clients. The absolute pooled target for an additional 40 percent is 60.53158. Run a fresh control beside the candidate for each seed.",
+  "change": "Keep these exact Q4 and DFlash2 weights and embedded Metal archive. For greedy, reasoning-off structured tool requests try the sole string literal from the caller's message when the schema has exactly one string field. Propose the complete tool syntax to the native target in one block of up to 32 rows. Keep the existing target acceptance, repair and output parser. Preserve tool observations and all other generation policies.",
+  "hypothesis": "Sending a complete plausible argument block to the 38-core M2 Max can amortize target launches over more verified rows. Wider GPU verification could also add overhead or change greedy output. A proposed literal is never trusted as an answer.",
+  "metric": "Pooled correct jobs per wall minute and per-case P95 using the existing grader, plus completion count, hint acceptance and GPU time from every turn. Review development and independent holdout separately.",
+  "controls": "Use the eight frozen CI seeds, eight tickets per seed, four clients, context 16384, cap 256 and 160 reference lines. Alternate incumbent/candidate order by seed with a fresh process, empty state directory and the standard untimed warmup every time. Keep the same binary, fusion library, archive, API, weights and scope rules on both arms. Compare case fingerprints to the frozen source record. No prior replies, prestaged benchmark prefixes or grader inputs are available to the proposer.",
+  "decision_rule": "Record every attempt. Require all 64 passes and successful warmups, at least 40 percent gain separately on both cohorts versus fresh and published release-source controls, and no P95 regression before a full quality retest. Retain a smaller consistent gain only as an experimental component pending broad workloads. Do not publish a release or record from this comparison alone.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_agent.py"
+  },
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_agent.py", "--candidate", "argument-block", "--output", "{output}"]
+}

@@ -1,0 +1,16 @@
+{
+	admin off
+}
+
+http://:18768 {
+	bind 127.0.0.1
+	handle /v1/* {
+		reverse_proxy 127.0.0.1:18767 {
+			header_up Host 127.0.0.1:18767
+			flush_interval -1
+		}
+	}
+	handle {
+		respond 404
+	}
+}

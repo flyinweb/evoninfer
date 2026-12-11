@@ -2,17 +2,20 @@
 
 import contextlib
 import fcntl
+import json
 import os
 import signal
 import subprocess
 import threading
 import time
 import uuid
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
-from evoninfer import config, model_files, setup_plan
+from evoninfer import config, model_files, preferences, setup_plan
 from evoninfer import setup_runtime as runtime
 from evoninfer.connection import Connection
+from evoninfer.http import RequestError
 
 
 class Setup:
@@ -68,6 +71,98 @@ class Setup:
             except BlockingIOError:
                 pass
         return job
+
+    def restart(self, value):
+        """Apply only the saved local profile and verify the replacement runtime."""
+        current = self.connection.credentials()
+        if not self.local():
+            raise PermissionError("Select the local engine to restart it")
+        rid = value.get("runtime_id")
+        if not isinstance(rid, str) or not rid:
+            raise ValueError("Refresh Settings to identify the running engine")
+        try:
+            lock = self._lock()
+        except BlockingIOError as error:
+            raise RequestError(
+                "Local setup is busy. Try again when it finishes.", 409
+            ) from error
+        with lock:
+            saved = preferences.read(self.store)
+            if (
+                type(value.get("revision")) is not int
+                or value["revision"] != saved["revision"]
+            ):
+                raise RequestError(
+                    "Settings changed. Refresh before restarting.", 409
+                )
+            profile = saved["profile"]
+            target = f"http://127.0.0.1:{profile['port']}/v1"
+            try:
+                with self.connection.open(
+                    "/nano/restart",
+                    "POST",
+                    {"runtime_id": rid, "profile": profile},
+                    expected=current[0],
+                    timeout=90,
+                ) as response:
+                    result = json.loads(response.read(16384))
+            except HTTPError as error:
+                with error:
+                    body = json.loads(error.read(16384))
+                raise RequestError(
+                    body.get("error", {}).get(
+                        "message", "Engine restart failed"
+                    ),
+                    error.code,
+                ) from error
+            if (
+                result.get("endpoint") != target
+                or not result.get("runtime_id")
+                or result["runtime_id"] == rid
+            ):
+                raise ConnectionError(
+                    "Unexpected restart receipt from the local engine"
+                )
+            fresh = Connection(target, current[1]).request(
+                "/nano/diagnostics", timeout=15
+            )
+            if fresh["runtime_id"] != result["runtime_id"] or any(
+                fresh.get("engine_profile", {}).get(k) != v
+                for k, v in profile.items()
+            ):
+                raise ConnectionError(
+                    "The restarted engine has not confirmed the saved settings"
+                )
+            if self.connection.credentials() == current:
+                self.connection.configure(target, current[1])
+            return {
+                "runtime_id": fresh["runtime_id"],
+                "context": fresh["context"],
+                "endpoint": target,
+            }
+
+    def start_saved(self):
+        """Start verified local weights, or return the setup review when choices are needed."""
+        if not self.local():
+            raise PermissionError("Select the local engine to start it")
+        previous = self.store.setting("setup_last_ready", {}) or {}
+        choice = previous.get("choice")
+        if not choice or choice.get("intent") != "serve":
+            return {"review_required": True}
+        profile = preferences.read(self.store)["profile"]
+        plan = setup_plan.review(
+            self.store,
+            self.connection,
+            choice | {k: profile[k] for k in ("context", "slots", "total_mib")},
+        )
+        if (
+            plan["download"]
+            or plan["blocks"]
+            or plan["experimental"]
+            or runtime.installation()["dependencies"]
+        ):
+            return {"review_required": True}
+        return self.start({"choice": plan["choice"], "token": plan["token"]})
 
     def start(self, value):
         """Replan under lock before any download, install or inference request."""
@@ -179,10 +274,15 @@ class Setup:
         def report(stage, detail, completed=None, total=None):
             nonlocal last_update
             now = time.monotonic()
-            if (stage, detail) == (
-                job["stage"],
-                job["detail"],
-            ) and now - last_update < 0.35:
+            transfer_stages = ("Downloading", "Verifying", "Verified")
+            if now - last_update < 0.35 and (
+                (stage, detail) == (job["stage"], job["detail"])
+                or (
+                    stage in transfer_stages
+                    and job["stage"] in transfer_stages
+                    and completed != job["total"]
+                )
+            ):
                 return
             job.update(stage=stage, detail=detail)
             if completed is not None:
@@ -210,7 +310,12 @@ class Setup:
 
                         folders.append(
                             model_files.prepare(
-                                snapshot, receipts, save, check, progress
+                                snapshot,
+                                receipts,
+                                save,
+                                check,
+                                progress,
+                                workers=choice["download_workers"],
                             )
                         )
                         base += snapshot["bytes"]

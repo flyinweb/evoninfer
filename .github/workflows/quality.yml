@@ -27,7 +27,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with: { python-version: '3.12' }
       - run: uv sync --locked
-      - run: uv run playwright install --with-deps chromium
+      - run: uv run playwright install --with-deps chromium webkit
       - run: uv run pytest -m browser
       - run: npm ci --prefix desktop
       - run: desktop/node_modules/.bin/prettier --check 'src/evoninfer/static/*.{css,html,js}'

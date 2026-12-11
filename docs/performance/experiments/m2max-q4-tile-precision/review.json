@@ -1,0 +1,16 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T195418Z-c243d06c": "13a47a4b5ff0196bdf93ad498565a60c31bfb60191e06e9accf158305011d614",
+    "20261210T195539Z-da558050": "6f70fbbb3462d58e58bf1e4c71800666e52af5818c2a6b12410e8273bc7d80f3"
+  },
+  "observation": "The three long inputs together took 6.862 and 7.628 s on the control, 7.168 and 7.473 s with packed extraction, and 6.905 and 7.169 s with FP16 operands. All 30 greedy IDs and all six warmups matched. Packed extraction preserved every score. On the 3268-token prompt, the half candidate changed 248320 of 248320 scores (maximum absolute difference 3.1837, RMS 0.6258); this reproduced in both workers. The first attempt stopped before starting an arm when process isolation hid the resolved model directories.",
+  "limits": "A total over three frozen lengths is a same-input diagnostic. The fully correct token on each of five prefixes does not establish behavioral equivalence for generated sequences. Control drift between the two blocks was material. No end-to-end throughput gain is attributable to either tile.",
+  "lesson": "Keep the shared FP32 gate. Neither paired layout beat its matched control in both orders. Halving threadgroup storage and narrowing operands altered target scores, and packed half-lane extraction alone did not earn its place.",
+  "next": "Measure a bounded joint target forward at the actual API with matched present-day controls, complete argument verification and explicit rollback probes. Preserve the verified-only proposal result independently of the experimental Metal tile.",
+  "evidence": {
+    "docs/performance/experiments/m2max-q4-tile-precision/attempts/20261210T195418Z-c243d06c/cases.json": "500dca66b45abf4d8d0eb03e49020c9b6160c6fb65b3f119b68c75092368e301",
+    "docs/performance/experiments/m2max-q4-tile-precision/attempts/20261210T195539Z-da558050/cases.json": "d00f50facba33f00766dcad0013af74f109d7b56f44b867567b6512a3f7dbe02"
+  },
+  "claims": []
+}

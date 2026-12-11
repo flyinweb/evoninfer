@@ -1,0 +1,17 @@
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -560,9 +560,11 @@
+                     .stop_token = stop_tok,
+                     .sampler = if (sampler_val) |*s| s else null,
+                     .sampler_gpa = gpa,
+-                    .verify_cap = request.verify_cap, .lookup_width = request.lookup_width,
+-                    .lookup_prompt = history.items, .hint_width = request.hint_width,
+-                    .hint_ids = request.hint_ids, .hint_after_start = request.hint_after_start,
++                    .verify_cap = if (joint_attempted and verified == 0) 1 else request.verify_cap,
++                    .lookup_width = if (joint_attempted and verified == 0) 0 else request.lookup_width,
++                    .lookup_prompt = history.items, .hint_width = if (joint_attempted and verified == 0) 0 else request.hint_width,
++                    .hint_ids = if (joint_attempted and verified == 0) &.{} else request.hint_ids,
++                    .hint_after_start = request.hint_after_start,
+                     .moe_mode = request.moe_mode, .route_probe = request.route_probe,
+                 });
+                 count += res.count;

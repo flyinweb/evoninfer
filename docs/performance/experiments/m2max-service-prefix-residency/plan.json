@@ -1,0 +1,45 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-ci-prefill-attribution",
+  "baseline": "Use the reviewed resident-prefix instrumentation worker, ordinary 64-row shared projection, vector eight-token gate, bounded short kernels and target-verified argument proposal. Compare the first actually served graded HTTP request with the following requests within each fresh service. Grade the unchanged CI-ticket runbook and bind its fingerprints to the frozen EvonInfer control.",
+  "change": "Observe the native payload and return of each real API exchange. Keep absolute process counters immediately before and after prefill, summed Metal command-buffer intervals, native phase times, HTTP admission timing, logical cache state and hashes of input and output IDs. Include the untimed standard warmup and all native chunks. This experiment changes observation only.",
+  "hypothesis": "The isolated first-prefix paging effect may survive the ordinary API warmup on the long shared Agent prompt. If it does, the first graded request could dominate prefill and show substantial process disk reads in both repetitions of both seeds. Otherwise separate the queue, GPU and decode work before considering any loader intervention.",
+  "metric": "For each of four workers report the first measured request's fraction of all graded native prefill seconds, its GPU seconds, page-ins and disk bytes. Bind the slowest complete ticket (nearest-rank P95 with eight tickets) to its two request IDs and their server queue, native prefill, decode and HTTP times. Retain every case and report correct jobs over measured wall time, independently for each seed. Phase sums across queued requests do not measure critical-path time.",
+  "controls": "38-core GPU, 96 GiB M2 Max, verified MLX Q4 target and DFlash2, 16384 context, one owner, four clients, 160 reference lines, eight tickets per seed, ordinary one-generation warmup, low-level strict Metal archive, 2048 first checkpoint and the throughput runbook. Use four fresh isolated homes with private cache in ABBA seed order 1217, 28301, 28301, 1217. No OS cache purges, read-ahead, training, forced output or changed grader. Retain every attempt and sampled external CPU and kernel memory pressure. Hashing the model before timing can warm the OS file cache.",
+  "decision_rule": "Associate a repeatable first-use paging signature with these two seeds only if the first measured request accounts for at least 50% of all timed native prefill wall time AND at least 128 MiB of process disk reads within that request's prefill in each of all four fresh workers. Require four correct warmups, all 32 tickets, every request and native frame bound, the same pipelines, normal sampled pressure and no sustained outside CPU contention. Disk bytes are not wait durations. If this fails, do not prioritize weight read-ahead on these service samples. Retain positive and negative results; do not infer a +40% or public peak from this study.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "driver": "scripts/measure_m2_service_prefix.py",
+    "runbook": "scripts/measure_m2_agent.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "client": "src/evoninfer/client.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "receipt_binder": "scripts/check_m2_uplift.py",
+    "clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "reference": "docs/performance/experiments/m2max-resident-prefix-replay/attempts/20261211T093912Z-59acba8d/cases.json",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_service_prefix.py",
+    "--source",
+    "docs/performance/experiments/m2max-resident-prefix-replay/attempts/20261211T093912Z-59acba8d/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

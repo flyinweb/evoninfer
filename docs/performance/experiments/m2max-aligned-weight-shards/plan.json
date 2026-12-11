@@ -1,0 +1,42 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-qwen4-q4-whole-shard-alignment",
+  "baseline": "Use the same native worker with ordinary memory-mapped Q4 weights, original linear and MoE realignment, bounded verifier and the proven archive. Seed 1208 ticket one has independent full target, draft and vocabulary references at two cold boundaries and after a warm suffix and its real next token.",
+  "change": "Allocate a single shared Metal backing per misaligned target shard, copy each canonical tensor once at 16-byte alignment, and release the raw mapping immediately. Keep already-aligned shards and the draft memory mapped. The audit worker compares every copied tensor byte before unmapping. Both timed modes use exactly the same worker, bundle, cache, weights and request sequence.",
+  "hypothesis": "Retaining both raw buffers and aligned subsets can charge the same Q4 expert tensors twice to Metal. Aligning the original tensor views once may reduce steady model allocation by over 12 GiB. Cache warmth and physical placement can separately affect native wall time and charged physical footprint.",
+  "metric": "Record original file tensor counts and logical bytes, actual copies and byte verifications, padding, both legacy additional alignment buffer sizes, allocated Metal bytes and OS physical footprint. Measure startup through a real 64-token first response, then native prefill time at 2048, 1189 and 31 rows. Record external activity, archive hits and misses, all 248320 FP32 logits and the complete FP32 target and physical DFlash2 cartridges before and after a following greedy token.",
+  "controls": "One owner, 64 GiB Metal limit, untouched catalog-verified target and draft. One fresh untimed audit owner then ordinary/aligned/aligned/ordinary as four independent starts. Reset on the cold 2048-row input following the warmup and restore the identical 3237-row cartridge before the 31-row suffix. The timer for first response includes process startup, native work and IPC. Native prefill times exclude fingerprints. Include all failures and warmups.",
+  "decision_rule": "Require exact independent state at all four boundaries in every worker, positive archive hits with zero misses, and byte comparison of every relocated tensor in the audit. Investigate service integration for a reduction of at least 12 GiB in actual allocated Metal bytes in both order pairs with cold combined native throughput at least 95 percent of control in both. Record changes in physical footprint and initial response separately. Memory savings or isolated native latencies do not qualify an Agent throughput claim.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "driver": "scripts/measure_m2_shard_layout.py",
+    "patch": "scripts/experiments/m2max_shard_layout.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "source": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "loader": "native/nanoattention/src/mega/loader.zig",
+    "weights": "native/nanoattention/src/weights.zig",
+    "engine": "native/nanoattention/src/mega/exec.zig",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_shard_layout.py",
+    "--source",
+    "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-short-shared-projection-pairs",
+  "baseline": "The 79-way gate-only intervention failed at 9, 12, 15 and 16 rows. In that study and the ordinary bounded control even the layer-zero conv0 ring varied between fresh workers; its source is the first group of shared QKV projections. Splitting the complete forward restored the two-request oracle but spent 0.913/0.867 seconds across the four affected widths versus 0.720/0.710 seconds on the original controls.",
+  "change": "Keep the eight-row vector gate and split hyperconnection projection enabled in both arms. Split only the row-independent grouped projections at 9 through 16 rows into eight and the remainder on the same Metal worker, leaving convolution, recurrent GDN, draft and the rest of the full forward together. Record separate native gate and grouped projection counters.",
+  "hypothesis": "If the first shared projection group is also unstable it may be possible to recover the first-layer conv0 ring without executing the complete target twice. Early ring stability alone cannot establish a stable full model.",
+  "metric": "At all eight affected widths, record full-vocabulary digests and argmaxes, first-layer conv0 and rec0 digests, all 102 live target tensors and physical draft bytes, then repeat the full state and vocabulary after one real next token. Four repeats per worker. Sum non-warmup prefill times by matched pair and retain selector counts and both bypasses.",
+  "controls": "Same worker and Metal archive in both arms. ABBA fresh processes with the reverse order of all widths in the second pair, 8 through 16 and then 31. Restore the same independent target/draft checkpoint at 3237. Both gate-only workers separately execute eight rows and then the remainder at every width 9 through 16. Verify original FP32 prefix digests and pinned source Q4/DFlash2 shards.",
+  "decision_rule": "Check repeated equality within each candidate width separately from agreement with the two-request reference. Require stable conv0, full scores, argmax and entire state through the following token before treating a candidate as an exact replacement; separately report if only an early boundary is recovered. Require actual projection selections only on the candidate, and gate selections on both arms at all eligible widths. No end-to-end throughput claim.",
+  "inputs": {
+    "worker": "${EVON_SPARSE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_SPARSE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_SPARSE_BUILD}/bundle/pipelines.metallib",
+    "shader": "scripts/experiments/m2max_qsa_direct.metal",
+    "selector": "scripts/experiments/m2max_qsa_direct.patch",
+    "driver": "scripts/measure_m2_sparse_attention.py",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "stock_shader": "native/nanoattention/src/mega/qwen4.metal",
+    "oracle": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "input": "scripts/measure_m2_prefill.py",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "model_pins": "src/evoninfer/data/setup-files.json",
+    "prior_cases": "docs/performance/experiments/m2max-split-gate16/attempts/20261210T234550Z-6bdba6cd/cases.json",
+    "gate_patch": "scripts/experiments/m2max_split_gate16.patch",
+    "projection_patch": "scripts/experiments/m2max_split_projections.patch",
+    "bounded_reference": "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "graph": "native/nanoattention/src/mega/qwen4_moe.zig"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_sparse_attention.py",
+    "--projection-pairs",
+    "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "--oracle",
+    "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

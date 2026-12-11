@@ -1,0 +1,13 @@
+{
+  "decision": "reject",
+  "attempts": {"20261210T075606Z-0cbb5e21": "44fcad28e23e46e8ef28270eb578919c1f1e2b4e9a568801a6ef68da41eac7b6"},
+  "observation": "In the first on/off/off/on block all four warmups passed and all 16 tickets passed. The arms generated 718, 686, 1248 and 1240 tokens. The two off arms had identical first input and native suffix hashes, zero history-hint rounds and differing first completions at token 20. The two on arms also diverged at token 20. In the second block every graded ticket passed. The two off arms produced identical first completions but used 979 and 560 tokens over the four tickets. The first on arm in this second block failed its separate warmup.",
+  "limits": "Four tickets on one synthetic seed, one reference Mac and an instrumented source frontend. A warmup failure is included in the second block. Each arm is a diagnostic and cannot enter the 32-ticket peak ranking.",
+  "lesson": "Disabling the adaptive early cut is insufficient for deterministic execution on this worker. Preserve negative experiments. Identical first completions can still lead to very different costs later in the conversation.",
+  "next": "Find the first subsequent turn with identical predecessor tokens and differing outputs. At that boundary record the actual verifier row widths and target top-two margin. Replay that frozen prefix with one verification row, then compare the live continuation. Retest any fix on both full seeds and the signed artifact.",
+  "evidence": {
+    "docs/evidence/recurrent-dcut-abba.json": "c963f9e80e10ef0606bae48ca8c2b57a90baba1093a18696e21ddc0334dd719f",
+    "docs/performance/experiments/recurrent-dflash-early-cut/attempts/20261210T075606Z-0cbb5e21/cases.json": "9da760b52dd9669059b8029564cfdef3e380ff453f2d9a69a95ce19107653ea1"
+  },
+  "claims": []
+}

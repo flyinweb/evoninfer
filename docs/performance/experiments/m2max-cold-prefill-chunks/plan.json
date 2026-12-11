@@ -1,0 +1,45 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-full-state-cold-prefill-batches",
+  "baseline": "The frozen ordinary 2048-row preset on the verified bounded-Q4 worker and unchanged DFlash2 reproduces external complete target, physical draft, and full-vocabulary states for a real 3268-token tool input. The earlier single 4096-row experiment lost both timing and numerical equivalence.",
+  "change": "Set only the native maximum number of target prefill rows (512, 1024 or 1536) in a temporary copy of the original preset. Leave the frontend, entered tokens, model files, archive, checkpoint locations and ordinary weight layout unchanged.",
+  "hypothesis": "Smaller cold matrices and activation arenas could improve M2 Max locality and memory use. Extra forwards and different reductions may lose performance or alter rounding. Native counters and complete checkpoints identify either effect.",
+  "metric": "For each independent worker measure the combined native duration of 2048 and 1189 fresh cold rows, the first response wall time, actual forwards, allocations and FP32 score deltas. Hash all target and draft state and input tokens at 2048, 3237, the real 31-row suffix and the following greedy row.",
+  "controls": "First development input from the already reviewed native trajectory, seed 1208 ticket index one. Use ten fresh workers in orders 2048/1536/1024/512/2048 then 2048/512/1024/1536/2048. Every phase uses external state and vocabulary hashes. Each control must reproduce that reference. Record competing host activity and all attempts, including errors.",
+  "decision_rule": "Compare each candidate with the arithmetic mean duration of the two bracketing 2048-row controls independently in each order. Require at least 15% higher combined cold native throughput in both orders, all four exact checkpoint matches each time, and the expected ceil(rows/batch) native forward counts before an API crossover. Report numerical differences even if the greedy token agrees. Timing under load cannot qualify release.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "source": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "driver": "scripts/measure_m2_prefill_chunks.py",
+    "probe": "scripts/measure_m2_shard_layout.py",
+    "reference_worker": "docs/performance/experiments/m2max-selective-weight-pages/attempts/20261211T012227Z-ec54afa8/cases.json",
+    "score": "scripts/profile_m2_agent_kernels.py",
+    "differences": "scripts/profile_m2_tool_decode.py",
+    "native": "native/nanoattention/src/mega/dflash2.zig",
+    "frontend": "scripts/measure_m2_prefill.py"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_prefill_chunks.py",
+    "--source",
+    "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "--worker-source",
+    "docs/performance/experiments/m2max-selective-weight-pages/attempts/20261211T012227Z-ec54afa8/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

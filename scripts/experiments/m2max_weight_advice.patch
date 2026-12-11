@@ -1,0 +1,45 @@
+--- a/native/nanoattention/src/weights.zig
++++ b/native/nanoattention/src/weights.zig
+@@ -101,2 +101,3 @@
+     shards: std.ArrayList(Shard) = .empty,
++    weight_advice: @import("evon_weight_advice.zig").Advice = .{},
+     bytes: usize = 0,
+@@ -151,2 +152,3 @@
+         errdefer header.deinit();
++        try self.weight_advice.submit(self.allocator, mapping, &header);
+         const buffer = try ctx.wrap(mapping);
+--- a/native/nanoattention/src/metal.m
++++ b/native/nanoattention/src/metal.m
+@@ -17,3 +17,13 @@
+ #include <sys/resource.h>
++
++int fm_weight_read_ahead(void *start, size_t length) {
++    return madvise(start, length, MADV_WILLNEED);
++}
++
++uint64_t fm_worker_peak_bytes(void) {
++    struct rusage_info_v4 usage = {0};
++    if (proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) != 0) return 0;
++    return usage.ri_lifetime_max_phys_footprint;
++}
+-
++
+ int fm_prefill_usage(uint64_t *pageins, uint64_t *disk_read_bytes, uint64_t *physical_bytes) {
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -15,2 +15,3 @@
+ extern "c" fn fm_prefill_usage(*u64, *u64, *u64) c_int;
++extern "c" fn fm_worker_peak_bytes() u64;
+ const PrefillUsage = struct {
+@@ -101,2 +102,5 @@
+     prefill_gpu_seconds: f64 = 0,
++    weight_advice_bytes: usize = 0,
++    weight_advice_ranges: usize = 0,
++    worker_peak_bytes: u64 = 0,
+     prefill_usage_before: ?PrefillUsage = null,
+@@ -701,2 +705,5 @@
+         .prefill_gpu_seconds = prefill_gpu_seconds,
++        .weight_advice_bytes = engine.store.weight_advice.bytes,
++        .weight_advice_ranges = engine.store.weight_advice.calls,
++        .worker_peak_bytes = fm_worker_peak_bytes(),
+         .prefill_usage_before = usage_before,

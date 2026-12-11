@@ -1,0 +1,38 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-agent-decode-kernel-attribution",
+  "baseline": "Raw serial queue evidence assigned 34.137 s of 109.929 s to native decode across 128 real API requests; earlier hardware counters covered prefill. Use the verified-argument frontend and the real first CI transaction at development seed 1208 as the reference.",
+  "change": "Activate existing Metal encoder counters only after prefill completes on the selected generation request. Capture both actual native token frames, hint widths, user-supplied observation and verdict through the ordinary frontend. Replay each target phase in its own worker ending immediately after the selected response. Retain normal unprofiled references and a zero-generation control.",
+  "hypothesis": "Useful decode optimizations require distinguishing GPU work in the model-selected tool call from GPU work that converts an actual tool result into the final answer. Their dominant kernel and verification mix may differ.",
+  "metric": "Complete hardware encoder timestamps per function, invocation counts, shares, failed and invalid dispatches, plus attempted and accepted native hint/speculative tokens. Compare full initial and terminal vocabularies, all generated IDs and cache positions for both phases. Use instrumented GPU data only for attribution.",
+  "controls": "One frozen production-rendered ticket and its correct tool result; one source worker captures actual request frames and grades both responses before replay. Original 4-bit MLX target, DFlash2 and strict archive; same patched worker on and off. Exclude prefill by hardware profiler start and terminate immediately after the selected decode. Instrument tool-call then result, and repeat in reverse. The zero-output control measures cleanup-only dispatches.",
+  "decision_rule": "Identify a hot operator only when complete encoder counters are valid, the zero-token control contributes no unaccounted work, and both repeated phase runs match the entire unprofiled vocabulary and generated IDs. Name rank, fraction and count separately per phase. Numerical divergence or lost grading blocks using that profile to qualify an optimization. No throughput record follows from profiling.",
+  "inputs": {
+    "worker": "${EVON_DECODE_PROFILE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_DECODE_PROFILE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_DECODE_PROFILE_BUILD}/bundle/pipelines.metallib",
+    "driver": "scripts/profile_m2_tool_decode.py",
+    "patch": "scripts/experiments/m2max_decode_profile.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "counter": "native/nanoattention/src/metal.m",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "frontend": "src/evoninfer/engine/backend.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "prior": "docs/performance/experiments/m2max-batch-opportunities/review.json"
+  },
+  "retain_inputs": [
+    "worker"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/profile_m2_tool_decode.py",
+    "--output",
+    "{output}"
+  ]
+}

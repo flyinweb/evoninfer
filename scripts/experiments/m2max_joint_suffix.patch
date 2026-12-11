@@ -1,0 +1,138 @@
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -126,6 +126,9 @@
+     qwen4_m2max_archive_hits: u32 = 0,
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
++    joint_attempted: bool = false,
++    joint_verified: usize = 0,
++    joint_target_seconds: f64 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -308,6 +311,44 @@
+     return out.items;
+ }
+ 
++// Try a terminal proposal only while the entire prefix has a recoverable,
++// scope-matched checkpoint. The packed input still uses causal attention.
++fn canVerifySuffix(req: Request, engine: *exec.Engine, d: *dflash2.Draft, tail: []const u32) bool {
++    const hint = req.hint_ids;
++    if (!fm_qwen4_m2max_literals(engine.ctx.handle) or !req.reset or req.return_logits or req.stream or
++        req.kv_in != null or req.kv_out != null or req.images.len != 0 or req.temperature != 0 or
++        req.presence_penalty != 0 or req.frequency_penalty != 0 or req.repetition_penalty != 1 or
++        req.max_thinking_tokens != 0 or req.hint_after_start or req.route_probe or req.moe_mode != 0 or
++        req.verify_cap != 0 or req.lookup_width != 0 or req.hint_width != 32 or tail.len == 0 or
++        hint.len < 3 or hint.len > 48 or hint.len > req.max_tokens or tail.len > 64) return false;
++    const rows = tail.len + hint.len;
++    const eos = engine.program.meta.eos;
++    for (hint[0 .. hint.len - 1]) |id| if (std.mem.indexOfScalar(u32, eos, id) != null) return false;
++    return std.mem.indexOfScalar(u32, eos, hint[hint.len - 1]) != null and rows <= engine.batch and
++        rows <= d.capture_cap and rows <= engine.context - engine.position and !cancel_requested.load(.seq_cst);
++}
++
++fn verifySuffix(engine: *exec.Engine, d: *dflash2.Draft, tail: []const u32, hint: []const u32) !bool {
++    var packed_ids: [112]u32 = undefined;
++    const rows = tail.len + hint.len;
++    @memcpy(packed_ids[0..tail.len], tail);
++    @memcpy(packed_ids[tail.len..rows], hint);
++    var cap = d.makeCapture(0, @intCast(rows), 0);
++    engine.capture = &cap;
++    defer engine.capture = null;
++    try engine.forward(packed_ids[0..rows], @intCast(tail.len - 1));
++    for (hint, 0..) |token, i| {
++        const row: u32 = @intCast(tail.len - 1 + i);
++        // Preserve the ordinary nonfinite boundary even when the guess is wrong.
++        try finite(try engine.logits(row));
++        if (try engine.next(row) != token) return false;
++    }
++    if (cancel_requested.load(.seq_cst)) return false;
++    try d.commitContext(engine.ctx, @intCast(rows), true);
++    try d.history.appendSlice(d.gpa, packed_ids[0..rows]);
++    return true;
++}
++
+ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft: ?*dflash2.Draft, vision: ?*const vision_mod.VisionEncoder, slots: *Slots) !void {
+     cancel_requested.store(false, .seq_cst);
+     var arena = std.heap.ArenaAllocator.init(gpa);
+@@ -415,10 +456,14 @@
+     const prefill_start = try io.now();
+     var row: u32 = 0;
+     var cached_prefix: usize = 0;
++    var joint_attempted = false;
++    var verified: usize = 0;
++    var joint_seconds: f64 = 0;
+     if (draft) |d| {
+         const PrefixCache = @import("prompt_prefix.zig").Cache;
+         const first = PrefixCache.firstBlock(primary.batch);
+         var split: usize = 0;
++        var recoverable = false;
+         if (request.static_prefix >= first) {
+             const prefix = prompt_tokens[0..request.static_prefix];
+             const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first, request.prefix_boundary);
+@@ -442,11 +487,39 @@
+                     admit = parent != null;
+                 }
+             }
+-        }
+-        const pf = try d.prefillWithVision(engine, prompt_tokens[split..], if (vis_stream) |*vs| vs else null);
+-        dispatches += pf.dispatches;
+-        forwards += pf.forwards;
+-        row = pf.last_row;
++            recoverable = parent != null and split > 0 and engine.position == split;
++        }
++        const tail = prompt_tokens[split..];
++        if (recoverable and canVerifySuffix(request, engine, d, tail)) {
++            joint_attempted = true;
++            const started = try io.now();
++            const matched_all = try verifySuffix(engine, d, tail, request.hint_ids);
++            joint_seconds = try io.now() - started;
++            dispatches += engine.last.dispatches;
++            forwards += 1;
++            if (matched_all) {
++                verified = request.hint_ids.len;
++                @memcpy(generated[0..verified], request.hint_ids);
++                row = @intCast(tail.len + verified - 1);
++            } else {
++                // Discard all guessed recurrent and attention state. If a disk
++                // checkpoint was evicted or invalidated, recompute its suffix.
++                engine.reset();
++                d.reset();
++                const restored = try slots.prefixes.restore(engine, d, prompt_tokens[0..split], request.prefix_scope, first, request.prefix_boundary);
++                if (restored.count < split) {
++                    const replay = try d.prefillCheckpoint(engine, prompt_tokens[restored.count..split]);
++                    dispatches += replay.dispatches;
++                    forwards += replay.forwards;
++                }
++            }
++        }
++        if (verified == 0) {
++            const pf = try d.prefillWithVision(engine, tail, if (vis_stream) |*vs| vs else null);
++            dispatches += pf.dispatches;
++            forwards += pf.forwards;
++            row = pf.last_row;
++        }
+     } else {
+         var i: usize = 0;
+         while (i < prompt_tokens.len) {
+@@ -475,8 +548,8 @@
+         history.appendSliceAssumeCapacity(prompt_tokens);
+     }
+     const decode_start = try io.now();
+-    var count: usize = 0;
+-    var eos = false;
++    var count: usize = verified;
++    var eos = verified != 0;
+     var spec_batches: usize = 0;
+     var spec_proposed: usize = 0;
+     var spec_accepted: usize = 0;
+@@ -695,6 +768,9 @@
+         .hint_rounds = hint_rounds,
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
++        .joint_attempted = joint_attempted,
++        .joint_verified = verified,
++        .joint_target_seconds = joint_seconds,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),

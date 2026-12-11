@@ -2,7 +2,9 @@
 
 import functools
 import json
+import sys
 import threading
+from datetime import datetime
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,6 +13,9 @@ from urllib.parse import urlsplit
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import site_evidence  # noqa: E402
+
 PUBLIC = ROOT / "website/public"
 PAGE = (PUBLIC / "index.html").read_text(encoding="utf-8")
 
@@ -64,16 +69,25 @@ def test_site_links_and_mac_measurements():
         if link.startswith("#"):
             assert url.fragment in page.ids, link
         elif not url.netloc:
-            assert (PUBLIC / url.path.lstrip("/")).is_file(), link
+            asset = PUBLIC / url.path.lstrip("/")
+            if url.path.endswith("/"):
+                asset /= "index.html"
+            assert asset.is_file(), link
         elif (
             url.netloc == "github.com"
             and "/flyinweb/evoninfer/blob/main/" in url.path
         ):
             assert (ROOT / url.path.split("/blob/main/")[1]).is_file(), link
-    assert 'content="https://evonwork.vercel.app/assets/social.jpg"' in PAGE
-    assert (PUBLIC / "assets/social.jpg").is_file()
-    assert "100% local." in PAGE and "100% open source." in PAGE
-    assert "Built for top-tier agent performance on Mac." in PAGE
+    share_image = "assets/evonwork-local-and-shared.jpg"
+    assert (
+        f'content="https://evonwork.vercel.app/{share_image}?v=tailnet"' in PAGE
+    )
+    assert (PUBLIC / share_image).is_file()
+    markup = " ".join(PAGE.split())
+    hero = markup.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
+    heading = hero.split('<h1 id="hero-heading">', 1)[1].split("</h1>", 1)[0]
+    assert "100% local." in heading and "100% open source." in hero
+    assert "Your own AI." in hero and "At full speed." in hero
     assert "open-source" in page.ids
     release = evidence("production-agents-repeat")["combined"]
     first = evidence("production-agents")["combined"]
@@ -89,9 +103,18 @@ def test_site_links_and_mac_measurements():
     assert release["installed_passed"] == first["installed_passed"] == 32
     assert release["stock_passed"] == first["stock_passed"] == 25
     metal = evidence("qwen4-m2max")
+    shipping = site_evidence.values(site_evidence.current_record())
+    assert f"<strong>{shipping['peak_rate']}</strong>" in hero
+    assert (
+        f"{shipping['peak_passed']}/{shipping['peak_total']} recurrent tickets in {shipping['peak_wall']} s"
+        in hero
+    )
+    assert shipping["peak_profile"] in hero and shipping["peak_date"] in hero
+    assert "M2 Max best" in hero and "One client" in hero
+    assert f"{shipping['peak_decode']} tok/s native decode" in hero
     assert page.bars["single"] == [
-        f"{metal['initial_totals'][arm]['single']['correct_jobs_per_minute']:.2f}"
-        for arm in ("default", "embedded")
+        shipping["peak_rate"],
+        shipping["embedded_single_rate"],
     ]
     assert page.bars["metal"] == [
         f"{metal['four_client_mode_0_pooled'][arm]['all_seeds']['correct_jobs_per_minute']:.2f}"
@@ -136,6 +159,54 @@ def website():
 
 
 @pytest.mark.browser
+def test_bot_name_preview_and_reference_mac_peak(website):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        try:
+            context = browser.new_context()
+            page = context.new_page()
+            page.goto(website, wait_until="networkidle")
+            field = page.get_by_role("textbox", name="Preview your bot name")
+            name = page.locator("[data-bot-name]")
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
+            field.fill("Café & Studio")
+            expect(name).to_have_text("Café & Studio")
+            assert not requests
+            assert not urlsplit(page.url).query
+            field.fill("   ")
+            expect(name).to_have_text("EvonBot")
+            field.fill("Release desk")
+            fresh = context.new_page()
+            fresh.goto(website)
+            expect(fresh.locator("[data-bot-name]")).to_have_text("EvonBot")
+            page.locator(".hero-result").click()
+            expect(page.locator("#single")).to_be_visible()
+            metrics = site_evidence.values(site_evidence.current_record())
+            expect(page.locator("#single h3")).to_have_text(
+                metrics["peak_rate"]
+            )
+            expect(page.locator("#single .bar").first).to_contain_text(
+                metrics["peak_rate"]
+            )
+            assert urlsplit(page.url).fragment == "single"
+            page.locator('#single a[href="#four-client"]').click()
+            expect(page.locator("#mac-runtimes h3")).to_have_text(
+                metrics["peak_rate"]
+            )
+            expect(page.locator("#four-client")).to_be_visible()
+            expect(page.locator("#four-client .bar").first).to_contain_text(
+                metrics["comparison_rate"]
+            )
+            page.go_back()
+            expect(page.locator("#single")).to_be_visible()
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
 def test_mac_website_controls_and_compact_window(website):
     from playwright.sync_api import expect, sync_playwright
 
@@ -172,11 +243,11 @@ def test_mac_website_controls_and_compact_window(website):
             expect(capture).to_be_focused()
             page.set_viewport_size({"width": 430, "height": 830})
             page.get_by_role("button", name="Open navigation").click()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Compare"
             ).click()
             assert page.url.endswith("#compare")
-            assert not page.get_by_role("navigation").is_visible()
+            assert not page.get_by_role("navigation", name="Main").is_visible()
             assert page.evaluate(
                 "document.documentElement.scrollWidth === innerWidth"
             )
@@ -219,6 +290,85 @@ def test_mobile_site_touch_history_and_screenshot_size(
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(website)
+            personal = page.get_by_role("tab", name="My MacBook")
+            team = page.get_by_role("tab", name="Family & team")
+            expect(personal).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#my-macbook picture img")).to_be_in_viewport(
+                ratio=0.5
+            )
+            page.get_by_role(
+                "link", name="Share one Mac with your family or team."
+            ).tap()
+            expect(
+                page.get_by_role("tabpanel", name="Family & team")
+            ).to_be_visible()
+            expect(page.locator("#my-macbook")).to_be_hidden()
+            expect(team).to_have_attribute("aria-selected", "true")
+            assert page.url.endswith("#family-team")
+            shared_image = page.locator("#family-team picture img")
+            expect(shared_image).to_be_in_viewport(ratio=0.5)
+            assert "bot-shared-mac" in shared_image.evaluate(
+                "async e => { await e.decode(); return e.currentSrc; }"
+            )
+            scene = page.locator("#family-team .shared-art")
+            for view, word in (
+                ("Home", "hike"),
+                ("Office", "code review"),
+                ("Train", "meeting notes"),
+            ):
+                radio = scene.get_by_role("radio", name=view, exact=True)
+                radio.tap()
+                expect(radio).to_be_checked()
+                expect(scene).to_have_attribute(
+                    "data-network-view", view.lower()
+                )
+                expect(scene.locator(".network-description")).to_contain_text(
+                    word
+                )
+                assert "bot-shared-mac.webp" in shared_image.evaluate(
+                    "async e => { await e.decode(); return e.currentSrc; }"
+                )
+            scene.get_by_role("radio", name="Network", exact=True).tap()
+            expect(scene.locator(".network-hotspots")).to_be_visible()
+            scene.locator('.network-hotspots label[for="view-office"]').tap()
+            expect(
+                scene.get_by_role("radio", name="Office", exact=True)
+            ).to_be_checked()
+            scene.get_by_role("radio", name="Office", exact=True).focus()
+            page.keyboard.press("ArrowLeft")
+            expect(
+                scene.get_by_role("radio", name="Home", exact=True)
+            ).to_be_checked()
+            scene.get_by_role("radio", name="Network", exact=True).tap()
+            page.reload()
+            expect(team).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#family-team")).to_contain_text(
+                "Mac mini or Mac Studio"
+            )
+            expect(page.locator("#family-team")).to_contain_text("Tailscale")
+            page.get_by_role("link", name="See server usage").tap()
+            sharing = page.locator("#workspace-sharing")
+            expect(sharing).to_be_visible()
+            expect(sharing).to_contain_text("Signed installer")
+            capture = sharing.locator("[data-expand]")
+            capture.tap()
+            url = sharing.locator("img").evaluate("img => img.currentSrc")
+            assert url.endswith(
+                "/usage-mobile.png" if width <= 640 else "/usage.png"
+            )
+            expect(page.locator("#viewer-image")).to_have_attribute("src", url)
+            page.get_by_role("button", name="Close screenshot").tap()
+            expect(capture).to_be_focused()
+            page.go_back()
+            expect(page).to_have_url(website + "/#family-team")
+            expect(team).to_have_attribute("aria-selected", "true")
+            team.focus()
+            page.keyboard.press("ArrowLeft")
+            expect(personal).to_be_focused()
+            expect(personal).to_have_attribute("aria-selected", "true")
+            page.go_back()
+            expect(team).to_have_attribute("aria-selected", "true")
+            personal.tap()
             chooser = page.get_by_role("combobox", name="Benchmark workload")
             first_workload = chooser.input_value()
             chooser.select_option("energy")
@@ -227,12 +377,12 @@ def test_mobile_site_touch_history_and_screenshot_size(
             menu = page.get_by_role("button", name="Open navigation")
             assert menu.bounding_box()["height"] >= 44
             menu.tap()
-            expect(page.get_by_role("navigation")).to_be_visible()
+            expect(page.get_by_role("navigation", name="Main")).to_be_visible()
             page.go_back()
             expect(menu).to_be_visible()
-            expect(page.get_by_role("navigation")).to_be_hidden()
+            expect(page.get_by_role("navigation", name="Main")).to_be_hidden()
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Product", exact=True
             ).tap()
             expect(page.locator("#product-heading")).to_be_focused()
@@ -241,15 +391,18 @@ def test_mobile_site_touch_history_and_screenshot_size(
             img = capture.locator("img")
             img.scroll_into_view_if_needed()
             size = img.evaluate(
-                "(e) => [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight]"
+                """async e => {
+                    await e.decode();
+                    return [e.clientWidth, e.clientHeight, e.naturalWidth, e.naturalHeight];
+                }"""
             )
             assert size[2] and abs(size[0] / size[1] - size[2] / size[3]) < 0.02
             capture.tap()
             viewer = page.get_by_role("dialog")
             expect(viewer).to_be_visible()
-            expect(page.locator("#viewer-position")).to_have_text("3 of 4")
+            expect(page.locator("#viewer-position")).to_have_text("3 of 5")
             page.get_by_role("button", name="Next screenshot").tap()
-            expect(page.locator("#viewer-position")).to_have_text("4 of 4")
+            expect(page.locator("#viewer-position")).to_have_text("4 of 5")
             page.get_by_role("button", name="Previous screenshot").tap()
             page.get_by_role("button", name="Actual size").tap()
             content = page.locator(".viewer-content")
@@ -271,7 +424,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             close.tap()
             expect(viewer).to_be_hidden()
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Agent lab"
             ).tap()
             choice = page.get_by_role("combobox", name="Benchmark workload")
@@ -286,7 +439,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             page.reload()
             expect(choice).to_have_value("prefix")
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Compare"
             ).tap()
             expect(page.locator("#compare-heading")).to_be_focused()
@@ -312,7 +465,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             compare.select_option("")
             assert page.locator(".compare-table tbody tr:visible").count() > 5
             menu.tap()
-            page.get_by_role("navigation").get_by_role(
+            page.get_by_role("navigation", name="Main").get_by_role(
                 "link", name="Open source", exact=True
             ).tap()
             expect(page.locator("#source-heading")).to_be_focused()
@@ -320,6 +473,66 @@ def test_mobile_site_touch_history_and_screenshot_size(
                 page.get_by_role("link", name="Explore the source")
             ).to_have_attribute("href", "https://github.com/flyinweb/evoninfer")
             assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+def test_footer_feedback_links_and_private_draft(website):
+    from playwright.sync_api import expect, sync_playwright
+
+    chooser = "https://github.com/flyinweb/evoninfer/issues/new/choose"
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        try:
+            context = browser.new_context(
+                viewport={"width": 320, "height": 568},
+                permissions=["clipboard-read", "clipboard-write"],
+            )
+            page = context.new_page()
+            page.goto(website + "/#feedback")
+            channels = page.get_by_role("navigation", name="Feedback channels")
+            expect(
+                channels.get_by_role("link", name="GitHub Issues")
+            ).to_have_attribute("href", chooser)
+            channels.get_by_role("link", name="Discord feedback").click()
+            expect(page).to_have_url(website + "/discord/")
+            expect(page.get_by_role("heading", level=1)).to_have_text(
+                "Discord feedback"
+            )
+            expect(
+                page.get_by_role("link", name="Open GitHub Issues")
+            ).to_have_attribute("href", chooser)
+            invite = urlsplit(
+                page.get_by_role(
+                    "link", name="Join #feedback on Discord"
+                ).get_attribute("href")
+            )
+            assert invite.scheme == "https" and invite.netloc == "discord.gg"
+            assert invite.path.strip("/").isalnum()
+            draft = page.get_by_label("Your draft")
+            text = "Timed out when opening a new workspace."
+            requests = []
+            page.on("request", lambda r: requests.append(r.url))
+            draft.fill(text)
+            page.get_by_role("button", name="Copy draft").click()
+            expect(page.get_by_role("status")).to_have_text("Draft copied.")
+            assert page.evaluate("navigator.clipboard.readText()") == text
+            page.evaluate(
+                "Object.defineProperty(navigator,'clipboard',{value:undefined})"
+            )
+            page.get_by_role("button", name="Copy draft").click()
+            expect(draft).to_be_focused()
+            assert draft.evaluate(
+                "e => e.selectionEnd - e.selectionStart"
+            ) == len(text)
+            assert not requests
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            fresh = context.new_page()
+            fresh.goto(website + "/discord/")
+            expect(fresh.get_by_label("Your draft")).not_to_have_value(text)
         finally:
             browser.close()
 
@@ -337,9 +550,37 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     arms = report["arms"]
     assert set(arms) >= {"evon", "nano77", "nano75", "omlx", "llama"}
     assert len(inputs) == 32
-    assert page.bars["mac-runtimes"] == [
-        f"{arms[key]['correct_per_minute']:.2f}" for key in page.rows
+    current = site_evidence.values(site_evidence.current_record())
+    # Reconstruct the latest cached-stock control from exactly the same 32 inputs.
+    catalog = site_evidence.load(ROOT / "website/four-client-profiles.json")
+    latest = max(
+        catalog, key=lambda r: datetime.fromisoformat(r["recorded_at"])
+    )
+    paired = site_evidence.load(ROOT / "docs/evidence" / latest["file"])
+    paired_runs = [
+        t for t in paired["trials"] if t["seed"] in report["workload"]["seeds"]
     ]
+    for arm in ("fused", "stock"):
+        assert {
+            (t["seed"], case["index"]): case["input_sha256"]
+            for t in paired_runs
+            for case in t[arm]["cases"]
+        } == inputs
+    stock_rows = [t["stock"] for t in paired_runs]
+    stock_cases = [c for t in stock_rows for c in t["cases"]]
+    stock_rate = (
+        60
+        * sum(c["passed"] for c in stock_cases)
+        / sum(t["wall_s"] for t in stock_rows)
+    )
+    stock_p95 = sorted(c["wall_s"] for c in stock_cases)[30]
+    expected = {
+        k: f"{arm['correct_per_minute']:.2f}" for k, arm in arms.items()
+    }
+    expected.update(
+        evon=current["comparison_rate"], nano77cache=f"{stock_rate:.2f}"
+    )
+    assert page.bars["mac-runtimes"] == [expected[key] for key in page.rows]
     for name, arm in arms.items():
         cases = [c for seed in arm["seeds"] for c in seed["cases"]]
         assert {
@@ -354,6 +595,18 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
         assert sorted(c["wall_s"] for c in cases)[30] == arm["p95_job_s"]
         assert sum(arm["paired_with_evoninfer"].values()) == len(cases) == 32
         row = " ".join(page.rows[name])
+        if name == "evon":
+            assert (
+                current["comparison_rate"] in row
+                and f"P95 {current['comparison_p95']} s" in row
+            )
+            assert current["comparison_profile"] in row
+            continue
+        if name == "nano77cache":
+            assert (
+                f"{stock_rate:.2f}" in row and f"P95 {stock_p95:.2f} s" in row
+            )
+            continue
         assert f"{arm['correct_per_minute']:.2f}" in row
         assert f"{passed}/32 passed" in row
         assert f"P95 {arm['p95_job_s']:.2f} s" in row
@@ -361,15 +614,204 @@ def test_published_mac_runtimes_match_every_case_and_displayed_score():
     for arm in arms.values():
         counts = [c for seed in arm["seeds"] for c in seed["cases"]]
         assert arm["per_turn"][0]["calls"] == len(counts)
-    assert f"<strong>{arms['evon']['correct_per_minute']:.2f}</strong" in PAGE
+    assert f"<strong>{current['comparison_rate']}</strong" in PAGE
 
 
 def test_site_labels_the_high_throughput_source_profile_and_its_release_status():
-    candidate = evidence("performance-gate")
-    sec = sum(t["fused"]["wall_s"] for t in candidate["trials"])
-    passed = sum(
-        c["passed"] for t in candidate["trials"] for c in t["fused"]["cases"]
+    page = " ".join(PAGE.split())
+    timing = evidence("m2max-candidate-96-timing")
+    rates = {}
+    for arm in ("fused", "stock"):
+        runs = [trial[arm] for trial in timing["trials"]]
+        outcomes = [case["passed"] for run in runs for case in run["cases"]]
+        rates[arm] = 60 * sum(outcomes) / sum(run["wall_s"] for run in runs)
+        assert (
+            f"completed {sum(outcomes)}/{len(outcomes)} at {rates[arm]:.2f}"
+            in page
+        )
+    gain = 100 * (rates["fused"] / rates["stock"] - 1)
+    assert f"The pooled gain was {gain:.1f}%" in page
+    assert sum(not row["failures"] for row in timing["cohort_checks"]) == 1
+    assert (
+        len(timing["cohort_checks"]) == 3
+        and not timing["combined"]["qualified"]
     )
-    assert "experimental M2 Max" in PAGE
-    assert f"completed {passed}/64 at {60 * passed / sec:.2f}" in PAGE
-    assert "checks still block promotion" in PAGE
+    assert "1 of 3 cohorts reached the 40% release threshold" in page
+    recurrent = evidence("m2max-candidate-96-quality")["recurrent"]["trials"]
+    tps = sum(r["output_tokens"] for r in recurrent) / sum(
+        r["elapsed_s"] for r in recurrent
+    )
+    passed = sum(r["passed"] for r in recurrent)
+    total = sum(r["requested_jobs"] for r in recurrent)
+    assert (
+        f"{passed}/{total} single-client tickets at {tps:.2f} tok/s end to end"
+        in page
+    )
+    assert "Two coding exercises and two multi-turn tool-use cases" in page
+    arms = evidence("macos-agent-peers")["arms"]
+    for name in ("evon", "nano77cache"):
+        first_turn = arms[name]["per_turn"][0]
+        cold_starts = len(arms[name]["seeds"])
+        warm_calls = first_turn["calls"] - cold_starts
+        assert f"{first_turn['cached_tokens'] // warm_calls:,}" in page
+        assert f"{first_turn['native_prefill_seconds']:.2f} s" in page
+
+
+def test_mac_downloads_use_one_versioned_github_release():
+    page = Inventory()
+    page.feed(PAGE)
+    releases = "https://github.com/flyinweb/evoninfer/releases"
+    measured = site_evidence.current_record()
+    record = site_evidence.current_release(measured)
+    tag = record["tag"]
+    image = f"{releases}/download/{tag}/{record['image']}"
+    assert page.links.count(image) == 3
+    assert f"{image}.sha256" in page.links
+    assert f"{releases}/tag/{tag}" in page.links
+    hero = PAGE.split('class="hero"', 1)[1].split("</section>", 1)[0]
+    title = site_evidence.values(measured, record)["title"]
+    note = f"""href="{releases}/tag/{tag}">What's new in {title}</a>"""
+    assert hero.count(note) == 2
+    assert (
+        f"https://github.com/flyinweb/evoninfer/blob/{tag}/docs/model-setup.md#review-storage-and-memory"
+        in page.links
+    )
+    setup = " ".join(PAGE.split()).split('id="start"', 1)[1]
+    assert "Apple silicon · macOS 15 or later" in setup
+    assert "select existing weights" in setup
+    assert "Build from source" in setup
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    ("engine", "width"),
+    [("webkit", 390), ("chromium", 320), ("chromium", 801)],
+)
+def test_local_guides_and_changelog_are_readable_without_javascript(
+    website, engine, width
+):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = getattr(driver, engine).launch()
+        try:
+            page = browser.new_page(
+                viewport={"width": width, "height": 780},
+                java_script_enabled=False,
+            )
+            page.goto(website)
+            if width == 801:
+                assert page.locator("#navigation a:visible").evaluate_all(
+                    """links => links.every(link => {
+                        const text = document.createRange();
+                        text.selectNodeContents(link);
+                        return text.getClientRects().length === 1;
+                    })"""
+                )
+            page.get_by_role("link", name="All articles", exact=True).click()
+            page.get_by_role("navigation", name="Blog categories").get_by_role(
+                "link", name="Best practices", exact=True
+            ).click()
+            expect(page.locator("main header p")).to_contain_text("100% local")
+            page.get_by_role(
+                "link", name="Bring up an offline Mac from a signed installer"
+            ).click()
+            expect(page.locator("h1")).to_have_text(
+                "Bring up an offline Mac from a signed installer"
+            )
+            page.get_by_role("navigation", name="On this page").get_by_role(
+                "link", name="Prove the agent works while disconnected"
+            ).click()
+            assert page.url.endswith(
+                "#prove-the-agent-works-while-disconnected"
+            )
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            page.get_by_role("navigation", name="Main").get_by_role(
+                "link", name="Changelog"
+            ).click()
+            latest = page.locator(".release-row").first
+            release_tag = latest.get_attribute("id")
+            latest.get_by_role("link", name="Read the deep dive").click()
+            expect(page.locator("h1")).to_be_visible()
+            page.get_by_role("link", name="View this changelog entry").click()
+            assert page.url.endswith("/changelog/#" + release_tag)
+            page.goto(
+                website
+                + "/blog/comparisons/evoninfer-and-cached-nanoattention/"
+            )
+            expect(
+                page.get_by_role("cell", name="44.72", exact=True)
+            ).to_be_visible()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    ("engine", "width"), [("webkit", 390), ("chromium", 320)]
+)
+def test_mobile_comparison_figure_sources_and_crawlable_table(
+    website, engine, width
+):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = getattr(driver, engine).launch()
+        try:
+            page = browser.new_page(
+                viewport={"width": width, "height": 844},
+                java_script_enabled=False,
+            )
+            page.goto(website + "/blog/comparisons/")
+            page.get_by_role(
+                "navigation", name="Comparison evidence"
+            ).get_by_role("link", name="Documented workflows").click()
+            page.get_by_role(
+                "link", name="LM Studio vs EvonWork on a disconnected Mac"
+            ).click()
+            figure = page.locator("#evidence")
+            expect(figure).to_be_visible()
+            expect(figure.locator(".compact-chart")).to_be_visible()
+            expect(
+                figure.get_by_text("Local document or API answer")
+            ).to_be_visible()
+            expect(figure.locator("img")).to_be_hidden()
+            expect(figure.locator("figcaption a")).to_have_attribute(
+                "href", "https://lmstudio.ai/docs/app/offline"
+            )
+            assert (
+                figure.bounding_box()["y"]
+                < page.get_by_role(
+                    "navigation", name="On this page"
+                ).bounding_box()["y"]
+            )
+            expect(
+                page.get_by_role("rowheader", name="LM Studio")
+            ).to_be_visible()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            figure.get_by_role("link", name="Open full-size figure").click()
+            assert page.url.endswith("/assets/figures/offline-desktops.png")
+            page.go_back()
+            expect(page.locator("h1")).to_contain_text("LM Studio")
+            page.goto(
+                website + "/blog/comparisons/nanoattention-vs-omlx-on-m2-max/"
+            )
+            chart = page.locator("#evidence .compact-chart")
+            row = chart.get_by_role("listitem").filter(has_text="cache on")
+            expect(row).to_contain_text("23.23")
+            expect(row).to_contain_text("26/32 passed")
+            expect(row.locator("meter")).to_have_attribute("value", "23.23")
+            page.set_viewport_size({"width": 1000, "height": 800})
+            expect(chart).to_be_hidden()
+            image = page.locator("#evidence img")
+            expect(image).to_be_visible()
+            expect(image).to_have_js_property("naturalWidth", 1280)
+        finally:
+            browser.close()

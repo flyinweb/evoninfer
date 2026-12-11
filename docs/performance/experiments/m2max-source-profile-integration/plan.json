@@ -1,0 +1,27 @@
+{
+  "origin": "prospective",
+  "workload": "ci-four-v1",
+  "baseline": "The clean pinned nanoattention 0.3.77 adapter and its recorded Mac executable, a fresh 12 GiB cartridge cache and identical input fingerprints. Also retain the previous best comparable development control under the formal acceptance rule.",
+  "change": "Integrate the opt-in agent throughput profile into the release-source CLI and freshly compile the native prefix-boundary support. Run that complete profile with the published embedded M2 Max specialization as a source build.",
+  "hypothesis": "The integrated profile can reuse exact shared instructions and target-verified proposals sufficiently to increase useful four-client ticket throughput while preserving every graded result.",
+  "metric": "Pool correct jobs over wall time separately for the development and holdout cohorts, compare P95 ticket latency, and count lost passes. Record every warmup outcome and both arm orders.",
+  "controls": "Run the formal eight-seed protocol, eight cases per seed and four clients. Start each arm with a new process, state directory and identical untimed 42 request; alternate order by seed. Verify both locked snapshots, candidate and control binaries, registered source and four specialization inputs. Use the frozen API grader, low-level settings and fresh stock controls on the 38-core, 96 GiB M2 Max. Run with no other model benchmark. Preserve each case and all warmups including failures.",
+  "decision_rule": "Promotion needs all candidate cases correct in each cohort, every stock pass retained, at least 40 percent more correct jobs/min versus the applicable control, no worse P95, and correct warmups in every arm. Store the explicit pass or fail per cohort even if measurement completes. Broad workload quality and the exact signed installer remain separate acceptance gates. A completed measurement can be reported even when promotion fails.",
+  "inputs": {
+    "candidate_worker": "${EVONINFER_BUILD}/native/bin/nano",
+    "fusion": "${EVONINFER_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "stock_worker": "${EVON_PERF_STOCK_BINARY}",
+    "stock_adapter": "${EVON_PERF_STOCK_CHECKOUT}/tools/qwen4_adapter.py",
+    "bundle_manifest": "${EVON_PERF_BUNDLE}/manifest.json",
+    "bundle_library": "${EVON_PERF_BUNDLE}/pipelines.metallib",
+    "bundle_kernels": "${EVON_PERF_BUNDLE}/kernels.txt",
+    "bundle_coefficients": "${EVON_PERF_BUNDLE}/coefficients.metal",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "python_lock": "uv.lock",
+    "driver": "scripts/compare_local.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "gate": "scripts/performance_lint.py"
+  },
+  "retain_inputs": ["candidate_worker", "fusion", "stock_worker"],
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/compare_local.py", "--performance-gate", "--record-study", "--stock-checkout", "${EVON_PERF_STOCK_CHECKOUT}", "--stock-binary", "${EVON_PERF_STOCK_BINARY}", "--qwen4-m2max-bundle", "${EVON_PERF_BUNDLE}", "--output", "{output}"]
+}

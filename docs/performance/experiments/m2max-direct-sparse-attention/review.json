@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T233431Z-44d651c8": "c8f970e1b34a31d56136c8afe6e2b8423dafda8c28d454c347f95151f24b75df"
+  },
+  "observation": "Both origin checkpoints reproduced the independent target, draft and full vocabularies exactly. Each eligible forward selected ten sparse kernels; the 31-token bypass selected none. Both workers in each pair matched all scores, target tensors and physical draft state at widths 1, 4, 8 and 31 and after a further token. At 16 tokens each pair had eight different score digests across eight repetitions, including variation within the unmodified staged arm. The two arms differed on 101 of 102 target tensors and the physical draft, through the following turn. The two paired whole-forward throughput changes at eligible widths were -39.48% and +8.27%.",
+  "limits": "The first timed one-row forwards, after an untimed warmup, took 2.82 s staged and 4.99 s direct; later one-row forwards normally took tens of milliseconds. The reversed pair began with the 31-row bypass. System load varied substantially, and even its unchanged bypass timings moved. All observations are included. These are whole native prefills, not independently timed shader dispatches or Agent jobs. The archive build first rejected an empty line in the kernel manifest; the corrected list passed before model timing.",
+  "lesson": "Removing threadgroup staging alone cannot meet the promotion rule. A single 16-token ordinary prefill from fixed, independently matched state already reproduces the numerical instability without a sampler, generation, HTTP or hardware profiling.",
+  "next": "Isolate the Q4 hyperconnection gate at 9 to 16 rows against a repeated ordinary worker. Check all 248320 scores and the target and draft after a further token, and keep end-to-end API timing independent of that diagnosis.",
+  "evidence": {
+    "docs/performance/experiments/m2max-direct-sparse-attention/attempts/20261210T233431Z-44d651c8/cases.json": "2faa991faef63b580c4a4fd87862d77196a55491239f2e4e78af6b734da6e0e4"
+  },
+  "claims": []
+}

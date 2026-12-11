@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T211501Z-541ebd1d": "7bfef03aa162d40f971c2741201e3aa2470388d8d06cfd13636da7a47d527ca2"
+  },
+  "observation": "All ten fresh workers reached identical target tensors, draft bytes, and 34-token output before the eight-token continuation. Splitting only the 79 hyperconnection down-gate calls into four-row halves kept one model prefill and reproduced all 102 target tensors, both complete vocabularies and all IDs at caps 0, 1 and 4 across repeated workers. The original path, splitting only the 41 grouped projections, and separately running the 30 convolution/tape operations all produced different scores before generation. All three overrides executed. Splitting the entire prefill internally into two four-row forwards in a single request also reproduced both workers and exactly matched the earlier two-request four-row target tensors, draft bytes and logits at all three boundaries.",
+  "limits": "This intervention localizes a sufficient change to the hyperconnection down-gate path on this suffix. It changes the matrix shape and the dispatch boundaries. It does not establish which shader operation or ordering causes variation, whether all other inputs are stable, or the speed or quality of the serving path. The stable split-gate and split-prefill schedules have distinct floating-point results.",
+  "lesson": "The client can keep one request. Its native worker can preserve the original eight-row model execution by limiting a change to one type of gate, or reproduce the known four-row schedule by splitting two forwards internally. The actual execution counters distinguish these options.",
+  "next": "Separate dispatch ordering from kernel arithmetic by keeping one eight-row gate launch, adding either a boundary around the same MMA kernel or selecting the existing vector gate. Exercise additional suffix widths and a measured Agent service before promotion.",
+  "evidence": {
+    "docs/performance/experiments/m2max-eight-row-operators/attempts/20261210T211501Z-541ebd1d/cases.json": "ba10e92bf11e70de702e4932ab75a7e16b568b7d9d3a5cc6eb05157e728934f7"
+  },
+  "claims": []
+}

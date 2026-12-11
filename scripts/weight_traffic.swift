@@ -1,6 +1,7 @@
 // swiftc -O scripts/weight_traffic.swift -o /tmp/evoninfer-weight-traffic
 // /tmp/evoninfer-weight-traffic PATH_TO_QWEN4_4BIT > weight-traffic.json
 // Add --literals to compare buffered and embedded real expert rows.
+// Add --packed-q4 FILE to test an interleaved group-64 Metal layout.
 import Foundation
 import Metal
 
@@ -8,6 +9,7 @@ enum Failure: Error { case checkpoint, metal, mismatch }
 guard
   CommandLine.arguments.count == 2
     || (CommandLine.arguments.count == 3 && CommandLine.arguments[2] == "--literals")
+    || (CommandLine.arguments.count == 4 && CommandLine.arguments[2] == "--packed-q4")
 else { throw Failure.checkpoint }
 let model = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 let index =
@@ -106,12 +108,12 @@ func reference(_ matrixRow: Int) -> Double {
   }
   return total
 }
-func run(rotating: Bool) throws -> Double {
+func run(rotating: Bool, pipeline: MTLComputePipelineState = pipe, weightBuffer: MTLBuffer = weights) throws -> Double {
   guard let cmd = queue.makeCommandBuffer(), let enc = cmd.makeComputeCommandEncoder() else {
     throw Failure.metal
   }
-  enc.setComputePipelineState(pipe)
-  for (i, buffer) in [weights, scales, biases, x].enumerated() {
+  enc.setComputePipelineState(pipeline)
+  for (i, buffer) in [weightBuffer, scales, biases, x].enumerated() {
     enc.setBuffer(buffer, offset: 0, index: i)
   }
   for step in 0..<steps {
@@ -264,6 +266,73 @@ func literalProbe() throws {
 }
 if CommandLine.arguments.last == "--literals" {
   try literalProbe()
+  exit(0)
+}
+
+func packedProbe(sourceURL: URL) throws {
+  let shader = try String(contentsOf: sourceURL, encoding: .utf8)
+  let packedBytes = weights.length + scales.length + biases.length
+  guard let packed = device.makeBuffer(length: packedBytes, options: .storageModeShared) else {
+    throw Failure.metal
+  }
+  var pipelines = [pipe]
+  var packMilliseconds = 0.0
+  for flag in [0, 1] {
+    let lib = try device.makeLibrary(source: "#define EVON_BROADCAST \(flag)\n" + shader, options: options)
+    guard let function = lib.makeFunction(name: "gate") else { throw Failure.metal }
+    let pipeline = try device.makeComputePipelineState(function: function)
+    guard pipeline.threadExecutionWidth == 32 else { throw Failure.metal }
+    pipelines.append(pipeline)
+    if flag == 0 {
+      guard let pack = lib.makeFunction(name: "pack_groups"), let cmd = queue.makeCommandBuffer(),
+        let enc = cmd.makeComputeCommandEncoder() else { throw Failure.metal }
+      let prepare = try device.makeComputePipelineState(function: pack)
+      enc.setComputePipelineState(prepare)
+      for (i, buffer) in [weights, scales, biases, packed].enumerated() {
+        enc.setBuffer(buffer, offset: 0, index: i)
+      }
+      enc.dispatchThreads(MTLSize(width: packedBytes / 4, height: 1, depth: 1),
+        threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
+      enc.endEncoding()
+      cmd.commit()
+      cmd.waitUntilCompleted()
+      guard cmd.status == .completed && cmd.gpuEndTime > cmd.gpuStartTime else { throw Failure.metal }
+      packMilliseconds = (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
+    }
+  }
+  let layouts = ["original", "interleaved", "interleaved-broadcast"]
+  var measurements = [[String: Any]]()
+  for rotating in [false, true] {
+    _ = try run(rotating: rotating)
+    let byteCount = steps * count * MemoryLayout<Float>.stride
+    let expected = Data(bytes: y.contents(), count: byteCount)
+    var samples = [[Double](), [Double](), [Double]()]
+    for round in 0..<15 {
+      for n in 0..<3 {
+        let variant = round.isMultiple(of: 2) ? (round + n) % 3 : (round + 3 - n) % 3
+        let us = try run(rotating: rotating, pipeline: pipelines[variant],
+          weightBuffer: variant == 0 ? weights : packed)
+        guard expected.withUnsafeBytes({ memcmp($0.baseAddress!, y.contents(), byteCount) == 0 })
+        else { throw Failure.mismatch }
+        if round >= 3 { samples[variant].append(us) }
+      }
+    }
+    for (i, layout) in layouts.enumerated() {
+      let sorted = samples[i].sorted()
+      measurements.append(["pattern": rotating ? "rotate_all_256" : "repeat_eight", "layout": layout,
+        "gpu_us_per_projection": samples[i], "median_gpu_us": (sorted[5] + sorted[6]) / 2])
+    }
+  }
+  let report: [String: Any] = ["device": device.name, "weights": "model.layers.0.mlp.switch_mlp.gate_proj",
+    "source_bytes": packedBytes, "extra_resident_bytes": packed.length, "pack_gpu_ms": packMilliseconds,
+    "outputs_compared_per_sample": steps * count, "dispatches_per_sample": steps,
+    "activations": "Fixed synthetic FP32 inputs across all weights and layouts.",
+    "verified_every_output_bit": true, "measurements": measurements]
+  print(String(decoding: try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]),
+    as: UTF8.self))
+}
+if CommandLine.arguments.count == 4 {
+  try packedProbe(sourceURL: URL(fileURLWithPath: CommandLine.arguments[3]))
   exit(0)
 }
 

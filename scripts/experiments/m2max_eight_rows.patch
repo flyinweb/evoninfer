@@ -1,0 +1,109 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -9,6 +9,14 @@
+ const weights = @import("weights");
+ const metal = weights.metal;
+ const Knobs = knobs_mod.Knobs;
++extern "c" fn fm_qwen4_m2max_literals(*anyopaque) bool;
++
++const EightPath = enum { original, hyper, projections, convolution, chunks };
++fn eightPath(ctx: metal.Context) EightPath {
++    if (!fm_qwen4_m2max_literals(ctx.handle)) return .original;
++    const value = std.c.getenv("EVON_M2_EIGHT_PATH") orelse return .original;
++    return std.meta.stringToEnum(EightPath, std.mem.span(value)) orelse .original;
++}
+ const io = @import("io.zig"); // decode climb 2
+ // climb 2, exact prefill
+ const exact2 = @import("exact2.zig");
+@@ -199,6 +207,8 @@
+     store: *const weights.Store,
+     knobs: Knobs,
+     wide_gpu: bool = false,
++    eight_path: EightPath = .original,
++    eight_path_calls: u64 = 0,
+     batch: u32,
+     context: u32,
+     /// All tokens/scratch states share one buffer; offsets in words.
+@@ -1473,6 +1483,7 @@
+             .ctx = ctx,
+             .store = store,
+             .knobs = knobs,
++            .eight_path = eightPath(ctx),
+             .wide_gpu = std.mem.indexOf(u8, ctx.deviceName(), "Ultra") != null,
+             .batch = batch,
+             .context = context,
+@@ -5846,6 +5857,21 @@
+ 
+ /// Fused steps (plan.zig); each kernel reproduces the reference arithmetic.
+ fn encodeFused(self: *Engine, step: plan.Step, row0: u32, rows: u32) !void {
++    // These two projections are independent across rows. The recurrent,
++    // attention and token positions still consume all eight rows together.
++    if (rows == 8 and ((self.eight_path == .hyper and step == .hyper_down_gate) or
++        (self.eight_path == .projections and step == .projections))) {
++        self.eight_path_calls += 1;
++        try encodeFusedRows(self, step, row0, 4);
++        self.ctx.nano_dispatch_flags = null;
++        try encodeFusedRows(self, step, row0 + 4, 4);
++        self.force_barrier = true;
++        return;
++    }
++    return encodeFusedRows(self, step, row0, rows);
++}
++
++fn encodeFusedRows(self: *Engine, step: plan.Step, row0: u32, rows: u32) !void {
+     const ops = self.program.ops;
+     var p: gpu.Params = .{ .rows = rows, .row0 = row0, .pos = self.position };
+     switch (step) {
+@@ -5950,7 +5976,9 @@
+             const ov = self.words(g.out);
+             const ring_cap = self.stateCapacity(cv.src);
+             const fused_row_limit: u32 = if (self.knobs.gdn_wide_verify) 24 else 16;
+-            if (self.gdn_tape_step_active and row0 == 0 and rows <= fused_row_limit and cv.taps == 4 and
++            const separate_conv = self.eight_path == .convolution and rows == 8;
++            if (separate_conv and self.gdn_tape_step_active) self.eight_path_calls += 1;
++            if (!separate_conv and self.gdn_tape_step_active and row0 == 0 and rows <= fused_row_limit and cv.taps == 4 and
+                 g.k_head_dim == 128 and g.v_head_dim % 16 == 0 and g.v_heads % g.k_heads == 0 and
+                 ring_cap >= rows + 3 and xv.off % 4 == 0 and xv.stride % 4 == 0 and
+                 2 * g.k_heads * 128 + g.v_heads * g.v_head_dim == st.src.width and
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -126,6 +126,7 @@
+     qwen4_m2max_archive_hits: u32 = 0,
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
++    eight_path_calls: u64 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -329,6 +330,7 @@
+         return error.ConversationSlotsRequireTextSession;
+     const selected = try slots.select(gpa, primary, primary_draft, request.slot);
+     const engine = selected.engine;
++    const eight_before = engine.eight_path_calls;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+     if (request.tokens.len == 0 and request.max_tokens == 0 and request.kv_out != null and request.kv_in == null and !request.reset) {
+@@ -695,6 +697,7 @@
+         .hint_rounds = hint_rounds,
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
++        .eight_path_calls = engine.eight_path_calls - eight_before,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -2305,8 +2305,12 @@
+         var forwards: usize = 0;
+         var last_row: u32 = 0;
+         var i: usize = 0;
++        // Independent reference for the eight-row short continuation.
++        const split_eight = target.eight_path == .chunks and pos0 > 0 and prompt.len == 8 and vis == null;
++        const max_rows: u32 = if (split_eight) @min(4, target.batch) else target.batch;
++        if (split_eight) target.eight_path_calls += 1;
+         while (i < prompt.len) {
+-            const n = @min(target.batch, prompt.len - i);
++            const n = @min(max_rows, prompt.len - i);
+             const chunk = prompt[i..][0..n];
+             const chunk_start_pos: u64 = pos0 + i;
+             const chunk_end_pos: u64 = chunk_start_pos + n;

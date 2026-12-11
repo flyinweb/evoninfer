@@ -1,0 +1,38 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-cold-agent-draft-window",
+  "baseline": "In eight real four-client traces eight cold prefills consumed 48.652 s out of 109.929 s. The incumbent captures and inserts a regular 2048-token cache root followed by the 3237-token end-of-system checkpoint. Both calls independently construct the latest DFlash2 window.",
+  "change": "When explicitly requested for a known system boundary between one and two prefill batches, use that exact immutable system span as a single new cache root. Keep the standard root lookup as fallback and keep the same native batch width and Metal archive. Draft capture is limited to the live sliding window across the larger logical checkpoint. Count the exact target hidden rows submitted for draft context.",
+  "hypothesis": "Avoiding superseded DFlash2 context rows and one snapshot can reduce cold wall time while preserving response scores and state. An edited system may lose a partial regular hit even if exact prompt repeats are faster.",
+  "metric": "For all six phases per worker record 248320 prefill scores by digest, selected token, all 102 persisted target tensors, physical draft cartridge digest, cache restoration, storage, committed context rows, native prefill wall time and dispatches. Compare bracketed cold, exact hit, edited prefix, isolated scope and ordinary-root fallback, including unsuccessful outcomes.",
+  "controls": "Four new workers in control/candidate/candidate/control order on the original reference archive, same instrumented source binary and original Q4 and DFlash2 weights. Warm up with a frozen 96-token slice. Start from the actual serialized 3268-token development ticket. Change one later user token for a different request and separately one system token at position 2500. Use a fresh scope to confirm isolation, then reuse an ordinary root from that scope with the alternate policy. Keep private states and compare SHA-256 after each phase.",
+  "decision_rule": "Require fewer cold draft rows and lower pooled cold time in both bracketed pairs. Require every score, selected ID and target tensor to match, complete reusable draft-state equivalence, full exact hits, cross-scope isolation and continued partial reuse on a late system edit. If a faster root loses the regular hit or draft equivalence, retain it only for diagnosis and keep the default policy. A new full-service run is required for any Agent goodput claim.",
+  "inputs": {
+    "native": "${EVON_SEMANTIC_BUILD}/native/bin/nano",
+    "manifest": "${EVON_SEMANTIC_BUILD}/bundle/manifest.json",
+    "library": "${EVON_SEMANTIC_BUILD}/bundle/pipelines.metallib",
+    "fusion": "${EVON_SEMANTIC_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "driver": "scripts/measure_m2_semantic_root.py",
+    "patch": "scripts/experiments/m2max_semantic_root.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "target_state": "scripts/measure_m2_state.py",
+    "serialization": "scripts/measure_m2_prefill.py",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "source": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "prior": "docs/performance/experiments/m2max-batch-opportunities/review.json"
+  },
+  "retain_inputs": [
+    "native"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_semantic_root.py",
+    "--output",
+    "{output}"
+  ]
+}

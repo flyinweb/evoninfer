@@ -1,0 +1,20 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T162439Z-976144b4": "9622f341649366ee3f92aaa76218c78278c542ee982dfa77eb60a68290164d94"
+  },
+  "observation": "On the same freshly built binary as the four-client sweep, all three workers passed their warmups. Two serial holdouts each completed 16/16 graded tickets. They generated 4130 tokens in 39.94 seconds for 103.42 end-to-end tok/s pooled; the individual rates were 110.28 and 95.78. Bundled tool tasks scored 3/4, GSM8K 7/8, Aider 0/3 full exercises, and long ledgers 1/2. One of six official BFCL multi-turn cases passed. The six failed acceptance checks are in the case record.",
+  "limits": "One run of each holdout on the reference M2 Max. The two-label holdout uses different seeds and fresh-worker conditions from the historical 48.37 correct/min recurrent record. These observations cannot identify which implementation change caused each lost case or quantify individual feature effects. Six BFCL rows are a fixed regression set.",
+  "lesson": "Keep the throughput profile opt-in. The passing four-client gate and pooled token rate do not certify general workload quality. Inspecting the case grades exposes a wrong final tool receipt on ci-3, a wrong gsm-111 answer, reduced Wordy and Bowling assertion counts, and losses on BFCL 105 and 164.",
+  "next": "First replay ci-3 and gsm-111 on the same weights and worker with the default and throughput profiles, keeping prompt, cache and reasoning fixed. Localize the first change in the generated answer before altering continuation repair or proposal selection. Recheck the untouched coding and simulated-tool holdout on the frozen candidate.",
+  "evidence": {
+    "docs/performance/experiments/m2max-release-source-workloads/attempts/20261210T162439Z-976144b4/cases.json": "db70464c9c3c3711de218bc6ae2b1aeac9e9de85d235fcf93d0be35fa1b124f6",
+    "docs/evidence/m2max-candidate-release-source-quality.json": "db70464c9c3c3711de218bc6ae2b1aeac9e9de85d235fcf93d0be35fa1b124f6"
+  },
+  "claims": [
+    {
+      "profile": "m2max-agent",
+      "file": "docs/evidence/m2max-candidate-release-source-quality.json"
+    }
+  ]
+}

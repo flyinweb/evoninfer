@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T235540Z-d72c53d9": "a8a9f23082784e194f0045ccf7758a75cdd4561f035b635b0724734a29d86b0a",
+    "20261210T235558Z-0e780bc0": "f3c4268dd1bd78fb71d6107a19fe8ae1216a60cb1d27b1a8ac781ee05e79e74e"
+  },
+  "observation": "The first analysis rejected the correct seed order because the code compared a list to a tuple; it emitted no timing estimate. The corrected analysis revalidated every graded request and recalculated all groups. In 109.929 s, perfect overlap of eligible prefills alone could save 10.135 s, decode alone 11.281 s and both with a phase barrier 21.415 s. Fully independent per-group progress could save 22.257 s, reaching a modeled 43.80 correct jobs/min. Development and holdout saves would be 11.147 and 11.110 s. The required saving for a further 40 percent on the observed workload is 31.408 s, or 46.491 s for the historical absolute target.",
+  "limits": "These are counterfactual budgets from fixed observed arrivals and durations under outside CPU load. They assume no extra work or contention during overlap. The independent scenario is an optimistic limit for this partition of requests only. A new scheduler may change arrivals, eligible group membership, cache locality and P95. The result supplies no achieved goodput.",
+  "lesson": "Grouping these already-queued whole short requests cannot cover the remaining target on its own, even with perfect decode overlap. Savings must also come from cold prefills, singleton work or a scheduler that changes the available concurrency.",
+  "next": "Use matched cold and singleton native measurements to identify additional savings, and validate any scheduler change with a complete paired API trial rather than counting overlapping native phases twice.",
+  "evidence": {
+    "docs/performance/experiments/m2max-phase-overlap-accounting/attempts/20261210T235558Z-0e780bc0/cases.json": "0d72e6782c303eb6d440473ac32a75a3e7c244cba00f70b0e8583be4fd5c259b"
+  },
+  "claims": []
+}

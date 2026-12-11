@@ -143,6 +143,16 @@ def validate_qwen4_options(payload, maximum, default_effort=DEFAULT_EFFORT):
     return messages, tools, budget, effort
 
 
+class ContextLengthExceeded(AdapterError):
+    code = "context_length_exceeded"
+
+    def __init__(self, context, prompt, output):
+        action = ("Shorten the input or increase the engine context window."
+                  if prompt >= context else "Reduce the output budget or increase the engine context window.")
+        super().__init__(f"The maximum context length is {context} tokens. The prompt uses {prompt} tokens "
+                         f"and the requested output is {output} tokens. {action}")
+
+
 class Qwen4Backend(base.Backend):
     def __init__(self, tokenizer, command, context, eos, vocab_size, maximum=4096,
                  timeout=900, worker_factory=NativeSession, reasoning_effort=DEFAULT_EFFORT,
@@ -167,7 +177,13 @@ class Qwen4Backend(base.Backend):
             raise AdapterError("adapter is closed", 503)
         messages, tools, budget, effort = validate_qwen4_options(payload, self.maximum, self.reasoning_effort)
         tuning = payload.get("nanoattention_options", {})
-        if not isinstance(tuning, dict) or any(k not in ("verify_cap", "lookup_width", "hint_width", "moe_mode", "route_probe") for k in tuning):
+        if not isinstance(tuning, dict):
+            raise AdapterError("invalid nanoattention_options")
+        tuning = dict(tuning)
+        fit_output = tuning.pop("fit_output_to_context", False)
+        if type(fit_output) is not bool:
+            raise AdapterError("fit_output_to_context requires a boolean")
+        if any(k not in ("verify_cap", "lookup_width", "hint_width", "moe_mode", "route_probe") for k in tuning):
             raise AdapterError("invalid nanoattention_options")
         for key, value in tuning.items():
             if key == "route_probe":
@@ -206,7 +222,10 @@ class Qwen4Backend(base.Backend):
         if not ids or any(type(token) is not int or not 0 <= token < self.vocab_size for token in ids):
             raise AdapterError("invalid template token IDs", 500)
         if len(ids) + budget > self.context:
-            raise AdapterError("prompt plus reserved committed output exceeds context")
+            remaining = self.context - len(ids)
+            if not fit_output or remaining <= 0:
+                raise ContextLengthExceeded(self.context, len(ids), budget)
+            budget = remaining
         hit = (
             not self.needs_reset
             and len(ids) >= len(self.cached_ids)

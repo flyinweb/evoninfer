@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-agent-lint perf-workload-lint perf-measure-workloads
+.PHONY: release-lint perf-state-lint perf-short-state-lint perf-uplift-lint site-figures site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -24,7 +24,25 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-agent-lint perf-workload-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-uplift-lint
+
+# The additional 40 percent target uses EvonInfer as both the incumbent and challenger.
+UPLIFT_EVIDENCE ?= docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json
+UPLIFT_QUALITY ?= docs/performance/experiments/m2max-argument-workloads/attempts/20261210T202405Z-4dd6689d/cases.json
+perf-uplift-lint:
+	uv run --locked python scripts/check_m2_uplift.py "$(UPLIFT_EVIDENCE)" --quality "$(UPLIFT_QUALITY)" $(if $(UPLIFT_REPEAT),--repeat "$(UPLIFT_REPEAT)")
+
+perf-state-lint:
+	uv run --locked python scripts/check_m2_gate_state.py $(if $(STATE_EVIDENCE),"$(STATE_EVIDENCE)") $(if $(STATE_WORKER),--worker "$(STATE_WORKER)") $(if $(STATE_BUNDLE),--bundle "$(STATE_BUNDLE)")
+
+SHORT_STATE_EVIDENCE ?= docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json
+TOOL_STATE_EVIDENCE ?= docs/performance/experiments/m2max-bounded-tool-readback/attempts/20261211T000241Z-0584859c/cases.json
+perf-short-state-lint:
+	uv run --locked python scripts/check_m2_short_state.py "$(SHORT_STATE_EVIDENCE)" $(if $(SHORT_STATE_WORKER),--worker "$(SHORT_STATE_WORKER)") $(if $(SHORT_STATE_BUNDLE),--bundle "$(SHORT_STATE_BUNDLE)")
+	uv run --locked python scripts/check_m2_tool_trajectory.py "$(TOOL_STATE_EVIDENCE)" --state "$(SHORT_STATE_EVIDENCE)"
+
+perf-journal-lint:
+	$(PYTHON) scripts/perf_journal.py check
 
 perf-agent-lint:
 	uv run --locked python scripts/performance_lint.py --evidence "$(PERF_EVIDENCE)"
@@ -38,12 +56,24 @@ perf-measure-workloads:
 perf-measure:
 	uv run --locked --extra inference python scripts/compare_local.py --performance-gate --stock-checkout "$(STOCK_CHECKOUT)" --stock-binary "$(STOCK_BINARY)" $(if $(M2MAX_BUNDLE),--qwen4-m2max-bundle "$(M2MAX_BUNDLE)") --output "$(PERF_OUTPUT)"
 
-lint:
+site-figures:
+	uv run --no-project --python 3.12 --with matplotlib==3.10.8 python scripts/render_site_figures.py
+
+site-render:
+	uv run --locked python scripts/site_evidence.py --write
+
+release-lint: site-lint
+	uv run --locked python scripts/release_surfaces.py
+
+site-lint:
+	uv run --locked python scripts/site_evidence.py
+	uv run --locked pytest -q tests/test_site_evidence.py tests/test_site_editorial.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
+
+lint: site-lint
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	cargo fmt --check --manifest-path native/fusion/Cargo.toml
 	cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml
-	$(MAKE) perf-lint
 
 studio:
 	uv run --locked --extra bot evoninfer console

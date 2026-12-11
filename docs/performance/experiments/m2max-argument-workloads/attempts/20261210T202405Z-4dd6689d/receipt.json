@@ -1,0 +1,86 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-10T20:24:05.157671+00:00",
+  "plan_sha256": "5693ce98dd282941d1825f4af44aa7c2eb779f5dc87c565051f75d2113770d7e",
+  "commit": "539766267d9ea2aeed0c8c5d6e5c327f6c4bb413",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_workloads.py",
+    "--bundle",
+    "${EVON_PERF_BUNDLE}",
+    "--bfcl-checkout",
+    "${EVON_PERF_BFCL}",
+    "--output",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "timing": "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548",
+    "worker": "df91bfec5fe203e987b37652f570b8da4584537a6ec86dc7d24d39805a9ce619",
+    "fusion": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+    "bundle": "c374fb6732ad85c694a3bc083ea3336cc1266c51fc527e87362e0bc4589cffef",
+    "quality_baseline": "7cd9163f84e3321fc76a2ae55e25edb68bf7fff99e73f60245d6fba0fca0ec4d",
+    "stock_bfcl": "0e077f07635e5912de4b2b35a147ceb7c456d2c42cf6f8c36250ce95c3d0b70c",
+    "packaged_bfcl": "abccf9afa28a58c3f28d250344b8427ca0742c44979cbaf268c9a9a09316123c",
+    "quality_driver": "32f322a14ed76bdb56a45b56f02ab546cc014a17fe8822e65571cbf1a1430709",
+    "suites": "33ee89c0b1feae8466fb7e26669ca3e2ec9e61911a1231ce92df2e544c10bfd9",
+    "recurrent": "dad0124d5567dab18036dd6544c0e3ee61b95ba308f509388d3451b2a45d61c3",
+    "runbook": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+    "bfcl": "03d0803e37454d6c9243e6df5da6f917b6c8c5a77006036a4f69e128674e1192",
+    "bfcl_inputs": "1a21a995d06fd6f20ba55de7bced30ef953ec35e998f502ec2ecf4d66ef1c43a",
+    "bfcl_answers": "1fee67823b317571649177dd89d63969feaae4e810cc7448ee55ba797fb7c8fc",
+    "weights": "ce158e833f58f45a422a3554ca289c7d253503817dc13981e99ca677e537481a",
+    "python_lock": "6f43cd2e905617b8664d9ab04b1cd8ed718c3d7259dcfe460b3a35d199f39ed6",
+    "current_quality": "db70464c9c3c3711de218bc6ae2b1aeac9e9de85d235fcf93d0be35fa1b124f6",
+    "four_client": "6c19b497a6742b5875ed553995837ca545bf224b8622d91d78b76308988b8f2f",
+    "policy": "e637a4451a19e7d122670844ff1c5f181c067290ab90724810607112a125e441",
+    "launcher": "e90d9eab7cdb59087c7f6f6b4c0eec22ae0272d7fda1ecd23c51f5d5d814a1c7",
+    "wrapper": "b83219a9a2e748b79235d146be96fd9d84ba85b5108e986fd9231ac27608f9f6"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1796934245671,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 247316480,
+    "swap_used_bytes": 3977311682,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-10T20:29:09.925518+00:00",
+  "case_sha256": "8c843689897f957f77f9de70333212c734e5a55672d0934bbf2956a4ef6933c7",
+  "conditions_after": {
+    "sampled_at": 1796934549926,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 1930969088,
+    "swap_used_bytes": 3977311682,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

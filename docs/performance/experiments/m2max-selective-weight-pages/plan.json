@@ -1,0 +1,46 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-qwen4-ple-page-views-hot-decoder",
+  "baseline": "Use the ordinary catalog-verified Q4 and DFlash2 and the same compiled Metal archive on the reference Mac. All sixteen external state comparisons passed with entirely file-backed weights, but the cold native phases fell from 6.52/6.30 s to 10.01/9.71 s in opposite orders. The all-anonymous path had the opposite physical-memory tradeoff.",
+  "change": "Use the canonical downloaded files directly. Group physically consecutive Qwen n-gram embedding and vision tensors in page-aligned file-backed Metal views. Copy all other hot decoder tensors into one 16-byte-aligned shared buffer per input shard. Retain one original mmap per shard until the last view is released, recording the logical and rounded mapped extents. Include a separate native byte audit.",
+  "hypothesis": "Dense projections and routed experts benefit from an aligned copy, while huge sparse lookup tables only touch the token-selected rows. Selective file views may reproduce the original hot-weight performance with a lower total Metal allocation and no second disk model.",
+  "metric": "Actual allocated Metal bytes, OS process physical footprint, mapped page count in bytes, sparse tensor count, real copied decoder bytes, legacy extra alignment buffers and padding. Startup through a real 2048-token call, 1189 additional cold rows, real 31-row suffix and next greedy token. Match full vocabulary, target and physical draft hashes at all four boundaries every time.",
+  "controls": "One untimed all-byte audit then ordinary/selective/selective/ordinary in independent processes. Each starts with a completely fresh 2048-token request. Same catalog digests, actual seed 1208 ticket one, stable bounded worker, native archive, context, memory cap and external references. No disk derivative, precomputed output or benchmark-specific classifier.",
+  "decision_rule": "Require all twenty state comparisons, compare every target tensor byte in the audit, account for every source tensor as copied or file-backed, and admit no additional legacy expert buffer. Require at least 12 GiB less Metal allocation and no more than 2 GiB additional process physical footprint in both comparisons. Cold combined native throughput must be at least 95 percent of control in both process orders to warrant an ordinary four-client follow-up. An occasional faster cold time cannot qualify the service.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "driver": "scripts/measure_m2_shard_layout.py",
+    "patch": "scripts/experiments/m2max_shard_layout.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "source": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "loader": "native/nanoattention/src/mega/loader.zig",
+    "weights": "native/nanoattention/src/weights.zig",
+    "engine": "native/nanoattention/src/mega/exec.zig",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "mapping": "scripts/experiments/m2max_selective_shards.zig",
+    "map_patch": "scripts/experiments/m2max_selective_shards.patch",
+    "file_reference": "docs/performance/experiments/m2max-file-backed-weight-shards/attempts/20261211T011120Z-ac26fe7a/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_shard_layout.py",
+    "--source",
+    "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "--output",
+    "{output}",
+    "--selective"
+  ]
+}

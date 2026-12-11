@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T133221Z-f5146c3e": "43842fee55bded525f9535733e3195440f9e117e57ac5c8f27caba1396fc55cc"
+  },
+  "observation": "All four warmups and 32 tickets passed. The 64 measured HTTP requests in four fresh services recorded zero process page-ins and zero disk bytes read inside every prefill. The first graded request accounted for 61.5–62.3% of each arm's native prefill wall time. Its native and GPU seconds were respectively 3.648/3.503, 3.612/3.522, 3.625/3.528 and 3.684/3.586. The predeclared first-use disk signature failed in all four arms.",
+  "limits": "The four private services used two selected seeds on this one Mac. The standard untimed warmup and weight-catalog verification preceded each measurement or study respectively. No OS cache was purged. Process rusage covers prefill only; these samples cannot exclude I/O outside prefill, or establish that other runs with long stalls behaved identically. GPU intervals do not identify individual kernels.",
+  "lesson": "The two native exchanges serving each warmup recorded 0.48–5.43 GiB of prefill reads before the first graded request. No measured arm encountered sustained outside CPU contention or elevated sampled memory pressure. The slowest tickets spent 5.52–6.00 seconds in the admission queue across their two calls, out of 6.23–6.70 seconds end to end. Shortening the leading long GPU prefill could unblock multiple clients. Adding the waiting times together would overcount any throughput saving.",
+  "next": "Compare the already state-checked 64- and 128-row shared projection tiles through the real four-client service in both paired orders. Attribute their difference to the same native and GPU intervals after the ordinary warmup, and retain all ticket grades and tails.",
+  "evidence": {
+    "docs/performance/experiments/m2max-service-prefix-residency/attempts/20261211T133221Z-f5146c3e/cases.json": "7f3e4bcd5490e280eb3d66d07e7d3f4790623b6712962972f5db1dd9743541a8"
+  },
+  "claims": []
+}

@@ -1,0 +1,366 @@
+"""Build an experimental Qwen4 Metal kernel in an isolated serving tree."""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from m2max_tile_source import specialize
+
+ROOT = Path(__file__).resolve().parents[2]
+ENTRY = "kernel void mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32("
+
+
+def overlay(source, register_gate):
+    """Specialize only the named entry point in a hardware-validated bundle."""
+    if source.count(ENTRY) != 1:
+        raise ValueError("The reference Metal entry point changed")
+    start = source.index(ENTRY)
+    body = source.index("{", start) + 1
+    end = source.index("\n}\n", body)
+    return (
+        source[:start]
+        + "#ifdef EVONINFER_QWEN4_M2MAX\n"
+        + register_gate
+        + "\n#endif\n"
+        + source[start:body]
+        + "\n#ifdef EVONINFER_QWEN4_M2MAX\n"
+        + "    evon_m2_register_gate(g_buf, u_buf, x_sorted, group_buf, arena, mx, tgid, simd, lane);\n"
+        + "#else\n"
+        + source[body:end]
+        + "\n#endif"
+        + source[end:]
+    )
+
+
+def main():
+    """Build and check all pipelines before returning the experimental archive."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--reference-build", required=True, type=Path)
+    parser.add_argument(
+        "--queue-local",
+        action="store_true",
+        help="Give each private Metal queue its own outstanding commits and fences",
+    )
+    parser.add_argument(
+        "--resident-counters",
+        action="store_true",
+        help="Record matched token counts and live checkpoint time in resident-vector",
+    )
+    parser.add_argument(
+        "--prefill-clock",
+        action="store_true",
+        help="Read GPU and process counters around prefill in the wide-cold worker",
+    )
+    parser.add_argument(
+        "--weight-advice",
+        action="store_true",
+        help="Enable the experimental Qwen shared-weight read-ahead switch",
+    )
+    parser.add_argument(
+        "--row-pairs",
+        action="store_true",
+        help="Compare ordinary and paired 64-row dispatch using one timed worker",
+    )
+    parser.add_argument(
+        "--variant",
+        choices=(
+            "register",
+            "anchor-formats",
+            "semantic-root",
+            "decode-profile",
+            "decode-vector",
+            "direct-sparse",
+            "split-gate16",
+            "split-projections",
+            "bounded-short",
+            "private-lanes",
+            "shard-layout",
+            "draft-dtypes",
+            "wide-cold",
+            "file-layout",
+            "selective-layout",
+            "indexed",
+            "packed",
+            "half",
+            "joint",
+            "ordered",
+            "ordered-serial",
+            "serial-replay",
+            "resident",
+            "resident-vector",
+        ),
+        default="register",
+    )
+    args = parser.parse_args()
+    if args.queue_local and args.variant != "private-lanes":
+        parser.error("--queue-local requires --variant private-lanes")
+    if args.prefill_clock and args.variant != "wide-cold":
+        parser.error("--prefill-clock requires --variant wide-cold")
+    if args.weight_advice and not args.prefill_clock:
+        parser.error("--weight-advice requires --prefill-clock")
+    if args.row_pairs and (not args.prefill_clock or args.weight_advice):
+        parser.error(
+            "--row-pairs requires --prefill-clock without --weight-advice"
+        )
+    if args.resident_counters and args.variant != "resident-vector":
+        parser.error("--resident-counters requires --variant resident-vector")
+    stage = args.output.resolve()
+    stage.mkdir(parents=True, exist_ok=False)
+    reference = args.reference_build.resolve()
+    source = stage / "source"
+    source.mkdir()
+    archive = stage / "source.tar"
+    subprocess.run(
+        [
+            "git",
+            "archive",
+            "-o",
+            archive,
+            "HEAD",
+            "native/nanoattention",
+            "scripts",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    subprocess.run(["tar", "-xf", archive, "-C", source], check=True)
+    archive.unlink()
+    native = source / "native/nanoattention"
+    metal = native / "src/mega/qwen4.metal"
+    directory = source / "scripts/experiments"
+    if args.variant in {
+        "indexed",
+        "joint",
+        "ordered",
+        "ordered-serial",
+        "serial-replay",
+        "resident",
+        "resident-vector",
+    }:
+        patches = (
+            ["m2max_indexed_gate.patch"]
+            if args.variant == "indexed"
+            else ["m2max_joint_suffix.patch"]
+        )
+        if args.variant in {"serial-replay", "resident", "resident-vector"}:
+            patches.append("m2max_serial_replay.patch")
+        if args.variant in {"resident", "resident-vector"}:
+            patches.append("m2max_resident_suffix.patch")
+            shutil.copyfile(
+                directory / "m2max_live_checkpoint.zig",
+                native / "src/mega/m2max_live_checkpoint.zig",
+            )
+        if args.variant == "resident-vector":
+            patches.append("m2max_stable_gate.patch")
+            if args.resident_counters:
+                patches.append("m2max_resident_counters.patch")
+        if args.variant.startswith("ordered"):
+            patches.append("m2max_ordered_experts.patch")
+        if args.variant == "ordered-serial":
+            patches.append("m2max_serial_dispatch.patch")
+        for patch in patches:
+            subprocess.run(
+                ["patch", "-p1", "-i", str(directory / patch)],
+                cwd=source,
+                check=True,
+            )
+    elif args.variant in {
+        "decode-vector",
+        "direct-sparse",
+        "split-gate16",
+        "split-projections",
+        "bounded-short",
+        "private-lanes",
+        "shard-layout",
+        "draft-dtypes",
+        "wide-cold",
+        "file-layout",
+        "selective-layout",
+    }:
+        patches = [
+            "m2max_decode_profile.patch",
+            "m2max_eight_rows.patch",
+            "m2max_hyper_vector.patch",
+        ]
+        if args.variant in {
+            "direct-sparse",
+            "split-gate16",
+            "split-projections",
+            "bounded-short",
+            "private-lanes",
+            "shard-layout",
+            "draft-dtypes",
+            "wide-cold",
+            "file-layout",
+            "selective-layout",
+        }:
+            patches.append("m2max_qsa_direct.patch")
+            with metal.open("a") as f:
+                f.write(
+                    "\n" + (directory / "m2max_qsa_direct.metal").read_text()
+                )
+        if args.variant in {"split-gate16", "split-projections"}:
+            patches.append("m2max_split_gate16.patch")
+            if args.variant == "split-projections":
+                patches.append("m2max_split_projections.patch")
+        elif args.variant in {
+            "bounded-short",
+            "private-lanes",
+            "shard-layout",
+            "draft-dtypes",
+            "wide-cold",
+            "file-layout",
+            "selective-layout",
+        }:
+            patches.append("m2max_bounded_short.patch")
+            if args.variant == "draft-dtypes":
+                patches.append("m2max_draft_dtypes.patch")
+            if args.variant == "wide-cold":
+                patches.append("m2max_wide_cold.patch")
+                if args.prefill_clock:
+                    patches.append("m2max_prefix_clock.patch")
+                if args.row_pairs:
+                    patches.append("m2max_row_pair_order.patch")
+                if args.weight_advice:
+                    patches.append("m2max_weight_advice.patch")
+                    shutil.copyfile(
+                        directory / "m2max_weight_advice.zig",
+                        native / "src/evon_weight_advice.zig",
+                    )
+                with metal.open("a") as stream:
+                    stream.write(
+                        "\n" + (directory / "m2max_wide_cold.metal").read_text()
+                    )
+
+            if args.variant in {
+                "shard-layout",
+                "file-layout",
+                "selective-layout",
+            }:
+                patches.append("m2max_shard_layout.patch")
+                if args.variant == "selective-layout":
+                    patches.append("m2max_selective_shards.patch")
+                    shutil.copyfile(
+                        directory / "m2max_selective_shards.zig",
+                        native / "src/evon_selective_shards.zig",
+                    )
+                if args.variant == "file-layout":
+                    patches.append("m2max_file_layout.patch")
+            if args.variant == "private-lanes":
+                patches.append("m2max_private_lanes.patch")
+                if args.queue_local:
+                    patches.append("m2max_queue_local.patch")
+                shutil.copyfile(
+                    directory / "m2max_private_lanes.zig",
+                    native / "src/mega/evon_lane_probe.zig",
+                )
+        for patch in patches:
+            subprocess.run(
+                ["patch", "-p1", "-i", str(directory / patch)],
+                cwd=source,
+                check=True,
+            )
+    elif args.variant in {"anchor-formats", "semantic-root", "decode-profile"}:
+        subprocess.run(
+            [
+                "patch",
+                "-p1",
+                "-i",
+                str(
+                    directory
+                    / ("m2max_" + args.variant.replace("-", "_") + ".patch")
+                ),
+            ],
+            cwd=source,
+            check=True,
+        )
+    elif args.variant == "register":
+        body = directory / "m2max_register_gate.metal"
+        metal.write_text(overlay(metal.read_text(), body.read_text()))
+    else:
+        metal.write_text(specialize(metal.read_text(), args.variant, directory))
+    # The model owner and the API must use exactly the reference fusion library.
+    (stage / "fusion").symlink_to(
+        reference / "fusion", target_is_directory=True
+    )
+    subprocess.run(
+        [
+            "zig",
+            "build",
+            "nano",
+            "-Doptimize=ReleaseFast",
+            "-Dinferd-core="
+            + str(reference / "fusion/release/libnano_inferd_core.a"),
+            "--prefix",
+            str(stage / "native"),
+            "--summary",
+            "all",
+        ],
+        cwd=native,
+        check=True,
+    )
+    if args.prefill_clock and not args.row_pairs:
+        # Only the measurement boundaries changed. Keep the exact reviewed archive.
+        (stage / "bundle").symlink_to(
+            (reference / "bundle").resolve(strict=True),
+            target_is_directory=True,
+        )
+        return
+    if args.variant in {
+        "anchor-formats",
+        "semantic-root",
+        "decode-profile",
+        "decode-vector",
+        "split-gate16",
+        "split-projections",
+        "bounded-short",
+        "private-lanes",
+        "shard-layout",
+        "file-layout",
+        "selective-layout",
+    }:
+        # Only the native session protocol changed. Reuse the measured Metal archive.
+        bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
+        (stage / "bundle").symlink_to(bundle, target_is_directory=True)
+        return
+    capture = None
+    if args.variant == "resident-vector":
+        capture = directory / "m2max_eight_pipelines.txt"
+    elif args.variant in {"direct-sparse", "draft-dtypes", "wide-cold"}:
+        capture = stage / "direct-pipelines.txt"
+        extra = ""
+        if args.variant == "draft-dtypes":
+            extra = (directory / "m2max_draft_pipelines.txt").read_text()
+        elif args.variant == "wide-cold":
+            extra = "mk_evon_m2_q4_shared_128x32\n"
+            if args.row_pairs:
+                extra += "mk_evon_m2_q4_multi_row_pairs\n"
+        capture.write_text(
+            (directory / "m2max_eight_pipelines.txt").read_text().rstrip("\n")
+            + "\nmk_qsa_attn_sparse_direct\n"
+            + extra
+        )
+    subprocess.run(
+        [
+            sys.executable,
+            source / "scripts/compile_qwen4_m2max.py",
+            "--weights",
+            "embedded",
+            *(["--capture", capture] if capture is not None else []),
+            "--output",
+            stage / "bundle",
+        ],
+        env=dict(os.environ, EVONINFER_BUILD=str(stage)),
+        check=True,
+    )
+    manifest = json.loads((stage / "bundle/manifest.json").read_bytes())
+    print("Verified experimental archive", manifest["source_sha256"])
+
+
+if __name__ == "__main__":
+    main()

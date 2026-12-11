@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T212406Z-2e459067": "01bca5f448ad4179086103941681afcf7ba781058104249006708af6564654fb"
+  },
+  "observation": "All 24 graded prompt shapes and both warmups matched the frozen token and complete vocabulary. At 3268 tokens the indexed layout raised the throughput based on GPU command time by 4.14% and 4.45% in the two independent workers. Across all three shapes the rates changed by +6.42% and -2.83%. At 512 and 2048 tokens the first worker improved by 28.99% and 5.56%, while the second regressed by 14.31% and 11.68%.",
+  "limits": "The Mac was also running substantial work outside the benchmark. Peak observed outside CPU was over 1000% in both workers. GPU timestamps cover scheduled execution of prefill commands; they do not remove frequency or shared-memory contention. No end-to-end or clean-host gain was measured.",
+  "lesson": "A repeatable reduction in logical traffic does not ensure a win at every prompt length. The required all-shape direction failed in the second worker.",
+  "next": "Keep the original default. Profile the 1189-token remainder of the actual cold shared prefix separately from the 2048-token chunk and retest in clean windows before enabling a length-specific layout.",
+  "evidence": {
+    "docs/performance/experiments/m2max-indexed-q4-clock/attempts/20261210T212406Z-2e459067/cases.json": "fcb58edbfaca885a91410cd963d8e12249d63f81ea077f1bcae87c8b299cdcdf"
+  },
+  "claims": []
+}

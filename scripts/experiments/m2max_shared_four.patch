@@ -1,0 +1,142 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -361,6 +361,8 @@
+     moe_prefill64_active: bool = false,
+     indexed_gather_bytes: u64 = 0,
+     indexed_prefill: bool = false,
++    shared_four: bool = false,
++    shared_four_calls: u64 = 0,
+     /// Deferred-commit GDN tape per state ID (`[2]?metal.Buffer`) for zero-copy speculative rewind.
+     gdn_tapes: ?[][2]?metal.Buffer = null,
+     gdn_tape_curr_idx: u1 = 0,
+@@ -8445,7 +8447,11 @@
+     if (all_fast_al16) {
+         try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_32x16_bk64_fp32_al16", &.{ buf.?, self.arena }, &x, tgs_32 * 64, 64);
+     } else if (all_long_f16_al16) {
+-        try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16", &.{ buf.?, self.arena }, &x, tgs_64 * 64, 64);
++        const four_groups = self.shared_four and x.p.n == 2048 and fm_qwen4_m2max_literals(self.ctx.handle);
++        const kernel: [:0]const u8 = if (four_groups) "mk_evon_m2_q4_shared_four_groups" else "mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16";
++        const threads: usize = if (four_groups) 128 else 64;
++        try gpu.dispatch(self.ctx, kernel, &.{ buf.?, self.arena }, &x, tgs_64 * threads, threads);
++        if (four_groups) self.shared_four_calls += 1;
+     } else {
+         try gpu.dispatch(self.ctx, "mk_mlx2_multi_bf16_g64", &.{ buf.?, self.arena }, &x, tgs * 64, 64);
+     }
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -44,6 +44,7 @@
+     slot: u32 = 0,
+     static_prefix: u32 = 0,
+     m2_indexed_prefill: bool = false,
++    m2_shared_four: bool = false,
+     prefix_boundary: u32 = 0,
+     prefix_scope: []const u8 = "",
+     tokens: []const u32,
+@@ -129,6 +130,7 @@
+     qwen4_m2max_archive_misses: u32 = 0,
+     qwen4_m2max_embedded: u32 = 0,
+     indexed_gather_bytes: u64 = 0,
++    shared_four_calls: u64 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -207,7 +209,7 @@
+     var fields = object.iterator();
+     while (fields.next()) |field| {
+         const name = field.key_ptr.*;
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "m2_indexed_prefill", "m2_shared_four", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+             if (std.mem.eql(u8, name, known)) break;
+         } else return error.UnknownRequestField;
+     }
+@@ -241,6 +243,7 @@
+         .tokens = tokens,
+         .slot = if (object.get("slot")) |v| try jsonU32(v) else 0,
+         .m2_indexed_prefill = if (object.get("m2_indexed_prefill")) |v| try jsonBool(v) else false,
++        .m2_shared_four = if (object.get("m2_shared_four")) |v| try jsonBool(v) else false,
+         .static_prefix = if (object.get("static_prefix")) |v| try jsonU32(v) else 0,
+         .prefix_boundary = if (object.get("prefix_boundary")) |v| try jsonU32(v) else 0,
+         .prefix_scope = if (object.get("prefix_scope")) |v| try jsonString(v) else "",
+@@ -335,6 +338,9 @@
+     const engine = selected.engine;
+     engine.indexed_prefill = request.m2_indexed_prefill;
+     defer engine.indexed_prefill = false;
++    engine.shared_four = request.m2_shared_four;
++    defer engine.shared_four = false;
++    const shared_before = engine.shared_four_calls;
+     const indexed_before = engine.indexed_gather_bytes;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+@@ -706,6 +712,7 @@
+         .hint_accepted = hint_accepted,
+         .expert_routes = routes,
+         .indexed_gather_bytes = engine.indexed_gather_bytes - indexed_before,
++        .shared_four_calls = engine.shared_four_calls - shared_before,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -16957,15 +16957,12 @@
+         mx.mat[k].w, mx.mat[k].s, mx.mat[k].b, mx.p.rows, mx.p.n, N, y_row, y_col, lid, simd, lane, Ws);
+ }
+ 
+-kernel void mk_q4_g64_prefill_64x32_bk64_4s_f16f32_al16(
+-    device const uchar *wb [[buffer(0)]], device const uchar *sb [[buffer(1)]],
+-    device const uchar *bb [[buffer(2)]], device float *arena [[buffer(3)]],
+-    constant MK &p [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
+-    uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
+-    uint lid [[thread_index_in_threadgroup]]) {
++inline void evon_q4_four_group_prefill(
++    device const uchar *wb, device const uchar *sb, device const uchar *bb,
++    device float *arena, MK p, uint tgid, uint simd, uint lane, uint lid,
++    threadgroup float *Ws) {
+     // Wave 20: 100% Pure FP32 BM=64, BN=32, BK=32, 4 SIMDs, 9.2 KB double-buf Ws (3 TGs/core!), 1 sb/64K, simdgroup_load(B)
+     constexpr uint BM = 64u, BN = 32u, LDW = 36u, WTILE = BN * LDW;
+-    alignas(16) threadgroup float Ws[2u * WTILE];
+     const uint n_tiles = (p.m + BN - 1u) / BN;
+     const uint y_col = (tgid % n_tiles) * BN, y_row = (tgid / n_tiles) * BM;
+     const uint sm_id = simd >> 1u, sn_id = simd & 1u;
+@@ -17046,6 +17043,42 @@
+         }
+     }
+ }
++
++kernel void mk_q4_g64_prefill_64x32_bk64_4s_f16f32_al16(
++    device const uchar *wb [[buffer(0)]], device const uchar *sb [[buffer(1)]],
++    device const uchar *bb [[buffer(2)]], device float *arena [[buffer(3)]],
++    constant MK &p [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
++    uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
++    uint lid [[thread_index_in_threadgroup]]) {
++    alignas(16) threadgroup float Ws[2u * 32u * 36u];
++    evon_q4_four_group_prefill(wb, sb, bb, arena, p, tgid, simd, lane, lid, Ws);
++}
++
++#ifdef EVONINFER_QWEN4_M2MAX
++// One 128-thread launch over all shared projections reading this 2048-wide activation.
++kernel void mk_evon_m2_q4_shared_four_groups(
++    device const uchar *w [[buffer(0)]], device float *arena [[buffer(1)]],
++    constant MKX &mx [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
++    uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
++    uint lid [[thread_index_in_threadgroup]]) {
++    alignas(16) threadgroup float Ws[2u * 32u * 36u];
++    const uint row_tiles = (mx.p.rows + 63u) / 64u;
++    uint k = 0u;
++    for (; k + 1u < mx.count; ++k) {
++        const uint tiles = ((mx.mat[k].m + 31u) / 32u) * row_tiles;
++        if (tgid < tiles) break;
++        tgid -= tiles;
++    }
++    MK m = mx.p;
++    m.m = mx.mat[k].m;
++    m.w = mx.mat[k].w;
++    m.s = mx.mat[k].s;
++    m.b = mx.mat[k].b;
++    m.y = mx.mat[k].y;
++    m.ys = mx.mat[k].ys;
++    evon_q4_four_group_prefill(w, w, w, arena, m, tgid, simd, lane, lid, Ws);
++}
++#endif
+ 
+ kernel void mk_q4_g64_prefill_glu_64x16_bk64_f16f32_al16(
+     device const uchar *w [[buffer(0)]], device float *arena [[buffer(1)]],

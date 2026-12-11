@@ -1,0 +1,68 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-10T21:03:16.060349+00:00",
+  "plan_sha256": "0c81f67190bfdc3de3bd1de9d2b999dd4cfb37a1e0ed01b266a7fb88a9ef81d1",
+  "commit": "5f7c3091c648f6ff7a7f206b8d0e2062768c593a",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_weight_layout.py",
+    "--output",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "probe": "423ab97ca6758b86e0535a1e4d5b6260a60f28aacbb162712142fcc5944b9864",
+    "driver": "b5f15d31872fa2941f88523e937601c5f8633fbcd4a2a627b303a9dbec0b7779",
+    "swift": "12428a31e39ec6400fa90e4a4c89f9ae38b154d6022182356e38608f8b013173",
+    "metal": "5fcfe497a30d29619719180ba62370bb2a0b7d84ef73367a3574e21f022f277d",
+    "weights": "ce158e833f58f45a422a3554ca289c7d253503817dc13981e99ca677e537481a"
+  },
+  "retained_inputs": {
+    "probe": "423ab97ca6758b86e0535a1e4d5b6260a60f28aacbb162712142fcc5944b9864"
+  },
+  "conditions_before": {
+    "sampled_at": 1796936596672,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 37666816,
+    "swap_used_bytes": 3977311682,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-10T21:03:21.385422+00:00",
+  "case_sha256": "14c5783cfa9abb7fdf7945460c8603c660028eec78aa3227f9cf62514800cacd",
+  "conditions_after": {
+    "sampled_at": 1796936601385,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 37666816,
+    "swap_used_bytes": 3977311682,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

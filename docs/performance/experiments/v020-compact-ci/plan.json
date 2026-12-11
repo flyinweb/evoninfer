@@ -1,0 +1,39 @@
+{
+  "origin": "prospective",
+  "workload": "ci-four-v1",
+  "baseline": "Compare with the published Preview 3 signed CI ledger on the same reference Mac. Keep the earlier 0.2.0 draft measurements under v020-signed-ci with their own artifact digest.",
+  "change": "Qualify the final signed and stapled 0.2.0 Mac build with the leading Work and Server controls and first-visit guide. The earlier draft used different signed bytes. Preserve its trials in the original journal.",
+  "hypothesis": "The packaged engine continues to complete the frozen workload after the client update. Measure the actual throughput and correctness of the shipped bytes.",
+  "metric": "Pool correct tickets over total elapsed wall time for the four seeds. Report all 32 verdicts and P95 ticket latency.",
+  "controls": "Use the four frozen qualified-agents.json seeds in order, eight tickets per seed, four clients, 160 reference lines and the packaged default settings. Start an isolated service per seed and preserve the case input hashes. Use the locked MLX Q4 target and DFlash2 draft on the 38-core GPU, 96 GiB M2 Max. Mount the image read-only and verify its release identity.",
+  "decision_rule": "Publish the signed installer score and all verdicts even if slower or a case fails. The comparative chart uses the established fully correct, matching-profile selection rule.",
+  "inputs": {
+    "signed_image": "${EVON_RELEASE_IMAGE}",
+    "previous_installer": "website/public/benchmarks/v0.1.0-preview.3.json",
+    "grader": "scripts/measure_release_site.py",
+    "case_reference": "docs/evidence/qualified-agents.json",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "case_grader": "src/evoninfer/benchmark.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "python",
+    "scripts/measure_release_site.py",
+    "--image",
+    "${EVON_RELEASE_IMAGE}",
+    "--tag",
+    "v0.2.0",
+    "--source",
+    "${EVON_RELEASE_SOURCE}",
+    "--target",
+    "${EVON_RELEASE_TARGET}",
+    "--draft",
+    "${EVON_RELEASE_DRAFT}",
+    "--workload",
+    "ci",
+    "--output",
+    "{output}"
+  ]
+}

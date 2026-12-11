@@ -25,6 +25,11 @@ MODEL_FILES = {
 }
 
 
+def desktop_engine() -> Path:
+    """Locate the separately signed engine next to the frozen client host."""
+    return Path(sys.executable).resolve().parent / "local-engine"
+
+
 def state_dir() -> Path:
     """Return the private per-user data directory, creating it if necessary."""
     new_home = Path.home() / ".evoninfer"

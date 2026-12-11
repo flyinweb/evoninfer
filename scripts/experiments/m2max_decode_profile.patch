@@ -1,0 +1,15 @@
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -58,0 +59 @@
++    profile_decode: bool = false,
+@@ -207 +208 @@
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "profile_decode", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+@@ -241,0 +243 @@
++        .profile_decode = if (object.get("profile_decode")) |v| try jsonBool(v) else false,
+@@ -475,0 +478,5 @@
++    }
++    if (request.profile_decode) {
++        // Keep the private prefill and cache-restore work outside the instrumented interval.
++        try engine.ctx.finish();
++        try engine.ctx.beginProfile();

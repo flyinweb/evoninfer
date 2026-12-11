@@ -1,0 +1,44 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-hyperconnection-gate-16-row-repeatability",
+  "baseline": "A repeated unchanged 16-row forward from the exact same 3237-token Agent state produced a distinct vocabulary every time in the direct sparse attention study. Retain staged attention in all new arms. Keep the known five-to-eight-row vector arithmetic in all workers.",
+  "change": "In one experimental worker only, split row-independent hyperconnection down-gates of 9 through 16 rows into 8 rows and the remainder. All projections, attention, token positions, output reduction and recurrent state outside these gates keep the original request shape. Select and count the gate in native code on this reference hardware only.",
+  "hypothesis": "The sixteen-row hyperconnection gate may account for ordinary pre-generation variance. Replacing just this gate with two known short vector tiles could make repeated state and scores reproducible. Stable splits at other widths do not guarantee this.",
+  "metric": "Elapsed native prefill time after restoring a fixed checkpoint, per-width sums for matched forward and reverse worker pairs. Require positive on-model selector counts for 1, 4, 8 and 16 new tokens, zero for width 31, active archive/hits and zero misses. Record all 248320 scores, selected IDs, target tensor and DFlash2 fingerprints before and after a further token.",
+  "controls": "One binary, the same independently checked archive as the direct sparse study, staged sparse attention throughout. Rebuild the 2048 and 3237 token origin and compare scores and both full checkpoint digests to the independent earlier worker. Change only the gate. ABBA workers with reversed shape order per pair. For 8,9,12,15,16,31 tokens include all four replays, both follow-on states and numerical bypasses.",
+  "decision_rule": "Require a positive measured count at every changed width, zero at 8 and 31, and matching full scores and live post-continuation target and draft state between independent candidate workers. Require the unchanged 8- and 31-row controls to agree with their candidate. Record full timing as a diagnostic only. If the changed widths still vary, reject the gate-only explanation and retain all evidence. No API throughput or signed-installer claim.",
+  "inputs": {
+    "worker": "${EVON_SPARSE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_SPARSE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_SPARSE_BUILD}/bundle/pipelines.metallib",
+    "shader": "scripts/experiments/m2max_qsa_direct.metal",
+    "selector": "scripts/experiments/m2max_qsa_direct.patch",
+    "driver": "scripts/measure_m2_sparse_attention.py",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "stock_shader": "native/nanoattention/src/mega/qwen4.metal",
+    "oracle": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "input": "scripts/measure_m2_prefill.py",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "model_pins": "src/evoninfer/data/setup-files.json",
+    "gate_patch": "scripts/experiments/m2max_split_gate16.patch",
+    "prior_cases": "docs/performance/experiments/m2max-direct-sparse-attention/attempts/20261210T233431Z-44d651c8/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_sparse_attention.py",
+    "--gate16",
+    "--oracle",
+    "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

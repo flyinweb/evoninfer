@@ -1,0 +1,34 @@
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -807,0 +808 @@
++    checkpoint_capture_rows: usize = 0,
+@@ -2332,0 +2334 @@
++                self.checkpoint_capture_rows += rows;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -46,0 +47 @@
++    semantic_root: bool = false,
+@@ -98,0 +100 @@
++    checkpoint_capture_rows: usize = 0,
+@@ -207 +209 @@
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "semantic_root", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+@@ -241,0 +244 @@
++        .semantic_root = if (object.get("semantic_root")) |v| try jsonBool(v) else false,
+@@ -420 +423,5 @@
+-        const first = PrefixCache.firstBlock(primary.batch);
++        d.checkpoint_capture_rows = 0;
++        const regular_first = PrefixCache.firstBlock(primary.batch);
++        var first: usize = regular_first;
++        if (request.semantic_root and request.prefix_boundary > regular_first and request.prefix_boundary <= 2 * @as(usize, primary.batch))
++            first = request.prefix_boundary;
+@@ -424 +431,6 @@
+-            const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first, request.prefix_boundary);
++            var matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first, request.prefix_boundary);
++            if (matched.count == 0 and first != regular_first) {
++                // A regular root from an earlier caller remains eligible for exact reuse.
++                matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, regular_first, request.prefix_boundary);
++                if (matched.count > 0) first = regular_first;
++            }
+@@ -672,0 +685 @@
++        .checkpoint_capture_rows = if (draft) |d| d.checkpoint_capture_rows else 0,

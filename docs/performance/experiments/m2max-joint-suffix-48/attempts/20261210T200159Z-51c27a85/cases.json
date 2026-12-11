@@ -1,0 +1,222 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "source_sha256": "b2868c5cacf453d1c1739a8aed1d99d7f4490aaed65d7c992ca1aae2cb79a4fd",
+  "native_sha256": "df91bfec5fe203e987b37652f570b8da4584537a6ec86dc7d24d39805a9ce619",
+  "fusion_sha256": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+  "bundle_files": {
+    "kernels.txt": "1cd40247b10579476d3c7dd3d05230e0421634dcf6cfe872e9fca69155309b18",
+    "pipelines.metallib": "67bd3b299447e86591de2d834f4a8d2bcb72918aba7ef58af24f1dff5b7d0023",
+    "coefficients.metal": "45ba80d14313a3dcf135740ec899bd9091f5dbc71cb57f5bbcef84cd5ad9dfbd",
+    "manifest.json": "c374fb6732ad85c694a3bc083ea3336cc1266c51fc527e87362e0bc4589cffef"
+  },
+  "profile": "joint-suffix",
+  "protocol": {
+    "version": 2,
+    "jobs": 8,
+    "clients": 4,
+    "reference_lines": 160,
+    "context": 16384,
+    "output_cap": 256,
+    "temperature": 0,
+    "reasoning": "off",
+    "stock": "6e5db4a76c35a301936b9e19d94f6aa572b13eef",
+    "stock_cache": "fresh cartridges, 12 GiB, 256-token minimum",
+    "warmup": "one untimed generation of 42 per fresh server",
+    "target": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+    "draft": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+  },
+  "arms": [],
+  "candidate_native_sha256": "e1167e010ddfe3a022d6bbb5cf02b3d8001a465ce252396b96506a8dbbe6e649",
+  "candidate_bundle_files": {
+    "kernels.txt": "1cd40247b10579476d3c7dd3d05230e0421634dcf6cfe872e9fca69155309b18",
+    "pipelines.metallib": "0e91029f30e3e389c28e19ad91e851c2d95a04e95caed7f98cbbd7eec0471092",
+    "coefficients.metal": "45ba80d14313a3dcf135740ec899bd9091f5dbc71cb57f5bbcef84cd5ad9dfbd",
+    "manifest.json": "ce6108855826dbf6e1dcbecfa69f51a631be5036052f608d92aee5373c42528d"
+  },
+  "oracle": {
+    "ticket_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be",
+    "arms": [
+      {
+        "name": "control",
+        "cases": [
+          {
+            "kind": "match",
+            "hint_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+            "first": {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            },
+            "continuation": {
+              "generated": 4,
+              "ids_sha256": "ba79c559e9ebd79c77d7f313f8c2a9d4c318b1d32fcfe5b4446d671140353aab",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3314,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            }
+          },
+          {
+            "kind": "early-miss",
+            "hint_sha256": "7379538608eb7d47938a7c8d62025da3aa832297dd3174767bce251523c3a0e5",
+            "first": {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            },
+            "continuation": {
+              "generated": 4,
+              "ids_sha256": "ba79c559e9ebd79c77d7f313f8c2a9d4c318b1d32fcfe5b4446d671140353aab",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3314,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            }
+          },
+          {
+            "kind": "late-miss",
+            "hint_sha256": "018a62abe0ae5b3f4b759324fd39c148f6b88290b8e21f8f5aefa1d37e0709ff",
+            "first": {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            },
+            "continuation": {
+              "generated": 4,
+              "ids_sha256": "ba79c559e9ebd79c77d7f313f8c2a9d4c318b1d32fcfe5b4446d671140353aab",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3314,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            }
+          }
+        ],
+        "warmup": {
+          "generated": 34,
+          "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+          "eos": true,
+          "cache_before": 0,
+          "cache_after": 3302,
+          "joint_attempted": false,
+          "joint_verified": 0,
+          "archive_misses": 0
+        }
+      },
+      {
+        "name": "joint",
+        "cases": [
+          {
+            "kind": "match",
+            "hint_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+            "first": {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": true,
+              "joint_verified": 34,
+              "archive_misses": 0
+            },
+            "continuation": {
+              "generated": 4,
+              "ids_sha256": "ba79c559e9ebd79c77d7f313f8c2a9d4c318b1d32fcfe5b4446d671140353aab",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3314,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            }
+          },
+          {
+            "kind": "early-miss",
+            "hint_sha256": "7379538608eb7d47938a7c8d62025da3aa832297dd3174767bce251523c3a0e5",
+            "first": {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": true,
+              "joint_verified": 0,
+              "archive_misses": 0
+            },
+            "continuation": {
+              "generated": 4,
+              "ids_sha256": "ba79c559e9ebd79c77d7f313f8c2a9d4c318b1d32fcfe5b4446d671140353aab",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3314,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            }
+          },
+          {
+            "kind": "late-miss",
+            "hint_sha256": "018a62abe0ae5b3f4b759324fd39c148f6b88290b8e21f8f5aefa1d37e0709ff",
+            "first": {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": true,
+              "joint_verified": 0,
+              "archive_misses": 0
+            },
+            "continuation": {
+              "generated": 4,
+              "ids_sha256": "a929fa3a9f017421b88d63f4ee1fbc105775211f0843c5c5f30cf3ecfa93ded7",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3314,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0
+            }
+          }
+        ],
+        "warmup": {
+          "generated": 34,
+          "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+          "eos": true,
+          "cache_before": 0,
+          "cache_after": 3302,
+          "joint_attempted": false,
+          "joint_verified": 0,
+          "archive_misses": 0
+        }
+      }
+    ]
+  }
+}

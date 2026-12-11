@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T013832Z-5ca9b539": "ad233bd50df56bb82819029b7bfaffa886dd7dbe1ee1ced20e3dde0c3a6504c3"
+  },
+  "observation": "Ten independent workers completed forty native checkpoints, each with the declared forward count. The four control workers and both 1536-row workers matched all external target, draft and full-vocabulary hashes. At 1536 rows cold throughput changed -5.31% and -1.12% against the two bracketing means. At 1024 rows it changed -8.62% and +3.09%, and at 512 rows -27.74% and -11.72%. Every greedy ID stayed the same, but both smaller presets changed the full logits on the 1189-row remainder and the next two phases in both orders. Maximum score error at the remainder was 0.000357.",
+  "limits": "Each process started with the same real 2048-token cold request; total input was one frozen development ticket of 3268 tokens and its next greedy token. Timings come from the entire native model on a shared laptop. The largest legitimate internal batch remained 2048; the previous 4096-row study used different request boundaries.",
+  "lesson": "Splitting the 1189-row remainder altered score words at 512 and 1024. The 1536-row setting reproduced complete state but did not accelerate either bracket. Reduced prefill workspace alone does not predict GPU service throughput.",
+  "next": "Retain 2048 rows and change the work performed inside the shared Q4 projection. Use contiguous groups of 128 prompt rows with the original FP32 matrix accumulation order, verify active dispatch and exact output before returning to four-client testing.",
+  "evidence": {
+    "docs/performance/experiments/m2max-cold-prefill-chunks/attempts/20261211T013832Z-5ca9b539/cases.json": "c750114482a96972ca6641942df3c0db7efd83a70e99c45f529b6dbcf5cc0a30"
+  },
+  "claims": []
+}

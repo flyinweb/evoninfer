@@ -21,6 +21,7 @@ export const groups = [
     [
       ['playground', 'Playground', 'code'],
       ['overview', 'Overview', 'grid'],
+      ['usage', 'Usage', 'gauge'],
     ],
   ],
   [
@@ -89,42 +90,81 @@ export function navigation(s) {
       ? 'Workspace'
       : groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
   const bot = s.page === 'bot';
-  const top = html`<div class="crumb">
-      <button
-        class="btn icon mobilemenu"
-        type="button"
-        data-action="menu"
-        aria-controls="sidebar"
-        aria-expanded="${window.matchMedia('(max-width: 759px)').matches ? document.body.classList.contains('menu-open') : document.body.classList.contains('sidebar-expanded')}"
-        aria-label="Toggle navigation"
-      >
-        ${icon('sidebar')}</button
-      >${bot ? html`<strong class="bot-context-name">EvonBot</strong>` : html`<span class="crumb-parent">EvonWork</span><span aria-hidden="true">/</span><strong>${label}</strong>`}
-    </div>
-    <nav class="mode-switch" aria-label="Workspace mode">
+  const engineLabel = s.restarting
+    ? 'Restarting…'
+    : s.d.online
+      ? s.d.restart_supported
+        ? 'Restart engine'
+        : 'Engine settings'
+      : 'Start engine';
+  const compactEngineLabel = s.restarting
+    ? 'Restarting…'
+    : s.d.online
+      ? s.d.restart_supported
+        ? 'Restart'
+        : 'Settings'
+      : 'Start';
+  const top = html`<nav class="mode-switch" aria-label="Workspace">
       <button
         type="button"
         data-action="switch-mode"
         data-id="bot"
+        title="Chat and tasks with EvonBot"
         aria-pressed="${bot}"
       >
-        ${icon('agent')}EvonBot
+        ${icon('chat')}Work
       </button>
       <button
         type="button"
         data-action="switch-mode"
         data-id="server"
+        title="Models, API and diagnostics in EvonInfer"
         aria-pressed="${!bot}"
       >
-        ${icon('server')}EvonInfer
+        ${icon('server')}Server
       </button>
     </nav>
+    ${
+      !bot
+        ? html`<div class="crumb">
+            <button
+              class="btn icon mobilemenu"
+              type="button"
+              data-action="menu"
+              aria-controls="sidebar"
+              aria-expanded="${window.matchMedia('(max-width: 759px)').matches ? document.body.classList.contains('menu-open') : document.body.classList.contains('sidebar-expanded')}"
+              aria-label="Toggle navigation"
+            >
+              ${icon('sidebar')}</button
+            ><strong>${label}</strong>
+          </div>`
+        : html`<strong class="bot-context-name">EvonBot</strong>`
+    }
     <div class="top-status">
       ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
-      <div class="badge ${s.d.online ? '' : 'off'}">
-        <span class="dot"></span
-        >${s.d.online ? 'Server online' : 'Server offline'}
-      </div>
+      ${!bot && s.page !== 'settings' && s.settings && s.ws.url === s.settings.local_endpoint ? html`<button type="button" class="btn engine-control" aria-label="${engineLabel}" title="${engineLabel}" data-action="${s.d.online ? (s.d.restart_supported ? 'quick-restart' : 'engine-settings') : 'start-local'}" ${s.restarting ? 'disabled' : ''}>${icon('refresh')}<span class="engine-label">${engineLabel}</span><span class="engine-short" aria-hidden="true">${compactEngineLabel}</span></button>` : ''}
+      ${
+        bot
+          ? html`<button
+              type="button"
+              class="btn workspace-help"
+              data-action="workspace-guide"
+              aria-controls="workspace-guide"
+              aria-label="Workspace guide"
+              title="Workspace guide"
+            >
+              ${icon('book')}
+            </button>`
+          : html`<div
+              class="badge ${s.d.online ? '' : 'off'}"
+              title="${s.d.online ? 'Server online' : 'Server offline'}"
+            >
+              <span class="dot"></span
+              ><span class="status-label"
+                >${s.d.online ? 'Server online' : 'Server offline'}</span
+              >
+            </div>`
+      }
     </div>`;
   return [side, top];
 }
@@ -470,7 +510,7 @@ export function connection(s, embedded = false) {
     </form>`;
 }
 export function guide() {
-  return html`${heading('Quick start', 'Connect an engine and verify your first agent tool call.')}
+  return html`${heading('Quick start', 'Connect an engine and verify your first agent tool call.', btn('Workspace guide', 'workspace-guide', 'book'))}
     <div class="help-grid">
       <section class="card inset">
         <h2>Start the local engine</h2>

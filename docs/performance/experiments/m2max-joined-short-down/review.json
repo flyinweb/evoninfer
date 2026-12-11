@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T221614Z-c003fcf6": "9af156d93a69e0acb47d24a87928b0042a5f0d461c91ba4a8f242ea065c70c82"
+  },
+  "observation": "The independent reference and both opposite-order workers agreed on all 248320 FP32 scores and the chosen token in all 54 calls. The eight candidate-worker state snapshots at 31 and 34 rows matched the independent target and physical draft. All 24 joined calls executed 39 joined projections and saved 78 dispatches, from 1318 to 1240. Pooled GPU throughput changed +0.79% and -1.06% in the two workers. Pooled native wall throughput changed +4.36% and +4.42%. At the most common width of 31 rows the GPU gains were +6.04% and -5.48%.",
+  "limits": "The fixture has one frozen prefix, two timed samples per mode per shape per worker, and a busy host. Scores cover six suffix lengths, full-state comparisons two lengths. Native wall timings include CPU scheduling; they are not graded service rates.",
+  "lesson": "The joined 128-thread routing path removes measured dispatches without changing sampled numerical state. Dispatch count alone does not predict device throughput, even on the most frequent Agent shape.",
+  "next": "Keep the existing down grids in the default archive. Investigate the repeated expert-weight reads and verifier path in the full graded service; use actual latencies to budget further kernel work.",
+  "evidence": {
+    "docs/performance/experiments/m2max-joined-short-down/attempts/20261210T221614Z-c003fcf6/cases.json": "be031db1dc6d12571d2c07d7e1fb21a55f6d221e88e4f1a79efa2881a8d59bcc"
+  },
+  "claims": []
+}

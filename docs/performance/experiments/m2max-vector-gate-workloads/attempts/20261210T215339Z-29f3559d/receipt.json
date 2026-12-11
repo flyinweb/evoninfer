@@ -1,0 +1,94 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-10T21:53:39.628465+00:00",
+  "plan_sha256": "8964e200f3c4eb042caabe4b8637344fd4d3372d4f401e4959f3cf35f0cfdfa8",
+  "commit": "996b7838334a9fd89dfafd081c770d18b6dc6bfb",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_workloads.py",
+    "--bundle",
+    "${EVON_PERF_BUNDLE}",
+    "--bfcl-checkout",
+    "${EVON_PERF_BFCL}",
+    "--output",
+    "{output}",
+    "--vector-ledger",
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T213000Z-9d7da5e4/cases.json"
+  ],
+  "inputs_sha256": {
+    "timing": "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548",
+    "worker": "936537f78f47853868c677db8c9180f7b7eb3420ea8c0ec55cf93fb8a1b8f31c",
+    "fusion": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+    "bundle": "27aa7ee0d647f23ae9464498c497573f7248db5bfb6a461535affc7c513ec915",
+    "quality_baseline": "7cd9163f84e3321fc76a2ae55e25edb68bf7fff99e73f60245d6fba0fca0ec4d",
+    "stock_bfcl": "0e077f07635e5912de4b2b35a147ceb7c456d2c42cf6f8c36250ce95c3d0b70c",
+    "packaged_bfcl": "abccf9afa28a58c3f28d250344b8427ca0742c44979cbaf268c9a9a09316123c",
+    "quality_driver": "32f322a14ed76bdb56a45b56f02ab546cc014a17fe8822e65571cbf1a1430709",
+    "suites": "33ee89c0b1feae8466fb7e26669ca3e2ec9e61911a1231ce92df2e544c10bfd9",
+    "recurrent": "dad0124d5567dab18036dd6544c0e3ee61b95ba308f509388d3451b2a45d61c3",
+    "runbook": "6fa8d85c7a1a95ba617856c60a8166373e8485f4cd62fbd4cf2e2d01830a1fc7",
+    "bfcl": "03d0803e37454d6c9243e6df5da6f917b6c8c5a77006036a4f69e128674e1192",
+    "bfcl_inputs": "1a21a995d06fd6f20ba55de7bced30ef953ec35e998f502ec2ecf4d66ef1c43a",
+    "bfcl_answers": "1fee67823b317571649177dd89d63969feaae4e810cc7448ee55ba797fb7c8fc",
+    "weights": "ce158e833f58f45a422a3554ca289c7d253503817dc13981e99ca677e537481a",
+    "python_lock": "6f43cd2e905617b8664d9ab04b1cd8ed718c3d7259dcfe460b3a35d199f39ed6",
+    "current_quality": "db70464c9c3c3711de218bc6ae2b1aeac9e9de85d235fcf93d0be35fa1b124f6",
+    "four_client": "d45ec615b3fb2a57a374c1f15825e507c08d3f8f9aebfbb73086d3b8439c6a02",
+    "policy": "e637a4451a19e7d122670844ff1c5f181c067290ab90724810607112a125e441",
+    "launcher": "376fc658be02c635a69083f0d80b18317e8108557fca26c3e6410969010e859f",
+    "wrapper": "fea4e0ca2123f961f2c6fe66cc91c85e8f85314b0f4dd0e266e89b5246412986",
+    "state_reference": "c4e45cdc865e1b3e4f329c8e9cfd837bfce3f58efcd51d39dfc76039b0451369",
+    "gate_patch": "362abadb9c39306d1e803a05386833a52af15cb92d5c39af5f2d91117eb0a17f"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1796939620130,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 37666816,
+    "swap_used_bytes": 3987273154,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {
+    "scripts/experiments/build_m2_routed_grid.sh": "6f15cd5f8006822635c522d5acff720bbf8545ac8a2b753e755263d4cc2fb693",
+    "scripts/experiments/m2max_routed_grid.patch": "634b72b5950da90669078af33870be3174f757f134d7638de6b78081f6632708"
+  },
+  "patch_sha256": "b79ac18dcce0f14271407af42f865c08a763a794c32980f058ae6c37f9b345c4",
+  "exit_code": 0,
+  "ended_at": "2026-12-10T21:59:27.354265+00:00",
+  "case_sha256": "c735bc04a344d626e58b6e327bb3d6838417f163bb4e13b13185c50e98519349",
+  "conditions_after": {
+    "sampled_at": 1796939967355,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 37666816,
+    "swap_used_bytes": 3987273154,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

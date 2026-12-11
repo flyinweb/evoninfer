@@ -1,0 +1,542 @@
+"""Publishing fails closed when a release, raw case, source or public claim changes."""
+
+import copy
+import hashlib
+import json
+import sys
+from http.client import IncompleteRead
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import site_evidence as gate  # noqa: E402
+
+
+def test_shipping_gallery_rejects_wrong_dmg_and_stale_readme(tmp_path):
+    import shutil
+
+    import release_surfaces
+
+    public = ROOT / "website/public"
+    record = gate.current_release()
+    tag = record["tag"]
+    gallery = Path("assets/releases") / tag
+    copied = tmp_path / "website/public" / gallery
+    shutil.copytree(public / gallery, copied)
+    (tmp_path / "README.md").write_bytes((ROOT / "README.md").read_bytes())
+    home = (public / "index.html").read_text()
+    article = (public / f"blog/releases/{tag}/index.html").read_text()
+    release_surfaces.local(tmp_path, record, home, article)
+    with pytest.raises(ValueError, match="different signed installer"):
+        release_surfaces.local(
+            tmp_path, {**record, "sha256": "0" * 64}, home, article
+        )
+    with pytest.raises(ValueError, match="mobile"):
+        release_surfaces.local(
+            tmp_path,
+            record,
+            home.replace("usage-mobile.png", "old.webp"),
+            article,
+        )
+    (tmp_path / "README.md").write_text("# EvonWork\n")
+    with pytest.raises(ValueError, match="GitHub README"):
+        release_surfaces.local(tmp_path, record, home, article)
+
+
+def test_github_rejects_stale_default_branch_image_and_missing_release_image():
+    import base64
+    import hashlib
+
+    import release_surfaces
+
+    record = gate.current_release()
+    tag = record["tag"]
+    base = "/assets/releases/" + tag
+    body = "\n".join(
+        f"![{r}]({release_surfaces.ORIGIN}{base}/{r}.png)"
+        for r in release_surfaces.ROLES
+    )
+    release = dict(tag_name=tag, draft=False, prerelease=False, body=body)
+    repo = {"default_branch": "trunk"}
+
+    def content(path, ref):
+        assert ref == "trunk"
+        raw = (ROOT / path).read_bytes()
+        return {
+            "content": base64.b64encode(raw).decode(),
+            "sha": hashlib.sha1(
+                f"blob {len(raw)}\0".encode() + raw
+            ).hexdigest(),
+        }
+
+    release_surfaces.github(record, repo, release, content)
+    with pytest.raises(ValueError, match="different server screenshot"):
+        release_surfaces.github(
+            record,
+            repo,
+            release,
+            lambda p, b: (
+                {"sha": "wrong"} if p.endswith("/server.png") else content(p, b)
+            ),
+        )
+    with pytest.raises(ValueError, match="lacks its usage screenshot"):
+        release_surfaces.github(
+            record,
+            repo,
+            {**release, "body": body.replace("![usage]", "[usage]")},
+            content,
+        )
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+def test_truncated_public_evidence_is_retried(monkeypatch, recovers):
+    open_url = MagicMock()
+    interrupted = IncompleteRead(b"part", 4)
+    open_url.return_value.__enter__.return_value.read.side_effect = (
+        [interrupted, b"complete"] if recovers else [interrupted] * 3
+    )
+    monkeypatch.setattr(gate.urllib.request, "urlopen", open_url)
+    delays = []
+    monkeypatch.setattr(gate.time, "sleep", delays.append)
+
+    if recovers:
+        assert gate.fetch("https://example.com/evidence") == b"complete"
+        assert delays == [1]
+    else:
+        with pytest.raises(IncompleteRead):
+            gate.fetch("https://example.com/evidence")
+        assert delays == [1, 2]
+    assert open_url.call_count == len(delays) + 1
+
+
+def public_release(record):
+    filename = record["image"]
+    return {
+        "tag_name": record["tag"],
+        "draft": False,
+        "assets": [
+            {
+                "name": filename,
+                "size": record["bytes"],
+                "digest": "sha256:" + record["sha256"],
+                "state": "uploaded",
+                "browser_download_url": f"https://github.com/flyinweb/evoninfer/releases/download/{record['tag']}/{filename}",
+            },
+            {"name": filename + ".sha256", "state": "uploaded"},
+        ],
+    }
+
+
+def test_site_requires_engineering_review_for_both_workloads(monkeypatch):
+    record = gate.current_record()
+    selected = gate.peak_values(gate.ROOT, gate.PUBLIC, record)[
+        "peak_experiment"
+    ]
+    profiles = gate.load(gate.ROOT / "website/four-client-profiles.json")
+
+    def missing(root, required):
+        assert ("recurrent-single-v1", *selected) in required
+        latest = max(profiles, key=lambda row: row["recorded_at"])
+        quality = latest["quality"]
+        assert (
+            quality["workload"],
+            latest["profile"],
+            "docs/evidence/" + quality["file"],
+        ) in required
+        for entry in profiles:
+            assert (
+                "ci-four-v1",
+                entry["profile"],
+                "docs/evidence/" + entry["file"],
+            ) in required
+        raise ValueError("Missing reviewed performance experiment")
+
+    monkeypatch.setattr(gate, "check_journal", missing)
+    with pytest.raises(ValueError, match="Missing reviewed"):
+        gate.values(record)
+
+
+def test_release_trace_rejects_missing_turn_and_unaccounted_tokens():
+    from site_peak import check_turns
+
+    step = {
+        "completion_tokens": 1,
+        "history_sha256": "a" * 64,
+        "response_sha256": "b" * 64,
+    }
+    case = {
+        "passed": True,
+        "output_tokens": 2,
+        "turns": [
+            dict(step, phase="tool_selection"),
+            dict(step, phase="final_answer"),
+        ],
+    }
+    check_turns(case)
+    case["output_tokens"] = 1
+    with pytest.raises(ValueError, match="ticket total"):
+        check_turns(case)
+    case["turns"].pop()
+    with pytest.raises(ValueError, match="per-turn evidence"):
+        check_turns(case)
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    ["seed", "duplicate", "missing", "grade", "weight", "clock", "hardware"],
+)
+def test_changed_workload_cannot_be_published(mutation):
+    record = gate.current_record()
+    first = record["trials"][0]
+    if mutation == "seed":
+        first["seed"] += 1
+    elif mutation == "duplicate":
+        first["cases"][1] = first["cases"][0]
+    elif mutation == "missing":
+        record["trials"].pop()
+    elif mutation == "grade":
+        first["cases"][0]["passed"] = "yes"
+    elif mutation == "weight":
+        record["revisions"]["DFlash2"] = "different"
+    elif mutation == "clock":
+        first["wall_s"] = float("nan")
+    else:
+        record["hardware"]["ram_bytes"] //= 2
+    with pytest.raises(ValueError):
+        gate.values(record)
+
+
+@pytest.mark.parametrize(
+    "field", ["tag", "asset", "size", "digest", "source", "url"]
+)
+def test_wrong_release_fails_publication(field):
+    record = gate.current_record()
+    release = public_release(record)
+    source = record["source"]
+    a = release["assets"][0]
+    if field == "source":
+        source = "f" * 40
+    if field == "tag":
+        release["tag_name"] = "v99.0.0"
+    if field == "asset":
+        release["assets"].pop(0)
+    if field == "size":
+        a["size"] += 1
+    if field == "digest":
+        a["digest"] = "sha256:" + "0" * 64
+    if field == "url":
+        a["browser_download_url"] = "https://example.org/file"
+    with pytest.raises(ValueError):
+        gate.check_asset(record, release, source)
+
+
+def test_even_a_higher_preview_without_a_dmg_blocks_the_old_score(monkeypatch):
+    record = gate.current_record()
+    stable = public_release(record)
+    new = copy.deepcopy(stable)
+    new.update(tag_name="v100.0.0-preview.10", assets=[], prerelease=True)
+    monkeypatch.setattr(
+        gate,
+        "fetch",
+        lambda url: json.dumps(
+            {"sha": record["source"]} if "/commits/" in url else [stable, new]
+        ).encode(),
+    )
+    with pytest.raises(ValueError):
+        gate.online(record)
+
+
+def test_peak_cannot_be_switched_to_the_four_client_shipping_binding(
+    monkeypatch, tmp_path
+):
+    template = (gate.SITE / "index.html.in").read_text()
+    (tmp_path / "index.html.in").write_text(
+        template.replace(
+            "<strong>{{ peak_rate }}</strong>",
+            "<strong>{{ rate }}</strong>",
+            1,
+        )
+    )
+    monkeypatch.setattr(gate, "SITE", tmp_path)
+    with pytest.raises(ValueError, match="headline"):
+        gate.render(gate.values(gate.current_record()))
+
+
+@pytest.mark.parametrize(
+    "old,wrong",
+    [
+        ("<h3>{{ peak_rate }}</h3>", "<h3>{{ rate }}</h3>"),
+        ('value="{{ comparison_rate }}"', 'value="{{ peak_rate }}"'),
+        ("{{ release_single_decode }} tok/s", "{{ peak_decode }} tok/s"),
+        (
+            '<strong>{{ comparison_rate }}</strong\n                  ><span class="mobile-unit"',
+            '<strong>45.00</strong\n                  ><span class="mobile-unit"',
+        ),
+    ],
+)
+def test_drift_in_each_surface_blocks_release(
+    monkeypatch, tmp_path, old, wrong
+):
+    template = (gate.SITE / "index.html.in").read_text()
+    assert old in template
+    (tmp_path / "index.html.in").write_text(template.replace(old, wrong, 1))
+    monkeypatch.setattr(gate, "SITE", tmp_path)
+    with pytest.raises(ValueError):
+        gate.render(gate.values(gate.current_record()))
+
+
+def test_only_unpublished_drafts_can_use_github_temporary_asset_address():
+    record = gate.current_record()
+    release = public_release(record)
+    a = release["assets"][0]
+    a["browser_download_url"] = a["browser_download_url"].replace(
+        "/" + record["tag"] + "/", "/untagged-0ad7/"
+    )
+    with pytest.raises(ValueError):
+        gate.check_asset(record, release, record["source"])
+    release["draft"] = True
+    gate.check_asset(record, release, record["source"])
+
+
+def test_four_client_chart_uses_matched_evidence_and_preserves_the_latest_control():
+    from site_comparison import comparison_values, measured_profiles
+
+    docs = ROOT / "docs/evidence"
+    catalog = gate.load(ROOT / "website/four-client-profiles.json")
+    record = gate.current_record()
+    reference = gate.load(docs / "qualified-agents.json")
+    profiles = measured_profiles(
+        docs,
+        catalog,
+        gate.load(docs / "macos-agent-peers.json"),
+        record["hardware"],
+        reference,
+    )
+    newest, measured, control = max(profiles, key=lambda p: p[0]["recorded_at"])
+    faster = dict(
+        measured, correct_per_minute=2 * measured["correct_per_minute"]
+    )
+    failing = dict(faster, passed=faster["requested"] - 1)
+    assert (
+        comparison_values(
+            profiles, [(failing, "2027-01-02", "Probe", "/probe")]
+        )["comparison_source"]
+        != "/probe"
+    )
+    promoted = comparison_values(
+        profiles, [(faster, "2027-01-02", "Installer", "/installer")]
+    )
+    assert promoted["comparison_source"] == "/installer"
+    assert (
+        promoted["nano77cache_rate"] == f"{control['correct_per_minute']:.2f}"
+    )
+    assert promoted["nano77cache_source"] == newest["source"]
+    with pytest.raises(ValueError, match="Register"):
+        measured_profiles(docs, [], {}, {}, reference)
+    wrong = [dict(entry, sha256="0" * 64) for entry in catalog]
+    with pytest.raises(ValueError, match="published source"):
+        measured_profiles(
+            docs,
+            wrong,
+            gate.load(docs / "macos-agent-peers.json"),
+            record["hardware"],
+            reference,
+        )
+
+
+def test_runtime_quality_rejects_substitution_of_another_worker(tmp_path):
+    catalog = gate.load(ROOT / "website/four-client-profiles.json")
+    latest = max(catalog, key=lambda row: row["recorded_at"])
+    docs = ROOT / "docs/evidence"
+    pointer = latest["quality"]
+    (tmp_path / latest["file"]).write_bytes(
+        (docs / latest["file"]).read_bytes()
+    )
+    report = gate.load(docs / pointer["file"])
+    report["native_sha256"] = "0" * 64
+    raw = json.dumps(report).encode()
+    (tmp_path / pointer["file"]).write_bytes(raw)
+    pointer["sha256"] = hashlib.sha256(raw).hexdigest()
+    with pytest.raises(ValueError, match="paired benchmark build"):
+        gate.latest_quality(tmp_path, catalog)
+
+
+def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
+    import site_peak
+
+    measured = gate.current_record()
+    d = gate.values(measured)
+    historic = gate.load(ROOT / "docs/evidence/qwen4-m2max.json")
+    candidates = []
+    for mode in ("default", "buffered", "embedded"):
+        rows = [
+            r["single"] for r in historic["initial_trials"] if r["mode"] == mode
+        ]
+        if all(all(c["passed"] for c in r["cases"]) for r in rows):
+            candidates.append(1920 / sum(r["wall_s"] for r in rows))
+    for path in (gate.PUBLIC / "benchmarks/recurrent").glob("v*.json"):
+        rows = gate.load(path)["trials"]
+        if all(all(c["passed"] for c in r["cases"]) for r in rows):
+            candidates.append(1920 / sum(r["elapsed_s"] for r in rows))
+    assert d["peak_rate"] == f"{max(candidates):.2f}"
+    original = gate.load(
+        gate.PUBLIC / "benchmarks/recurrent" / (measured["tag"] + ".json")
+    )["trials"]
+    assert d["release_single_passed"] == sum(
+        c["passed"] for t in original for c in t["cases"]
+    )
+    tokens = sum(c["output_tokens"] for t in original for c in t["cases"])
+    assert d["release_single_tokens"] == f"{tokens:,}"
+    assert d["release_single_decode"] == (
+        f"{tokens / sum(t['decode_s'] for t in original):.2f}"
+    )
+    damaged = copy.deepcopy(original)
+    damaged[0]["cases"].pop()
+    with pytest.raises(ValueError):
+        site_peak.cohort(
+            damaged,
+            "test",
+            "today",
+            "local",
+            original[0]["runbook_sha256"],
+            True,
+        )
+    damaged = copy.deepcopy(original)
+    damaged[0]["cases"][0]["checks"]["receipt"] = not damaged[0]["cases"][0][
+        "checks"
+    ]["receipt"]
+    with pytest.raises(ValueError):
+        site_peak.cohort(
+            damaged,
+            "test",
+            "today",
+            "local",
+            original[0]["runbook_sha256"],
+            True,
+        )
+
+
+def test_daily_download_and_dated_measurements_stay_distinct(
+    tmp_path, monkeypatch
+):
+    import shutil
+    from datetime import datetime, timedelta, timezone
+
+    import release_qualification as daily
+
+    measured = gate.current_record()
+    ref = daily.reference(gate.PUBLIC, measured, "a" * 64)
+    now = datetime.now(timezone.utc)
+    release = {
+        "schema": 1,
+        "protocol": daily.PROTOCOL,
+        "tag": "v99.0.0",
+        "source": "b" * 40,
+        "image": "EvonWork-99.0.0-arm64.dmg",
+        "bytes": 12345,
+        "sha256": "c" * 64,
+        "worker_sha256": "d" * 64,
+        "kernel_source_sha256": ref["kernel_source_sha256"],
+        "started_at": (now - timedelta(seconds=1)).isoformat(),
+        "completed_at": now.isoformat(),
+        "checks": {
+            "offline_workspace": True,
+            "model_listed": True,
+            "streamed_answer": "42",
+            "tool_requests": 2,
+            "tool_receipt_verified": True,
+        },
+        "performance_reference": ref,
+    }
+    data = gate.values(measured, release)
+    assert (
+        data["tag"] == release["tag"]
+        and data["measured_tag"] == measured["tag"]
+    )
+    assert data["evidence"] == f"/benchmarks/{measured['tag']}.json"
+    assert (
+        data["release_single_source"]
+        == f"/benchmarks/recurrent/{measured['tag']}.json"
+    )
+    assert data["qualification_url"] == "/releases/v99.0.0.json"
+    assert "sources match" in data["qualification_label"]
+    page = gate.render(data)
+    assert f"/download/v99.0.0/{release['image']}" in page
+    assert f"Signed installer diagnostics · {data['measured_title']}" in page
+    assert "Signed installer diagnostics · 99.0.0" not in page
+    changed = dict(release, kernel_source_sha256="e" * 64)
+    assert (
+        "sources differ"
+        in gate.values(measured, changed)["qualification_label"]
+    )
+
+    shutil.copytree(gate.PUBLIC / "benchmarks", tmp_path / "benchmarks")
+    (tmp_path / "releases").mkdir()
+    (tmp_path / "releases/v99.0.0.json").write_text(json.dumps(release))
+    monkeypatch.setattr(gate, "PUBLIC", tmp_path)
+    assert gate.current_release() == release
+    assert gate.current_record() == measured
+    assert "qualification_sha256" in daily.receipt_files(release)
+    assert "qualification_sha256" not in daily.receipt_files(measured)
+    for field in release["checks"]:
+        bad = dict(release, checks={**release["checks"], field: False})
+        with pytest.raises(ValueError, match="Missing successful"):
+            daily.check_daily(tmp_path, bad)
+    with pytest.raises(ValueError, match="measured installer ledgers"):
+        daily.check_daily(
+            tmp_path,
+            dict(
+                release,
+                performance_reference=dict(ref, case_ledger_sha256="0" * 64),
+            ),
+        )
+    with pytest.raises(ValueError, match="identity or measurement"):
+        daily.check_daily(
+            tmp_path,
+            dict(release, performance_reference=dict(ref, tag=release["tag"])),
+        )
+    monkeypatch.setattr(daily, "kernel_id", lambda *_: "e" * 64)
+    with pytest.raises(ValueError, match="Kernel identity differs"):
+        daily.check_daily(tmp_path, release, root=tmp_path)
+
+
+def test_kernel_identity_tracks_build_inputs_independently_of_client_changes():
+    import release_qualification as daily
+
+    entries = [
+        (path + "/file", "100644 blob " + "a" * 40)
+        for path in daily.KERNEL_INPUTS
+    ]
+    original = daily.kernel_hash(entries)
+    assert (
+        daily.kernel_hash(
+            [
+                ("src/evoninfer/static/style.css", "100644 blob " + "b" * 40),
+                *reversed(entries),
+            ]
+        )
+        == original
+    )
+    assert (
+        daily.kernel_hash(
+            [
+                *entries,
+                (
+                    "native/nanoattention/src/new.metal",
+                    "100644 blob " + "c" * 40,
+                ),
+            ]
+        )
+        != original
+    )
+    assert (
+        daily.kernel_hash(
+            [(entries[0][0], "100644 blob " + "d" * 40), *entries[1:]]
+        )
+        != original
+    )
+    with pytest.raises(ValueError, match="Missing native kernel inputs"):
+        daily.kernel_hash(entries[1:])

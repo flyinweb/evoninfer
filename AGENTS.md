@@ -1,0 +1,35 @@
+# Release and website requirements
+
+Before a performance record attempt, commit an experiment plan specifying the control, proposed change, metric, frozen inputs and decision rule. Use the performance journal to preserve each attempt, including failed warmups and unsuccessful candidates. Record what the evidence supports, uncertainty, engineering decision and next experiment. Bind every new public peak to its reviewed case ledger. Report independently repeated performance and exact signed-artifact qualification separately from an observed maximum. Run `make perf-journal-lint` and `make site-lint`. [Performance experiments](docs/performance/README.md)
+
+For daily Mac releases, including previews and rebuilds, run the usability qualification on the exact signed, stapled DMG. Check offline startup, model discovery, a complete streamed answer and one graded agent tool round trip. Publish the artifact identity and results in `website/public/releases/<tag>.json`. Keep the previous measured tag, kernel-source identity and checksums of both original ledgers. Unchanged kernel inputs require only the usability run. A new kernel can ship with its usability results while a separate study measures its performance. Attribute every timing to the exact build tested. Ordinary `make lint` checks the website and source. The independent performance project uses `make perf-lint`.
+
+For a new signed-installer performance measurement, run all four frozen CI-ticket seeds from the signed image on the reference M2 Max. Preserve failures, input fingerprints, tag, source, image SHA-256, measurement time, hardware and cases in `website/public/benchmarks/<tag>.json`.
+
+The homepage highlights the best measured, fully correct two-seed recurrent run on the 38-core GPU, 96 GiB M2 Max. Require both seeds (2609 and 2610), 16 tickets per seed, one client, identical runbook and grading, low reasoning and the same history-hint settings. Derive the peak from the pooled wall time and all 32 verdicts. Show the profile, date, client count and denominator next to it. Report the fastest individual seed separately with its own 16-ticket denominator. When measuring a signed installer for a performance claim, run it through this protocol and publish every verdict, including failures. Store its record in `website/public/benchmarks/recurrent/<tag>.json`.
+
+The homepage and the Mac runtimes panel both lead with the same fully correct, single-client reference-Mac record. The four-client chart and project table use the same measured profile, 32 case fingerprints, score, P95, date and source. Show the build type alongside each result. Register new paired timing reports in `website/four-client-profiles.json` and bind cache-enabled nanoattention to its latest matching control. Retain downloadable installer records separately with their tag and timestamp. Never label a source-build record as an installer result. Each workload has its own date, units and evidence link.
+
+Edit `website/index.html.in` and run `make site-render site-lint`. A release with missing qualification, untraceable figures, a stale page or a mismatched asset fails acceptance. Before publishing the draft check the tag and final image with `scripts/site_evidence.py --tag TAG --image IMAGE`. A production Vercel build must also compare the latest public GitHub Mac release, including previews, with the qualified source and asset. Verify the production alias and case ledger with `scripts/site_evidence.py --deployed` after publication. The release is complete when the live check passes.
+
+Promote a draft with `scripts/publish_mac_site.py`. This command verifies the hosted macOS check against the exact DMG digest, attaches the website commit and case-ledger checksum to the release, deploys that revision, and verifies the public alias. The published-release workflow independently reads that receipt and checks the live deployment.
+
+Starting with 0.2.0, qualify the Work, Server and Usage interfaces from the
+final signed DMG with `scripts/capture_mac_release.py`. Capture a real file
+read, a real restart and activity by two named keys, including a narrow Usage
+view. Publish the same versioned captures on the homepage, release article,
+default-branch README and GitHub Release. Run `make release-lint` before
+promotion. The publisher reads the live default branch and GitHub asset,
+binds the capture manifest to the release receipt and checks production after
+deployment. A website-only update must reference the shipped client source.
+
+Maintain one English release deep dive in `website/posts/releases/<tag>.html` for every public Mac version, including previews. Use its actual GitHub publication date in UTC and include the user-visible changes and a link to the tagged release. The same source feeds the homepage, Blog, web changelog and repository changelog. A missing entry or stale generated page fails `make site-lint`. Dated comparisons identify the workload, build and limitations and link to the measured cases. Best practices must work entirely on the user's Mac after provisioning, explain any connected staging step and provide a locally observable acceptance check. [Editorial workflow](website/README.md#publish-an-article-or-release-note)
+
+Every article needs a visible evidence figure with a descriptive alternative, a caption and a primary source. Generate measured figures from their dated records with `make site-figures`. Label comparisons as reference-Mac measurements, loader checks or documented workflows. Record publication and revision dates separately from the date of a software release. Maintain canonical URLs, source-linked structured data, an image sitemap and a feed through the same static render. Run `make site-render site-lint` and verify the live pages and images before announcing a website update.
+
+For an additional 40% claim over the current EvonInfer source build, run
+`make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` on two
+independent reviewed crossover ledgers. Compare each development and holdout
+cohort to both the frozen EvonInfer control and its fresh matched control.
+All 64 candidate tickets must pass and P95 must stay within both controls.
+The broad workload gate and signed-artifact checks apply separately.

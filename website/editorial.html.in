@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="theme-color" content="#10131c"/>
+    <title>$title · EvonWork</title>
+    <meta name="description" content="$description"/>
+    <link rel="canonical" href="$canonical"/>
+    <meta property="og:site_name" content="EvonWork"/>
+    <meta property="og:type" content="$kind"/>
+    <meta property="og:title" content="$title"/>
+    <meta property="og:description" content="$description"/>
+    <meta property="og:url" content="$canonical"/>
+    <meta name="robots" content="max-image-preview:large"/>
+    <link rel="alternate" type="application/rss+xml" title="EvonWork Blog" href="/blog/feed.xml"/>
+    $sharing
+    $structured
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml"/>
+    <link rel="stylesheet" href="/site.css"/>
+    <link rel="stylesheet" href="/editorial.css"/>
+  </head>
+  <body class="editorial">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="reading-header"><div class="shell">
+      <a class="brand" href="/" aria-label="EvonWork home"><img src="/assets/evonwork.svg" width="30" height="30" alt=""/>EvonWork</a>
+      <nav aria-label="Main">$navigation</nav>
+    </div></header>
+    <main id="main" class="shell reading-main">$content</main>
+    <footer class="reading-footer"><div class="shell">
+      <a href="/">EvonWork for Mac</a><a href="/blog/feed.xml">RSS feed</a><a href="https://github.com/flyinweb/evoninfer/issues/new/choose">Report an issue on GitHub</a>
+    </div></footer>
+  </body>
+</html>

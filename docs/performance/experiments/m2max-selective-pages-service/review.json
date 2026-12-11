@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261211T012812Z-4af2641e": "e3ea8887386367bcede6b508166c272d69913b2320876878e2cbf25d6c6ae2d0"
+  },
+  "observation": "All 16 fresh-worker warmups passed. Ordinary and selective each completed 64/64 with the same frozen fingerprints; all 256 measured API requests had the expected native weight placement. Development changed from 39.182 to 40.558 correct jobs/min (+3.51%) and P95 from 8.759 to 8.716 s. Holdout changed from 38.148 to 38.370 (+0.58%) and P95 from 9.343 to 9.122 s. In both arms each seed restored 22,659 prefix tokens. Peak Metal allocation changed from 60.620 to 42.504 GiB, while peak OS process physical footprint changed from 29.782 to 30.067 GiB.",
+  "limits": "Each seed ran in two fresh processes in alternating order. The host had outside CPU load. This is one full loaded crossover on the 96 GiB machine; each cohort was below the historical 44.717/41.851 correct jobs/min. Smaller-memory Mac behavior and a quiet independent repetition were not measured.",
+  "lesson": "The 18.1 GiB Metal allocation reduction survives real four-client serving. Both arms retained eight native slots and restored the same prefix lengths at the default budget. That capacity gain does not produce the required 40% throughput uplift on this host.",
+  "next": "Keep the selective layout as an opt-in candidate for a separately measured constrained allocation budget. Pursue prefill and target verification for the 96 GiB throughput goal.",
+  "evidence": {
+    "docs/performance/experiments/m2max-selective-pages-service/attempts/20261211T012812Z-4af2641e/cases.json": "178519f3e628b321cd5bcddbbe5765014d950f234c3eb461f913fc8aa1b0c2bf"
+  },
+  "claims": []
+}

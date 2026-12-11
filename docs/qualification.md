@@ -1,6 +1,29 @@
 # Local release qualification
 
+The benchmark tables below preserve their original run dates, workload and software revisions. The website shows the M2 Max single-client record and the matched four-client runtime comparison. The chart links to the current signed installer’s dated case records. [Mac benchmark results](https://evonwork.vercel.app/#mac-runtimes)
+
 Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified memory running macOS 26.6.2. The four-client comparison uses clean stock nanoattention v0.3.75 and the integrated v0.3.75 native engine. Detailed records preserve the binary and checkpoint revisions, input hashes, individual grades and timing.
+
+## Preview 3 signed installer
+
+The signed Preview 3 DMG completed 30/32 four-client CI tickets in 169.02 s (10.65 correct jobs/min, P95 25.90 s). One response repeated a tool call after receiving its result. Another returned an incorrect receipt or status. In the separate one-client recurrent workload it completed 32/32 in 68.49 s (28.03 correct jobs/min). Both trials used the same stapled image and locked weights on the 38-core GPU, 96 GiB M2 Max. [Four-client cases](../website/public/benchmarks/v0.1.0-preview.3.json) · [Recurrent cases](../website/public/benchmarks/recurrent/v0.1.0-preview.3.json) · [Clean Mac installation check](https://github.com/flyinweb/evoninfer/actions/runs/48695192613)
+
+## Signed installer repeat on the original two recurrent seeds
+
+The Preview 2 installer ran the same two 16-ticket conversations, under low reasoning effort with a 32-token history hint, on the 96 GiB M2 Max. Each seed used a fresh worker and cache, a separate two-turn JSON warmup and the unchanged runbook. The historical kernel experiment also performed numerical checks before warmup. Temperature and system load were not hardware-locked.
+
+| Recurrent profile | Correct / requested | Wall time | Correct jobs/min | Output tokens |
+| --- | ---: | ---: | ---: | ---: |
+| December 8 tuned default experiment | 32/32 | 39.69 s | 48.37 | 3,502 |
+| December 10 Preview 2 signed installer | 18/32 | 70.86 s | 15.24 | 8,146 |
+
+Preview 2 passed all 16 tickets on seed 2609. On seed 2610 it passed the first two. The remaining 14 failed the tool and receipt checks. The fastest individually timed 16-ticket seed in a fully correct two-seed comparison reached 49.62 jobs/min. The public headline uses the pooled, fully correct two-seed result. The four-client comparison uses independent CI tickets and its own grading contract. [Historical case records](evidence/qwen4-m2max.json) · [Preview 2 case records](https://evonwork.vercel.app/benchmarks/recurrent/v0.1.0-preview.2.json)
+
+During the record run, native decoding averaged 148.53 tok/s. Preview 2 averaged 147.83 tok/s. On seed 2610, output rose from 1,773 to 6,019 tokens. In a diagnostic replay of ticket 3, the model supplied a status and receipt before calling the live tool. The receipt was absent from its input and differed from the tool oracle. The reporting turn then reached its 512-token limit. In a second fresh worker the same default configuration passed all four diagnostic tickets. Disabling history hints or using a one-row verifier each also passed four. Cold fixed-input probes selected the right tool four times. These limited replays identify an intermittent tool-selection failure. They leave the individual contributions of history reuse and adaptive verification unresolved. [Installer replay records](evidence/preview2-recurrent-diagnosis.json)
+
+A native-worker crossover kept the signed Preview 2 frontend, fusion library, model files and evaluator fixed. The original timed worker ran first and last. On the first four tickets of seed 2610 it passed both runs, using 657 and 652 tokens. The shipping worker passed both middle runs, using 810 and 883 tokens. On the full two seeds, the original worker with this frontend passed 32/32 in 72.28 seconds at 26.56 correct jobs/min, using 7,539 tokens (104.30 output tok/s end to end). The historical high therefore varies even when the exact timed executable is restored. The shipping worker's executable code section matches the later qualified binary byte for byte. Its code section differs from the original timed binary. [Worker fingerprints, trial order and every grade](evidence/preview2-recurrent-diagnosis.json)
+
+For the 32 independent four-client tickets, the signed installer and the M2 Max agent profile both passed every case. The first calls contained 104,576 prompt tokens in either run. The installer processed 47,232 new prefill tokens across those requests, consuming a summed 95.47 seconds of native prefill. The benchmark profile processed 13,940 in 29.68 seconds. The profile stores a checkpoint at the shared system and tool boundary. These are sums over first calls. Whole-run wall time was 154.97 and 54.32 seconds, respectively. [Case and phase records](evidence/preview2-recurrent-diagnosis.json) · [Four-client runtime comparison](https://evonwork.vercel.app/#four-client)
 
 ## Qwen4 on the 38-core M2 Max
 

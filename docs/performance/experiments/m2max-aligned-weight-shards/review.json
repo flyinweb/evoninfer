@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261211T005928Z-c8077837": "e5d9fa6ca06b7549263667f22b3019b61e31449a4b454838638c294fb01d6f07"
+  },
+  "observation": "The audit compared 32,154,633,936 original tensor bytes against the aligned copies across all seven shards. The ordinary worker held 18,119,393,280 extra expert bytes and 1,332,376,576 extra linear bytes. Both aligned workers held zero for both. Metal allocation at first response fell from 50.35 to 32.23 GiB in both orders, while the macOS physical footprint increased from 19.61 to 31.45 GiB. At the two cold boundaries combined, ordinary/aligned timings were 4.62/4.85 and 5.67/5.19 seconds. First-response wall time was 8.63/24.46 and 7.82/7.84 seconds. Across all five workers the complete target and all logits matched the external reference in every phase. After a 64-token warmup, the 2048-row physical draft hash differed from the earlier fresh-owner reference equally in all five workers. It matched at 3237, 3268 and 3269.",
+  "limits": "The benchmark charged a full anonymous allocation for all target tensors, including tables the text workload may not touch. Metal accounting and the OS physical footprint measure different costs. The two paired workers and audit agree at every matched phase, but the frozen external draft check did not pass at the first cold boundary. Native timings include competing system activity. This workload generated a following greedy token as an input and did not grade four-client jobs.",
+  "lesson": "One aligned representation eliminates nominal duplicate GPU storage, but anonymous writable pages increase charged memory. Restoring a conversation after a warmup and opening a new process can leave different bytes in a physical draft ring even with the same live outputs.",
+  "next": "Try a verified read-only file mapping with the same logical 16-byte placement. Count preparation, disk bytes, validation, Metal allocation and real physical footprint. Recreate the original fresh-owner order to compare every byte at the 2048 boundary and test rejection of altered derived data.",
+  "evidence": {
+    "docs/performance/experiments/m2max-aligned-weight-shards/attempts/20261211T005928Z-c8077837/cases.json": "4ee7e7f90616bd5bc3a7672a1c4db0ff3e4a05c9f15e3f3b87d3a2b06dfd8f60"
+  },
+  "claims": []
+}

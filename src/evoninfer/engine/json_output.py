@@ -45,6 +45,16 @@ def is_document(text):
     return True
 
 
+def greedy_tool_document(payload):
+    """Identify greedy, reasoning-off tool calls with an explicit JSON contract."""
+    return (
+        bool(payload.get("tools"))
+        and payload.get("temperature") == 0
+        and payload.get("reasoning_effort") == "off"
+        and requested(payload)
+    )
+
+
 def repeat_observation(messages, proposed):
     """Identify an exact repeated tool call immediately after its observation."""
     if not messages or messages[-1].get("role") != "tool" or len(proposed) != 1:

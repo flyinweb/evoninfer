@@ -17,6 +17,12 @@ The macOS bundle includes the project notices, CPython and PyInstaller notices a
 
 The optional multi-turn holdout reads Berkeley Function Calling Leaderboard data and its simulator from a separately supplied [Gorilla revision](https://github.com/ShishirPatil/gorilla/tree/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard). The release contains the runner and recorded grades. The benchmark checkout remains a separate dependency.
 
-The Mac app includes Astral uv 0.11.8 for its local setup runtime. Its Apache and MIT license texts are in Contents/Resources/local-engine/licenses/uv-0.11.8. The build verifies the upstream arm64 archive before copying the launcher. [Upstream distribution](https://github.com/astral-sh/uv/releases/tag/0.11.8)
+The Mac app includes CPython 3.12.13 from the arm64 python-build-standalone release dated April 14, 2026. Its build metadata and dependency notices are in `Contents/Resources/local-engine/licenses/cpython-build`. The build verifies the upstream archive and the inference wheel hashes in `uv.lock`. Each wheel retains its distribution metadata and license files in the bundled Python site-packages directory. [Upstream distribution](https://github.com/astral-sh/python-build-standalone/releases/tag/20260414)
 
 Weights are fetched separately. Model cards provide the applicable terms for the [target](https://huggingface.co/mlx-community/Qwen4-35B-A3B-4bit/tree/8f55c0174eea7d6ee46ccaefdc1b59b219800209) and [draft](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7). The Pi executable and OpenAI client library are separate integrations.
+
+EvonBot includes Node.js 24.22.2 and the production plugin tree from the locked arm64 Harness wheel. The build materializes the wheel’s existing SEA assets so each native addon can be signed with the application’s Developer ID. The upstream Node.js license is at `Contents/Resources/harness/LICENSE`; component notices remain with their packages. [Node.js distribution](https://nodejs.org/dist/v24.22.2/) · [Harness runtime](https://pypi.org/project/deepseek-harness-runtime-bin/0.2.2rc2/)
+
+### Sparkle
+
+The signed macOS app includes Sparkle 2.10.1 from the Sparkle Project for software updates. Its bundled license is at `Contents/Resources/licenses/Sparkle.txt`. [Upstream source and license](https://github.com/sparkle-project/Sparkle/tree/2.10.1)

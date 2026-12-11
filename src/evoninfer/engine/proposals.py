@@ -1,6 +1,7 @@
 """Build speculative proposals from verified turns of the same conversation."""
 
 import difflib
+import json
 import re
 
 
@@ -33,7 +34,39 @@ def workflow_step(messages, position):
     return None, None, (), None
 
 
-def edit_proposal(plan):
+def _observation_edits(previous, current):
+    """Map unambiguous string values in matching flat tool-result objects."""
+    try:
+        old, new = json.loads(previous), json.loads(current)
+    except (ValueError, TypeError, RecursionError):
+        return None
+    if (
+        not isinstance(old, dict)
+        or not old
+        or not isinstance(new, dict)
+        or old.keys() != new.keys()
+        or any(
+            not isinstance(old[k], str) or not isinstance(new[k], str)
+            for k in old
+        )
+    ):
+        return None
+    pairs = {}
+    for key, before in old.items():
+        after = new[key]
+        if (
+            not before.strip()
+            or not after.strip()
+            or max(len(before), len(after)) > 160
+        ):
+            return None
+        if pairs.get(before, after) != after:
+            return None
+        pairs[before] = after
+    return {before: after for before, after in pairs.items() if before != after}
+
+
+def edit_proposal(plan, *, allow_structured_history=False):
     """Draft from a previous turn of this conversation, adjusting values found in the new input."""
     messages = plan["reordered_messages"]
     current = messages[-1]
@@ -54,6 +87,7 @@ def edit_proposal(plan):
     tokens = re.findall(r"\w+|\W", text)
     best_score = 0.80
     best = ""
+    matched_fields = False
     for index, raw in list(plan.get("verified_raw", {}).items())[-8:][::-1]:
         if index < 1:
             continue
@@ -91,10 +125,18 @@ def edit_proposal(plan):
                 continue
         old = re.findall(r"\w+|\W", old_text)
         diff = difflib.SequenceMatcher(None, old, tokens, autojunk=True)
-        if diff.quick_ratio() <= best_score:
+        structured = (
+            _observation_edits(old_text, text)
+            if allow_structured_history and current_step
+            else None
+        )
+        if matched_fields and structured is None:
+            continue
+        new_field_match = structured is not None and not matched_fields
+        if not new_field_match and diff.quick_ratio() <= best_score:
             continue
         score = diff.ratio()
-        if score <= best_score:
+        if not new_field_match and score <= best_score:
             continue
         edits = {}
         for kind, old_start, old_end, new_start, new_end in diff.get_opcodes():
@@ -113,13 +155,15 @@ def edit_proposal(plan):
                     after if edits.get(before, after) == after else None
                 )
         replacements = {k: v for k, v in edits.items() if v is not None}
+        if structured is not None:
+            replacements.update(structured)
         candidate = raw[:8192]
         if current_step and plan.get("thinking_prefilled"):
-            # Let the target decide what to do with the fresh tool result before reusing an answer.
             close = candidate.find("</think>")
             if close < 0:
                 continue
-            candidate = candidate[close:]
+            if structured is None:
+                candidate = candidate[close:]
         if replacements:
             alternatives = "|".join(
                 re.escape(x)
@@ -131,4 +175,42 @@ def edit_proposal(plan):
                 candidate,
             )
         best_score, best = score, candidate
+        matched_fields = structured is not None
     return best
+
+
+def request_proposal(plan):
+    """Propose protocol text already present in a greedy tool request."""
+    if plan["thinking_prefilled"]:
+        return ""
+    messages = plan["reordered_messages"]
+    last = messages[-1]
+    if last["role"] == "tool":
+        text = last.get("content")
+        if not isinstance(text, str) or not 2 <= len(text) <= 4096:
+            return ""
+        # The target checks every proposed row. Never return observation text
+        # directly, including for a tool whose result is itself valid JSON.
+        try:
+            document = json.loads(text)
+        except (ValueError, RecursionError):
+            return ""
+        if isinstance(document, (dict, list)):
+            return text.strip()
+    if last["role"] == "user" and len(plan["tools"]) == 1:
+        function = plan["tools"][0]["function"]
+        name = function["name"]
+        required = function.get("parameters", {}).get("required", [])
+        if isinstance(name, str) and re.fullmatch(
+            r"[A-Za-z_][A-Za-z_0-9.-]{0,63}", name
+        ):
+            prefix = f"<tool_call>\n<function={name}>\n"
+            if (
+                isinstance(required, list)
+                and len(required) == 1
+                and isinstance(required[0], str)
+                and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.-]{0,63}", required[0])
+            ):
+                prefix += f"<parameter={required[0]}>\n"
+            return prefix
+    return ""

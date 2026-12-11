@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T234550Z-6bdba6cd": "1d5dcf83e51d5644edaa40dc0ce24c2f72d0dbce1eb2d9f2b2aeeb89c6690f33"
+  },
+  "observation": "All four workers matched both independent origin checkpoints. Each changed forward at widths 9, 12, 15 and 16 used the two-tile hyperconnection gate exactly 79 times, with zero uses at 8 and 31. For each affected width each policy still returned eight distinct full vocabularies in eight replays, and the two independent workers differed on 101 of 102 target tensors and the draft before and after the follow-on token. At width 16 the unmodified workers selected four different greedy next IDs (430, 1066, 1132, 2957), and the experimental workers selected three. Widths 8 and 31 matched word for word through the continuation.",
+  "limits": "This isolates a sufficient intervention tested on one real token prefix. It rules out splitting the row-independent down-gates alone as a remedy for these four widths. It does not identify the underlying operator, and it does not establish how often the difference changes a graded API response.",
+  "lesson": "The successful five-to-eight-row repair does not generalize to nine through sixteen rows. Repeated exact score and state checks reveal failures even when one greedy next token stays unchanged. The tool-call and result measurements therefore need a stable reference at these additional widths.",
+  "next": "Build the full short continuation out of eight-row and remainder forwards and verify it against two explicitly separated reference calls. Check whether bounding verification blocks removes ordinary decoder drift before using kernel clocks to guide production changes.",
+  "evidence": {
+    "docs/performance/experiments/m2max-split-gate16/attempts/20261210T234550Z-6bdba6cd/cases.json": "e2deb6be1742931e036f5694817409922ebbc3289ac6fc2ebc87a1903ec40961"
+  },
+  "claims": []
+}

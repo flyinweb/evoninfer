@@ -1,0 +1,78 @@
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -131,6 +131,10 @@
+     joint_verified: usize = 0,
+     joint_target_seconds: f64 = 0,
+     joint_rollback_bytes: usize = 0,
++    joint_hint_length: usize = 0,
++    joint_matched_prefix: usize = 0,
++    joint_snapshot_seconds: f64 = 0,
++    joint_restore_seconds: f64 = 0,
+     prefill_forwards: usize,
+     dispatches: u64,
+     prefill_logits: ?[]const f32,
+@@ -330,7 +334,7 @@
+         rows <= d.capture_cap and rows <= engine.context - engine.position and !cancel_requested.load(.seq_cst);
+ }
+ 
+-fn verifySuffix(engine: *exec.Engine, d: *dflash2.Draft, tail: []const u32, hint: []const u32) !bool {
++fn verifySuffix(engine: *exec.Engine, d: *dflash2.Draft, tail: []const u32, hint: []const u32, matched: *usize) !bool {
+     var packed_ids: [112]u32 = undefined;
+     const rows = tail.len + hint.len;
+     @memcpy(packed_ids[0..tail.len], tail);
+@@ -344,6 +348,7 @@
+         // Preserve the ordinary nonfinite boundary even when the guess is wrong.
+         try finite(try engine.logits(row));
+         if (try engine.next(row) != token) return false;
++        matched.* = i + 1;
+     }
+     if (cancel_requested.load(.seq_cst)) return false;
+     try d.commitContext(engine.ctx, @intCast(rows), true);
+@@ -463,6 +468,9 @@
+     var verified: usize = 0;
+     var joint_seconds: f64 = 0;
+     var rollback_bytes: usize = 0;
++    var matched_prefix: usize = 0;
++    var snapshot_seconds: f64 = 0;
++    var restore_seconds: f64 = 0;
+     if (draft) |d| {
+         const PrefixCache = @import("prompt_prefix.zig").Cache;
+         const first = PrefixCache.firstBlock(primary.batch);
+@@ -499,13 +507,15 @@
+         defer if (live) |snap| snap.deinit(gpa);
+         const eligible = canVerifySuffix(request, engine, d, tail);
+         if (eligible and !request.reset and d.ctx_pos == engine.position) {
++            const t0 = try io.now();
+             live = try LiveCheckpoint.capture(gpa, engine);
++            snapshot_seconds = try io.now() - t0;
+             if (live) |snap| rollback_bytes = snap.data.len * @sizeOf(f32);
+         }
+         if (eligible and (recoverable or live != null)) {
+             joint_attempted = true;
+             const started = try io.now();
+-            const matched_all = try verifySuffix(engine, d, tail, request.hint_ids);
++            const matched_all = try verifySuffix(engine, d, tail, request.hint_ids, &matched_prefix);
+             joint_seconds = try io.now() - started;
+             dispatches += engine.last.dispatches;
+             forwards += 1;
+@@ -514,7 +524,9 @@
+                 @memcpy(generated[0..verified], request.hint_ids);
+                 row = @intCast(tail.len + verified - 1);
+             } else if (live) |snap| {
++                const t0 = try io.now();
+                 try snap.restore(engine);
++                restore_seconds = try io.now() - t0;
+             } else {
+                 // Discard all guessed recurrent and attention state. If a disk
+                 // checkpoint was evicted or invalidated, recompute its suffix.
+@@ -788,6 +800,10 @@
+         .joint_verified = verified,
+         .joint_target_seconds = joint_seconds,
+         .joint_rollback_bytes = rollback_bytes,
++        .joint_hint_length = if (joint_attempted) request.hint_ids.len else 0,
++        .joint_matched_prefix = matched_prefix,
++        .joint_snapshot_seconds = snapshot_seconds,
++        .joint_restore_seconds = restore_seconds,
+         .stable_gate_calls = engine.stable_gate_calls - gates_before,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),

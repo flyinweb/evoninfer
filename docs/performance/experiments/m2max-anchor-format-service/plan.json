@@ -1,0 +1,46 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-anchor-format-service",
+  "baseline": "The ordinary verified-argument profile has a previous 64/64 result at 48.153 jobs/min; the frozen release-source is 43.23684. Use the ordinary argument profile on this exact candidate native worker as the contemporaneous per-seed control. A different resident implementation lost all 16 observed rejected drafts at token zero.",
+  "change": "On the existing greedy, reasoning-off JSON tool-result contract, tokenize up to three format alternatives from that same user-supplied observation. Choose a compatible suggestion only after ordinary prefill produces its actual greedy first token. Verify it with the unchanged DFlash2 target algorithm. Use the same proposal width and the original guess when neither first token matches; user sampling, explicit options, unstructured output and all new-user turns follow the original policy. No resident joint verification is used.",
+  "hypothesis": "Actual-anchor selection may turn first-token formatting mismatches into useful verified lookahead without paying for a separate target forward or allocating a live rollback copy.",
+  "metric": "All eight frozen four-client seed pairs, correct jobs/min and P95 by cohort and pooled. Count primary/alternative/no-match choices, actual accepted hint rows and decode time on live tool-result requests. Keep failures, input fingerprints and host conditions; this diagnostic does not qualify a release.",
+  "controls": "Both policies use the same instrumented binary and the original strict Metal archive, same verified-argument policy, private fresh serving processes, all warmups and graders, original Q4 and DFlash2. Alternate order per seed. Record samples throughout every timed window without suppressing or retrying busy arms. Register the control-policy difference explicitly in the report.",
+  "decision_rule": "Require nonzero real alternative selections, all 64 candidate tickets correct, improvement in both development and holdout and no P95 regression before proceeding to a clean independent trial of this exact implementation. Count every missed first token and any broader quality regression. The final release still requires independently reproduced additional 40% and full quality.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_agent.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "host_load": "scripts/experiments/host_load.py",
+    "worker": "${EVON_ANCHOR_BUILD}/native/bin/nano",
+    "policy": "scripts/experiments/anchor_formats.py",
+    "candidate_patch": "scripts/experiments/m2max_anchor_formats.patch",
+    "prior": "docs/performance/experiments/m2max-resident-miss-boundary/attempts/20261210T224048Z-02f7f694/cases.json"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_agent.py",
+    "--candidate",
+    "anchor-formats",
+    "--record-contended",
+    "--match-argument-control",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "worker"
+  ]
+}

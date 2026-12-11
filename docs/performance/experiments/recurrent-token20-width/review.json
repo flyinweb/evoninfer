@@ -1,0 +1,12 @@
+{
+  "decision": "iterate",
+  "attempts": {"20261210T101231Z-d73c255c": "28cf203c37515eb3710fd2b999e49b24195c7ee33b7c706e0c80c8cb4fbb49a1"},
+  "observation": "All 12 arms restored the same target and draft state, had identical starting-logit fingerprints, accepted the same eight predecessor tokens and satisfied the native layout checks. All 12 emitted ID 279 at position 20. Width one had one full-vector fingerprint across four scores, as did width four. Width eight had four different fingerprints and top-two margins of 0.211546, 0.125303, 0.113943 and 0.009712. Both workers agreed on the width-one and width-four results. A fresh full prefill reproduced the archived margin of 0.071358.",
+  "limits": "The frozen cache comes from an explicit full prefill. The eight known predecessor tokens are supplied as verified hints in the wider layouts. The range describes this prefix and two processes. Four scored eight-row samples cannot establish the frequency of a token flip.",
+  "lesson": "Eight verified rows can vary numerically with the same worker binary, input IDs, FP32 cache bytes and beginning logits even after disabling adaptive early cutting and history copying. This block alone did not change the selected token.",
+  "next": "Predeclare a larger independent block with interleaved four-row controls. Count every scored and separately emitted choice, including disagreements, before deciding whether this variation can actually flip token 20.",
+  "evidence": {
+    "docs/performance/experiments/recurrent-token20-width/attempts/20261210T101231Z-d73c255c/cases.json": "d2467a3475ae28f1d15d64f33d62ef3b81c3814592acd0ad7b83cef81b6d00a3"
+  },
+  "claims": []
+}

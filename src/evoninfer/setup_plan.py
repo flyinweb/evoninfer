@@ -8,6 +8,7 @@ from evoninfer import (
     hardware,
     memory,
     model_files,
+    model_transfer,
     precision,
     preferences,
 )
@@ -15,7 +16,7 @@ from evoninfer import setup_runtime as runtime
 
 RELEASE = "MLX Q4"
 PEAK = 65587053192
-WORKLOADS = {"agent": (8192, 1), "long": (16384, 1), "parallel": (8192, 4)}
+WORKLOADS = {"agent": 1, "long": 1, "parallel": 4}
 
 
 def _version(text):
@@ -84,6 +85,10 @@ def overview(store):
     suggestion = _recommend(variants, native, budget, reference, host["arch"])
     return dict(
         host=host,
+        workloads={
+            name: (profile["context"], slots)
+            for name, slots in WORKLOADS.items()
+        },
         variants=variants,
         **suggestion,
         native=native,
@@ -114,6 +119,7 @@ def review(store, conn, request, facts=None):
         "kernel",
         "library",
         "source_folder",
+        "download_workers",
     }
     if not isinstance(request, dict) or request.keys() - allowed:
         raise ValueError("Unknown setup option")
@@ -148,8 +154,11 @@ def review(store, conn, request, facts=None):
     ):
         raise ValueError("Choose a currently available kernel")
     archive = archives.get(kernel)
-    preset_context, preset_slots = WORKLOADS[workload]
     settings = preferences.read(store)
+    preset_context, preset_slots = (
+        settings["profile"]["context"],
+        WORKLOADS[workload],
+    )
     total = request.get("total_mib", settings["profile"]["total_mib"])
     ctx, slots = (
         request.get("context", preset_context),
@@ -181,6 +190,9 @@ def review(store, conn, request, facts=None):
         model_files.directory(request.get("source_folder", ""))
         if intent != "verify"
         else None
+    )
+    download_workers = model_transfer.worker_count(
+        request.get("download_workers", model_transfer.DEFAULT_WORKERS)
     )
     receipts = store.setting("setup_file_receipts", {})
     packs = (
@@ -277,6 +289,7 @@ def review(store, conn, request, facts=None):
         variant=variant,
         library=str(library or ""),
         source_folder=str(source_folder or ""),
+        download_workers=download_workers,
         kernel=kernel,
         intent=intent,
         draft=draft,

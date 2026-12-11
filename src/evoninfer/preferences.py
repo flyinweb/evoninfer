@@ -3,7 +3,7 @@
 import json
 import os
 
-from evoninfer import config
+from evoninfer import config, hardware
 
 DEFAULTS = {
     "port": config.API_PORT,
@@ -60,12 +60,32 @@ def validate(profile):
     return dict(profile)
 
 
+def defaults(saved=None):
+    """Use the tested larger Bot window when the Mac and its budgets allow it."""
+    saved = saved or {}
+    host = hardware.identity()
+    physical = host.get("ram_bytes") or 0
+    budget = min(
+        physical,
+        (saved.get("total_mib") or 0) * 2**20 or physical * 3 // 4,
+        (saved.get("metal_limit_mib") or 0) * 2**20 or physical,
+    )
+    large = (
+        host.get("arch") == "arm64"
+        and host.get("os", "").startswith("macOS ")
+        and physical >= 96 * 2**30
+        and budget >= 72 * 2**30
+    )
+    return DEFAULTS | {"context": 65536 if large else config.CONTEXT}
+
+
 def read(store):
     """Read the desired next-start profile and its optimistic concurrency version."""
     value = store.setting("engine_preferences", {})
+    saved = value.get("profile", {})
     return {
         "revision": value.get("revision", 0),
-        "profile": validate(DEFAULTS | value.get("profile", {})),
+        "profile": validate(defaults(saved) | saved),
     }
 
 
@@ -103,10 +123,18 @@ def launch(store, args):
         flag = getattr(args, name, None)
         if flag is not None:
             profile[name] = flag
+    saved = store.setting("engine_preferences", {}).get("profile", {})
+    if "context" not in saved and getattr(args, "context", None) is None:
+        profile["context"] = defaults(profile)["context"]
     validate(profile)
+    apply_environment(profile)
+    return profile
+
+
+def apply_environment(profile):
+    """Set worker limits from a validated profile for a start or restart."""
     for name, variable in ENV.items():
         if name == "hot_mib" and profile[name] == 0:
             os.environ.pop(variable, None)
         else:
             os.environ[variable] = str(profile[name])
-    return profile

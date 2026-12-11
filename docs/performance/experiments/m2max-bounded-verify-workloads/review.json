@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T002214Z-ba1eb362": "ec0c0069525d691d82d03e3e24d4e82091306af952083873f0330c08de081abb"
+  },
+  "observation": "All three service warmups passed. Independent tools passed 4/4, GSM8K 7/8, Aider Python 0/3 complete exercises (9/12 transpose, 21/25 wordy, 5/31 bowling assertions), and long iteration 1/2. Two independent 16-ticket recurrent seeds both passed, at 111.42 and 98.37 end-to-end tok/s (pooled 105.96). Live BFCL passed 2/6. The release comparison lost gsm-111, BFCL 105 and 164, and missed the bowling floor of 25/31. Every case is preserved; the tested native worker and complete Metal bundle match the 64/64 four-client bounded verification run.",
+  "limits": "The two recurrent jobs-per-seed runs have one client and a different runbook from the four-client CI suites. A single serving pass for the broad suite cannot establish numerical or timing repeatability. The fairness criterion is the precommitted release floors per case and assertion, not the number of improvements against earlier experimental workers.",
+  "lesson": "Fixing full-vocabulary stability for a tool transaction and passing all timing tickets did not restore general task quality. The two previously successful BFCL tasks each failed for a different reason, execution response mismatch on 105 and an empty model response on 164. A high recurrent token rate cannot compensate for those outcomes.",
+  "next": "Keep this worker as a native stability oracle. Compare changes in whole-model short-prefill scheduling against authentic, independent target and draft state before undertaking another graded service run; preserve the original broad release floors.",
+  "evidence": {
+    "docs/performance/experiments/m2max-bounded-verify-workloads/attempts/20261211T002214Z-ba1eb362/cases.json": "ffde3385f21cbada9b5fe3b908556566127a60a32fefa1f11dd0219c8b07d076"
+  },
+  "claims": []
+}

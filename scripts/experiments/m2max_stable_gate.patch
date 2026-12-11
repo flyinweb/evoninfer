@@ -1,0 +1,67 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -9,6 +9,7 @@
+ const weights = @import("weights");
+ const metal = weights.metal;
+ const Knobs = knobs_mod.Knobs;
++extern "c" fn fm_qwen4_m2max_literals(*anyopaque) bool;
+ const io = @import("io.zig"); // decode climb 2
+ // climb 2, exact prefill
+ const exact2 = @import("exact2.zig");
+@@ -199,6 +200,8 @@
+     store: *const weights.Store,
+     knobs: Knobs,
+     wide_gpu: bool = false,
++    m2max_vector_gate: bool = false,
++    stable_gate_calls: u64 = 0,
+     batch: u32,
+     context: u32,
+     /// All tokens/scratch states share one buffer; offsets in words.
+@@ -1473,6 +1476,7 @@
+             .ctx = ctx,
+             .store = store,
+             .knobs = knobs,
++            .m2max_vector_gate = fm_qwen4_m2max_literals(ctx.handle),
+             .wide_gpu = std.mem.indexOf(u8, ctx.deviceName(), "Ultra") != null,
+             .batch = batch,
+             .context = context,
+@@ -6522,9 +6526,12 @@
+                 const stream_q4 = (p.flags & (gpu.flag_round_bf16 | gpu.flag_round_out)) == 0 and p.sdtype == 2 and p.bdtype == 2;
+                 const al16 = p.w % 16 == 0 and p.s % 2 == 0 and p.b % 2 == 0;
+                 if (p.n == 8192) {
+-                    if (!self.wide_gpu and stream_q4 and al16 and rows >= 5 and rows <= 8) {
++                    if (!self.wide_gpu and stream_q4 and al16 and rows >= 5 and rows <= 8 and
++                        !(self.m2max_vector_gate and p.m % 2 == 0))
++                    {
+                         try gpu.dispatch(self.ctx, "mk_m1_hyper_down_gate_sk8_mma_al16", &.{ qb[0], qb[1], qb[2], self.arena }, &p, ((@as(usize, p.m) + 7) / 8) * 256, 256);
+                     } else if (stream_q4 and al16 and p.m % 2 == 0) {
++                        if (self.m2max_vector_gate and !self.wide_gpu and rows >= 5 and rows <= 8) self.stable_gate_calls += 1;
+                         const k: [:0]const u8 = if (rows <= 4) "mk_m1_hyper_down_gate_v4_al16" else "mk_m1_hyper_down_gate_v8_al16";
+                         try gpu.dispatch(self.ctx, k, &.{ qb[0], qb[1], qb[2], self.arena }, &p, (@as(usize, p.m) / 2) * 256, 256);
+                     } else if (stream_q4 and rows <= 4) {
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -89,6 +89,7 @@
+     prefill_started: ?f64 = null,
+     decode_started: ?f64 = null,
+     kv_allocated_bytes: u64,
++    stable_gate_calls: u64 = 0,
+     resident_slots: u32 = 1,
+     shared_ring_workspace_bytes: usize = 0,
+     parked_ring_bytes: usize = 0,
+@@ -371,6 +372,7 @@
+         return error.ConversationSlotsRequireTextSession;
+     const selected = try slots.select(gpa, primary, primary_draft, request.slot);
+     const engine = selected.engine;
++    const gates_before = engine.stable_gate_calls;
+     const draft = selected.draft;
+     // Wave 21: Fast save-only flush (tokens=[], max_tokens=0, kv_out!=null) + full DFlash2 cartridge support.
+     if (request.tokens.len == 0 and request.max_tokens == 0 and request.kv_out != null and request.kv_in == null and !request.reset) {
+@@ -786,6 +788,7 @@
+         .joint_verified = verified,
+         .joint_target_seconds = joint_seconds,
+         .joint_rollback_bytes = rollback_bytes,
++        .stable_gate_calls = engine.stable_gate_calls - gates_before,
+         .qwen4_m2max_archive_hits = fm_qwen4_m2max_hits(engine.ctx.handle),
+         .qwen4_m2max_archive_misses = fm_qwen4_m2max_misses(engine.ctx.handle),
+         .qwen4_m2max_embedded = @intFromBool(fm_qwen4_m2max_literals(engine.ctx.handle)),

@@ -1,0 +1,43 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -221,0 +222 @@
++    owns_private_arena: bool = false,
+@@ -517 +518 @@
+-        return initBound(gpa, program, ctx, store, knobs, context, null);
++        return initBound(gpa, program, ctx, store, knobs, context, null, false);
+@@ -523,4 +524,12 @@
+-        return initBound(gpa, self.program, self.ctx, self.store, self.knobs, self.context, self);
+-    }
+-
+-    fn initBound(gpa: std.mem.Allocator, program: *const ir.Program, ctx: metal.Context, store: *const weights.Store, knobs: Knobs, context: u32, parent: ?*const Engine) !Engine {
++        return initBound(gpa, self.program, self.ctx, self.store, self.knobs, self.context, self, false);
++    }
++
++    /// Private queue, scratch and mutable state with one immutable Qwen weight owner.
++    pub fn isolatedSibling(self: *const Engine, gpa: std.mem.Allocator, ctx: metal.Context) !Engine {
++        var settings = self.knobs;
++        settings.batch = @min(settings.batch, 64);
++        if (ctx.handle == self.ctx.handle or !fm_qwen4_m2max_literals(ctx.handle)) return error.InvalidLaneContext;
++        return initBound(gpa, self.program, ctx, self.store, settings, self.context, self, true);
++    }
++
++    fn initBound(gpa: std.mem.Allocator, program: *const ir.Program, ctx: metal.Context, store: *const weights.Store, knobs: Knobs, context: u32, parent: ?*const Engine, isolated: bool) !Engine {
+@@ -531 +540 @@
+-        const borrows_rings = parent != null and std.mem.startsWith(u8, program.meta.model_type, "qwen4");
++        const borrows_rings = !isolated and parent != null and std.mem.startsWith(u8, program.meta.model_type, "qwen4");
+@@ -878,2 +887,2 @@
+-        const arena = if (parent != null and compact_plan == null) parent.?.arena else try ctx.alloc(@max(total, 1));
+-        errdefer if (parent == null or compact_plan != null) arena.deinit();
++        const arena = if (!isolated and parent != null and compact_plan == null) parent.?.arena else try ctx.alloc(@max(total, 1));
++        errdefer if (isolated or parent == null or compact_plan != null) arena.deinit();
+@@ -1504,0 +1514 @@
++            .owns_private_arena = isolated,
+@@ -1593 +1603 @@
+-        if (self.owns_workspace or self.compact_logits) self.arena.deinit();
++        if (self.owns_workspace or self.owns_private_arena or self.compact_logits) self.arena.deinit();
+--- a/native/nanoattention/src/mega/main.zig
++++ b/native/nanoattention/src/mega/main.zig
+@@ -270,0 +271,3 @@
++        if (std.c.getenv("EVON_M2_PRIVATE_LANES")) |request| {
++            return @import("evon_lane_probe.zig").run(&loaded.engine, draft orelse return error.DraftRequired, directory, draft_dir.?, std.mem.span(request));
++        }

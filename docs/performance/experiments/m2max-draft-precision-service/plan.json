@@ -1,0 +1,45 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-verified-q8-q4-draft",
+  "baseline": "Use the catalog Q4 target, BF16 DFlash2 file, bounded verified worker and the verified-argument policy that finished the earlier full timing suite. All three arms use the same freshly built augmented pipeline archive, the same native binary and the original target verification arithmetic.",
+  "change": "Quantize only the DFlash2 proposal projections on the GPU at process start, from the original, digest-verified BF16 weights. Compare Q8 and Q4 proposal projections to BF16. Compile the additional group-32 draft kernels offline using the same reference coefficients and record actual native quantized projection counters.",
+  "hypothesis": "Reducing bytes read for speculative proposals can shorten many small matrix products. Lossier proposals can reduce target acceptance or take more launches; only correctly completed real API jobs count.",
+  "metric": "Four-client correct jobs per measured wall minute, task P95, all real case grades and input fingerprints. Attribute proposal/accepted token counts, draft projection calls, native prefill and decode durations and selected format to exact API IDs. Include failures, warmups, memory and external CPU samples.",
+  "controls": "Screen only the first two frozen development seeds 1208 and 1209, eight jobs and four clients each. Use BF16/Q8/Q4 on the first seed, then reverse that order on the second. Start a fresh, single-owner service with an empty prefix store each time and the ordinary 42 warmup. Use the unchanged ticket grader, 160 reference lines, and the existing target-verified proposal policy. No holdout cases inform format selection.",
+  "decision_rule": "Require real positive Q8 or Q4 native dispatch counters, correct pinned archive use and matching case fingerprints. Evaluate only formats with all warmups, 16/16 and no seed-level P95 regression vs BF16. Require at least 5 percent correct throughput improvement on each seed before doing a full independent-cohort crossover; choose the stronger worst-seed gain if two qualify. These two development seeds cannot meet the 40 percent release goal. Retain unstable or contended timings as diagnostics.",
+  "inputs": {
+    "worker": "${EVON_DTYPE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_DTYPE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_DTYPE_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_DTYPE_BUILD}/bundle/manifest.json",
+    "kernels": "scripts/experiments/m2max_draft_pipelines.txt",
+    "patch": "scripts/experiments/m2max_draft_dtypes.patch",
+    "driver": "scripts/measure_m2_draft_dtypes.py",
+    "frontend": "scripts/measure_m2_agent.py",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "draft": "native/nanoattention/src/mega/dflash2.zig",
+    "shader": "native/nanoattention/src/mega/dflash2.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "source": "docs/performance/experiments/m2max-bounded-verify-agent/attempts/20261211T001009Z-e30ddb65/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_draft_dtypes.py",
+    "--source",
+    "docs/performance/experiments/m2max-bounded-verify-agent/attempts/20261211T001009Z-e30ddb65/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

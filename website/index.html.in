@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10131c" />
+    <title>EvonWork for Mac — Your own AI. 100% local.</title>
+    <meta
+      name="description"
+      content="100% local AI on Mac. Put EvonBot to work on your MacBook, or share inference from a Mac mini or Mac Studio with your family or team over Tailscale."
+    />
+    <link rel="canonical" href="https://evonwork.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EvonWork" />
+    <meta
+      property="og:title"
+      content="EvonWork for Mac — Your own AI. 100% local."
+    />
+    <meta
+      property="og:description"
+      content="Run Qwen on your MacBook or on one Mac mini or Mac Studio for your family or team. EvonBot works with your files and EvonInfer runs the model locally."
+    />
+    <meta property="og:url" content="https://evonwork.vercel.app/" />
+    <meta
+      property="og:image"
+      content="https://evonwork.vercel.app/assets/evonwork-local-and-shared.jpg?v=tailnet"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="One personal MacBook. Three EvonBot workspaces at home, at the office and on a train, sharing one headless Mac Studio over Tailscale."
+    />
+    <meta name="robots" content="max-image-preview:large"/>
+    <link rel="alternate" type="application/rss+xml" title="EvonWork Blog" href="/blog/feed.xml"/>
+    <!-- product graph -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/geist.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/editorial.css" />
+    <script src="/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.07c-3.09.67-3.74-1.31-3.74-1.31-.51-1.29-1.24-1.64-1.24-1.64-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.61 1.21 3.25.93.1-.72.39-1.21.71-1.49-2.47-.28-5.07-1.24-5.07-5.51 0-1.22.44-2.22 1.15-3-.11-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.54.22 2.68.11 2.96.72.78 1.14 1.78 1.14 3 0 4.28-2.6 5.22-5.08 5.5.4.35.75 1.02.75 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"
+        />
+      </symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24">
+        <path
+          d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-7l-5 3v-3H5A1.5 1.5 0 0 1 3.5 16V6A1.5 1.5 0 0 1 5 4.5Z"
+        />
+        <path d="M8 9.5h8M8 13h5" />
+      </symbol>
+      <symbol id="i-code" viewBox="0 0 24 24">
+        <rect x="2.8" y="4.5" width="18.4" height="15" rx="3" />
+        <path d="m7.2 9 3 3-3 3m5.5 0h3.7" />
+      </symbol>
+      <symbol id="i-trace" viewBox="0 0 24 24">
+        <path d="M3.5 5.5v13h17" />
+        <path d="M6.5 8h6m-2 4h7m-2 4h4.5" />
+      </symbol>
+      <symbol id="i-stack" viewBox="0 0 24 24">
+        <path
+          d="m3.3 8 8.7-5 8.7 5-8.7 5zM3.3 12l8.7 5 8.7-5m-17.4 4 8.7 5 8.7-5"
+        />
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="12" height="13" rx="2" />
+        <path d="M15.5 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <path d="M4 8h16M4 16h16" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12m0-12L6 18" />
+      </symbol>
+    </svg>
+    <header class="header">
+      <div class="shell nav-inner">
+        <a class="brand" href="#main" aria-label="EvonWork home"
+          ><img
+            src="/assets/evonwork.svg"
+            alt=""
+            width="32"
+            height="32"
+          />EvonWork</a
+        >
+        <nav id="navigation" aria-label="Main">
+          <a href="#product">Product</a><a href="#agent-lab">Agent lab</a
+          ><a href="#compare">Compare</a><a href="#blog">Blog</a
+          ><a href="#changelog">Changelog</a><a href="#open-source">Open source</a
+          ><a href="https://github.com/flyinweb/evoninfer/tree/main/docs"
+            >Docs</a
+          >
+          <a class="compact-repo" href="https://github.com/flyinweb/evoninfer"
+            >GitHub</a
+          >
+        </nav>
+        <div class="nav-actions">
+          <a
+            class="github"
+            href="https://github.com/flyinweb/evoninfer"
+            aria-label="EvonWork on GitHub"
+            ><svg class="icon"><use href="#i-github" /></svg></a
+          ><a
+            class="button small"
+            href="https://github.com/flyinweb/evoninfer/releases/download/{{ tag }}/{{ image }}"
+            aria-label="Download EvonWork for Mac"
+            >Download</a
+          ><button
+            class="icon-btn menu-toggle"
+            type="button"
+            aria-controls="navigation"
+            aria-expanded="false"
+            aria-label="Open navigation"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#i-menu" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="menu-scrim" hidden></div>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-heading" data-tabs>
+        <div class="shell hero-frame">
+          <div class="hero-lead">
+            <a class="kicker hero-origin" href="#open-source"
+              ><span class="signal-mark" aria-hidden="true"></span>100% open
+              source.</a
+            >
+            <h1 id="hero-heading">
+              Your own AI.<br /><span>100% local.</span><br />At full speed.
+            </h1>
+            <div class="hero-modes" data-tablist aria-label="EvonWork setup">
+              <a id="tab-my-macbook" href="#my-macbook" data-tab>My MacBook</a>
+              <a id="tab-family-team" href="#family-team" data-tab
+                >Family &amp; team</a
+              >
+            </div>
+          </div>
+          <div id="my-macbook" class="hero-scene" data-panel>
+            <figure
+              class="hero-art"
+              aria-label="Personal MacBook workspace preview"
+            >
+              <picture>
+                <source
+                  media="(max-width: 700px)"
+                  srcset="/assets/bot-macbook-mobile.webp"
+                />
+                <img
+                  src="/assets/bot-macbook.webp"
+                  alt="On a MacBook, EvonBot reads CHANGELOG.md and replies with a release brief in the conversation."
+                  width="1320"
+                  height="880"
+                  fetchpriority="high"
+                />
+              </picture>
+              <figcaption class="stack-legend">
+                <label class="stack-layer name-layer" for="bot-name">
+                  <span class="layer-title">Your bot</span>
+                  <input
+                    id="bot-name"
+                    type="text"
+                    placeholder="EvonBot"
+                    maxlength="32"
+                    autocomplete="off"
+                    spellcheck="false"
+                    disabled
+                    aria-label="Preview your bot name"
+                    aria-describedby="bot-hint"
+                  />
+                  <small id="bot-hint">Name this preview</small>
+                </label>
+                <a class="stack-layer bot-layer" href="#workspace-bot">
+                  <span class="layer-title">Agent task</span>
+                  <small
+                    ><bdi data-bot-name>EvonBot</bdi>, draft my release
+                    notes.</small
+                  >
+                </a>
+                <a class="stack-layer infer-layer" href="#single">
+                  <span class="layer-title">EvonInfer</span>
+                  <small
+                    >Local Qwen · {{ peak_decode }} tok/s native decode on the record-setting run</small
+                  >
+                </a>
+              </figcaption>
+            </figure>
+            <div class="hero-details">
+              <p class="intro">
+                Let EvonBot draft your release notes for you. EvonInfer runs
+                Qwen on your MacBook, so your prompts and replies stay on this
+                Mac. <a href="#family-team">Share one Mac with your family or team.</a>
+              </p>
+              <a class="hero-result" href="#single">
+                <strong>{{ peak_rate }}</strong>
+                <span>Correct agent jobs/min · M2 Max best
+                  <small>One client · {{ peak_passed }}/{{ peak_total }} recurrent tickets in {{ peak_wall }} s</small>
+                  <small>{{ peak_profile }} · {{ peak_kind }} · {{ peak_date }}</small></span>
+                <span class="result-arrow" aria-hidden="true">↗</span>
+              </a>
+              <div class="actions">
+                <a
+                  class="button primary"
+                  href="https://github.com/flyinweb/evoninfer/releases/download/{{ tag }}/{{ image }}"
+                  >Download for Mac</a
+                >
+                <a class="button quiet" href="#workspace-bot"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-bot" /></svg
+                  >See EvonBot work</a
+                >
+              </div>
+              <p class="download-version">
+                <a href="https://github.com/flyinweb/evoninfer/releases/tag/{{ tag }}">What's new in {{ title }}</a>
+              </p>
+            </div>
+          </div>
+          <div id="family-team" class="hero-scene" data-panel>
+            <figure
+              class="hero-art shared-art"
+              aria-label="Family and small-team workspace preview"
+              data-network-view="network"
+            >
+              <div class="network-photo">
+                <picture>
+                  <source
+                    media="(max-width: 700px)"
+                    srcset="/assets/bot-shared-mac-mobile.webp?v=tailnet"
+                  />
+                  <img
+                    src="/assets/bot-shared-mac.webp?v=tailnet"
+                    width="1536"
+                    height="1024"
+                    loading="lazy"
+                    alt="Three front-facing MacBooks show a weekend checklist at home, a code review at the office and a meeting brief on a train. Their private Tailscale connections converge on one headless Mac Studio."
+                  />
+                </picture>
+                <div class="network-hotspots" aria-hidden="true" hidden>
+                  <label for="view-home"></label>
+                  <label for="view-office"></label>
+                  <label for="view-train"></label>
+                </div>
+              </div>
+              <figcaption class="network-caption">
+                <fieldset class="network-picker" hidden>
+                  <legend class="sr">
+                    Explore the private network and member screens
+                  </legend>
+                  <label
+                    ><input
+                      type="radio"
+                      name="network-view"
+                      value="network"
+                      checked
+                    /><span>Network</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      id="view-home"
+                      name="network-view"
+                      value="home"
+                      data-caption="At home, EvonBot plans a Saturday hike and Sunday brunch."
+                    /><span>Home</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      id="view-office"
+                      name="network-view"
+                      value="office"
+                      data-caption="At the office, EvonBot shows the changed lines in a code review."
+                    /><span>Office</span></label
+                  >
+                  <label
+                    ><input
+                      type="radio"
+                      id="view-train"
+                      name="network-view"
+                      value="train"
+                      data-caption="On the train, EvonBot turns meeting notes into a brief."
+                    /><span>Train</span></label
+                  >
+                </fieldset>
+                <p class="network-description" aria-live="polite">
+                  One headless Mac Studio runs Qwen for all three workspaces.
+                </p>
+              </figcaption>
+            </figure>
+            <div class="hero-details">
+              <p class="intro">
+                One Mac mini or Mac Studio runs Qwen for everyone. Each person
+                uses their own EvonBot workspace and API key. Tailscale carries
+                their prompts and replies privately to and from the host Mac.
+              </p>
+              <p class="shared-access">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#i-stack" /></svg
+                >The host can revoke one person’s key while everyone else keeps working.
+              </p>
+              <div class="actions">
+                <a class="button primary" href="#shared-setup"
+                  >Shared Mac setup</a
+                >
+                <a class="button quiet" href="#workspace-sharing"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-trace" /></svg
+                  >See server usage</a
+                >
+              </div>
+              <p class="download-version">
+                <a href="https://github.com/flyinweb/evoninfer/releases/tag/{{ tag }}">What's new in {{ title }}</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="proof-rail">
+        <div class="shell proof-inner">
+          <a href="#four-client"
+            ><strong>{{ comparison_p95 }} s</strong
+            ><span
+              >P95 ticket time<small
+                >Four-client CI benchmark</small
+              ></span
+            ></a
+          >
+          <a href="#four-client"
+            ><strong>{{ comparison_passed }}<span>/{{ total }}</span></strong
+            ><span
+              >Verified CI work orders<small
+                >{{ clients }} clients · one M2 Max</small
+              ></span
+            ></a
+          >
+          <a href="#prefix"
+            ><strong>{{ prefix_hit }}</strong
+            ><span
+              >Prefix tokens restored<small
+                >One {{ prefix_input }}-token prompt on M2 Max</small
+              ></span
+            ></a
+          >
+        </div>
+      </div>
+      <section
+        id="product"
+        class="section shell"
+        aria-labelledby="product-heading"
+      >
+        <p class="kicker"><span class="rule"></span>The workspace</p>
+        <h2 id="product-heading">Inside EvonWork.</h2>
+        <div class="product-layout" data-tabs>
+          <div class="product-rail">
+            <p class="section-lede">
+              A workspace for everyday tasks and a console for the engine behind
+              them.
+            </p>
+            <div
+              class="workspace-tabs"
+              aria-label="Product screenshots"
+              data-tablist
+              data-vertical
+            >
+              <a id="tab-bot" href="#workspace-bot" data-tab
+                ><svg class="icon"><use href="#i-bot" /></svg
+                ><span>Work<small>EvonBot conversations and files</small></span></a
+              >
+              <a id="tab-playground" href="#workspace-playground" data-tab
+                ><svg class="icon"><use href="#i-code" /></svg
+                ><span
+                  >Server<small>Engine controls and overview</small></span
+                ></a
+              >
+              <a id="tab-trace" href="#workspace-trace" data-tab
+                ><svg class="icon"><use href="#i-trace" /></svg
+                ><span
+                  >Request traces<small
+                    >Per-call timing and swimlanes</small
+                  ></span
+                ></a
+              >
+              <a id="tab-setup" href="#workspace-setup" data-tab
+                ><svg class="icon"><use href="#i-stack" /></svg
+                ><span
+                  >Model setup<small>Hardware, weights and cache</small></span
+                ></a
+              >
+              <a id="tab-sharing" href="#workspace-sharing" data-tab
+                ><svg class="icon"><use href="#i-stack" /></svg
+                ><span>Shared server<small>Connections and usage by key</small></span></a
+              >
+            </div>
+          </div>
+          <div class="product-stage">
+            <figure id="workspace-bot" data-panel>
+              <a class="capture" href="/assets/releases/{{ tag }}/work.png" data-expand><img src="/assets/releases/{{ tag }}/work.png" width="1440" height="950" alt="Work conversation showing EvonBot reading release.txt and returning its receipt." loading="lazy" /><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
+              <figcaption>
+                <div><span class="figure-kind">Signed installer · Work</span><h3>Read a file and verify the reply.</h3><p>Work opens your conversations and tools. Here EvonBot read a fresh receipt from release.txt in the selected folder and returned it in the conversation.</p></div>
+                <a class="text-link" href="/assets/releases/{{ tag }}/capture.json">Verification record</a>
+              </figcaption>
+            </figure>
+            <figure id="workspace-playground" data-panel>
+              <a class="capture" href="/assets/releases/{{ tag }}/server.png" data-expand><img src="/assets/releases/{{ tag }}/server.png" width="1440" height="950" alt="Server overview after using Restart engine on the reference Mac." loading="lazy" /><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
+              <figcaption>
+                <div><span class="figure-kind">Signed installer · Server</span><h3>Restart the local engine in place.</h3><p>Open Server to inspect the running engine, test the API or start an evaluation. The restart control in this capture restarted the local engine and returned a different runtime ID.</p></div>
+                <a class="text-link" href="/blog/releases/{{ tag }}/">Release notes</a>
+              </figcaption>
+            </figure>
+            <figure id="workspace-trace" data-panel>
+              <a
+                class="capture"
+                href="/assets/studio-swimlanes.webp"
+                data-expand
+                ><img
+                  src="/assets/studio-swimlanes.webp"
+                  width="1680"
+                  height="1000"
+                  alt="EvonInfer Request traces showing multiple calls on a shared swimlane timeline."
+                  loading="lazy"
+                /><span
+                  ><svg class="icon"><use href="#i-expand" /></svg>Expand</span
+                ></a
+              >
+              <figcaption>
+                <div>
+                  <span class="figure-kind">EvonInfer diagnostics</span>
+                  <h3>Find the wait between two turns.</h3>
+                  <p>
+                    Enable request recording and line up calls on a shared
+                    clock. Open a call to inspect queue time, input preparation,
+                    prefill, decode and delivery where measured.
+                  </p>
+                </div>
+                <a
+                  class="text-link"
+                  href="https://github.com/flyinweb/evoninfer/blob/main/docs/assets/studio-request.png"
+                  >Request detail</a
+                >
+              </figcaption>
+            </figure>
+            <figure id="workspace-setup" data-panel>
+              <a class="capture" href="/assets/model-setup.webp" data-expand
+                ><img
+                  src="/assets/model-setup.webp"
+                  width="1680"
+                  height="1000"
+                  alt="Model setup wizard showing detected hardware, the chosen Qwen weights and the local inference plan."
+                  loading="lazy"
+                /><span
+                  ><svg class="icon"><use href="#i-expand" /></svg>Expand</span
+                ></a
+              >
+              <figcaption>
+                <div>
+                  <span class="figure-kind">EvonInfer setup</span>
+                  <h3>Choose what goes on your machine.</h3>
+                  <p>
+                    Compare 12 pinned weight packages, review disk and memory
+                    estimates, and choose a storage location before downloading.
+                    The reference local engine is qualified with 4-bit weights.
+                  </p>
+                </div>
+                <a
+                  class="text-link"
+                  href="https://github.com/flyinweb/evoninfer/blob/main/docs/model-setup.md"
+                  >Setup guide</a
+                >
+              </figcaption>
+            </figure>
+            <figure id="workspace-sharing" data-panel>
+              <a class="capture" href="/assets/releases/{{ tag }}/usage.png" data-expand><picture><source media="(max-width: 640px)" srcset="/assets/releases/{{ tag }}/usage-mobile.png" width="390" height="844" /><img src="/assets/releases/{{ tag }}/usage.png" width="1440" height="950" alt="Usage shows requests on the same Mac from the Home desk and Build runner application keys." loading="lazy" /></picture><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
+              <figcaption>
+                <div><span class="figure-kind">Signed installer · Server → Usage</span><h3>See which keys used your Mac.</h3><p>Home desk and Build runner each made an authenticated model call. Review requests, errors, input and output tokens for each key and inspect current connections.</p></div>
+                <a class="text-link" href="#shared-setup">Set up sharing</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="agent-lab" class="section lab" aria-labelledby="lab-heading">
+        <div class="shell">
+          <p class="kicker"><span class="rule"></span>Agent lab</p>
+          <h2 id="lab-heading">How fast does the work get done?</h2>
+          <p class="section-lede wide">
+            One client carries CI tickets through a continuing conversation. Four clients handle independent tickets in the runtime comparison. Both tests count correct tool calls and verified results over the full elapsed time.
+          </p>
+          <div class="bench" data-tabs>
+            <label class="compact-workload picker" for="workload-choice">
+              <span>Benchmark workload</span>
+              <select id="workload-choice"></select>
+            </label>
+            <div
+              class="bench-tabs"
+              aria-label="Benchmark workloads"
+              data-tablist
+            >
+              <a id="tab-runtimes" href="#mac-runtimes" data-tab>Mac runtimes</a
+              ><a id="tab-concurrent" href="#concurrent" data-tab
+                >Release repeat</a
+              ><a id="tab-single" href="#single" data-tab>M2 Max peak · one client</a
+              ><a id="tab-prefix" href="#prefix" data-tab>Shared prefix</a
+              ><a id="tab-long" href="#long-session" data-tab>Long sessions</a
+              ><a id="tab-metal" href="#metal" data-tab>M2 Max Metal</a
+              ><a id="tab-energy" href="#energy" data-tab>Energy</a>
+            </div>
+            <div class="bench-panels">
+              <article
+                id="mac-runtimes"
+                class="bench-panel peer-panel"
+                data-panel
+              >
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >M2 Max record · one client · {{ peak_date }}</span
+                  >
+                  <h3>{{ peak_rate }}</h3>
+                  <p>
+                    correct agent jobs per minute in a continuing conversation. {{ peak_profile }} ({{ peak_kind }}) completed {{ peak_passed }}/{{ peak_total }} recurring tickets in {{ peak_wall }} seconds on our 96 GiB M2 Max.
+                  </p>
+                  <div class="sources">
+                    <a href="{{ peak_source }}">Single-client record</a>
+                    <a href="#four-client">Four-client runtime chart</a>
+                  </div>
+                  <p>
+                    Four clients completed {{ comparison_passed }}/{{ total }} independent CI tickets in {{ comparison_wall }} seconds with EvonInfer ({{ comparison_profile }}), or <strong>{{ comparison_rate }} correct jobs/min</strong> on {{ comparison_date }}. Cached nanoattention completed {{ nano77cache_passed }}/{{ total }} at {{ nano77cache_rate }} correct jobs/min on {{ nano77cache_date }}. Each chart row uses the same four seeds, input fingerprints and grader.
+                  </p>
+                  <div class="sources">
+                    <a href="{{ comparison_source }}">Four-client run</a>
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                      >Other peer runs · {{ peer_date }}</a>
+                  </div>
+                  <p>
+                    On {{ quality_date }}, the {{ quality_profile }} source build passed {{ quality_agent_tools }} tool tasks,
+                    {{ quality_gsm8k }} GSM8K problems, {{ quality_aider_python }} coding exercises,
+                    {{ quality_long_iteration }} long-running ledgers and {{ quality_bfcl }} multi-turn BFCL tool tasks.
+                    <a href="{{ quality_source }}">Inspect the graded cases.</a>
+                  </p>
+                  <p>
+                    In an earlier 96-ticket trial, the experimental M2 Max
+                    profile completed {{ fused_grade }} at {{ fused_candidate_rate }} correct jobs/min.
+                    Cache-enabled nanoattention completed {{ stock_grade_candidate }} at {{ stock_candidate_rate }}. The
+                    pooled gain was {{ pooled_gain }}%. {{ qualifying_cohorts }} of {{ cohorts }} cohorts reached the 40%
+                    release threshold.
+                  </p>
+                  <details class="candidate-detail">
+                    <summary>Earlier packaged build and candidate diagnostics</summary>
+                    <p>
+                      In the earlier comparison on {{ peer_date }}, the packaged build restored {{ evon_first_cache }}
+                      prefix tokens and upstream restored {{ nano77cache_first_cache }}. First-turn
+                      prefill took {{ evon_first_prefill }} s and {{ nano77cache_first_prefill }} s respectively across the
+                      original 32 jobs. The candidate adds an exact checkpoint
+                      at the shared system and tool boundary.
+                    </p>
+                    <p>
+                      The candidate completed {{ candidate_serial_grade }} single-client tickets at
+                      {{ candidate_serial_tps }} tok/s end to end. One single-client group missed its historical installed throughput floor.
+                      Two coding exercises and two multi-turn tool-use cases
+                      also fell below their quality floors.
+                    </p>
+                  </details>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/performance-acceptance.md#second-frozen-profile-on-twelve-paired-seeds"
+                      >Candidate results and release checks</a
+                    >
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/af65d1d49578a8fb9f6918cbbae2566b92866465/docs/evidence/performance-gate.json"
+                      >96-ticket run record</a
+                    >
+                  </div>
+                </div>
+                <div class="chart" id="four-client">
+                  <h4>
+                    Four-client CI comparison <small>Correct jobs/min</small>
+                  </h4>
+                  <p class="profile-label">
+                    Identical MLX target and draft files
+                  </p>
+                  <div class="bar">
+                    <div>
+                      <span>EvonInfer · {{ comparison_profile }}</span><strong>{{ comparison_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="EvonInfer · {{ comparison_profile }} correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ comparison_rate }}"
+                    ></meter
+                    ><small>{{ comparison_passed }}/{{ total }} passed · P95 {{ comparison_p95 }} s · {{ comparison_date }}</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>nanoattention 0.3.77 · cache on</span
+                      ><strong>{{ nano77cache_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="nanoattention 0.3.77 · cache on correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ nano77cache_rate }}"
+                    ></meter
+                    ><small>{{ nano77cache_passed }}/{{ total }} passed · P95 {{ nano77cache_p95 }} s · {{ nano77cache_date }}</small>
+                  </div>
+                  <div class="bar alternate">
+                    <div><span>oMLX 0.8.6rc1</span><strong>{{ omlx_rate }}</strong></div>
+                    <meter
+                      aria-label="oMLX 0.8.6rc1 correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ omlx_rate }}"
+                    ></meter
+                    ><small>{{ omlx_passed }}/{{ total }} passed · P95 {{ omlx_p95 }} s</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>nanoattention 0.3.77</span><strong>{{ nano77_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="nanoattention 0.3.77 correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ nano77_rate }}"
+                    ></meter
+                    ><small>{{ nano77_passed }}/{{ total }} passed · P95 {{ nano77_p95 }} s</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>nanoattention 0.3.75</span><strong>{{ nano75_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="nanoattention 0.3.75 correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ nano75_rate }}"
+                    ></meter
+                    ><small>{{ nano75_passed }}/{{ total }} passed · P95 {{ nano75_p95 }} s</small>
+                  </div>
+                  <p class="profile-label break">Other runtime profiles</p>
+                  <div class="bar control">
+                    <div>
+                      <span>llama.cpp b13104</span><strong>{{ llama_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="llama.cpp b13104 correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ llama_rate }}"
+                    ></meter
+                    ><small>{{ llama_passed }}/{{ total }} passed · P95 {{ llama_p95 }} s</small>
+                  </div>
+                  <div class="bar control">
+                    <div><span>Ollama 0.40.21</span><strong>{{ ollama_rate }}</strong></div>
+                    <meter
+                      aria-label="Ollama 0.40.21 correct jobs per minute"
+                      min="0"
+                      max="{{ axis }}"
+                      value="{{ ollama_rate }}"
+                    ></meter
+                    ><small>{{ ollama_passed }}/{{ total }} passed · P95 {{ ollama_p95 }} s</small>
+                  </div>
+                  <p class="chart-note">
+                    Four callers, four seeds and eight tickets per seed. P95
+                    covers all requested tickets. llama.cpp used a different
+                    GGUF quantizer and template. Ollama used its GGUF import and
+                    a separate run order. Every measured failure counts.
+                    <a href="{{ evidence }}">Signed installer records · {{ measured_title }} · {{ date }}</a>
+                  </p>
+                </div>
+              </article>
+              <article id="concurrent" class="bench-panel" data-panel>
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >Earlier release repeat · 32 two-turn tickets</span
+                  >
+                  <h3>{{ repeat_ratio }}<span>×</span></h3>
+                  <p>
+                    as many correct jobs per minute on the packaged repeat as
+                    stock nanoattention v0.3.75.
+                  </p>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/production-agents-repeat.json"
+                      >Packaged repeat</a
+                    ><a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/production-agents.json"
+                      >First run</a
+                    ><a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/qualified-agents.json"
+                      >Stock control</a
+                    >
+                  </div>
+                </div>
+                <div class="chart">
+                  <h4>
+                    Correct jobs per minute <small>Higher is better</small>
+                  </h4>
+                  <div class="bar">
+                    <div>
+                      <span>EvonInfer · repeat</span><strong>{{ repeat_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="EvonInfer repeat, correct jobs per minute"
+                      min="0"
+                      max="12"
+                      value="{{ repeat_rate }}"
+                    ></meter
+                    ><small>{{ repeat_grade }} tickets passed</small>
+                  </div>
+                  <div class="bar alternate">
+                    <div>
+                      <span>EvonInfer · first run</span><strong>{{ first_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="EvonInfer first run, correct jobs per minute"
+                      min="0"
+                      max="12"
+                      value="{{ first_rate }}"
+                    ></meter
+                    ><small>{{ first_grade }} tickets passed</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>Stock nanoattention</span><strong>{{ stock_control }}</strong>
+                    </div>
+                    <meter
+                      aria-label="Stock nanoattention, correct jobs per minute"
+                      min="0"
+                      max="12"
+                      value="{{ stock_control }}"
+                    ></meter
+                    ><small>{{ stock_grade }} tickets passed</small>
+                  </div>
+                  <p class="chart-note">
+                    Four seeds, eight tickets each. Reasoning off, 160 reference
+                    lines and a 256-token cap per call. Both installed runs
+                    reuse the same matched stock control. Every stock pass was
+                    retained.
+                  </p>
+                </div>
+              </article>
+              <article id="single" class="bench-panel" data-panel>
+                <div class="bench-story">
+                  <span class="figure-kind">M2 Max record · one client · {{ peak_date }}</span>
+                  <h3>{{ peak_rate }}</h3>
+                  <p>correct recurrent agent jobs per minute. {{ peak_profile }} completed {{ peak_passed }}/{{ peak_total }} in {{ peak_wall }} seconds on our 38-core GPU, 96 GiB M2 Max. The record uses both fixed seeds and includes the first ticket in each conversation.</p>
+                  <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. A ticket passes when the agent calls the correct tool with the right arguments and reports the exact status and receipt.</p>
+                  <div class="sources">
+                    <a href="{{ peak_source }}">Record-setting run</a>
+                    <a href="{{ release_single_source }}">Installer record · {{ measured_title }} · {{ release_single_date }}</a>
+                    <a href="#four-client">Four-client comparison</a>
+                  </div>
+                  <details class="candidate-detail">
+                    <summary>Signed installer diagnostics · {{ measured_title }}</summary>
+                    <p>The record run generated {{ peak_tokens }} tokens at {{ peak_decode }} tok/s during decoding ({{ peak_e2e }} tok/s end to end). The signed installer generated {{ release_single_tokens }} tokens at {{ release_single_decode }} tok/s during decoding ({{ release_single_e2e }} tok/s end to end).</p>
+                    <p>Every attempt counts toward elapsed time. The installer passed {{ release_single_passed }} tickets in {{ release_single_wall }} seconds, giving {{ release_single_rate }} correct jobs per minute.</p>
+                  </details>
+                </div>
+                <div class="chart">
+                  <h4>Correct recurrent jobs/min <small>Same 32 tickets</small></h4>
+                  <div class="bar">
+                    <div><span>{{ peak_profile }} · {{ peak_kind }}</span><strong>{{ peak_rate }}</strong></div>
+                    <meter aria-label="M2 Max record, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ peak_rate }}"></meter>
+                    <small>{{ peak_passed }}/{{ peak_total }} passed · {{ peak_wall }} seconds · {{ peak_date }}</small>
+                  </div>
+                  <div class="bar control">
+                    <div><span>Historical embedded draft</span><strong>{{ embedded_single_rate }}</strong></div>
+                    <meter aria-label="Embedded draft, correct recurrent jobs per minute" min="0" max="{{ recurrent_axis }}" value="{{ embedded_single_rate }}"></meter>
+                    <small>{{ embedded_single_grade }} passed · {{ single_date }}</small>
+                  </div>
+                  <p class="chart-note">The fastest individual seed on this Mac reached {{ peak_seed_rate }} correct jobs/min for 16/16 tickets (seed {{ peak_seed }}, {{ peak_seed_profile }}). The headline pools all 32 tickets from a fully correct run. <a href="{{ peak_seed_source }}">Seed records</a></p>
+                </div>
+              </article>
+              <article id="prefix" class="bench-panel" data-panel>
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >Shared prefix · {{ prefix_input }} input tokens</span
+                  >
+                  <h3>{{ prefill_warm }}<span> s</span></h3>
+                  <p>
+                    of native prefill after restoring {{ prefix_hit }} tokens in an
+                    eligible second conversation. The identical question in a
+                    fresh scope took {{ prefill_cold }} seconds to prefill.
+                  </p>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/live-sdk-prefix.json"
+                      >Request counters</a
+                    >
+                  </div>
+                </div>
+                <div class="chart">
+                  <h4>Native prefill time <small>Lower is better</small></h4>
+                  <div class="bar">
+                    <div>
+                      <span>Warm · prefix restored</span
+                      ><strong>{{ prefill_warm }} s</strong>
+                    </div>
+                    <meter
+                      aria-label="Warm prefill time in seconds"
+                      min="0"
+                      max="13"
+                      value="{{ prefill_warm }}"
+                    ></meter
+                    ><small>{{ prefix_hit }} tokens restored · returned CEDAR</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>Cold · separate scope</span
+                      ><strong>{{ prefill_cold }} s</strong>
+                    </div>
+                    <meter
+                      aria-label="Cold prefill time in seconds"
+                      min="0"
+                      max="13"
+                      value="{{ prefill_cold }}"
+                    ></meter
+                    ><small>0 tokens restored · returned CEDAR</small>
+                  </div>
+                  <p class="chart-note">
+                    Both calls received the same second question. This timing
+                    covers prompt processing. Queueing, generation and delivery
+                    add to total response time.
+                  </p>
+                </div>
+              </article>
+              <article id="long-session" class="bench-panel" data-panel>
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >Long sessions · 32 tickets per conversation</span
+                  >
+                  <h3>{{ short_passed }}<span>/{{ short_total }}</span></h3>
+                  <p>
+                    tickets passed with each checkpoint policy across four
+                    seeds. Every tool result had to survive the next turn and
+                    return the correct receipt.
+                  </p>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/long-agent-short-root.json"
+                      >Short checkpoint</a
+                    ><a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/long-agent-grid.json"
+                      >Default grid</a
+                    >
+                  </div>
+                </div>
+                <div class="chart">
+                  <h4>
+                    Correct jobs per minute <small>Higher is better</small>
+                  </h4>
+                  <div class="bar">
+                    <div>
+                      <span>1,024-token first checkpoint</span
+                      ><strong>{{ short_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="Short checkpoint, correct jobs per minute"
+                      min="0"
+                      max="18"
+                      value="{{ short_rate }}"
+                    ></meter
+                    ><small>{{ short_seconds }} seconds across all four conversations</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>Conventional checkpoint grid</span
+                      ><strong>{{ grid_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="Conventional grid, correct jobs per minute"
+                      min="0"
+                      max="18"
+                      value="{{ grid_rate }}"
+                    ></meter
+                    ><small>{{ grid_seconds }} seconds across all four conversations</small>
+                  </div>
+                  <p class="chart-note">
+                    Output lengths and recovery counts varied. The shorter
+                    checkpoint restored a static prefix once in these runs. One
+                    trial per seed cannot isolate its contribution.
+                  </p>
+                </div>
+              </article>
+              <article id="metal" class="bench-panel" data-panel>
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >M2 Max Metal profile · four clients</span
+                  >
+                  <h3>{{ metal_gain }}<span>%</span></h3>
+                  <p>
+                    more correct jobs per minute with the optional
+                    model-specific build than with tuned EvonInfer on four
+                    seeds. Both profiles passed every ticket.
+                  </p>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/qwen4-m2max.json"
+                      >Per-seed runs</a
+                    ><a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/qwen4-m2max.md"
+                      >Build profile</a
+                    >
+                  </div>
+                </div>
+                <div class="chart">
+                  <h4>
+                    Correct jobs per minute <small>Higher is better</small>
+                  </h4>
+                  <div class="bar">
+                    <div>
+                      <span>Embedded draft weights</span><strong>{{ embedded_metal_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="Embedded profile, correct jobs per minute"
+                      min="0"
+                      max="18"
+                      value="{{ embedded_metal_rate }}"
+                    ></meter
+                    ><small>{{ embedded_metal_grade }} passed</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>Tuned EvonInfer</span><strong>{{ default_metal_rate }}</strong>
+                    </div>
+                    <meter
+                      aria-label="Tuned control, correct jobs per minute"
+                      min="0"
+                      max="18"
+                      value="{{ default_metal_rate }}"
+                    ></meter
+                    ><small>{{ default_metal_grade }} passed</small>
+                  </div>
+                  <p class="chart-note">
+                    One control seed included a worker recovery. Removing that
+                    seed from both arms reduces the gain to {{ metal_recovery_gain }}%. The
+                    single-client comparison uses its own workload.
+                  </p>
+                </div>
+              </article>
+              <article id="energy" class="bench-panel" data-panel>
+                <div class="bench-story">
+                  <span class="figure-kind"
+                    >Energy · six tickets on one seed</span
+                  >
+                  <h3>{{ energy_gain }}<span>%</span></h3>
+                  <p>
+                    less measured CPU and GPU energy per correct ticket in a
+                    separate four-client integration trial.
+                  </p>
+                  <div class="sources">
+                    <a
+                      href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/energy-agents.json"
+                      >Energy record</a
+                    >
+                  </div>
+                </div>
+                <div class="chart">
+                  <h4>
+                    Joules per correct ticket <small>Lower is better</small>
+                  </h4>
+                  <div class="bar">
+                    <div>
+                      <span>Integrated engine</span><strong>{{ fused_joules }} J</strong>
+                    </div>
+                    <meter
+                      aria-label="Integrated engine joules per correct ticket"
+                      min="0"
+                      max="530"
+                      value="{{ fused_joules }}"
+                    ></meter
+                    ><small>{{ fused_energy_grade }} passed · {{ fused_energy_time }} seconds</small>
+                  </div>
+                  <div class="bar control">
+                    <div>
+                      <span>Stock nanoattention</span><strong>{{ stock_joules }} J</strong>
+                    </div>
+                    <meter
+                      aria-label="Stock nanoattention joules per correct ticket"
+                      min="0"
+                      max="530"
+                      value="{{ stock_joules }}"
+                    ></meter
+                    ><small>{{ stock_energy_grade }} passed · {{ stock_energy_time }} seconds</small>
+                  </div>
+                  <p class="chart-note">
+                    System-wide macOS CPU and GPU counters include background
+                    activity. Warm-up and model loading are excluded.
+                    Wall-outlet energy was not measured.
+                  </p>
+                </div>
+              </article>
+            </div>
+            <div class="test-bed">
+              <span class="signal-mark" aria-hidden="true"></span
+              ><span>Apple M2 Max · 38-core GPU · 96 GiB · macOS 26.6.2</span
+              ><span>Qwen4-35B-A3B 4-bit · DFlash2 BF16</span>
+            </div>
+          </div>
+          <div class="engineering">
+            <div>
+              <h3>What changes between agent turns?</h3>
+              <p>
+                EvonInfer keeps track of which conversation is ready, which
+                tokens it can reuse and what the model actually delivered.
+              </p>
+              <a
+                class="text-link"
+                href="https://github.com/flyinweb/evoninfer/blob/main/docs/technical-report.md#runtime-design"
+                >Read the runtime design</a
+              >
+            </div>
+            <div class="mechanisms">
+              <details open>
+                <summary>Schedule returning tool calls</summary>
+                <p>
+                  The inferd scheduler runs inside the engine. A returning tool
+                  result gets limited priority. Independent conversation slots
+                  keep their own state while sharing one resident model.
+                </p>
+              </details>
+              <details>
+                <summary>Reuse long prompts across turns</summary>
+                <p>
+                  Scoped checkpoints restore verified prefix pages from memory
+                  or an APFS disk tier built with MFlashKV. A repeated tool
+                  catalog can reuse a shorter first checkpoint. Settings expose
+                  separate memory and disk budgets.
+                </p>
+              </details>
+              <details>
+                <summary>Verify speculative tokens and final answers</summary>
+                <p>
+                  DFlash2 proposes tokens and the Qwen target verifies them.
+                  Separately, task graders check tool names, arguments and
+                  receipts. The six selected Berkeley Function Calling
+                  Leaderboard multi-turn cases yielded {{ bfcl_packaged }}
+                  engine and {{ bfcl_stock }} for stock.
+                </p>
+                <a
+                  class="text-link"
+                  href="https://github.com/flyinweb/evoninfer/blob/main/docs/qualification.md"
+                  >Quality checks and limits</a
+                >
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        id="compare"
+        class="section shell compare-section"
+        aria-labelledby="compare-heading"
+      >
+        <p class="kicker"><span class="rule"></span>Local AI on macOS</p>
+        <h2 id="compare-heading">Compare local AI on Mac.</h2>
+        <p class="section-lede wide">
+          Explore Mac workspaces, servers and model libraries for Apple silicon.
+          The table uses {{ total }} independent CI tickets and four clients. EvonInfer’s measured configuration was {{ comparison_profile }} on {{ comparison_date }}. Peer runs are from {{ peer_date }}. Choose a
+          project to see its configuration beside EvonWork.
+        </p>
+        <p class="compare-experiment">
+          <a class="text-link" href="#mac-runtimes">M2 Max record · {{ peak_rate }} correct recurrent jobs/min with one client</a>
+          <a class="text-link" href="#four-client">Four-client chart</a>
+        </p>
+        <label class="project-filter picker" for="project-choice"
+          ><span>Compare EvonWork with</span
+          ><select id="project-choice">
+            <option value="">All projects</option>
+          </select></label
+        >
+        <div class="compare-table">
+          <table>
+            <caption class="sr">
+              Local AI products, agent workflows and matched benchmark results
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Project</th>
+                <th scope="col">Agent workflow</th>
+                <th scope="col">Correct jobs / min</th>
+                <th scope="col">Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="own" data-project="EvonWork" data-arm="evon">
+                <th scope="row">EvonWork<small>EvonInfer · {{ comparison_profile }}</small></th>
+                <td>
+                  Open-source Mac client with file tools, approval controls and
+                  per-call traces. Four-client measurement from {{ comparison_date }}.
+                </td>
+                <td>
+                  <strong>{{ comparison_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ comparison_passed }}/{{ total }} passed · P95 {{ comparison_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="{{ comparison_source }}"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr
+                data-project="nanoattention 0.3.77 · cache on"
+                data-arm="nano77cache"
+              >
+                <th scope="row">
+                  nanoattention<small>0.3.77 · cache on</small>
+                </th>
+                <td>
+                  The same upstream binary, adapter, MLX target and draft. A
+                  fresh cartridge directory enabled its native prefix cache with
+                  a 12 GiB disk budget. Measured {{ nano77cache_date }}.
+                </td>
+                <td>
+                  <strong>{{ nano77cache_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ nano77cache_passed }}/{{ total }} passed · P95 {{ nano77cache_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="{{ nano77cache_source }}"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="oMLX" data-arm="omlx">
+                <th scope="row">
+                  oMLX<small>0.8.6rc1 · same MLX files</small>
+                </th>
+                <td>
+                  Apple silicon server with continuous batching and a paged SSD
+                  cache. Its DFlash2 drafter loaded against the same MLX target
+                  as EvonInfer.
+                </td>
+                <td>
+                  <strong>{{ omlx_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ omlx_passed }}/{{ total }} passed · P95 {{ omlx_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="nanoattention 0.3.77" data-arm="nano77">
+                <th scope="row">
+                  nanoattention<small>0.3.77 · same MLX files</small>
+                </th>
+                <td>
+                  Upstream Metal release with the stock Qwen4 adapter and the
+                  same pinned DFlash2 draft.
+                </td>
+                <td>
+                  <strong>{{ nano77_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ nano77_passed }}/{{ total }} passed · P95 {{ nano77_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="nanoattention 0.3.75" data-arm="nano75">
+                <th scope="row">
+                  nanoattention<small>0.3.75 · same MLX files</small>
+                </th>
+                <td>
+                  Earlier upstream release, retested in this rotation with its
+                  original adapter and the same target and draft.
+                </td>
+                <td>
+                  <strong>{{ nano75_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ nano75_passed }}/{{ total }} passed · P95 {{ nano75_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="llama.cpp" data-arm="llama">
+                <th scope="row">llama.cpp<small>b13104 · GGUF</small></th>
+                <td>
+                  Metal server using a UD-Q4_K_M target, a BF16 GGUF DFlash2
+                  draft and its embedded chat template.
+                </td>
+                <td>
+                  <strong>{{ llama_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ llama_passed }}/{{ total }} passed · P95 {{ llama_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr data-project="Ollama" data-arm="ollama">
+                <th scope="row">Ollama<small>0.40.21 · GGUF</small></th>
+                <td>
+                  Ollama imported the same verified GGUF target shards and draft
+                  as llama.cpp. These runs followed the five-engine rotation.
+                </td>
+                <td>
+                  <strong>{{ ollama_rate }}</strong
+                  ><span class="mobile-unit" aria-hidden="true"
+                    >correct jobs/min</span
+                  ><small>{{ ollama_passed }}/{{ total }} passed · P95 {{ ollama_p95 }} s</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
+                    >Run record</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  LM Studio<small>Desktop and local server</small>
+                </th>
+                <td>
+                  The Mac Bionic runtime lists Qwen4. The app can serve tool
+                  calls through its local API.
+                </td>
+                <td class="pending">No matched run</td>
+                <td>
+                  <a href="https://lmstudio.ai/changelog/bionic-v1.2.5"
+                    >Mac release</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Jan<small>Desktop workspace</small></th>
+                <td>
+                  Chat with local models, connect MCP tools and expose a local
+                  API server.
+                </td>
+                <td class="pending">No matched run</td>
+                <td><a href="https://docs.jan.ai/">Desktop docs</a></td>
+              </tr>
+              <tr>
+                <th scope="row">GPT4All<small>Desktop workspace</small></th>
+                <td>
+                  Retrieve relevant material from local document collections in
+                  a chat.
+                </td>
+                <td class="pending">No matched run</td>
+                <td>
+                  <a
+                    href="https://docs.gpt4all.io/gpt4all_desktop/localdocs.html"
+                    >LocalDocs</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  MLX LM<small>Apple silicon model library</small>
+                </th>
+                <td>
+                  Generate text in Python, quantize models and reuse a saved
+                  prompt cache.
+                </td>
+                <td class="pending">
+                  No matched run<small>Pinned loader check</small>
+                </td>
+                <td>
+                  <a
+                    href="https://github.com/flyinweb/evoninfer/blob/main/docs/macos-agent-comparison.md#mlx-lm"
+                    >Loader check</a
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="comparison-guides"><a class="text-link" href="/blog/comparisons/">Read the Mac runtime and app comparison guides</a></p>
+        <div class="method-row">
+          <p>
+            The EvonInfer, oMLX and nanoattention profiles load identical MLX
+            target and draft files. Other runtimes have separate format or
+            request settings. The run record lists software versions, hashes,
+            order and case grades.
+          </p>
+          <a
+            class="text-link"
+            href="https://github.com/flyinweb/evoninfer/blob/main/docs/evaluation.md#compare-another-local-server"
+            >Run the comparison</a
+          >
+        </div>
+      </section>
+      <!-- editorial sections -->
+      <section
+        id="open-source"
+        class="section source-section"
+        aria-labelledby="source-heading"
+      >
+        <div class="shell source-layout">
+          <div>
+            <p class="kicker"><span class="rule"></span>Open source</p>
+            <h2 id="source-heading">See what runs<br />on your Mac.</h2>
+            <p class="section-lede">
+              The Mac client, EvonBot, EvonInfer and the benchmark harness are
+              fully open source. You can build them, inspect a request and
+              repeat a published run.
+            </p>
+            <p class="source-scope">
+              100% private inference in local mode. Prompts and model responses
+              stay on your Mac. If you choose a remote model server or a network
+              tool, it receives the data you send to it.
+            </p>
+          </div>
+          <div class="source-links">
+            <a href="https://github.com/flyinweb/evoninfer"
+              ><strong>Explore the source</strong
+              ><span>Client, inference engine and model setup</span
+              ><i aria-hidden="true">↗</i></a
+            >
+            <a
+              href="https://github.com/flyinweb/evoninfer/tree/main/docs/evidence"
+              ><strong>Inspect the benchmark records</strong
+              ><span>Case results, timing and failed work orders</span
+              ><i aria-hidden="true">↗</i></a
+            >
+            <a href="https://github.com/flyinweb/evoninfer/blob/main/LICENSE"
+              ><strong>Apache License 2.0</strong
+              ><span>Permissions for original EvonWork code</span
+              ><i aria-hidden="true">↗</i></a
+            >
+            <a
+              href="https://github.com/flyinweb/evoninfer/blob/main/THIRD_PARTY_NOTICES.md"
+              ><strong>Upstream notices and model terms</strong
+              ><span>Vendored components, datasets and separate weights</span
+              ><i aria-hidden="true">↗</i></a
+            >
+          </div>
+        </div>
+      </section>
+      <section id="start" class="section start" aria-labelledby="start-heading">
+        <div class="shell start-layout">
+          <div>
+            <p class="kicker"><span class="rule"></span>Get started</p>
+            <h2 id="start-heading">Get EvonWork<br />for Mac.</h2>
+            <p class="section-lede">
+              One app for your bot and your local inference server. With Qwen
+              weights on disk, chat and work with local files offline.
+            </p>
+            <div class="actions">
+              <a
+                class="button primary"
+                href="https://github.com/flyinweb/evoninfer/releases/download/{{ tag }}/{{ image }}"
+                >Download for Mac</a
+              >
+            </div>
+            <p class="download-version">
+              {{ title }} · Apple silicon · macOS 15 or later · {{ mib }} MiB
+            </p>
+            <div class="sources">
+              <a
+                href="https://github.com/flyinweb/evoninfer/releases/tag/{{ tag }}"
+                >Release notes</a
+              >
+              <a
+                href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/model-setup.md#review-storage-and-memory"
+                >Offline setup</a
+              >
+              <a
+                href="https://github.com/flyinweb/evoninfer/releases/download/{{ tag }}/{{ image }}.sha256"
+                >SHA-256 checksum</a
+              >
+              <a href="{{ qualification_url }}">{{ qualification_label }}</a>
+            </div>
+            <div class="share-setup" hidden>
+              <button id="share-setup" class="button quiet" type="button">
+                Share Mac setup</button
+              ><input
+                id="setup-link"
+                type="url"
+                readonly
+                aria-label="Mac setup link"
+                hidden
+              />
+            </div>
+          </div>
+          <div class="start-card">
+            <ol class="first-steps">
+              <li>
+                <strong>Install the app.</strong> Open the signed,
+                Apple-notarized DMG and move EvonWork to Applications. From
+                Preview 2 or later, choose EvonWork → Check for Updates…
+              </li>
+              <li>
+                <strong>Connect a model.</strong> In EvonInfer, choose Model
+                setup to download Qwen or select existing weights. The wizard
+                resumes interrupted downloads and lets you choose up to eight
+                connections.
+              </li>
+              <li>
+                <strong>Give it a real task.</strong> In EvonBot, open a working
+                folder and ask it to read a file.
+              </li>
+            </ol>
+            <p class="requirements">
+              The qualified local engine uses an M2 Max with 96 GiB on macOS
+              26.6.2. A smaller Mac can use an engine on another Mac.
+              <a
+                href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/compatibility.md"
+                >Hardware requirements</a
+              >
+            </p>
+            <details class="source-build">
+              <summary>Build from source</summary>
+              <div class="terminal-head">
+                <span
+                  ><svg class="icon"><use href="#i-code" /></svg>Source
+                  build</span
+                ><button id="copy-start" class="copy" type="button">
+                  <svg class="icon"><use href="#i-copy" /></svg
+                  ><span>Copy</span>
+                </button>
+              </div>
+              <pre><code id="start-command">git clone --branch {{ tag }} https://github.com/flyinweb/evoninfer.git
+cd evoninfer
+make setup &amp;&amp; make native &amp;&amp; make desktop
+open dist</code></pre>
+              <div class="sources">
+                <a
+                  href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/development.md#desktop-distribution"
+                  >Desktop build guide</a
+                >
+              </div>
+            </details>
+            <div id="shared-setup" class="shared-setup">
+              <h3>Set up a shared Mac</h3>
+              <ol class="first-steps">
+                <li>
+                  <strong>Choose the host.</strong> Set up EvonInfer and load
+                  the model on a Mac mini or Mac Studio with enough unified
+                  memory. Keep the host available while others use it.
+                </li>
+                <li>
+                  <strong>Connect over Tailscale.</strong> Put the host and
+                  members’ Macs on your private network. Allow the intended
+                  members to reach the host’s HTTPS service in your Tailscale
+                  access policy.
+                </li>
+                <li>
+                  <strong>Give each person a key.</strong> On the host, use
+                  Settings → Access → Application keys. Each member enters the
+                  private HTTPS address ending in <code>/v1</code> and their own
+                  key in EvonInfer → Connection, then opens a workspace in
+                  EvonBot on their Mac.
+                </li>
+              </ol>
+              <details class="host-https">
+                <summary>Configure private HTTPS on the host</summary>
+                <p>
+                  With EvonInfer on its default port, install Caddy and the
+                  Tailscale CLI on the host. Download the
+                  <a href="/assets/evoninfer.Caddyfile" download="Caddyfile"
+                    >Caddyfile</a
+                  >. In its directory, run:
+                </p>
+                <pre><code>caddy run --adapter caddyfile --config ./Caddyfile</code></pre>
+                <p>In another terminal on the same host, run:</p>
+                <pre><code>tailscale serve --bg http://127.0.0.1:18768</code></pre>
+                <p>
+                  Use the HTTPS address printed by Serve and append
+                  <code>/v1</code>. The loopback proxy forwards model requests
+                  and preserves the application key. The host operator manages
+                  the engine and its keys locally.
+                </p>
+                <div class="sources">
+                  <a href="https://tailscale.com/docs/features/tailscale-serve"
+                    >Tailscale Serve</a
+                  >
+                  <a
+                    href="https://caddyserver.com/docs/caddyfile/directives/reverse_proxy"
+                    >Caddy reverse proxy</a
+                  >
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <section
+        id="feedback"
+        class="shell footer-feedback"
+        aria-labelledby="feedback-heading"
+      >
+        <div>
+          <h2 id="feedback-heading">Feedback</h2>
+          <p>Tell us what happened on your Mac.</p>
+        </div>
+        <nav class="feedback-links" aria-label="Feedback channels">
+          <a href="/discord/"
+            ><strong>Discord feedback</strong
+            ><span>Community help and report template</span></a
+          >
+          <a href="https://github.com/flyinweb/evoninfer/issues/new/choose"
+            ><strong>GitHub Issues</strong
+            ><span>Report a bug, a slowdown or an idea</span></a
+          >
+        </nav>
+      </section>
+      <div class="shell footer-inner">
+        <a class="brand" href="#main"
+          ><img
+            src="/assets/evonwork.svg"
+            alt=""
+            width="29"
+            height="29"
+          />EvonWork</a
+        >
+        <div>
+          <a href="https://github.com/flyinweb/evoninfer">GitHub</a
+          ><a
+            href="https://github.com/flyinweb/evoninfer/blob/main/docs/product-report.md"
+            >Product report</a
+          ><a
+            href="https://github.com/flyinweb/evoninfer/blob/main/docs/technical-report.md"
+            >Technical report</a
+          ><a href="https://github.com/flyinweb/evoninfer/blob/main/SECURITY.md"
+            >Security</a
+          ><a href="https://github.com/flyinweb/evoninfer/blob/main/LICENSE"
+            >Apache-2.0</a
+          >
+        </div>
+      </div>
+    </footer>
+    <dialog id="viewer" aria-labelledby="viewer-title">
+      <div class="viewer-head">
+        <span id="viewer-title">Product screenshot</span>
+        <div class="viewer-actions">
+          <button class="copy" type="button" id="zoom" aria-pressed="false">
+            Actual size</button
+          ><button
+            class="icon-btn"
+            type="button"
+            aria-label="Close screenshot"
+            autofocus
+          >
+            <svg class="icon"><use href="#i-close" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="viewer-content"><img id="viewer-image" alt="" /></div>
+      <div class="viewer-pager" aria-label="Screenshot navigation">
+        <button
+          type="button"
+          class="pager-step"
+          id="viewer-prev"
+          aria-label="Previous screenshot"
+        >
+          <span aria-hidden="true">‹</span> Previous
+        </button>
+        <span id="viewer-position" role="status" aria-live="polite"></span>
+        <button
+          type="button"
+          class="pager-step"
+          id="viewer-next"
+          aria-label="Next screenshot"
+        >
+          Next <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    </dialog>
+    <div id="status" class="sr" role="status"></div>
+  </body>
+</html>

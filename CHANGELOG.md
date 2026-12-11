@@ -1,5 +1,40 @@
 # EvonWork changelog
 
+<!-- generated release history -->
+
+## v0.2.0 · 2026-12-11
+
+- Work and Server now sit beside the Mac window controls. The first-visit guide opens either workspace and can be replayed from Help.
+- Server can start a prepared local engine or restart a running engine. Settings offers Save and restart after a profile change.
+- Usage shows connections, requests, errors and token counts by application key. The workspace can manage separate keys for family members or team clients.
+- Eligible 96 GiB Macs start new profiles with a 65,536-token context when the configured memory budget permits it. Saved explicit settings take precedence.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.2.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.2.0)
+
+## v0.1.0-preview.3 · 2026-12-11
+
+- Added resumable model downloads to the wizard and CLI with one to eight connections across files and ranges. Partial transfers survive a restart.
+- Fixed the extra dark rectangle behind Settings on Mac and web. The workspace is visible around the rounded field groups.
+- Added an opt-in agent throughput profile that restores matching system and tool prefixes and verifies speculative proposals against the target model.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.1.0-preview.3/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.3)
+
+## v0.1.0-preview.2 · 2026-12-10
+
+- Added daily update checks, optional background downloads and installation on normal quit.
+- Added bounded console retries and a manual recovery action after repeated failures.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.1.0-preview.2/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.2)
+
+## v0.1.0-preview.1 · 2026-12-09
+
+- Bundled EvonBot, EvonInfer, their runtimes, the code grader and four evaluation datasets in a signed Apple silicon installer.
+- Added local setup with pinned Q4 weights, an optional DFlash2 draft and verification of existing snapshots.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.1.0-preview.1/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.1)
+
+<!-- end generated release history -->
+
 ## 0.1.0 release candidate · December 2026
 
 - Expanded the workspace to fit wide displays and made the model picker and weight comparison readable in dark and light appearances.

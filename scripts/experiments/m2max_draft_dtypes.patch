@@ -1,0 +1,21 @@
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -774,0 +775 @@
++    quant_projection_calls: u64 = 0,
+@@ -1602 +1603 @@
+-        self: *const Draft,
++        self: *Draft,
+@@ -1614,0 +1616 @@
++        self.quant_projection_calls += 1;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -84,0 +85,3 @@
++    draft_quant_mode: u32 = 0,
++    draft_quant_bytes: usize = 0,
++    draft_quant_projection_calls: u64 = 0,
+@@ -343,0 +347 @@
++    const draft_quant_before = if (draft) |d| d.quant_projection_calls else 0;
+@@ -673,0 +678,3 @@
++        .draft_quant_mode = if (draft) |d| @intFromEnum(d.quant_mode) else 0,
++        .draft_quant_bytes = if (draft) |d| (if (d.q_buf) |q| q.len else 0) + (if (d.s_buf) |s| s.len else 0) else 0,
++        .draft_quant_projection_calls = if (draft) |d| d.quant_projection_calls - draft_quant_before else 0,

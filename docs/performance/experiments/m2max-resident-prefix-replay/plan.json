@@ -1,0 +1,43 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-qwen4-resident-prefix-replay",
+  "baseline": "Use the ordinary 64-row Q4 projection and the exact Metal archive, coefficients and fusion library measured in the wide-cold projection study. Reset target and DFlash2 state before every request. Use the first 2048 tokens of CI ticket index 1, seed 1208, and its independently reviewed scores and FP32 KV checkpoints.",
+  "change": "Vary only whether the same process has already handled this exact request. Start four fresh workers one at a time. In each worker run four identical uncached requests. Add read-only clock and rusage snapshots immediately around native prefill, outside model loading, response serialization and checkpoint writing. Do not prewarm the worker.",
+  "hypothesis": "Process-local residency may explain the order-dependent time of the first 2048-token projection. If the first prefill stays slower than the median of the next three independent resets in each worker, check whether the difference is present in summed Metal command-buffer time and whether Darwin attributes any page-ins or disk reads to the process during that prefill.",
+  "metric": "Compare the first native prefill with the median of requests two through four separately in each worker. Record native prefill seconds, summed command-buffer GPU seconds, absolute and delta process page-ins and process disk bytes read, physical footprint, launch-to-first-reply wall time and per-call wall time. External wall time includes JSON and state export. Record archive dispatches, reset positions and both KV hashes on all sixteen requests.",
+  "controls": "Identical frozen 2048 token IDs on the 38-core GPU, 96 GiB reference M2 Max, context 16384, one model owner, one slot, zero generated tokens, no static prefix, ordinary 64-row tile, unchanged strict Metal archive. Verify both complete model catalogs before starting. This warms the OS file cache. Make no disk-cold assumption. Sample outside CPU and memory pressure, keep all samples and every attempt. Require all 248320 logits, greedy winner, full FP32 target and DFlash2 state to match the reviewed reference every time.",
+  "decision_rule": "Classify a repeatable native first-request penalty only if the first prefill exceeds its same-worker resident median by at least 0.25 seconds and at least 15 percent in each of four workers, all sixteen states match, there is no sustained outside CPU contention and all sampled memory pressure levels are normal. Call GPU time associated with that penalty only if its positive difference is at least 75 percent of the native difference in every worker. Page-ins and disk reads measure counts and bytes, not stall durations. A positive or negative result is diagnostic only. Keep public and service thresholds unchanged.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "fusion_static": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.a",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "driver": "scripts/measure_m2_prefix_replay.py",
+    "worker_environment": "scripts/measure_m2_shard_layout.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "prior_dispatch": "scripts/experiments/m2max_wide_cold.patch",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "reference": "docs/performance/experiments/m2max-wide-cold-projection/attempts/20261211T054903Z-4c26f21b/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_prefix_replay.py",
+    "--source",
+    "docs/performance/experiments/m2max-wide-cold-projection/attempts/20261211T054903Z-4c26f21b/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

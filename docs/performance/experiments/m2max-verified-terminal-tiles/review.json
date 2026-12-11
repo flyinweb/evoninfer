@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T233703Z-4390be3f": "ccd5c05fe130fd27ca1d0d6e9768b8f7cfc86627927e6b94454704950214ba8b"
+  },
+  "observation": "The first qualifying pair on each of eight seeds yielded 64/64 correct tickets for both profiles. Development fell from 43.811 to 34.575 correct jobs/min (−21.08%) with P95 rising from 8.101 to 20.227 s. Holdout rose from 38.076 to 50.003 (+31.33%) and P95 fell from 16.990 to 6.752 s. Pooled throughput changed from 40.742 to 40.882 (+0.34%), 5.45% below the frozen source. Candidate and control both passed all 16 qualifying warmups.",
+  "limits": "The journal preserves 17 excluded pairs with 21 started arms. Every recorded warmup in those arms passed. The 15 excluded arms with finished trials passed 120/120 tickets. The two cohorts experienced long first-wave requests in different arms despite meeting the prespecified CPU contention rule. This single crossover cannot establish a reproducible gain.",
+  "lesson": "The candidate and control generated the same number of output tokens and processed the same number of new prompt tokens on each of the two seeds with the largest time difference. Summed native prefill on development seed 1217 increased from 6.538 to 20.166 s, while on holdout seed 28301 it decreased from 17.058 to 5.856 s. These are sums of per-call counters. The observation locates the variation in prefill without establishing a cause.",
+  "next": "Keep the terminal policy experimental. Isolate long shared Q4 projections in a model-level cold-prefix crossover, record actual GPU grid counts, and compare full target and draft state before any repeat of service timing.",
+  "evidence": {
+    "docs/performance/experiments/m2max-verified-terminal-tiles/attempts/20261210T233703Z-4390be3f/cases.json": "87542377ea6159645e66f7a2a4d3ad39217fc2eddd105755a2c576b005d87f48"
+  },
+  "claims": []
+}

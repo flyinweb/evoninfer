@@ -1,0 +1,19 @@
+{
+  "origin": "prospective",
+  "workload": "public-dflash2-http-resume",
+  "baseline": "The production model downloader with one connection resuming the public pinned DFlash2 weight file on the reference M2 Max.",
+  "change": "Change only the connection ceiling to the setup default of four, for the same previously checkpointed file on the same network.",
+  "hypothesis": "Independent range requests reduce the wall time to fetch the remaining weight bytes on this route while preserving the pinned full-file digest.",
+  "metric": "Report the wall time and useful MiB/s to fetch 64 MiB per arm, including the range probe, retry waits and checkpoints. Report the subsequent complete-file verification time separately. Compare 1/4 and 4/1 as two adjacent pairs and calculate pooled useful bytes divided by pooled transfer time at each ceiling.",
+  "controls": "Use the exact pinned 790326352-byte public RadixArk DFlash2 file, anonymous HTTPS to the official Hugging Face origin, the production 64 MiB range width and identical private partial files. Omit the last 16 MiB from each zero-based range 1, 4, 7 and 10. Copy only the previously available bytes from a verified local installation, without using that file as a download source. Recreate the partial before each arm. Run 1,4,4,1 in order on the same machine. No warmup or substitution. Preserve errors and retry time. Do not run an inference study at the same time.",
+  "decision_rule": "Report a speedup on this resumed sample only if all four complete files match the pinned digest, all arms obtain exactly 67108864 body bytes, four connections win both adjacent pairs and pooled transfer throughput improves by at least 10 percent. Report mixed or negative results otherwise. This study cannot establish whole-install speed, a global network rate or the optimal connection count.",
+  "inputs": {
+    "driver": "scripts/measure_model_resume.py",
+    "transfer": "src/evoninfer/model_transfer.py",
+    "verifier": "src/evoninfer/model_files.py",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "weights": "${EVON_PERF_DRAFT}/model.safetensors",
+    "python_lock": "uv.lock"
+  },
+  "command": ["uv", "run", "--locked", "python", "scripts/measure_model_resume.py", "--draft", "${EVON_PERF_DRAFT}", "--output", "{output}"]
+}

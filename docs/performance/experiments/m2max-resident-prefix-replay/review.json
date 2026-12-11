@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261211T093912Z-59acba8d": "6327899b17509eda4ae39a0c5f2a160c528dce1b4dfa79a69a6c54b56280779e"
+  },
+  "observation": "All 16 independent resets matched the external full vocabulary, greedy token and both FP32 state files, with zero prefix reuse. In process order, native first prefills took 4.231, 2.943, 3.932 and 3.175 seconds. Their within-process resident medians were 2.604, 2.581, 2.674 and 2.743 seconds. The first penalties were 62.47%, 14.00%, 47.06% and 15.75%. Three of four cleared the prespecified 15% and 0.25 s thresholds. All four were free of sustained external CPU contention and reported normal memory pressure.",
+  "limits": "The experiment covered one frozen 2048-token Agent prefix on one Mac. Complete file verification preceded the first worker, the OS controlled the file cache and no cache was purged. Darwin reported process page-ins and disk bytes read. These counters provide neither wait duration nor tensor identity. Metal reports cumulative completed command-buffer intervals. No claim about four-client throughput follows from these measurements. A preliminary build failed to apply the macOS patch before any model or timing ran. The corrected build is pinned by the receipt.",
+  "lesson": "First-request GPU intervals spanned 1.996 to 2.001 seconds, below every resident GPU median of 2.572 to 2.733 seconds. Darwin recorded 63,247 to 355,860 page-ins and 1,036,238,848 to 5,830,385,664 disk bytes read inside the four first prefills. All twelve resident prefills recorded zero on both counters. The gap between native wall time and GPU intervals dropped from 0.941–2.231 seconds on the first calls to 0.009–0.013 seconds on the resident calls. The results motivate a direct I/O intervention while falling short of the four-worker penalty rule.",
+  "next": "On the same instrumented worker, issue bounded native read-ahead hints for shared Qwen text projections at model load. Compare ordinary and hinted startup in both orders. Charge the entire model launch and first correct reply, and verify a subsequent independent reset before considering service use.",
+  "evidence": {
+    "docs/performance/experiments/m2max-resident-prefix-replay/attempts/20261211T093912Z-59acba8d/cases.json": "bc65af5dfa8995c930d02757d4bacadfae0e56efc15ef07e016de1636fc6d44b"
+  },
+  "claims": []
+}

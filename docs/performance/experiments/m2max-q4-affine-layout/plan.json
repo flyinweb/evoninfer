@@ -1,0 +1,31 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-q4-affine-layout",
+  "baseline": "The existing safe-math Metal weight-traffic probe with actual Qwen4 layer-zero routed gate weights in the original three arrays: 4-bit nibbles, BF16 scales and BF16 biases. The end-to-end target remains an extra 40 percent over the existing source.",
+  "change": "Physically prepack four affine groups into a 16-byte-aligned 144-byte tile. Compare ordinary metadata access and four-lane SIMD shuffle against the existing layout. A one-time Metal kernel copies code and metadata bits without requantization.",
+  "hypothesis": "Putting scale and bias bits next to each tile of packed Q4 words may reduce independent cache accesses. The different stride and lane shuffle could also be slower. Account for extra resident bytes and setup time.",
+  "metric": "GPU microseconds per one-token gate projection, all 131072 output words validated for each sample. Also report the allocated resident copy and GPU time to build it. There is no API measurement in this study.",
+  "controls": "Two independent processes on the reference Mac with the exact model index and gate shard verified against the catalog. Layer zero, all 256 experts, 512 rows, 2048 columns, eight experts per dispatch, group size 64. Identical synthetic activations. Test both repeating the same eight experts and rotating through all 256. Each process uses three warmup rounds and twelve measured rounds per layout with rotated and reversed order. GPU execution timestamps exclude command submission. Retain all samples and use actual numerical output comparison in every round.",
+  "decision_rule": "Consider integrating a candidate into the real worker only if it is bit-identical everywhere and faster than the incumbent in both patterns in both independent processes. A greater than 40 percent operator gain would still need an end-to-end service trial, repeated independent quality checks and signed qualification. The synthetic activations are not an agent trace.",
+  "inputs": {
+    "probe": "${EVON_M2_LAYOUT_PROBE}",
+    "driver": "scripts/measure_m2_weight_layout.py",
+    "swift": "scripts/weight_traffic.swift",
+    "metal": "scripts/experiments/m2max_group64_layout.metal",
+    "weights": "src/evoninfer/data/setup-files.json"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_weight_layout.py",
+    "--output",
+    "{output}"
+  ]
+}

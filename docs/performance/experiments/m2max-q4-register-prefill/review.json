@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T193927Z-a132d081": "17d3be7f71e07393085bc9a09c7881d60b34e4f5828517af99037ba978361681"
+  },
+  "observation": "All six fresh workers returned finite full-vocabulary scores, passed warmup and reached the embedded pipelines without archive misses. At 3268 input tokens the control took 4.389 and 4.585 seconds, the register gate 5.327 and 5.447, and the 4096-row preset 4.797 and 4.785. The register gate reproduced all 248320 FP32 score words at every length; the larger chunk reproduced the selected ID but had a different score fingerprint at 3268 in both independent workers.",
+  "limits": "The native timer covers a real full-model prefill for one prefix and one generated token. It does not measure GPU occupancy or individual memory transactions. Two fresh processes per arm do not establish a general distribution or end-to-end agent performance.",
+  "lesson": "The incumbent group stages reconstructed Q4 weights once for several SIMD groups. Dropping both barriers and threadgroup storage while making each group reconstruct its own weights did not repay the increased work on this M2 Max. Coalescing a multi-chunk prompt also changed rounding and lost latency.",
+  "next": "Keep the incumbent gate and batch size. Measure target-verified request proposals through the four-client API and isolate the cost of reconstructing fixed Q4 weights on GPU without removing cross-group reuse.",
+  "evidence": {
+    "docs/performance/experiments/m2max-q4-register-prefill/attempts/20261210T193927Z-a132d081/cases.json": "0dd42294482622e8308d162f9b6e2c2123aeea96301cb7667cecbe95c50b1cd3"
+  },
+  "claims": []
+}

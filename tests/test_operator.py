@@ -1,6 +1,8 @@
 """Cover profile persistence, process ownership, footprint control and trace clocks."""
 
+import json
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -36,6 +38,43 @@ def test_server_closes_once_on_repeated_shutdown_signals(monkeypatch):
     assert events == ["request", "closed", "released"]
 
 
+def test_desktop_console_exits_when_window_pipe_closes(tmp_path):
+    state = tmp_path / "desktop"
+    with subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "evoninfer",
+            "console",
+            "--port",
+            "0",
+            "--desktop",
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        env=dict(
+            os.environ,
+            EVONINFER_HOME=str(state),
+            EVONWORK_WINDOW_LIFELINE_FD="0",
+        ),
+    ) as child:
+        try:
+            # The desktop host gives a cold console 45 seconds to report readiness.
+            # The shutdown deadline starts only after that same handshake.
+            assert select.select([child.stdout], [], [], 45)[0], (
+                "Desktop console did not report readiness within the host startup window"
+            )
+            assert json.loads(child.stdout.readline())["launch_url"].startswith(
+                "http://127.0.0.1:"
+            )
+            child.stdin.close()
+            assert child.wait(timeout=10) == 0
+            assert not list(state.glob("console-*.json"))
+        finally:
+            if child.poll() is None:
+                child.kill()
+
+
 def test_profile_precedence_conflicts_and_validation(tmp_path, monkeypatch):
     store = Store(tmp_path / "preferences.db")
     value = preferences.read(store)
@@ -46,7 +85,7 @@ def test_profile_precedence_conflicts_and_validation(tmp_path, monkeypatch):
         preferences.save(store, value)
     for change in (
         dict(hot_mib=True),
-        dict(max_tokens=20000),
+        dict(max_tokens=saved["profile"]["context"]),
         dict(disk_mib=-1),
     ):
         with pytest.raises(ValueError):

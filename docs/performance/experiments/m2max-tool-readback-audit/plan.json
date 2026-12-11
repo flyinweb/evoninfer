@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-real-tool-decode-readback",
+  "baseline": "Two independent fresh vector controls disagreed on the final vocabulary and the source tool-result trajectory. Their declared five-to-eight-row kernel was never selected. Original source activation was not retained.",
+  "change": "Deep-copy the exact native request before transmission, check the source process arguments and enforce embedded archive activation with positive hits and zero misses on every source and replay frame. Read full-vocabulary absolute error and argmax changes. Replay the unmodified API frames twice independently per phase before requesting scores.",
+  "hypothesis": "The mismatch can be assigned to the source-to-native replay boundary, score readback or ordinary execution. A zero vector selection can occur when a fully active archive never selects five to eight rows.",
+  "metric": "Exact ordered token IDs and first difference against the graded source, active archive hit/miss counts in each frame, independent repeated FP32 vocabulary changed counts, maximum absolute error, RMS and argmax in both phases. Count resolved Metal dispatches and actual vector selections.",
+  "controls": "One frozen production-rendered ticket and its correct tool result; one source worker captures actual request frames and grades both responses before replay. Original 4-bit MLX target, DFlash2 and strict archive; same patched worker on and off. Exclude prefill by hardware profiler start and terminate immediately after the selected decode. Instrument tool-call then result, and repeat in reverse. The zero-output control measures cleanup-only dispatches.",
+  "decision_rule": "Reject a disabled archive or a changed command before attribution. Distinguish differences on ordinary unmodified replay from readback-only differences and instrument-only differences. Require positive vector use to attribute anything to vector arithmetic. Assign no throughput result. Store all negative controls and errors.",
+  "inputs": {
+    "worker": "${EVON_DECODE_PROFILE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_DECODE_PROFILE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_DECODE_PROFILE_BUILD}/bundle/pipelines.metallib",
+    "driver": "scripts/profile_m2_tool_decode.py",
+    "patch": "scripts/experiments/m2max_decode_profile.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "counter": "native/nanoattention/src/metal.m",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "frontend": "src/evoninfer/engine/backend.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "prior": "docs/performance/experiments/m2max-batch-opportunities/review.json",
+    "vector_patch": "scripts/experiments/m2max_hyper_vector.patch",
+    "selector_patch": "scripts/experiments/m2max_eight_rows.patch",
+    "previous": "docs/performance/experiments/m2max-tool-decode-profile/attempts/20261210T231527Z-70478e60/cases.json",
+    "vector_reference": "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T213000Z-9d7da5e4/cases.json",
+    "previous_vector": "docs/performance/experiments/m2max-vector-tool-decode/attempts/20261210T232039Z-7cfcb1cc/cases.json"
+  },
+  "retain_inputs": [
+    "worker"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/profile_m2_tool_decode.py",
+    "--audit-readback",
+    "--vector-reference",
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T213000Z-9d7da5e4/cases.json",
+    "--match-frames",
+    "docs/performance/experiments/m2max-tool-decode-profile/attempts/20261210T231527Z-70478e60/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

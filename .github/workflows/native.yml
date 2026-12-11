@@ -1,9 +1,20 @@
 name: Native Metal qualification
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      release_asset_id:
+        description: GitHub release asset ID of a stapled arm64 DMG
+        required: false
+        type: string
+      release_sha256:
+        description: SHA-256 digest of the stapled DMG
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   native:
+    if: ${{ !inputs.release_asset_id && !inputs.release_sha256 }}
     runs-on: [self-hosted, macOS, ARM64, metal]
     steps:
       - uses: actions/checkout@v4
@@ -11,3 +22,68 @@ jobs:
         run: make native-test
       - name: Verify SDK, Pi and prefix reuse on a configured inference server
         run: uv run --locked --extra inference python scripts/verify_live.py --pi --prefix --output live.json
+  fetch-distribution:
+    if: ${{ inputs.release_asset_id || inputs.release_sha256 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # GitHub requires publisher access to read unpublished release assets.
+    # This job only transfers bytes. It never checks out or executes the package.
+    permissions:
+      contents: write
+    steps:
+      - name: Read and checksum the draft disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_ID: ${{ inputs.release_asset_id }}
+          EXPECTED_SHA256: ${{ inputs.release_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ASSET_ID" =~ ^[0-9]+$ && "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          image="$RUNNER_TEMP/EvonWork.dmg"
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" > "$image"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$image" | sha256sum --check -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notarized-disk-image-${{ inputs.release_sha256 }}
+          path: ${{ runner.temp }}/EvonWork.dmg
+          compression-level: 0
+          retention-days: 1
+  distribution:
+    needs: fetch-distribution
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: notarized-disk-image-${{ inputs.release_sha256 }}
+          path: ${{ runner.temp }}
+      - name: Verify notarization and start the packaged runtimes on a clean Mac
+        env:
+          EXPECTED_SHA256: ${{ inputs.release_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          image="$RUNNER_TEMP/EvonWork.dmg"
+          [[ "$EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$image" | shasum -a 256 -c -
+          codesign --verify --strict "$image"
+          xcrun stapler validate "$image"
+          spctl --assess --type open --context context:primary-signature --verbose=4 "$image"
+          volume="$RUNNER_TEMP/evonwork-volume"
+          mkdir "$volume"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$image"
+          trap 'hdiutil detach "$volume"' EXIT
+          app="$volume/EvonWork.app"
+          test "$(readlink "$volume/Applications")" = /Applications
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" = app.evoninfer.studio
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute --verbose=4 "$app"
+          python3 scripts/check_desktop_runtime.py "$app/Contents/Resources"
+          python3 scripts/check_update_bundle.py "$app"

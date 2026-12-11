@@ -1,20 +1,18 @@
 """Inspect, resume and verify the immutable files in a local setup plan."""
 
-import errno
+import fcntl
 import functools
 import hashlib
-import http.client
 import json
 import os
-import re
 import shutil
-import time
-import urllib.error
+import threading
 import urllib.parse
-import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
 from pathlib import Path
 
-from evoninfer import config
+from evoninfer import config, model_transfer
 
 CHUNK = 1024 * 1024
 
@@ -61,10 +59,6 @@ def _part(path):
     return path.with_name("." + path.name + ".evoninfer-part")
 
 
-def _full_download(tmp):
-    return tmp.with_name(tmp.name + ".full")
-
-
 def _signature(path):
     st = path.stat()
     return [st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns]
@@ -84,7 +78,9 @@ def directory(value):
     return path.resolve()
 
 
-def inventory(name, receipts, *, library=None, source_folder=None):
+def inventory(
+    name, receipts, *, library=None, source_folder=None, install_dir=None
+):
     """Price a single snapshot, distinguishing size matches from verified data."""
     spec = catalog()[name]
     folder, sources = locations(name)
@@ -96,6 +92,9 @@ def inventory(name, receipts, *, library=None, source_folder=None):
     if library:
         sources = [folder, *sources]
         folder = base / spec["repository"] / spec["revision"]
+    if install_dir is not None:
+        sources = [folder, *sources]
+        folder = install_dir
     if source_folder:
         sources = [
             source_folder / spec["repository"].split("/")[-1],
@@ -121,6 +120,10 @@ def inventory(name, receipts, *, library=None, source_folder=None):
             for path in [root / f["path"]]
         )
     ]
+    if rejected and install_dir is not None:
+        raise ValueError(
+            f"The configured model folder contains a damaged file. Use Model setup to repair a separate copy or move the file aside: {folder}"
+        )
     if rejected:
         repair_id = hashlib.sha256(
             json.dumps(
@@ -137,7 +140,9 @@ def inventory(name, receipts, *, library=None, source_folder=None):
     complete = next(
         (
             root
-            for root in ([folder] if library else roots)
+            for root in (
+                [folder] if library or install_dir is not None else roots
+            )
             if all(usable(root / f["path"], f) for f in spec["files"])
         ),
         None,
@@ -154,10 +159,9 @@ def inventory(name, receipts, *, library=None, source_folder=None):
             ),
             None,
         )
-        partial = _size(_part(dest))
         resume = (
-            max(0, partial)
-            if partial <= size and not _full_download(_part(dest)).exists()
+            model_transfer.saved_bytes(_part(dest), file)
+            if source is None
             else 0
         )
         verified = source is not None and receipts.get(
@@ -224,168 +228,175 @@ def verify_file(path, file, check):
     return before
 
 
-def _download(url, tmp, size, check, progress):
-    offset = max(0, _size(tmp))
-    if size == 0:
-        tmp.touch(exist_ok=True)
-    if _full_download(tmp).exists():
-        offset = 0
-    if offset > size:
-        tmp.unlink()
-        offset = 0
-    attempts = 0
-    while offset < size:
-        check()
-        headers = {
-            "Accept-Encoding": "identity",
-            "User-Agent": "evoninfer-setup/0.1",
-        }
-        if offset:
-            headers["Range"] = f"bytes={offset}-"
-        try:
-            with urllib.request.urlopen(
-                urllib.request.Request(url, headers=headers), timeout=20
-            ) as src:
-                if src.status == 206:
-                    match = re.fullmatch(
-                        r"bytes (\d+)-(\d+)/(\d+)",
-                        src.headers.get("Content-Range", ""),
-                    )
-                    if (
-                        not match
-                        or int(match[1]) != offset
-                        or int(match[3]) != size
-                        or not offset <= int(match[2]) < size
-                    ):
-                        raise ValueError(
-                            "The model mirror returned an invalid range. Retry the download."
-                        )
-                elif src.status == 200:
-                    if offset:
-                        _full_download(tmp).touch()
-                        raise ValueError(
-                            "The source requires a full download. Review the revised download size to continue."
-                        )
-                    offset = 0
-                else:
-                    raise ValueError("Unexpected model download response")
-                initial = offset
-                with tmp.open("ab" if offset else "wb") as out:
-                    while data := src.read(CHUNK):
-                        check()
-                        if offset + len(data) > size:
-                            raise ValueError(
-                                "Received more bytes than the pinned model file size"
-                            )
-                        out.write(data)
-                        offset += len(data)
-                        progress(offset)
-                if offset == initial:
-                    raise OSError("The model download stopped making progress")
-                attempts = 0
-        except (
-            urllib.error.URLError,
-            http.client.HTTPException,
-            OSError,
-        ) as exc:
-            if isinstance(exc, OSError) and exc.errno in (
-                errno.ENOSPC,
-                errno.EROFS,
-                errno.EACCES,
-            ):
-                raise ValueError(
-                    "The model disk is full or read-only. Check the volume and resume."
-                ) from exc
-            if isinstance(exc, InterruptedError):
-                raise
-            if isinstance(exc, urllib.error.HTTPError) and exc.code in (
-                400,
-                401,
-                403,
-                404,
-            ):
-                raise ValueError(
-                    f"Model source returned HTTP {exc.code}. Retry when the pinned snapshot is accessible."
-                ) from exc
-            attempts += 1
-            if attempts > 3:
-                raise ValueError(
-                    "Download interrupted. Resume to continue from the saved bytes."
-                ) from exc
-            time.sleep(attempts / 2)
-            offset = max(0, _size(tmp))
-
-
-def prepare(snapshot, receipts, save, check, report):
-    """Publish verified files atomically and reuse read-only sources in place."""
+def prepare(
+    snapshot,
+    receipts,
+    save,
+    check,
+    report,
+    *,
+    workers=model_transfer.DEFAULT_WORKERS,
+):
+    """Verify a snapshot with a single connection budget across all its files."""
+    workers = model_transfer.worker_count(workers)
     folder = Path(snapshot["directory"])
+    anchor = Path(snapshot["volume_anchor"])
 
     def check_volume():
-        anchor = Path(snapshot["volume_anchor"])
         if not anchor.is_dir() or anchor.stat().st_dev != snapshot["volume"]:
             raise ValueError(
                 "The selected disk changed. Reconnect it and review the file plan."
             )
 
-    total = snapshot["bytes"]
-    completed = 0
-    for file in snapshot["files"]:
-        check()
-        check_volume()
+    check()
+    check_volume()
+    with _writer(folder):
+        _prepare_files(
+            snapshot,
+            folder,
+            workers,
+            receipts,
+            save,
+            check,
+            check_volume,
+            report,
+        )
+    return folder
+
+
+@contextmanager
+def _writer(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    directory_fd = os.open(folder, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(directory_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise BlockingIOError(
+                "Another download is using this model folder. Resume after it finishes."
+            ) from None
+        yield
+    finally:
+        os.close(directory_fd)
+
+
+def _prepare_files(
+    snapshot, folder, workers, receipts, save, check, check_volume, report
+):
+    lock = threading.RLock()
+    stopped = threading.Event()
+    amounts = {
+        f["path"]: model_transfer.saved_bytes(_part(folder / f["path"]), f)
+        if not f["source"]
+        else 0
+        for f in snapshot["files"]
+    }
+
+    def active():
+        with lock:
+            if stopped.is_set():
+                raise InterruptedError("Download stopped")
+            check()
+
+    def receipt(digest, signature):
+        with lock:
+            save(digest, signature)
+
+    def prepare_one(file, network):
         rel = file["path"]
         dest = folder / rel
         source = Path(file["source"]) if file["source"] else None
-        report("Verifying" if source else "Downloading", rel, completed, total)
+        tmp = _part(dest)
+
+        def progress(stage, delta=0):
+            with lock:
+                if stage == "Verified":
+                    amounts[rel] = file["size"]
+                else:
+                    amounts[rel] += delta
+                report(stage, rel, sum(amounts.values()), snapshot["bytes"])
+
+        active()
+        check_volume()
+        if source is None and dest.exists():
+            # A CLI or another window may have finished after the review.
+            source = dest
+        progress("Verifying" if source else "Downloading")
         if source:
-            if receipts.get(file["digest"]) != _signature(source):
+            with lock:
+                known = receipts.get(file["digest"]) == _signature(source)
+            if not known:
                 try:
-                    save(file["digest"], verify_file(source, file, check))
+                    signature = verify_file(source, file, active)
                 except ValueError:
-                    save("rejected:" + file["digest"], _signature(source))
+                    receipt("rejected:" + file["digest"], _signature(source))
                     raise
+                receipt(file["digest"], signature)
             if source != dest:
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                tmp = _part(dest)
-                tmp.unlink(missing_ok=True)
+                copy = tmp.with_name(tmp.name + ".copy")
+                copy.unlink(missing_ok=True)
                 try:
-                    os.link(source.resolve(), tmp)
-                except OSError:
-                    with source.open("rb") as src, tmp.open("xb") as out:
-                        while data := src.read(4 * CHUNK):
-                            check()
-                            out.write(data)
-                save(file["digest"], verify_file(tmp, file, check))
-                check_volume()
-                os.replace(tmp, dest)
+                    try:
+                        os.link(source.resolve(), copy)
+                    except OSError:
+                        with source.open("rb") as src, copy.open("xb") as out:
+                            while data := src.read(4 * CHUNK):
+                                active()
+                                out.write(data)
+                    verify_file(copy, file, active)
+                    check_volume()
+                    os.replace(copy, dest)
+                finally:
+                    copy.unlink(missing_ok=True)
+                model_transfer.cleanup(tmp)
         else:
-            if dest.exists():
-                raise ValueError(
-                    f"A different file already exists at {dest}. Move it aside or select the pinned snapshot."
-                )
             dest.parent.mkdir(parents=True, exist_ok=True)
-            tmp = _part(dest)
-            url = f"https://huggingface.co/{snapshot['repository']}/resolve/{snapshot['revision']}/{urllib.parse.quote(rel)}"
-            _download(
+            endpoint = os.environ.get(
+                "HF_ENDPOINT", "https://huggingface.co"
+            ).rstrip("/")
+            url = f"{endpoint}/{snapshot['repository']}/resolve/{snapshot['revision']}/{urllib.parse.quote(rel)}"
+            staging = model_transfer.download(
+                network,
+                workers,
                 url,
                 tmp,
-                file["size"],
-                check,
-                lambda n, name=rel, base=completed: report(
-                    "Downloading", name, base + n, total
-                ),
+                file,
+                active,
+                lambda n: progress("Downloading", n),
             )
-            report("Verifying", rel, completed + file["size"], total)
+            progress("Verifying")
             try:
-                verify_file(tmp, file, check)
+                verify_file(staging, file, active)
             except ValueError as exc:
-                tmp.unlink(missing_ok=True)
+                model_transfer.cleanup(tmp)
                 raise ValueError(
                     f"Downloaded bytes failed the integrity check for {rel}. Retry this file."
                 ) from exc
+            active()
             check_volume()
-            os.replace(tmp, dest)
-            _full_download(tmp).unlink(missing_ok=True)
-        save(file["digest"], _signature(dest))
-        completed += file["size"]
-        report("Verified", rel, completed, total)
-    return folder
+            os.replace(staging, dest)
+            model_transfer.cleanup(tmp)
+        receipt(file["digest"], _signature(dest))
+        progress("Verified")
+
+    # Coordinators wait for ranges in a separate pool. Only network workers
+    # open HTTP connections, including range probes and single-stream fallback.
+    file_workers = (
+        workers if any(not f["source"] for f in snapshot["files"]) else 1
+    )
+    with (
+        ThreadPoolExecutor(workers) as network,
+        ThreadPoolExecutor(file_workers) as files,
+    ):
+        futures = [
+            files.submit(prepare_one, file, network)
+            for file in snapshot["files"]
+        ]
+        try:
+            for future in as_completed(futures):
+                future.result()
+        finally:
+            stopped.set()
+            for future in futures:
+                future.cancel()

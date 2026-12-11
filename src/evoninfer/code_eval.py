@@ -12,7 +12,7 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
-from evoninfer.config import DATA
+from evoninfer.config import DATA, desktop_engine
 
 TASKS = {"transpose", "wordy", "bowling"}
 DRIVER = """
@@ -44,24 +44,9 @@ def runtime():
         return None
     path, prefix = Path(sys.executable).resolve(), Path(sys.base_prefix)
     if getattr(sys, "frozen", False):
-        try:
-            python = subprocess.check_output(
-                ["/usr/bin/xcrun", "-f", "python3"], text=True, timeout=3
-            ).strip()
-            path = Path(python).resolve()
-            metadata = subprocess.check_output(
-                [
-                    str(path),
-                    "-I",
-                    "-S",
-                    "-c",
-                    "import sys; print(sys.base_prefix)",
-                ],
-                text=True,
-                timeout=3,
-            )
-            prefix = Path(metadata.strip())
-        except (OSError, subprocess.SubprocessError):
+        prefix = desktop_engine() / "python"
+        path = prefix / "bin/python3.12"
+        if not os.access(path, os.X_OK):
             return None
     prefix = prefix.resolve()
     # Framework launchers execute the app binary. Authorize and launch that

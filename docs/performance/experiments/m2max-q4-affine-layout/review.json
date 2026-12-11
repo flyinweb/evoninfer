@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T210316Z-0cdbe5a5": "15b56a7c35f99fa2f677e281b6525b44c26977f894418532bb68587402407640"
+  },
+  "observation": "The interleaved 144-byte tile passed the predeclared direction test in both routing patterns in both independently started processes. Median projection throughput increased by 7.58% and 5.17% in the first process, and 3.05% and 1.78% in the second. All 131072 FP32 output words matched bit-for-bit in every comparison. An extra SIMD metadata shuffle was slower than the incumbent in all four comparisons. One resident gate copy cost 144 MiB. The GPU transformation took 1.15 and 1.62 ms for this one layer.",
+  "limits": "These are command-buffer GPU measurements of one real group-64 gate projection under controlled expert routes and synthetic activations. The gate supplied here is a memory-traffic probe. Physical DRAM bandwidth and the full native MoE operation were not measured. Some median differences are small and individual samples overlap.",
+  "lesson": "Co-locating the original nibbles, BF16 scales and biases without a second shuffle is the promising layout. Total expansion capacity and the production worker\u2019s row access differ from a single resident layer.",
+  "next": "Prototype the interleaved layout in a real short-row gate with Q4 arithmetic unchanged, bounded admission and a fallback to original tensors. Profile the full model and both independent Agent cohorts before considering release.",
+  "evidence": {
+    "docs/performance/experiments/m2max-q4-affine-layout/attempts/20261210T210316Z-0cdbe5a5/cases.json": "14c5783cfa9abb7fdf7945460c8603c660028eec78aa3227f9cf62514800cacd"
+  },
+  "claims": []
+}

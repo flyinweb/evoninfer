@@ -205,7 +205,8 @@ def test_single_job_pause_stale_confirmation_and_restart(library, monkeypatch):
     first, second = setup.Setup(store, conn), setup.Setup(store, conn)
     entered = threading.Event()
 
-    def held(snap, receipts, save, check, report):
+    def held(snap, receipts, save, check, report, *, workers):
+        assert workers == 4
         entered.set()
         for _ in range(100):
             check()
@@ -324,7 +325,7 @@ from conftest import ContractBackend
 from evoninfer import cli, config
 from evoninfer.api import create_server
 from evoninfer.store import Store
-cli._watch_setup_owner()
+cli._watch_owner("EVONINFER_SETUP_LIFELINE_FD")
 parser = argparse.ArgumentParser()
 for arg in ("port","context","max-tokens","slots","total-mib"):
     parser.add_argument("--"+arg,type=int)
@@ -534,3 +535,50 @@ def test_expired_volume_and_replayed_confirmation(library, monkeypatch):
     with pytest.raises(BlockingIOError):
         engine.start(dict(req, token="different"))
     engine.close()
+
+
+def test_frozen_runtime_uses_only_the_paired_offline_interpreter(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setattr(setup_runtime.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(setup_runtime.sys, "executable", str(tmp_path / "host"))
+    python = tmp_path / "local-engine/python/bin/python3.12"
+    python.parent.mkdir(parents=True)
+    assert setup_runtime.installation()["command"] == []
+    python.touch(mode=0o755)
+    info = setup_runtime.installation()
+    assert info["command"] == [str(python), "-I", "-B", "-m", "evoninfer"]
+    assert info["env"] == {
+        "EVONINFER_BUILD": str(tmp_path / "local-engine/libexec")
+    }
+    assert not info["dependencies"]
+
+
+def test_start_saved_requires_verified_local_weights(library, monkeypatch):
+    store = Store()
+    engine = setup.Setup(
+        store,
+        Connection("http://127.0.0.1:18767/v1", "local-test-key-for-start"),
+    )
+    assert engine.start_saved() == {"review_required": True}
+    store.set(
+        "setup_last_ready", {"choice": {"intent": "serve", "variant": "MLX Q4"}}
+    )
+    plan = {
+        "download": 42,
+        "blocks": [],
+        "experimental": False,
+        "token": "frozen",
+        "choice": {"intent": "serve"},
+    }
+    monkeypatch.setattr(setup_plan, "review", lambda *a: plan)
+    monkeypatch.setattr(
+        setup_runtime, "installation", lambda: {"dependencies": False}
+    )
+    assert engine.start_saved() == {"review_required": True}
+    plan["download"] = 0
+    monkeypatch.setattr(engine, "start", lambda value: value)
+    assert engine.start_saved() == {"choice": plan["choice"], "token": "frozen"}
+    monkeypatch.setattr(engine, "local", lambda: False)
+    with pytest.raises(PermissionError):
+        engine.start_saved()

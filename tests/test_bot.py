@@ -40,6 +40,24 @@ def test_modes_and_preferences_require_studio_session(system):
     assert httpx.get(system.base + "/bot/frame").status_code == 401
     with login(system) as client:
         assert client.get("/api/settings").json()["mode"] == "bot"
+        assert (
+            client.get("/api/settings").json()["workspace_guide_seen"] is False
+        )
+        assert (
+            client.post(
+                "/api/settings/workspace-guide", json={"seen": False}
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/settings/workspace-guide", json={"seen": True}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get("/api/settings").json()["workspace_guide_seen"] is True
+        )
         for key, value in (("mode", "server"), ("tone", "light")):
             assert (
                 client.post(
@@ -376,9 +394,9 @@ def test_harness_reads_workspace_and_restores_thread(
         assert page.locator(".bot-context-name").is_visible()
         page.set_viewport_size({"width": 1440, "height": 900})
         editor.fill("Read receipt.txt and give me the receipt.")
-        page.get_by_role("button", name="EvonInfer", exact=True).click()
+        page.get_by_role("button", name="Server", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
-        page.get_by_role("button", name="EvonBot", exact=True).click()
+        page.get_by_role("button", name="Work", exact=True).click()
         assert "receipt.txt" in editor.inner_text()
         editor.press("Enter")
         agent.get_by_text(receipt, exact=True).last.wait_for()

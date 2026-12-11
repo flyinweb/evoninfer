@@ -1,0 +1,43 @@
+{
+  "origin": "prospective",
+  "workload": "recurrent-fixed-width-expert-modes",
+  "baseline": "The original timed worker with its default expert verification mode (0), eight target rows and the archived seed-2610 predecessor of output token 20.",
+  "change": "Vary only the request's native expert mode (0, 1 or 2) on both the scoring and independent emitting restore. Keep width at eight. Mode 1 bypasses the default fused expert path and mode 2 also bypasses the small grouped expert path where those paths are applicable.",
+  "hypothesis": "The variation at width eight depends on the default expert verification path. Switching expert modes can stabilize target logits and the emitted token on the same frozen state.",
+  "metric": "Record per worker and mode the number of comparable pairs, distinct full-vocabulary fingerprints, emitted token IDs, signed score margin for 279 over 1301, dispatch counts, and disagreement between the independently scored and generated choices.",
+  "controls": "Use the same original binary, fixed target/draft revisions, historical input and prefix fingerprints, and byte-identical FP32 restore files throughout the attempt. The previous eight output tokens must all pass native target verification. In each of two fresh sequential workers take 12 samples per mode at width eight. Repeat the block 0,1,2,1,0,2 six times in worker one and use the reverse order in worker two. Record all 72 pairs and invalid layouts. Disable early cutting and history copying. Compare all initial-row fingerprints. Keep the disputed next token out of every request.",
+  "decision_rule": "Call a mode stable on this input only if all pairs are comparable with one starting fingerprint, every one of its 24 scoring restores across both processes yields the same full logits, and every independent emission agrees on one token. Require the interleaved mode-0 control to vary before attributing a difference to the mode switch. If both alternatives stabilize on token 279, test mode 1 first on the complete workload. If only one stabilizes on 279, test that mode. Keep the current serving default until correct jobs and wall time pass whole-seed qualification. Otherwise record the negative outcome and isolate another stage. This diagnostic does not estimate throughput.",
+  "inputs": {
+    "timed_worker": "${EVON_PERF_BUILD}/native/bin/nano",
+    "fusion": "${EVON_PERF_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "driver": "scripts/probe_recurrent_width.py",
+    "grader": "scripts/recurrent_agent.py",
+    "runbook": "scripts/fixtures/recurrent-runbook.txt",
+    "archived_prefix_hash": "docs/evidence/qwen4-agent-trajectory.json",
+    "python_lock": "uv.lock"
+  },
+  "retain_inputs": [
+    "timed_worker",
+    "fusion"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/probe_recurrent_width.py",
+    "--compare-moe",
+    "--build",
+    "${EVON_PERF_BUILD}",
+    "--target",
+    "${EVON_PERF_TARGET}",
+    "--draft",
+    "${EVON_PERF_DRAFT}",
+    "--output",
+    "{output}"
+  ]
+}

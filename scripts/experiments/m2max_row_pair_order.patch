@@ -1,0 +1,100 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -211,6 +211,8 @@
+     eight_path_calls: u64 = 0,
+     sparse_direct: bool = false,
+     sparse_calls: u64 = 0,
++    row_pairs: bool = false,
++    row_pair_calls: u64 = 0,
+     wide_cold: bool = false,
+     wide_cold_calls: u64 = 0,
+     sampled_q4_groups: u64 = 0,
+@@ -1492,6 +1494,10 @@
+             .store = store,
+             .knobs = knobs,
+             .eight_path = eightPath(ctx),
++            .row_pairs = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_ROW_PAIRS") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+             .wide_cold = fm_qwen4_m2max_literals(ctx.handle) and blk: {
+                 const option = std.c.getenv("EVON_M2_WIDE_COLD") orelse break :blk false;
+                 break :blk std.mem.eql(u8, std.mem.span(option), "1");
+@@ -8491,7 +8497,11 @@
+     if (all_fast_al16) {
+         try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_32x16_bk64_fp32_al16", &.{ buf.?, self.arena }, &x, tgs_32 * 64, 64);
+     } else if (all_long_f16_al16) {
+-        if (self.wide_cold and x.p.n == 2048) {
++        if (self.row_pairs and x.p.n == 2048) {
++            try gpu.dispatch(self.ctx, "mk_evon_m2_q4_multi_row_pairs", &.{ buf.?, self.arena }, &x, tgs_64 * 64, 64);
++            self.row_pair_calls += 1;
++            self.sampled_q4_groups += tgs_64;
++        } else if (self.wide_cold and x.p.n == 2048) {
+             // All matrices in this fused call span the same prompt rows.
+             const groups = (tgs_64 / m_tiles) * ((@as(usize, rows) + 127) / 128);
+             try gpu.dispatch(self.ctx, "mk_evon_m2_q4_shared_128x32", &.{ buf.?, self.arena }, &x, groups * 128, 128);
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -144,6 +144,7 @@
+     qwen4_m2max_embedded: u32 = 0,
+     eight_path_calls: u64 = 0,
+     sparse_calls: u64 = 0,
++    row_pair_calls: u64 = 0,
+     wide_cold_calls: u64 = 0,
+     sampled_q4_groups: u64 = 0,
+     bounded_prefills: u64 = 0,
+@@ -355,6 +356,7 @@
+     const engine = selected.engine;
+     const eight_before = engine.eight_path_calls;
+     const sparse_before = engine.sparse_calls;
++    const pairs_before = engine.row_pair_calls;
+     const wide_before = engine.wide_cold_calls;
+     const groups_before = engine.sampled_q4_groups;
+     const prefill_before = engine.bounded_prefills;
+@@ -739,6 +741,7 @@
+         .expert_routes = routes,
+         .eight_path_calls = engine.eight_path_calls - eight_before,
+         .sparse_calls = engine.sparse_calls - sparse_before,
++        .row_pair_calls = engine.row_pair_calls - pairs_before,
+         .wide_cold_calls = engine.wide_cold_calls - wide_before,
+         .sampled_q4_groups = engine.sampled_q4_groups - groups_before,
+         .bounded_prefills = engine.bounded_prefills - prefill_before,
+--- a/native/nanoattention/src/mega/qwen4.metal
++++ b/native/nanoattention/src/mega/qwen4.metal
+@@ -16957,6 +16957,36 @@
+         mx.mat[k].w, mx.mat[k].s, mx.mat[k].b, mx.p.rows, mx.p.n, N, y_row, y_col, lid, simd, lane, Ws);
+ }
+
++#ifdef EVONINFER_QWEN4_M2MAX
++kernel void mk_evon_m2_q4_multi_row_pairs(
++    device const uchar *w [[buffer(0)]], device float *arena [[buffer(1)]],
++    constant MKX &mx [[buffer(8)]], uint tgid [[threadgroup_position_in_grid]],
++    uint simd [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
++    uint lid [[thread_index_in_threadgroup]]) {
++    alignas(16) threadgroup float Ws[2u * 32u * 36u];
++    const uint m_tiles = (mx.p.rows + 63u) / 64u;
++    uint t = tgid, k = 0u;
++    for (; k + 1u < mx.count; ++k) {
++        const uint nt = ((mx.mat[k].m + 31u) / 32u) * m_tiles;
++        if (t < nt) break;
++        t -= nt;
++    }
++    const uint N = mx.mat[k].m, n_tiles = (N + 31u) / 32u;
++    // Consecutive groups cover two adjacent row tiles for the same output columns.
++    const uint pair_width = n_tiles * 2u;
++    const uint band = t / pair_width, within = t % pair_width;
++    const uint first_row = band * 2u;
++    const bool paired = first_row + 1u < m_tiles;
++    const uint y_col = (paired ? within / 2u : within) * 32u;
++    const uint y_row = (first_row + (paired ? within % 2u : 0u)) * 64u;
++    mk_q4_g64_prefill_64x32_bk64_f16f32_core(
++        w, w, w,
++        arena + mx.p.x + ulong(mx.p.row0) * mx.p.xs, mx.p.xs,
++        arena + mx.mat[k].y + ulong(mx.p.row0) * mx.mat[k].ys, mx.mat[k].ys,
++        mx.mat[k].w, mx.mat[k].s, mx.mat[k].b, mx.p.rows, mx.p.n, N, y_row, y_col, lid, simd, lane, Ws);
++}
++#endif
++
+ kernel void mk_q4_g64_prefill_64x32_bk64_4s_f16f32_al16(
+     device const uchar *wb [[buffer(0)]], device const uchar *sb [[buffer(1)]],
+     device const uchar *bb [[buffer(2)]], device float *arena [[buffer(3)]],

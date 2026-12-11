@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T000710Z-91f57ac3": "8d0f9fc679d6280393fdca8e1b643814c170072120dd578993ab15437f32bbf0"
+  },
+  "observation": "The 262144 groups used just 4316 distinct affine pairs. Two workers independently produced identical 512 KiB index and 276224-byte FP32 table files in 4.825 and 4.807 ms of CPU construction. This changes the projection from 9437184 to 9189120 bytes. All 16777216 coefficients and all outputs of both signed activation patterns were bit-identical on warmup and all 48 timed commands. At 1189 rows palette throughput fell 3.00% and 3.38%, at 2048 rows it changed +2.12% and -3.43%, and at 512 it fell 4.00% and 3.11%. Exactly 16776755 coefficients are representable as FP16; the other 461 would change if blindly rounded.",
+  "limits": "One real layer-zero QKV operator, two deterministic activation patterns and short GPU command measurements. Both layouts shared the same packed weights and coexisted during the test. This does not measure average coefficient distributions throughout the model, end-to-end Agent quality or throughput. The lookup latency itself was not isolated from cache traffic.",
+  "lesson": "Lossless coefficient interning did save 248064 bytes of this matrix, but replacing two vector FMAs with dependent table loads failed both timing repetitions at the 1189-row cold boundary. A universal exact FP16 cache would require a way to retain the 461 exceptions even for this one projection.",
+  "next": "Keep the existing Q4 kernel. Use the newly reproducible real tool decode to measure actual service effects. Any future mixed-precision weight path must preserve or explicitly grade exceptional coefficients and include memory and cold timing.",
+  "evidence": {
+    "docs/performance/experiments/m2max-shared-q4-palette/attempts/20261211T000710Z-91f57ac3/cases.json": "930a1900f369dca0b1f92cd8d66f92bf7128d205c7b92e6c92f69d43d6dabbce"
+  },
+  "claims": []
+}

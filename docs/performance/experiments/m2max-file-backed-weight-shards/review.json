@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T011120Z-ac26fe7a": "ffcedb416fb198b77ac040c1c783f8f1c2c29cf12be240a2049a96719a2f01e3"
+  },
+  "observation": "All sixteen target, vocabulary and physical draft comparisons matched the independent reference, including both true cold 2048-row requests per mode. Building the seven 29.95 GiB derived files took 19.86 s including flush. Both mapped owners verified all 32,154,633,936 logical bytes with zero extra linear or expert alignment buffers. One deliberately altered weight byte was rejected before any response. Metal allocation at first response fell from 50.35 to 32.23 GiB and process physical footprint from about 19.60 to 1.50 GiB. Ordinary/mapped first-response wall times were 16.16/65.04 and 16.04/43.93 s. Combined cold native times were 6.52/10.01 and 6.30/9.71 s.",
+  "limits": "The physical footprint is the process charge, not a measure of total GPU residency or system RAM available. The first response includes startup, verification, external CPU contention, disk access, a 2048-token forward and score readback. OS file-cache residency was uncontrolled. Comparison overhead alone cannot explain the observed change in native forward time. Four-client jobs were not run for this layout.",
+  "lesson": "Using a file mapping for every target tensor preserved the full reference state and sharply reduced process charges. Both cold throughput comparisons missed the 95 percent floor; routing all hot weights through these file mappings is unsuitable as a speed default.",
+  "next": "Keep the original immutable checkpoint and use Metal page views only for sparse n-gram tables and vision tensors. Give hot decoder matrices a single aligned shared allocation per shard. Compare physical charge and cold native time in a fresh paired study without a second on-disk model.",
+  "evidence": {
+    "docs/performance/experiments/m2max-file-backed-weight-shards/attempts/20261211T011120Z-ac26fe7a/cases.json": "b75ddcc7020c3c87d2dd2d1dcc2896de8018ee990f3cacd55a2080466ad6d7da"
+  },
+  "claims": []
+}

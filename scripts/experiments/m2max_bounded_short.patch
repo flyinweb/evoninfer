@@ -1,0 +1,38 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -213,0 +214,3 @@
++    bounded_short: bool = false,
++    bounded_prefills: u64 = 0,
++    bounded_verifies: u64 = 0,
+@@ -1488,0 +1492,4 @@
++            .bounded_short = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_BOUNDED_SHORT") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -131,0 +132,2 @@
++    bounded_prefills: u64 = 0,
++    bounded_verifies: u64 = 0,
+@@ -338,0 +341,2 @@
++    const prefill_before = engine.bounded_prefills;
++    const verify_before = engine.bounded_verifies;
+@@ -711,0 +716,2 @@
++        .bounded_prefills = engine.bounded_prefills - prefill_before,
++        .bounded_verifies = engine.bounded_verifies - verify_before,
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -2310 +2310,4 @@
+-        const max_rows: u32 = if (split_eight) @min(4, target.batch) else target.batch;
++        const bounded = target.bounded_short and target.eight_path == .vector and
++            pos0 > 0 and vis == null and prompt.len >= 9 and prompt.len <= 16;
++        if (bounded) target.bounded_prefills += 1;
++        const max_rows: u32 = if (bounded) @min(8, target.batch) else if (split_eight) @min(4, target.batch) else target.batch;
+@@ -2676,0 +2680,7 @@
++            // Only change the target verification width. Every proposed ID still passes
++            // its normal target check and the unconsumed tail is reconsidered next round.
++            if (target.bounded_short and target.eight_path == .vector and
++                opts.sampler == null and verify_size >= 9 and verify_size <= 16) {
++                verify_size = 8;
++                target.bounded_verifies += 1;
++            }

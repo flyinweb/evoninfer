@@ -1,0 +1,13 @@
+{
+  "decision": "retain-observation",
+  "observation": "The default control passed 32/32 in 39.6905 seconds with 3,502 output tokens. Fixed dimensions passed 32/32 at 20.34 correct/min and embedded weights passed 32/32 at 42.68. A later full replay with the exact original worker and the Preview 2 frontend passed 32/32 in 72.2788 seconds with 7,539 tokens.",
+  "limits": "The later full replay changes the surrounding frontend and history. The original run lacks the step trace needed to attribute its short generation to a specific kernel or cache decision.",
+  "lesson": "Credit the 48.37 high to the default control. The extra 4,037 generated tokens in the full replay account for most of the time gap. An independent fixed-input replay showed a first-selection divergence at position 20 and a later history swap changed a tool selection from 67 to 148 tokens.",
+  "next": "Preserve the first divergent input and generation fingerprints. Compare a frozen-prefix target verification against the end-to-end conversation and test the exact shipping artifact independently.",
+  "evidence": {
+    "docs/evidence/qwen4-m2max.json": "505f69e219a01fd86125cc860d206cd5a91c73c09758dbf95818130f92431f52",
+    "docs/evidence/qwen4-agent-trajectory.json": "e20f41e27203d0839f4048db368716fbb8155eeb50143428ef1b09b58c370d40",
+    "docs/evidence/preview2-recurrent-diagnosis.json": "39a7aa152b3d42ffbe1efc75983e0f682432238170a39300bca229f253547c69"
+  },
+  "claims": [{"profile": "default", "file": "docs/evidence/qwen4-m2max.json"}]
+}

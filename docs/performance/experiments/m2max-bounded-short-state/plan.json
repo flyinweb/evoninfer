@@ -1,0 +1,44 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-bounded-short-state",
+  "baseline": "Four widths, 9/12/15/16, varied on every one of eight repeated forwards in each arm of the split hyperconnection study. All 79 gate-only replacements executed but did not restore reproducibility. The existing eight-row vector gate and a 31-row bypass were stable.",
+  "change": "Inside one native continuation on this exact M2 Max, execute eight target rows then the remainder when the original input has 9 to 16 tokens. Keep staged sparse attention and the prior five-to-eight-row vector gate. A separate native generation branch can limit proposed verification shapes of 9 to 16 to eight rows, and is not exercised by this no-generation oracle.",
+  "hypothesis": "Bounding all operators in the input, rather than only the down-gate, may reproduce the independently observable state of two ordinary requests with equal total tokens and no model output.",
+  "metric": "Elapsed native prefill time after restoring a fixed checkpoint, per-width sums for matched forward and reverse worker pairs. Require positive on-model selector counts for 1, 4, 8 and 16 new tokens, zero for width 31, active archive/hits and zero misses. Record all 248320 scores, selected IDs, target tensor and DFlash2 fingerprints before and after a further token.",
+  "controls": "Original 3237-token target and DFlash2 checkpoint, matching complete digests and FP32 scores at 2048 and 3237. Same worker and archive, ABBA fresh workers, reversed width order, four repetitions at 8/9/12/15/16/31. Each unmodified worker also replays eligible widths as two ordinary independent requests (8 rows and the remainder). Check live target tensors and physical draft state before and after an extra real input token. No sampler or model output.",
+  "decision_rule": "Require stable complete scores from all eight candidate repeats at each width, stable next token and all 102 target tensors and full draft state, both independent two-request references and both unchanged bypasses. Require positive native split counters on eligible widths and zero elsewhere. Record time including slow inits and any speed tradeoff. This qualifies only the input path, and generation and API throughput need independent checks.",
+  "inputs": {
+    "worker": "${EVON_SPARSE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_SPARSE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_SPARSE_BUILD}/bundle/pipelines.metallib",
+    "shader": "scripts/experiments/m2max_qsa_direct.metal",
+    "selector": "scripts/experiments/m2max_qsa_direct.patch",
+    "driver": "scripts/measure_m2_sparse_attention.py",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "stock_shader": "native/nanoattention/src/mega/qwen4.metal",
+    "oracle": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "input": "scripts/measure_m2_prefill.py",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "model_pins": "src/evoninfer/data/setup-files.json",
+    "prior_cases": "docs/performance/experiments/m2max-split-gate16/attempts/20261210T234550Z-6bdba6cd/cases.json",
+    "short_patch": "scripts/experiments/m2max_bounded_short.patch"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_sparse_attention.py",
+    "--bounded",
+    "--oracle",
+    "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

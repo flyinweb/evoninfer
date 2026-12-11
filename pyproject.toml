@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evoninfer"
-version = "0.1.0"
+version = "0.2.0"
 description = "A local agent inference server and evaluation console for Apple silicon"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -44,7 +44,7 @@ dev = [
 packages = ["src/evoninfer", "src/nanoagent"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "native", "scripts", "tests", "docs", "examples", "project", "desktop", "website/public", "website/README.md", "website/vercel.json", ".github", ".prettierrc.json", ".gitignore", "README*", "LICENSE*", "NOTICE", "THIRD_PARTY_NOTICES.md", "pyproject.toml", "uv.lock", "Makefile", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "CODE_OF_CONDUCT.md"]
+include = ["src", "native", "scripts", "tests", "docs", "examples", "project", "desktop", "website/public", "website/posts", "website/*.html.in", "website/four-client-profiles.json", "website/figure-digests.json", "website/README.md", "website/vercel.json", ".github", ".prettierrc.json", ".gitignore", "README*", "LICENSE*", "NOTICE", "THIRD_PARTY_NOTICES.md", "pyproject.toml", "uv.lock", "Makefile", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "CODE_OF_CONDUCT.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

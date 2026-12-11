@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T001909Z-ab00902e": "491ea2ff3a956bee799cd48a6dc3148569c4d314e998abf0b37e031d92038b97"
+  },
+  "observation": "At every width from 9 through 16 all eight candidate replays ran 41 grouped projection splits and the known hyperconnection split. At every width both independent workers now agreed on the layer-zero conv0 and rec0 hashes, including after a true following token. Both gates-only workers had disagreed there. The next stored tensor, ple_conv1, still differed. In total 99 of 102 target tensors and the physical draft disagreed in the candidate, and all eight full-vocabulary hashes still differed at each affected width. Candidate 16-row runs selected four distinct next tokens. Widths 8 and 31 were stable across arms and the extra token. Eligible timed native sums changed from 1.481 to 1.403 s and 1.560 to 1.484 s.",
+  "limits": "The early tensors were reproducible within this schedule but even conv0 and rec0 did not equal the explicit two-request oracle. Two controls and two candidates consumed one real 3237-token context, with other processes active. Timing is native prefill only. State variation past layer zero prevents full-model parity.",
+  "lesson": "A full-width target has more than one source of shape-dependent variation. Changing the grouped row-independent projection as well as the gate moves the first observable nondeterministic state past layer zero at every affected width. The remaining variation persists before a generated token is sampled.",
+  "next": "Keep the complete bounded forward as the numerical oracle. Compare layer-zero post-GDN projections, MoE output and layer-one PLE inputs before changing additional row geometry. Check observed full-service throughput independently.",
+  "evidence": {
+    "docs/performance/experiments/m2max-short-projection-pairs/attempts/20261211T001909Z-ab00902e/cases.json": "635adbb48fceae4750d87c130dfeb1d2a084299b5be469e7dad1d49e76f0c0ae"
+  },
+  "claims": []
+}

@@ -12,6 +12,40 @@ const workload = document.querySelector('#workload-choice');
 let defaultWorkload;
 document.documentElement.classList.add('enhanced');
 
+const botName = document.querySelector('#bot-name');
+const previewName = document.querySelector('[data-bot-name]');
+function showBotName() {
+  previewName.textContent = botName.value.trim() || botName.placeholder;
+}
+botName.disabled = false;
+botName.addEventListener('input', showBotName);
+window.addEventListener('pageshow', showBotName);
+
+const networkFigure = document.querySelector('.shared-art');
+const networkPicker = networkFigure.querySelector('.network-picker');
+const networkPhoto = networkFigure.querySelector('img');
+const networkSource = networkFigure.querySelector('source');
+const networkHotspots = networkFigure.querySelector('.network-hotspots');
+const networkCaption = networkFigure.querySelector('.network-description');
+const overviewCaption = networkCaption.textContent.trim();
+const overviewAlt = networkPhoto.alt;
+const mobileMedia = networkSource.media;
+function showNetworkView() {
+  const choice = networkPicker.querySelector('input:checked');
+  const overview = choice.value === 'network';
+  networkFigure.dataset.networkView = choice.value;
+  networkHotspots.hidden = !overview;
+  networkSource.media = overview ? mobileMedia : 'not all';
+  networkCaption.textContent = overview
+    ? overviewCaption
+    : choice.dataset.caption;
+  networkPhoto.alt = overview ? overviewAlt : '';
+}
+networkPicker.hidden = false;
+networkPicker.addEventListener('change', showNetworkView);
+window.addEventListener('pageshow', showNetworkView);
+showNetworkView();
+
 function selections() {
   return Array.from(
     document.querySelectorAll('[data-tab][aria-selected="true"]'),
@@ -72,7 +106,9 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
       item.panel.hidden = !selected;
     }
     if (chooser) chooser.value = active.panel.id;
-    const screenshot = active.panel.querySelector('[data-expand] img');
+    const screenshot = active.panel.querySelector(
+      '[data-expand] img, .hero-art img',
+    );
     if (screenshot) screenshot.loading = 'eager';
   }
 
@@ -90,10 +126,14 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
     item.panel.setAttribute('role', 'tabpanel');
     item.panel.setAttribute('aria-labelledby', item.link.id);
     item.panel.tabIndex = 0;
+    const tabScrollTarget = group.classList.contains('hero') ? group : list;
     panels.set(item.panel.id, {
       show: () => activate(item),
       scroll: () =>
-        (chooser?.offsetHeight ? chooser.parentElement : list).scrollIntoView({
+        (chooser?.offsetHeight
+          ? chooser.parentElement
+          : tabScrollTarget
+        ).scrollIntoView({
           block: 'start',
         }),
     });
@@ -121,6 +161,12 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
   }
   activate(items[0]);
 }
+
+const fourClientChart = document.getElementById('four-client');
+panels.set(fourClientChart.id, {
+  show: panels.get('mac-runtimes').show,
+  scroll: () => fourClientChart.scrollIntoView({ block: 'start' }),
+});
 
 function drawMenu(open) {
   navigation.classList.toggle('open', open);
@@ -214,8 +260,9 @@ function displayScreenshot(index) {
   currentCapture = index;
   const link = captures[index];
   const figure = link.closest('figure');
-  viewerImage.src = link.href;
-  viewerImage.alt = link.querySelector('img').alt;
+  const thumbnail = link.querySelector('img');
+  viewerImage.src = thumbnail.currentSrc || link.href;
+  viewerImage.alt = thumbnail.alt;
   viewer.querySelector('#viewer-title').textContent =
     figure.querySelector('h3').textContent;
   viewer.querySelector('#viewer-position').textContent =
@@ -325,7 +372,19 @@ for (const link of document.querySelectorAll(
       link.pathname === location.pathname
     ) {
       if (link.hash === '#agent-lab') panels.get(defaultWorkload).show();
-      else panels.get(link.hash.slice(1))?.show();
+      else {
+        const id = link.hash.slice(1);
+        const panel = document.getElementById(id);
+        const entry = panels.get(id);
+        if (entry && panel.getAttribute('role') === 'tabpanel') {
+          event.preventDefault();
+          pushPanel(id);
+          entry.scroll();
+          document
+            .getElementById(panel.getAttribute('aria-labelledby'))
+            .focus({ preventScroll: true });
+        } else entry?.show();
+      }
     }
   });
 }

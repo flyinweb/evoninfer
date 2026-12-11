@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T161036Z-b82c8fb6": "281b49c02e7f988125428ac515fc96d1c0521026d7cb7b1a0255f92ee20a053a"
+  },
+  "observation": "All four arms received exactly 67108864 useful bytes and verified the full 790326352-byte weight against its pinned SHA-256. In 1,4,4,1 order, transfer times were 37.71, 24.65, 27.40 and 47.79 seconds. Pooled throughput was 1.50 MiB/s with one connection and 2.46 MiB/s with four, a 64.2% increase. The pooled transfer time fell 39.1%. Both adjacent pairs favored four connections.",
+  "limits": "Two trials per connection limit, one M2 Max, one network route, one public snapshot and four missing ranges. CDN state and external traffic were uncontrolled. Fixture creation and full-file checksum time are outside the transfer clock. A fresh full installation and an eight-connection setting were not compared.",
+  "lesson": "Keep four connections as the default. On this route it improved the measured resume time while every complete file passed its pinned digest.",
+  "next": "Use the same frozen protocol on other network paths before changing the default or making a whole-install speed claim.",
+  "evidence": {
+    "docs/performance/experiments/dflash2-http-resume/attempts/20261210T161036Z-b82c8fb6/cases.json": "e7405ca852b21aec81125a3175fb79fc2cfabdd700a9459818ca1c141d51c7cf"
+  },
+  "claims": []
+}

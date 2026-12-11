@@ -62,7 +62,7 @@ def refresh_engine_manifest(engine):
 
 
 def sign_app(app, identity, stage, run):
-    """Sign executable code inside out and verify the sealed app."""
+    """Sign executable code inside out and exercise the sealed Python host."""
     contents = app / "Contents"
     jit = stage / "v8-entitlements.plist"
     jit.write_bytes(plistlib.dumps({"com.apple.security.cs.allow-jit": True}))
@@ -75,7 +75,19 @@ def sign_app(app, identity, stage, run):
         "--sign",
         identity,
     ]
+    framework = contents / "Frameworks/Sparkle.framework"
+    if framework.exists():
+        version = framework / "Versions/B"
+        for nested in [
+            *sorted((version / "XPCServices").glob("*.xpc")),
+            version / "Autoupdate",
+            version / "Updater.app",
+            framework,
+        ]:
+            run([*sign, nested])
     for path in sorted(contents.rglob("*")):
+        if framework in path.parents:
+            continue
         if not path.is_file() or path.is_symlink():
             continue
         with path.open("rb") as stream:
@@ -83,16 +95,18 @@ def sign_app(app, identity, stage, run):
         if magic in MACH_HEADERS:
             extra = (
                 ["--entitlements", jit]
-                if path.name == "deepseek-harness-sdk-runtime-macos-arm64"
+                if path == contents / "Resources/harness/bin/node"
                 else []
             )
             run([*sign, *extra, path])
     refresh_engine_manifest(contents / "Resources/local-engine")
     run([*sign, app])
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
+    # Library validation checks the one-file host's embedded dylibs at startup.
+    run([contents / "Resources/evoninfer-client-host", "selftest"])
 
 
-def notarize(image, identity, profile, run):
+def notarize(image, identity, profile, run, keychain=None):
     """Submit the signed image and require an accepted, stapled distribution."""
     run(["/usr/bin/codesign", "--timestamp", "--sign", identity, image])
     result = json.loads(
@@ -104,6 +118,7 @@ def notarize(image, identity, profile, run):
                 str(image),
                 "--keychain-profile",
                 profile,
+                *(["--keychain", str(keychain)] if keychain else []),
                 "--wait",
                 "--output-format",
                 "json",

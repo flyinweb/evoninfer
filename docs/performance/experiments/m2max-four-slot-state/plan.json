@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-four-slot-private-gdn",
+  "baseline": "Four independent short production QKV tiles followed by two separate gate projections, production 4-tap convolution, ring-tail updates and the actual 32-head Gated DeltaNet for each private conversation. The previous isolated projection preserved every word and raised within-worker throughput in all six comparisons.",
+  "change": "Gather four private hidden inputs for only the dense QKV map, dispatch one wide tile, then scatter before each session consumes and persists its own convolution and recurrent matrix. Continue a second unequal-length turn without resetting the private histories.",
+  "hypothesis": "The projection advantage can survive real recurrent state, gate work and a second turn without exposing another conversation to a changed input.",
+  "metric": "Record each GPU command interval, including gather and scatter. Hash every finite FP32 word in the per-slot intermediate arena, final GDN output, all 40 physical ring slots and complete 32 by 128 by 128 recurrent matrix. Compare both turns, repeated samples and a one-slot intervention. Pool device time for the six ordinary timed turns in each mode per worker.",
+  "controls": "One actual Qwen4-35B-A3B MLX Q4 layer-zero QKV, both learned gate projections, conv weights, decay and bias from locked shards. Use the measured model archive for convolution and recurrent kernels. Four synthetic but different hidden inputs and historical states, distinct absolute positions with ring wrap. Two workers reverse order and activation patterns. Trial zero warms up, trials 1 through 3 time both methods, trial four changes only slot 1 in the first turn of both methods. Hashing and CPU initialization are outside GPU timing.",
+  "decision_rule": "Require both workers to match every serial hash, finite values, repeated untouched records and a first-turn perturbation visible in the changed slot on both turns while all other slots remain identical. Require positive aggregate timed throughput in both workers before extending beyond this real GDN subgraph. No inference-service gain is inferred from a layer probe.",
+  "inputs": {
+    "source": "scripts/experiments/m2max_slot_state.swift",
+    "driver": "scripts/measure_m2_slot_state.py",
+    "probe": "${EVON_SLOT_STATE_PROBE}",
+    "archive": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "locked_weights": "src/evoninfer/data/setup-files.json",
+    "source_record": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "tile_probe": "scripts/measure_m2_slot_projection.py",
+    "tensor_loader": "scripts/measure_m2_expanded_shared.py",
+    "wrapper": "scripts/experiments/m2max_expanded_shared.metal",
+    "tile": "native/nanoattention/src/mega/qwen4.metal",
+    "tile_macros": "native/nanoattention/src/mega/mlx.metal",
+    "dispatch": "native/nanoattention/src/mega/exec.zig",
+    "mk": "native/nanoattention/src/mega/kernels.metal",
+    "gdn": "native/nanoattention/src/mega/m1_opt.metal",
+    "prior": "docs/performance/experiments/m2max-four-slot-projection/review.json"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_slot_state.py",
+    "--output",
+    "{output}"
+  ]
+}

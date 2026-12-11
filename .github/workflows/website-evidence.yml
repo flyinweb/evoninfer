@@ -1,0 +1,80 @@
+name: Website release evidence
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published tag to verify on the public website
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  release-data:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: '3.12' }
+      - name: Preserve finished benchmark attempts
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "$BASE^{commit}" || git fetch --no-tags --depth=1 origin "$BASE"
+          python3 scripts/perf_journal.py check --base "$BASE"
+      - run: make release-lint
+  published-website:
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Resolve the website revision measured after the DMG was signed
+        id: receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern website-provenance.json --dir "$RUNNER_TEMP"
+          receipt="$RUNNER_TEMP/website-provenance.json"
+          jq --exit-status --arg tag "$TAG" '.tag == $tag' "$receipt"
+          revision=$(jq -er '.website_commit' "$receipt")
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || steps.receipt.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Verify the latest public installer, homepage and case ledger
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          python scripts/site_evidence.py --tag "$TAG" --receipt "$RUNNER_TEMP/website-provenance.json"
+          for attempt in {1..20}; do
+            if python scripts/site_evidence.py --deployed --tag "$TAG"; then exit 0; fi
+            sleep 20
+          done
+          exit 1
+      - name: Download from the public button URL and match the measured DMG
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          ledger="website/public/releases/$TAG.json"
+          if [[ ! -f "$ledger" ]]; then ledger="website/public/benchmarks/$TAG.json"; fi
+          name=$(jq -er '.image' "$ledger")
+          digest=$(jq -er '.sha256' "$ledger")
+          [[ "$name" =~ ^EvonWork-[0-9A-Za-z.-]+-arm64\.dmg$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
+            --output "$RUNNER_TEMP/public.dmg" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$name"
+          echo "$digest  $RUNNER_TEMP/public.dmg" | sha256sum --check -

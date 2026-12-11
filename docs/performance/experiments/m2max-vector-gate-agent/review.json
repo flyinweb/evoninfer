@@ -1,0 +1,18 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T212612Z-ae21a121": "b726e90b85525836c411a01491a3caab52eebc9f254623ddd3f6bb4743d3d899",
+    "20261210T212905Z-be32e559": "db5880a8d29b4b1d4cefeb5c8aab5b311358ef272a40b59fc2b9a643008f1bdb",
+    "20261210T213000Z-9d7da5e4": "e217ddc5973f2d7667b54190db8bf54ee99cf434014db7c930e54a347f1dff21"
+  },
+  "observation": "After two original-worker launch failures before warmup, the corrected crossover passed all sixteen warmups and 64/64 tickets for each gate. The experimental single-launch vector gate executed 18225 times including warmups. Its observed throughput was 41.94 correct jobs/min versus 40.38 for the same argument policy with the original gate. Pooled P95 was 8.885 s versus 8.991 s. Development was 37.31 versus 37.52 and holdout 47.88 versus 43.72. Four candidate and five control arms met the external-CPU exclusion rule.",
+  "limits": "The full eight-seed quality result covers this CI scenario. Nine of sixteen serving arms had sustained external CPU during their lifecycle, and the small observed rate difference cannot qualify the stable gate for speed or for the additional 40 percent. The first startup error had no log. A separate readiness diagnostic inadvertently entered the ticket runner, was interrupted, and returned three of eight before shutdown. It has no complete case ledger and contributes no result to the crossover.",
+  "lesson": "A localized native intervention reproduced full state and preserved every measured API grade without a demonstrated large speed effect. The explicit mode-0700 state fix and private failure logs made the crossover repeatable.",
+  "next": "Run independent Agent, code, BFCL, math and recurrent quality on this exact worker. Use the stabilized gate in the resident-rollback oracle before enabling combined verification.",
+  "evidence": {
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T212612Z-ae21a121/cases.json": "03969398bac6fe733281de717f246ea645463e71d91b5256f0440f5aa61f2235",
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T212905Z-be32e559/cases.json": "d95d4683e9b936799536bfe2172a74fc736742e01a83decec0f138f7e0f86309",
+    "docs/performance/experiments/m2max-vector-gate-agent/attempts/20261210T213000Z-9d7da5e4/cases.json": "d45ec615b3fb2a57a374c1f15825e507c08d3f8f9aebfbb73086d3b8439c6a02"
+  },
+  "claims": []
+}

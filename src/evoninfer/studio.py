@@ -32,6 +32,7 @@ from evoninfer.evaluation import Runs
 from evoninfer.http import Handler, LoopbackServer, RequestError
 from evoninfer.setup import Setup
 from evoninfer.store import Store
+from evoninfer.usage import PERIODS
 
 STATIC = Path(__file__).parent / "static"
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -39,6 +40,7 @@ ASSETS = {
     "app.js",
     "ui.js",
     "views.js",
+    "usage.js",
     "dialogs.js",
     "settings.js",
     "setup.js",
@@ -220,6 +222,16 @@ class StudioHandler(Handler):
     def action(self, method, route):
         store = self.server.store
         conn = self.server.connection
+        if method == "GET" and route.startswith("/api/usage/"):
+            days = route.removeprefix("/api/usage/")
+            if days not in {str(value) for value in PERIODS}:
+                raise ValueError("Choose a supported usage period")
+            return conn.request("/nano/usage/" + days)
+        if method == "POST" and route == "/api/engine/start":
+            self.body(1024)
+            return self.server.setup.start_saved()
+        if method == "POST" and route == "/api/engine/restart":
+            return self.server.setup.restart(self.body(2048))
         if route == "/api/bot" and method == "GET":
             return self.server.bot.status()
         if route == "/api/bot/reconnect" and method == "POST":
@@ -232,9 +244,14 @@ class StudioHandler(Handler):
         if route == "/api/settings/mode" and method == "POST":
             mode = self.body(1024).get("mode")
             if mode not in ("bot", "server"):
-                raise ValueError("Choose EvonBot or EvonInfer")
+                raise ValueError("Choose Work or Server")
             store.set("studio_mode", mode)
             return {"mode": mode}
+        if route == "/api/settings/workspace-guide" and method == "POST":
+            if self.body(1024).get("seen") is not True:
+                raise ValueError("Expected a completed workspace guide")
+            store.set("workspace_guide_seen", True)
+            return {"seen": True}
         if route == "/api/settings/tone" and method == "POST":
             tone = self.body(1024).get("tone")
             if tone not in ("dark", "light", "system"):
@@ -318,8 +335,11 @@ class StudioHandler(Handler):
                     **preferences.read(store),
                     "material": store.setting("workspace_material", "system"),
                     "mode": store.setting("studio_mode", "bot"),
+                    "workspace_guide_seen": store.setting(
+                        "workspace_guide_seen"
+                    ),
                     "tone": store.setting("workspace_tone", "dark"),
-                    "defaults": preferences.DEFAULTS,
+                    "defaults": preferences.defaults(),
                     "keys": keys.catalog(store)
                     if conn.credentials()[0]
                     == store.setting(
@@ -364,7 +384,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.1.0",
+                version="0.2.0",
             )
         if method == "GET" and route == "/api/diagnostics":
             try:

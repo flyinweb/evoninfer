@@ -1,0 +1,27 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-prefill-kernels",
+  "baseline": "Release-source worker df91bfec5fe203e987b37652f570b8da4584537a6ec86dc7d24d39805a9ce619, current embedded M2 Max archive and 2048-row preset. Its complete four-client control passed 64/64 at 43.23684 correct jobs/min. The new product target is an additional 40 percent, or 60.53158 correct jobs/min on those same 64 tickets.",
+  "change": "Replace only the pinned gate/up sorted64 shader with a barrier-free SIMD-register implementation. Keep actual Q4 codes, BF16 affine parameters, FP32 multiply-accumulation, SwiGLU and all eight selected experts. Separately compare the original kernel with a 4096-row chunk to measure tile geometry without changing its arithmetic implementation.",
+  "hypothesis": "On the 38-core M2 Max, removing gate/up threadgroup staging or avoiding an extra cold prompt chunk can lower long-prefill time while retaining the same outputs. A source-level optimization may lose on this GPU.",
+  "metric": "Measure native prefill seconds for every complete frozen input after a recorded warmup. Compare full-vocabulary FP32 fingerprints, token IDs, actual prefilled row counts and archive hits/misses. Report long and short inputs separately. Only a complete same-build paired Agent trial can qualify the additional 40 percent.",
+  "controls": "On the same 96 GiB M2 Max, run fresh workers and empty caches in control, register, large-chunk, large-chunk, register, control order, one at a time. Render the seed-1208 CI selection through the serving tokenizer. Use identical token prefixes of lengths 31, 511, 512, 2048 and the complete request, with reset and exactly one greedy generated token, serial verification and fixed adaptive-cut policy. Keep startup and logit export outside the native prefill clock. Keep failed warmups and incomplete arms. Verify pinned model files and both worker, archive and fusion identities.",
+  "decision_rule": "A candidate is eligible for performance promotion only if both blocks preserve full logits and the selected ID for every input and improve pooled long prefill in both blocks. The 31 and 511 token controls use the incumbent kernel. Diagnose bit or accuracy changes against control/control variation. Run the best supported candidate through a real matched Agent comparison; log negative results and never advertise kernel-only timing as an Agent gain. For full qualification require an extra 40 percent versus the current EvonInfer, every correctness floor, independent repetitions, and no P95 regression.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "candidate_worker": "${EVON_GATE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "candidate_manifest": "${EVON_GATE_BUILD}/bundle/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "candidate_library": "${EVON_GATE_BUILD}/bundle/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "kernel": "scripts/experiments/m2max_register_gate.metal",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "driver": "scripts/measure_m2_prefill.py",
+    "release_source_control": "docs/evidence/m2max-candidate-release-source-timing.json"
+  },
+  "retain_inputs": ["reference_worker", "candidate_worker", "fusion", "candidate_library"],
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_prefill.py", "--output", "{output}"]
+}

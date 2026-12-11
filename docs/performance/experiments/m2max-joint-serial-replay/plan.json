@@ -1,0 +1,47 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-joint-serial-replay",
+  "baseline": "The frozen release-source M2 Max profile measured 64/64 at 43.23684 correct jobs/min with four clients. The absolute pooled target for an additional 40 percent is 60.53158. Run a fresh control beside the candidate for each seed.",
+  "change": "Keep the bounded causal suffix validation on this Qwen4/M2 Max. On a joint miss restore the scoped prefix and replay with the canonical one-row target only. Disable draft, hint and lookup speculation on that rejected request. Leave generic and matched requests on their original paths.",
+  "hypothesis": "Amortizing the repeated target weight reads, projection launches and rollback tape across a short prompt and its predictable response can lower four-client wall time while retaining all grades. The target may choose a different token with the wider floating-point shape.",
+  "metric": "Record the verified-token checks, independent continuations, every live API case, fresh and historical correct jobs per wall minute and P95. Expose joint attempts and elapsed time per request. Reject numerically different follow-up states for promotion even if collecting internal latency to assess engineering value.",
+  "controls": "The fresh timed control uses the normal production DFlash2 policy, not the serial diagnostic. Before timing, run two independent incumbent one-row target oracles and two candidate workers in reversed order. Use the exact match and both deliberately wrong hints, check the 34 original target IDs, accepted counts, absence of speculative work on misses, next four IDs and committed positions. Time eight normal matched API seeds only after the target rejects both wrong proposals and returns the frozen first response.",
+  "decision_rule": "Stop before timing if a wrong proposed response is accepted or the fallback is speculative. A divergent continuation blocks promotion; when all first responses and rollback checks are exact the internal crossover can still measure the cost. All 64 passes, extra 40 percent per cohort vs both controls, P95 floors, independent repeats and broad quality are mandatory for a production claim.",
+  "inputs": {
+    "reference_worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "reference_manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference_library": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "fusion": "${EVON_BASE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "control": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "driver": "scripts/measure_m2_agent.py",
+    "candidate_worker": "${EVON_JOINT_BUILD}/native/bin/nano",
+    "candidate_manifest": "${EVON_JOINT_BUILD}/bundle/manifest.json",
+    "candidate_library": "${EVON_JOINT_BUILD}/bundle/pipelines.metallib",
+    "patch": "scripts/experiments/m2max_joint_suffix.patch",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "oracle": "scripts/experiments/joint_verify.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "replay_patch": "scripts/experiments/m2max_serial_replay.patch"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_agent.py",
+    "--candidate",
+    "serial-replay",
+    "--output",
+    "{output}"
+  ],
+  "retain_inputs": [
+    "candidate_worker",
+    "candidate_library"
+  ]
+}

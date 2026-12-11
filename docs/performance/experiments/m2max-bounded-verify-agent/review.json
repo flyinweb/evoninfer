@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T001009Z-e30ddb65": "5072b58dd0002991e5331c3c6c60a02de8f074c7e91a1df46a2112ac969353b4"
+  },
+  "observation": "Both policies passed 8/8 warmups and 64/64 tickets, including all 256 distinct traced HTTP calls across the two arms. Development changed from 41.211 to 41.036 correct jobs/min (-0.42%), holdout from 37.017 to 36.924 (-0.25%), and pooled from 39.001 to 38.872 (-0.33%). P95 grew from 8.181 to 8.708 s on development and 9.007 to 9.390 s on holdout. The candidate actually bounded 101 target verifications and zero input prefills; the original bounded neither. It emitted 3681 versus 3695 tokens and needed 405 versus 369 speculative batches. A single JSON repair in the control was absent from the candidate. Candidate native decode phase sums fell 32.933 to 31.895 s while prefill phase sums rose 62.894 to 64.594 s.",
+  "limits": "Five of eight timed arms for each policy were externally contended. Both profiles used the stable vector gate and verified-argument proposal on the exact same opt-in experimental build. A single successful frozen tool trajectory and a loaded four-client service crossover cannot establish general numerical stability, historical peak repeatability or a throughput improvement.",
+  "lesson": "The more stable target shape fixed the measured vocabulary drift without sacrificing a CI grade, yet shorter verification used 36 more speculative batches and failed both tail requirements. Keep it as a correctness reference. The dominant cold and short native work still needs faster execution.",
+  "next": "Check independent tools, code, GSM8K, long-iteration and recurrent cases against this exact service worker. Isolate the full-width grouped projections to seek equivalent numerical stability without shortening the verifier.",
+  "evidence": {
+    "docs/performance/experiments/m2max-bounded-verify-agent/attempts/20261211T001009Z-e30ddb65/cases.json": "08464f14d84377359cfbd9ff5ed5a86a3c4b8d5cdcac23f2f4de929d48cfdc15"
+  },
+  "claims": []
+}

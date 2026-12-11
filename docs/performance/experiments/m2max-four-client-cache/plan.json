@@ -1,0 +1,11 @@
+{
+  "origin": "reconstructed",
+  "workload": "ci-four-v1",
+  "baseline": "Stock nanoattention 0.3.77 with a fresh 12 GiB cartridge cache and the same checkpoint revisions. Every pair has new candidate and control processes.",
+  "change": "The agent profile combined an exact system/tool boundary checkpoint, target-verified proposals, bounded continuation repair and an M2 Max bundle. Compare the whole profile and retain the checkpoint-only pilot.",
+  "hypothesis": "Caching the stable prompt boundary should eliminate repeated prefill. Correct tool and receipt delivery should improve usable throughput.",
+  "metric": "Correct CI jobs per minute, P95 ticket wall time, preservation of every previously passing case and the full per-cohort 40 percent gain requirement.",
+  "controls": "The same 38-core 96 GiB M2 Max, MLX Q4 and DFlash2 revisions. Four clients run eight jobs per seed. Freeze case fingerprints, grader, reasoning, warmup and seed groups. Preserve paired raw rows including errors and retries.",
+  "decision_rule": "Keep the profile experimental if any frozen cohort misses the throughput target or broad quality checks regress.",
+  "missing_at_measurement": "A full profile comparison and some isolated pilot records survive. The combined run cannot determine how much of its gain came from each constituent change. Thermal and power snapshots for each arm were unavailable."
+}

@@ -1,0 +1,40 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-qwen4-q4-shared-projection-apple-cpu-metal",
+  "baseline": "Use the original production FP32 64x32 Q4 tile with the real 8192 by 2048 layer-zero QKV. Its contribution at the two real cold Agent boundaries was about 21% and 18% of profiled GPU time. The earlier expanded FP32 Metal tile was slower. Bind exact weight tensors and six complete output hashes to that independent evidence.",
+  "change": "Compare the Q4 GPU tile to Apple MPS dense Float32 GEMM, Accelerate SGEMM, and concurrent CPU/GPU partitions: SGEMM produces the first 1/8 or 1/4 of independent output columns and Metal computes all remaining columns with the original production tile. Use disjoint output buffers, wait for both and include each row copy in hybrid wall time. The immutable row-major FP32 view is expanded once with the actual 4-bit nibbles and BF16 scale and bias.",
+  "hypothesis": "Offloading independent columns to the CPU matrix library could exploit otherwise unused hardware during a long GPU-bound shared projection. Its CPU time, host submission, memory bandwidth or output merge may outweigh any benefit. The MPS FP32 control tests whether the pure GPU implementation already dominates at these real sizes.",
+  "metric": "Measure wall-clock completion including the hybrid merge, GPU hardware duration, synchronous BLAS duration, preparation time, memory bytes and complete floating-point output for each real width and every warmup/timed route. Compare changed FP32 words, max absolute error, relative L2 and per-row top output ID. Retain distinct worker orders and source/output digests.",
+  "controls": "Run two fresh processes using the independently registered signed synthetic activations in opposite width/order. Test 512, 1189 and 2048 rows. Get one native reference, one warmup per route, then four counterbalanced repetitions per route and width. Exact original weight hashes, all 8192 columns and two independently measured real cold widths are mandatory. Use only one model lease and record background work. CPU code uses the system Accelerate implementation; this does not identify a particular CPU instruction or coprocessor.",
+  "decision_rule": "Require both 1189 and 2048 shapes to improve wall throughput by at least 10% in both independent workers before spending on a service integration. Require finite outputs, unchanged per-row top features, relative L2 no larger than 1e-5 and max absolute error no larger than 1e-4; record bit differences explicitly. A projection satisfying those conditions still must pass complete end-to-end target, draft, Agent and quality gates. No public speedup.",
+  "inputs": {
+    "driver": "scripts/measure_m2_cooperative_projection.py",
+    "probe": "${EVON_M2_COOPERATIVE_PROBE}",
+    "swift": "scripts/experiments/m2max_cooperative_projection.swift",
+    "shader": "scripts/experiments/m2max_cooperative_projection.metal",
+    "reference_core": "native/nanoattention/src/mega/qwen4.metal",
+    "unroll": "native/nanoattention/src/mega/mlx.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "hardware": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "kernel_attribution": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "original": "docs/performance/experiments/m2max-shared-weight-expansion/attempts/20261210T223507Z-2d4d3691/cases.json",
+    "source_extract": "scripts/measure_m2_expanded_shared.py",
+    "original_wrapper": "scripts/experiments/m2max_expanded_shared.metal"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_cooperative_projection.py",
+    "--reference",
+    "docs/performance/experiments/m2max-shared-weight-expansion/attempts/20261210T223507Z-2d4d3691/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

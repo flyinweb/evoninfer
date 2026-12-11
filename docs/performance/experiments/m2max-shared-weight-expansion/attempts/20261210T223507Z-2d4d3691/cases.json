@@ -1,0 +1,565 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "probe_sha256": "72429b7cd604a5d34f11497ad77f51e607a8c3f2450d3ab208142ff03521822f",
+  "workers": [
+    {
+      "order": "forward",
+      "outside_before": {
+        "total_cpu_pct": 843.8,
+        "max_cpu_pct": 836.8
+      },
+      "events": [
+        {
+          "device": "Apple M2 Max",
+          "event": "prepared",
+          "expanded_bytes": 67108864,
+          "packed_bytes": 9437184,
+          "prepare_gpu_ms": 0.6964579224586487,
+          "reverse": false
+        },
+        {
+          "compared": 16777216,
+          "different": 0,
+          "event": "weights"
+        },
+        {
+          "event": "warmup",
+          "expanded": false,
+          "gpu_ms": 3.6372914910316467,
+          "rows": 512
+        },
+        {
+          "event": "warmup",
+          "expanded": true,
+          "gpu_ms": 5.323499441146851,
+          "rows": 512
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 4194304,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 2.6741251349449158,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 5.306333303451538,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 5.555124953389168,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 3.0278749763965607,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 5.640124902129173,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 3.0089998617768288,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 3.2037077471613884,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 5.389416590332985,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 512,
+          "sha256": "ed53fff906364d2cd568022017a0ee4013acbacc335036c84e46de929826d661"
+        },
+        {
+          "event": "warmup",
+          "expanded": false,
+          "gpu_ms": 7.779874838888645,
+          "rows": 1189
+        },
+        {
+          "event": "warmup",
+          "expanded": true,
+          "gpu_ms": 12.290333397686481,
+          "rows": 1189
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 9740288,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 6.68562576174736,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 11.821874417364597,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 10.628500021994114,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.8329997807741165,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 9.898249991238117,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.480999894440174,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.34112548828125,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 9.39900055527687,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 1189,
+          "sha256": "24ff978c220944057787d4b6d8f8554bb59090b99cf2984d29ce5b9997918dcc"
+        },
+        {
+          "event": "warmup",
+          "expanded": false,
+          "gpu_ms": 7.178625091910362,
+          "rows": 2048
+        },
+        {
+          "event": "warmup",
+          "expanded": true,
+          "gpu_ms": 16.44974946975708,
+          "rows": 2048
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 16777216,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.204541936516762,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.87075011432171,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.150500625371933,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.177583873271942,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.529500484466553,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.175999693572521,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.2113750502467155,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.705375164747238,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 2048,
+          "sha256": "908b1874fd2e9362d7681298bd2a2f89529c95da660c218303e4859686d0c22a"
+        }
+      ],
+      "exit_code": 0,
+      "outside_after": {
+        "total_cpu_pct": 983.1,
+        "max_cpu_pct": 944.2
+      }
+    },
+    {
+      "order": "reverse",
+      "outside_before": {
+        "total_cpu_pct": 983.1,
+        "max_cpu_pct": 944.2
+      },
+      "events": [
+        {
+          "device": "Apple M2 Max",
+          "event": "prepared",
+          "expanded_bytes": 67108864,
+          "packed_bytes": 9437184,
+          "prepare_gpu_ms": 0.6944173946976662,
+          "reverse": true
+        },
+        {
+          "compared": 16777216,
+          "different": 0,
+          "event": "weights"
+        },
+        {
+          "event": "warmup",
+          "expanded": true,
+          "gpu_ms": 18.932749517261982,
+          "rows": 2048
+        },
+        {
+          "event": "warmup",
+          "expanded": false,
+          "gpu_ms": 7.1679577231407166,
+          "rows": 2048
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 16777216,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.697250306606293,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.189916446805,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.173917256295681,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.531833447515965,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.172749377787113,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.88924990594387,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 16.734416596591473,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 7.173750549554825,
+          "rows": 2048,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 2048,
+          "sha256": "00b8cb4f7f0c6fe8e6e257a7d82b2f1f814ecf65d6c5684efdcdbb6642cbb11f"
+        },
+        {
+          "event": "warmup",
+          "expanded": true,
+          "gpu_ms": 9.8213329911232,
+          "rows": 1189
+        },
+        {
+          "event": "warmup",
+          "expanded": false,
+          "gpu_ms": 4.296333529055119,
+          "rows": 1189
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 9740288,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 9.700874797999859,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.310457967221737,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.302999936044216,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 10.294999927282333,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.30462509393692,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 10.139250196516514,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 10.29600016772747,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 4.301874898374081,
+          "rows": 1189,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 1189,
+          "sha256": "53b9b26eea2a4bf71da93b07ff8bb4163ae71fc052cf4a4965f6cebdc6c711f8"
+        },
+        {
+          "event": "warmup",
+          "expanded": true,
+          "gpu_ms": 4.471125081181526,
+          "rows": 512
+        },
+        {
+          "event": "warmup",
+          "expanded": false,
+          "gpu_ms": 1.8746256828308105,
+          "rows": 512
+        },
+        {
+          "event": "oracle",
+          "finite": true,
+          "output_count": 4194304,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 4.362458363175392,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 1.8706247210502625,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 1.867249608039856,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 4.448791965842247,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 1.875416375696659,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 4.5797498896718025,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": true,
+          "gpu_ms": 4.3669575825333595,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "timing",
+          "expanded": false,
+          "gpu_ms": 1.8648747354745865,
+          "rows": 512,
+          "same_bits": true
+        },
+        {
+          "event": "complete",
+          "rows": 512,
+          "sha256": "9ecfb5a987b0257be39c95bd99aa20c23e12378aa8a0af91ad58c4cd73412a89"
+        }
+      ],
+      "exit_code": 0,
+      "outside_after": {
+        "total_cpu_pct": 1002.9,
+        "max_cpu_pct": 921.9
+      }
+    }
+  ],
+  "shader_sha256": "6081a10f6fcd4275b41bc4c7d02a5af3e76ab5c019745eaf44b8f831ade356ef",
+  "tensors": {
+    "model.layers.0.linear_attn.in_proj_qkv.weight": {
+      "shard": "model-00001-of-00007.safetensors",
+      "sha256": "283a8d902b93b3b05e2af432e45c0f5de9102289615840fd29122b904d6e804b",
+      "bytes": 8388608
+    },
+    "model.layers.0.linear_attn.in_proj_qkv.scales": {
+      "shard": "model-00001-of-00007.safetensors",
+      "sha256": "0c80c13ed1d14433ddb24547444e96fe5e9d2a1f0bebfa45fcf3b3f5cf610851",
+      "bytes": 524288
+    },
+    "model.layers.0.linear_attn.in_proj_qkv.biases": {
+      "shard": "model-00001-of-00007.safetensors",
+      "sha256": "316e8c768d6585f638f71cc123f303c0ae1fd702bd03fbb405a8c4f54375c91a",
+      "bytes": 524288
+    }
+  }
+}

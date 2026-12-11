@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-numeric-contract",
+  "baseline": "On gsm-111 two ordinary MMA workers returned the same passing reply, and two vector workers returned the same failing reply, all on identical input and with 166 generated tokens. The answer is 16. The grader requires an exact final numeric response.",
+  "change": "Run the same ordinary API job in six new source processes, original/vector/serial/serial/vector/original. For the two serial arms select the original gate and send verify_cap=1 as an explicit diagnostic control. Extract the numeric literals on the final visible line and the index and IDs of the first difference in the tokenizer encoding of API-visible content. Preserve the unchanged grade.",
+  "hypothesis": "The strict grade may reflect a changed numerical answer, formatting, or both. A separately verified one-token target reference can show which observed answer it agrees with on this prompt. It may itself return a different reply.",
+  "metric": "Original grader verdict, terminal numeric literal, format flags, per-call input and reply hashes, visible token counts and first differing visible token, warmup and actual native gate counters. Exclude private reasoning text from the ledger.",
+  "controls": "Use the identical frozen target and draft, same four client throughput source profile and real API, reasoning off, unchanged GSM8K question with its required delimiter and 1536 completion cap, one active client here. Keep the independent workers and order. Validate the question fingerprint and compare returned messages to the previous full-suite pair. The serial reference changes only the verification cap.",
+  "decision_rule": "Call the earlier failure a repeated numeric substitution only if both ordinary controls and both vector workers reproduce their reviewed replies and the terminal numbers differ. Report a formatting loss separately if the number matches the expected answer despite a failed grader. If a reduced-scope process changes the earlier reply, retain it and limit the attribution. The visible token position is not a native verifier instruction trace and these observations cannot qualify a speedup.",
+  "inputs": {
+    "worker": "${EVON_EIGHT_BUILD}/native/bin/nano",
+    "manifest": "${EVON_EIGHT_BUILD}/bundle/manifest.json",
+    "library": "${EVON_EIGHT_BUILD}/bundle/pipelines.metallib",
+    "fusion": "${EVONINFER_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "fixtures": "src/evoninfer/data/datasets/agent-tools.json",
+    "math": "src/evoninfer/data/datasets/gsm8k.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "driver": "scripts/measure_m2_numeric_contract.py",
+    "launcher": "scripts/measure_m2_recurrent_source.py",
+    "grader": "src/evoninfer/evaluation.py",
+    "telemetry": "scripts/measure_m2_gate_agent.py",
+    "policy": "scripts/experiments/verified_argument.py",
+    "fingerprints": "scripts/recurrent_agent.py",
+    "reference": "docs/performance/experiments/m2max-gate-quality-replay/attempts/20261210T220343Z-85a33b0b/cases.json",
+    "matched_runner": "scripts/measure_m2_quality_replay.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_numeric_contract.py",
+    "--replay",
+    "docs/performance/experiments/m2max-gate-quality-replay/attempts/20261210T220343Z-85a33b0b/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

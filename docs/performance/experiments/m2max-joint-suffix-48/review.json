@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261210T200159Z-51c27a85": "10ed6430fee2366cb1846935a94666a1c7adc26e284768ddca0eb69b1240d564"
+  },
+  "observation": "The ordinary call contains 34 native IDs. The fused pass checked all 34 ID predictions, including EOS, and its continuation matched the reference. A wrong first ID triggered rollback and both turns matched. A wrong late ID also triggered rollback and reproduced the 34-token tool call and committed positions, but its next four generated IDs had a different fingerprint (a929fa3a vs ba79c559). The prospective oracle stopped the timed Agent crossover.",
+  "limits": "The divergent follow-up was observed once and does not identify a corrupted tensor or a particular GPU operation. Both positions matched and all embedded pipeline checks passed. No agent rate for this native implementation is qualified.",
+  "lesson": "A correct current reply and a correct KV position do not prove the next turn is intact. Compare the live target state, physical draft rings and full-vocabulary continuation scores as well as the visible reply.",
+  "next": "Run the same forced late mismatch in independently launched control/joint/joint/control order. Capture target tensors and draft fingerprints at the boundary to distinguish incumbent numerical variation from rollback divergence.",
+  "evidence": {
+    "docs/performance/experiments/m2max-joint-suffix-48/attempts/20261210T200159Z-51c27a85/cases.json": "efac3c73bc5b4a9203edbc407178a67dec4de66521dd96bf06adf1305d24caf7"
+  },
+  "claims": []
+}

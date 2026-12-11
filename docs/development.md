@@ -67,7 +67,7 @@ To verify the EvonBot integration with a local test backend, install Chromium wi
 
 ## Desktop distribution
 
-Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness executable and its native helpers, compiled local engine and version-pinned uv launcher. Build the native engine before packaging Desktop. The wizard prepares the locked inference environment and selected weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
+Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness plugins, standalone Node and native helpers, compiled local engine, CPython 3.12.13 and the hash-locked inference wheels. To reproduce the release target, run `python scripts/build_native.py --portable` and set `EVONINFER_BUILD="$PWD/.build/portable"` when building the desktop app. Runtime downloads happen on the build machine. The installed wizard can reuse model files offline or download weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
 
 For a public release, sign the application and nested executable with the maintainer's Developer ID, enable the hardened runtime, notarize the distribution and staple the ticket. Test on a second clean Mac. Credentials and release authority stay with the maintainer. [Tauri macOS distribution](https://v2.tauri.app/distribute/macos-application-bundle/)
 
@@ -81,7 +81,7 @@ For a public release, sign the application and nested executable with the mainta
 | GPU counters show dashes | Complete one generation and refresh diagnostics. External OpenAI-compatible endpoints may expose only models. |
 | Model files or native components are missing | Run `evoninfer doctor`, verify paths, and build or fetch the indicated component. |
 | Queue returns 429 | Respect Retry-After and reduce simultaneous active clients. |
-| Code grading unavailable in desktop | Install the macOS Command Line Tools and reopen the app. |
+| Code grading unavailable in desktop | Enable code tests for the session and verify the signed app contains its bundled Python runtime. |
 | A result stopped early | Inspect HTTP status, output cap, end condition and per-case traces. Interrupted runs remain visible in the journal. |
 
 ## Upgrading an earlier local build
@@ -90,8 +90,20 @@ The desktop application is **EvonWork**. Its workspaces are **EvonBot** and **Ev
 
 The original `NANOAGENT_HOME`, `NANOAGENT_API_URL`, `NANOAGENT_BUILD` and `NANOATTENTION_API_KEY` environment variables remain supported. Explicit EvonInfer settings take priority. The checkpoint and cache settings used by the native runtime retain their documented names.
 
-For direct distribution, store notarization credentials with Apple's `notarytool` in the maintainer's keychain. Supply the certificate selector and keychain profile name to the build. The builder signs the frozen Python dependencies, bundled engine, helpers, V8 process and app, then signs, submits, staples and assesses the disk image. It writes the accepted image and its post-stapling checksum under `dist/distribution`. Development builds use `make desktop`. [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) · [PyInstaller code signing](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing)
+For direct distribution, store notarization credentials with Apple's `notarytool` in the maintainer's keychain. Supply the certificate selector and keychain profile name to the build. The builder signs the frozen Python dependencies, bundled engine, helpers, V8 process and app. The builder starts the sealed Python host, checks its bundled fixtures and opens an actual offline EvonBot web session. It signs the Bot’s native addons with the same Developer ID as Node and keeps macOS library validation enabled. The builder then signs, submits, staples and assesses the disk image. It writes the accepted image and its post-stapling checksum under `dist/distribution`. Development builds use `make desktop`. [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) · [PyInstaller code signing](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing)
 
 ```sh
 uv run --locked --group desktop python scripts/build_desktop.py --developer-id auto --notary-profile evonwork
 ```
+
+To verify a release on a fresh Apple silicon Mac, upload the stapled disk image to a draft GitHub release. Open the **Native Metal qualification** workflow and enter the asset ID and its post-stapling SHA-256. The hosted macOS job checks the download, Gatekeeper and the notarization ticket, mounts the image read-only and starts both bundled runtimes. Leave both inputs empty to run the existing inference qualification on the Metal host.
+
+### Desktop software updates and availability
+
+Signed Mac distributions include Sparkle 2.10.1. Use **EvonWork → Check for Updates…** for a manual check and **Software Update Settings…** to change daily checks and background downloads. A verified background download waits for normal app termination. Let running tasks finish before choosing Quit or explicitly choosing Install and Relaunch in a manual update. The update replaces the application bundle. Workspaces, user settings, credentials, model weights and caches are stored outside it. A Mac with no internet can use its installed build and existing local weights.
+
+The native window supervises a single local console child. An unexpected exit triggers retries after 1, 3 and 10 seconds. Two minutes of healthy service resets the retry budget. After repeated failures, choose **View → Retry Local Service**. A new host issues its own loopback session ticket. Check the persisted conversation before resuming any interrupted task. Tool calls are never automatically replayed.
+
+The Sparkle SDK is verified against its pinned release SHA-256. Distribution builds sign the nested updater and ship its license. Give each release a unique, increasing build number in `scripts/desktop_updates.py`. Generate the signed feed from the final stapled disk image with `python scripts/desktop_updates.py dist/distribution/EvonWork-VERSION-arm64.dmg`. Use the existing release signing key in the macOS Keychain. Publish the feed at its configured HTTPS address only after the signed disk image is publicly available. The signed feed and enclosure are verified before installation. Preview 1 users must install an updater-enabled DMG once.
+
+The website release runbook in [the website README](../website/README.md) checks the signed installer’s usability, verifies its GitHub Release and checks the public deployment. Performance studies have a separate evidence workflow.

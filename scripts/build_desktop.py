@@ -1,6 +1,7 @@
 """Build and verify the standalone Apple silicon client and its disk image."""
 
 import argparse
+import atexit
 import hashlib
 import os
 import platform
@@ -10,12 +11,14 @@ import sys
 import tempfile
 from pathlib import Path
 
+import bundle_bot_runtime
+import desktop_updates
 import sign_desktop
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 NAME = "EvonWork"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 
 def main():
@@ -28,6 +31,11 @@ def main():
     )
     parser.add_argument(
         "--notary-profile", help="Name of a stored notarytool keychain profile"
+    )
+    parser.add_argument(
+        "--notary-keychain",
+        type=Path,
+        help="Keychain file containing the notarytool profile",
     )
     args = parser.parse_args()
     if (
@@ -62,13 +70,12 @@ def main():
     def run(cmd, cwd=ROOT):
         subprocess.run([str(i) for i in cmd], cwd=cwd, env=env, check=True)
 
-    from deepseek_harness_runtime import bundled_runtime_path
+    kit = None
+    if identity:
+        kit = desktop_updates.sdk(work)
+        atexit.register(shutil.rmtree, kit, ignore_errors=True)
+        env["EVONWORK_SPARKLE_DIR"] = str(kit)
 
-    # Keep the standalone Node binary and its native helpers outside the one-file
-    # Python executable. Studio startup never extracts or launches the agent.
-    shutil.copytree(
-        bundled_runtime_path().parent, resources / "harness", dirs_exist_ok=True
-    )
     # Keep inference in a separate process from the Studio host.
     excluded = [
         "evoninfer.engine",
@@ -125,11 +132,12 @@ def main():
     run([resources / "evoninfer-client-host", "selftest"])
     if args.host_only:
         return
+    bundle_bot_runtime.bundle(work)
     run(
         [
             sys.executable,
             ROOT / "scripts/bundle_setup_engine.py",
-            resources,
+            work,
             work,
         ]
     )
@@ -157,7 +165,23 @@ def main():
         volume.mkdir()
         app = volume / source.name
         run(["/usr/bin/ditto", source, app])
+        run(
+            [
+                "/usr/bin/ditto",
+                work / "harness",
+                app / "Contents/Resources/harness",
+            ]
+        )
+        # Copy the complete runtime tree with its native permissions and links.
+        run(
+            [
+                "/usr/bin/ditto",
+                work / "local-engine",
+                app / "Contents/Resources/local-engine",
+            ]
+        )
         if identity:
+            desktop_updates.configure(app, kit, run)
             sign_desktop.sign_app(app, identity, stage, run)
         else:
             run(
@@ -171,10 +195,20 @@ def main():
                 ]
             )
             run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])
+        run(
+            [
+                sys.executable,
+                ROOT / "scripts/check_desktop_runtime.py",
+                app / "Contents/Resources",
+            ]
+        )
         (volume / "Applications").symlink_to(
             "/Applications", target_is_directory=True
         )
-        image = stage / f"{NAME}-{VERSION}-arm64.dmg"
+        image = (
+            stage
+            / f"{NAME}-{desktop_updates.RELEASE if identity else VERSION}-arm64.dmg"
+        )
         run(
             [
                 "/usr/bin/hdiutil",
@@ -193,7 +227,7 @@ def main():
         run(["/usr/bin/hdiutil", "verify", image])
         if identity:
             submission = sign_desktop.notarize(
-                image, identity, args.notary_profile, run
+                image, identity, args.notary_profile, run, args.notary_keychain
             )
             print(f"Apple accepted submission {submission}")
         with image.open("rb") as stream:

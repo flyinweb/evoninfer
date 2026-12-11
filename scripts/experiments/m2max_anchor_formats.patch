@@ -1,0 +1,64 @@
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -55,0 +56 @@
++    hint_alternatives: []const []const u32 = &.{},
+@@ -124,0 +126,2 @@
++    hint_anchor_count: usize = 0,
++    hint_anchor_choice: usize = 0,
+@@ -207 +210 @@
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_alternatives", "hint_after_start", "moe_mode", "route_probe", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+@@ -224,0 +228,12 @@
++    }
++    var alternatives: []const []const u32 = &.{};
++    if (object.get("hint_alternatives")) |v| {
++        if (v != .array or v.array.items.len == 0 or v.array.items.len > 3 or hint.len < 3) return error.InvalidDraftBlock;
++        const suggestions = try a.alloc([]const u32, v.array.items.len);
++        for (v.array.items, suggestions) |entry, *suggestion| {
++            if (entry != .array or entry.array.items.len < 3 or entry.array.items.len > 64) return error.InvalidDraftBlock;
++            const ids = try a.alloc(u32, entry.array.items.len);
++            for (entry.array.items, ids) |item, *id| id.* = try jsonU32(item);
++            suggestion.* = ids;
++        }
++        alternatives = suggestions;
+@@ -249,0 +265 @@
++        .hint_alternatives = alternatives,
+@@ -283,0 +300,17 @@
++// Only an already-selected target token can choose a different hint. All subsequent
++// tokens still pass through the original greedy DFlash2 verifier and rejection logic.
++fn chooseHint(anchor: u32, primary: []const u32, alternatives: []const []const u32) usize {
++    if (primary.len > 0 and primary[0] == anchor) return 1;
++    for (alternatives, 0..) |hint, i| {
++        if (hint.len > 0 and hint[0] == anchor) return i + 2;
++    }
++    return 0;
++}
++
++test "real target anchor selects only a compatible format hint" {
++    const alternatives: []const []const u32 = &.{ &.{ 8, 2, 3 }, &.{ 7, 4, 3 } };
++    try std.testing.expectEqual(@as(usize, 1), chooseHint(7, &.{ 7, 1, 0 }, alternatives));
++    try std.testing.expectEqual(@as(usize, 2), chooseHint(8, &.{ 7, 1, 0 }, alternatives));
++    try std.testing.expectEqual(@as(usize, 0), chooseHint(5, &.{ 7, 1, 0 }, alternatives));
++}
++
+@@ -317,0 +351,6 @@
++    if (request.hint_alternatives.len != 0) {
++        if (request.hint_width < 3 or request.hint_after_start or request.max_thinking_tokens != 0) return error.InvalidDraftBlock;
++        for (request.hint_alternatives) |suggestion| {
++            for (suggestion) |id| if (id >= primary.program.meta.vocab) return error.InvalidDraftToken;
++        }
++    }
+@@ -488,0 +528 @@
++    var hint_anchor_choice: usize = 0;
+@@ -555,0 +596,5 @@
++                var suggestion = request.hint_ids;
++                if (sampler_val == null and phase == 0 and request.hint_alternatives.len > 0) {
++                    hint_anchor_choice = chooseHint(first_tok, suggestion, request.hint_alternatives);
++                    if (hint_anchor_choice > 1) suggestion = request.hint_alternatives[hint_anchor_choice - 2];
++                }
+@@ -565 +610 @@
+-                    .hint_ids = request.hint_ids, .hint_after_start = request.hint_after_start,
++                    .hint_ids = suggestion, .hint_after_start = request.hint_after_start,
+@@ -696,0 +742,2 @@
++        .hint_anchor_count = if (request.hint_alternatives.len > 0) 1 + request.hint_alternatives.len else 0,
++        .hint_anchor_choice = hint_anchor_choice,

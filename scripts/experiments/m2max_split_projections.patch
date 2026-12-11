@@ -1,0 +1,28 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -215,0 +216,2 @@
++    split_projections: bool = false,
++    split_projection_calls: u64 = 0,
+@@ -1490,0 +1493,4 @@
++            .split_projections = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_SPLIT_PROJECTIONS") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+@@ -5873,3 +5879,6 @@
+-    // Only this row-independent projection changes geometry; other operators keep their normal rows.
+-    if (self.split_gate16 and self.eight_path == .vector and rows >= 9 and rows <= 16 and step == .hyper_down_gate) {
+-        self.split_gate16_calls += 1;
++    // Keep one full forward and split only independent rows in the selected operators.
++    const gate_split = self.split_gate16 and step == .hyper_down_gate;
++    const projection_split = self.split_projections and step == .projections;
++    if ((gate_split or projection_split) and self.eight_path == .vector and rows >= 9 and rows <= 16) {
++        if (gate_split) self.split_gate16_calls += 1;
++        if (projection_split) self.split_projection_calls += 1;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -132,0 +133 @@
++    split_projection_calls: u64 = 0,
+@@ -340,0 +342 @@
++    const projection_before = engine.split_projection_calls;
+@@ -714,0 +717 @@
++        .split_projection_calls = engine.split_projection_calls - projection_before,

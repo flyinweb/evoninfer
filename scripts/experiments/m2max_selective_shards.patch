@@ -1,0 +1,59 @@
+--- a/native/nanoattention/src/weights.zig
++++ b/native/nanoattention/src/weights.zig
+@@ -87,0 +88,2 @@
++const ShardViews = @import("evon_selective_shards.zig").Views;
++
+@@ -88,0 +91 @@
++    views: ?ShardViews = null,
+@@ -92,0 +96 @@
++        if (self.views) |*views| views.deinit() else self.buffer.deinit();
+@@ -94 +97,0 @@
+-        self.buffer.deinit();
+@@ -109,0 +113,4 @@
++    file_views: usize = 0,
++    mapped_bytes: usize = 0,
++    file_logical: usize = 0,
++    file_tensors: usize = 0,
+@@ -162,0 +170,17 @@
++        if (self.align_target_shards and std.c.getenv("EVON_M2_SELECTIVE_SHARDS") != null) {
++            var views = try ShardViews.init(self.allocator, ctx, mapping, &header, self.audit_copy);
++            errdefer views.deinit();
++            try self.shards.append(self.allocator, .{ .mapping = mapping, .header = header,
++                .buffer = views.hot orelse views.files.items[0], .views = views });
++            self.aligned_shards += 1;
++            self.aligned_tensors += views.binding.count();
++            self.copied_bytes += views.copied;
++            self.verified_bytes += views.verified;
++            self.padding_bytes += views.hot_padding;
++            self.file_views += views.files.items.len;
++            self.mapped_bytes += views.mapped;
++            self.file_logical += views.file_logical;
++            self.file_tensors += views.file_tensors;
++            self.bytes += mapping.bytes.len;
++            return;
++        }
+@@ -226 +250,3 @@
+-        for (self.shards.items) |shard| try ctx.resident(shard.buffer);
++        for (self.shards.items) |*shard| {
++            if (shard.views) |*views| try views.resident(ctx) else try ctx.resident(shard.buffer);
++        }
+@@ -237 +263,6 @@
+-                result = .{ .buffer = shard.buffer, .tensor = tensor };
++                if (shard.views) |*views| {
++                    const b = views.binding.get(name) orelse return error.MissingShardBinding;
++                    var t = tensor;
++                    t.offset = b.offset;
++                    result = .{ .buffer = b.buffer, .tensor = t };
++                } else result = .{ .buffer = shard.buffer, .tensor = tensor };
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -89,0 +90,4 @@
++    layout_file_views: usize = 0,
++    layout_file_bytes: usize = 0,
++    layout_file_logical: usize = 0,
++    layout_file_tensors: usize = 0,
+@@ -685,0 +690,4 @@
++        .layout_file_views = primary.store.file_views,
++        .layout_file_bytes = primary.store.mapped_bytes,
++        .layout_file_logical = primary.store.file_logical,
++        .layout_file_tensors = primary.store.file_tensors,

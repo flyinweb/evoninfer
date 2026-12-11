@@ -12,7 +12,7 @@ const controls = {
   port: ['API port', 'Loopback listener for the local engine.', 1, 65535],
   context: [
     'Context window',
-    'Prompt and completion combined, in tokens.',
+    'Token budget shared by messages, tool definitions and the model reply.',
     128,
     1048576,
   ],
@@ -97,6 +97,7 @@ export function settings(s) {
             <h2>Local inference</h2>
             ${btn('Model setup', 'navigate', 'layers', '', 'setup')}
           </div>
+          ${local && s.d.context ? html`<p class="settings-hint">Running context · ${s.d.context.toLocaleString('en-US')} tokens</p>` : ''}
           <div class="settings-group">
             ${['port', 'context', 'max_tokens', 'slots'].map((k) => field(k, p))}${choose('effort', 'Reasoning effort', 'Default for requests without an explicit effort.', ['off', 'low', 'high', 'xhigh'], p)}
           </div>`
@@ -254,9 +255,21 @@ export function settings(s) {
         ${form}
         <div class="profile-actions">
           <span id="save-state" aria-live="polite"
-            >${s.dirty ? 'Unsaved changes' : 'Saved settings apply at the next engine start.'}</span
-          ><button class="btn primary" type="submit">Save settings</button>
+            >${s.restarting ? 'Restarting the local engine…' : s.dirty ? 'Unsaved changes' : 'Saved settings apply at the next engine start.'}</span
+          >
+          <div class="actions">
+            <button
+              class="btn"
+              type="submit"
+              value="save"
+              ${s.restarting ? 'disabled' : ''}
+            >
+              Save settings
+            </button>
+            ${local && s.d.online && s.d.restart_supported ? html`<button class="btn primary" id="restart-engine" type="submit" value="restart" ${s.restarting ? 'disabled' : ''}>${s.dirty ? 'Save and restart' : 'Restart engine'}</button>` : local && !s.d.online ? btn('Start engine', 'start-local', 'refresh') : ''}
+          </div>
         </div>
+        ${local && s.d.online && !s.d.restart_supported ? html`<p class="settings-hint">This running server needs an engine update for in-app restart.</p>` : ''}
       </form>
       ${
         pane === 'memory' && local

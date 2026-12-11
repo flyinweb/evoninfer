@@ -20,7 +20,6 @@ const workloads = {
   long: 'Long conversations',
   parallel: 'Concurrent agents',
 };
-const shapes = { agent: [8192, 1], long: [16384, 1], parallel: [8192, 4] };
 let sequence = 0,
   poll;
 function metric(label, value, hint) {
@@ -46,8 +45,13 @@ function estimate(p) {
       <code>${p.endpoint}</code>. The current engine supplies its active
       configuration.
     </p>`;
+  const saved = p.snapshots.reduce(
+    (n, snapshot) =>
+      n + snapshot.files.reduce((total, f) => total + f.partial, 0),
+    0,
+  );
   return html`<div class="setup-stats">
-    ${metric('Model download', gib(p.download), 'Missing file bytes')}
+    ${metric('Model download', gib(p.download), `${saved ? gib(saved) + ' saved · ' : ''}Up to ${p.choice.download_workers} connections`)}
     ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
     ${metric('Weight files', gib(p.weights), p.choice.draft ? 'Target and DFlash2' : 'Target only')}
     ${metric('Engine budget', gib(p.budget), gib(p.headroom) + ' after weight files')}
@@ -169,7 +173,8 @@ function options(x) {
         <div class="setup-grid">
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
-          ${c.intent === 'verify' ? '' : html`<label class="setup-toggle"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
+          ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
+          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
           ${
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}
@@ -277,7 +282,7 @@ function review(x) {
             <div>
               <dt>Runtime</dt>
               <dd>
-                ${o.runtime_dependencies ? 'The included launcher prepares locked Python dependencies. First use may download runtime files in addition to the model.' : 'Use the installed inference runtime.'}
+                ${o.runtime_dependencies ? 'The included launcher prepares locked Python dependencies. First use may download runtime files in addition to the model.' : 'The inference runtime is already installed.'}
                 The engine started here closes with EvonWork.
               </dd>
             </div>
@@ -286,7 +291,7 @@ function review(x) {
     }
     ${c.intent === 'serve' ? html`<p class="setup-note">Disk prefix cache growth limit · ${gib(p.prefix_disk_bytes)}. This allowance is separate from the installation size.</p>` : ''}
     ${messages(p)}${files(p)}
-    ${p.experimental ? html`<label class="setup-toggle"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
+    ${p.experimental ? html`<label class="checkbox-field"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
     <div class="actions">
       ${btn('Back to choices', 'setup-back', null, '')}<button
         class="btn primary"
@@ -300,6 +305,7 @@ function review(x) {
 }
 function jobView(x) {
   const j = x.job,
+    resumable = j.state === 'paused' && j.choice.intent !== 'verify',
     r = j.result;
   return html`<section
     class="card inset setup-card"
@@ -332,7 +338,7 @@ function jobView(x) {
         : ''
     }
     <div class="actions">
-      ${j.state === 'running' ? btn(x.pausing ? 'Pause requested' : 'Pause setup', 'setup-pause', null, '') : btn(j.state === 'ready' ? 'Review choices' : 'Review and retry', 'setup-back', null, '')}
+      ${j.state === 'running' ? btn(x.pausing ? 'Pause requested' : 'Pause setup', 'setup-pause', null, '') : btn(j.state === 'ready' ? 'Review choices' : resumable ? 'Resume download…' : 'Review and retry', resumable ? 'setup-resume' : 'setup-back', null, '')}
       ${j.state === 'ready' && r ? btn('Open Playground', 'setup-playground', 'arrow', 'primary') : ''}
     </div>
   </section>`;
@@ -430,8 +436,8 @@ export async function open(s, ux) {
         draft: data.draft_recommended,
         kernel: 'auto',
         workload: 'agent',
-        context: 8192,
-        slots: 1,
+        context: data.workloads.agent[0],
+        slots: data.workloads.agent[1],
         total_mib: data.budget_mib,
       };
   s.setup = {
@@ -458,10 +464,10 @@ export async function update(s, ux, el) {
   c[name] =
     el.type === 'checkbox'
       ? el.checked
-      : el.type === 'number'
+      : el.type === 'number' || name === 'download_workers'
         ? Number(el.value)
         : el.value;
-  if (name === 'workload') [c.context, c.slots] = shapes[c.workload];
+  if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
   if (name === 'variant' && c.variant !== 'MLX Q4') {
     c.draft = false;
     c.kernel = 'auto';
@@ -505,8 +511,8 @@ export async function action(id, s, ux) {
     x.step = 'choose';
     await price(s, ux);
   }
-  if (id === 'setup-back') {
-    x.step = 'choose';
+  if (id === 'setup-back' || id === 'setup-resume') {
+    x.step = id === 'setup-resume' ? 'review' : 'choose';
     x.pausing = false;
     await price(s, ux);
   }

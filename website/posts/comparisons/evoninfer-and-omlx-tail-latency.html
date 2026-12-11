@@ -1,0 +1,15 @@
+<article date="2026-12-11" basis="Measured on M2 Max">
+<h1>EvonInfer and oMLX at the tail of a four-client queue</h1>
+<p class="dek">The two engines finished close to twelve correct CI tickets per minute in a December trial. Their slowest requests and their failures tell different stories.</p>
+<figure class="evidence"><a href="/assets/figures/omlx-dec10.png" aria-label="Open full-size figure"><img src="/assets/figures/omlx-dec10.png" width="1280" height="720" alt="P95 ticket latency for the December 10 packaged EvonInfer and oMLX runs." decoding="async"/></a><figcaption>On the same MLX target and draft, the P95 ticket took 22.07 seconds in the tested EvonInfer package and 42.75 seconds in oMLX. Each sample includes failures. <a href="https://github.com/flyinweb/evoninfer/blob/01bcdeceebb0be6b2790d86b2498b8996098d9e0/docs/evidence/macos-agent-peers.json">Source record</a></figcaption></figure>
+<h2>Hold the weights and caller fixed</h2>
+<p>On December 10 we tested the EvonInfer 0.1.0 packaged Metal engine and oMLX 0.8.6rc1 on a 96 GiB M2 Max with 38 GPU cores. Both loaded the same Qwen4 4-bit target and BF16 draft files. DFlash was enabled in oMLX, draft quantization was disabled, and its maximum context was 16,384 tokens. The caller used four clients, temperature zero and reasoning off.</p>
+<p>Each seed began with a fresh server and application cache, followed by one short warmup. The operating system file cache remained in place. All 32 input fingerprints can be checked against the same source work orders. This comparison uses the packaged engine recorded in that trial. Later EvonInfer source profiles have separate measurements.</p>
+<h2>Count the failures at the turn where they happen</h2>
+<figure data-study="omlx-dec10"></figure>
+<p>In the oMLX run, three final messages could not be parsed as JSON. A fourth case called a tool again after the harness had already supplied its result. All four elapsed times remain in the calculation. EvonInfer returned the expected receipt on every case in this run. Extending this result to a different model or to open-ended chat would require another trial.</p>
+<h2>What a small team would notice</h2>
+<p>The median experience can hide the request that keeps a person waiting. Here P95 is the nearest-rank wall time over all 32 tickets, including both model turns. With so few observations, a long case can move that percentile substantially. For a capacity decision, first set a tolerable end-to-end delay, then replay your team’s actual tool schemas across several fresh seeds.</p>
+<p>The Mac ran one backend at a time. Temperature and power could vary between runs. Estimating run-to-run variance would require repeated trials. A small difference in the aggregate rate alone is weak grounds for changing an installation.</p>
+<p><a href="https://github.com/flyinweb/evoninfer/blob/01bcdeceebb0be6b2790d86b2498b8996098d9e0/docs/evidence/macos-agent-peers.json">Machine, runtime options and case ledger</a> · <a href="https://github.com/jundot/omlx/releases/tag/v0.8.6rc1">Tested oMLX release</a></p>
+</article>

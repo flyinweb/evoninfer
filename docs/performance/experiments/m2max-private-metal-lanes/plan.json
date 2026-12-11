@@ -1,0 +1,47 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-full-target-draft-private-metal-queues",
+  "baseline": "The 48.15 correct jobs/min confirmed four-client candidate needs 62.60/58.59 on development/holdout. A dynamic four-client model estimated that even 1.5 times aggregate phase throughput would miss both. Previous multi-slot measurements covered layer-zero subgraphs only. Compare against the identical isolated full target/draft workers in serial on the same device, including their own command queues.",
+  "change": "Add a reference-Mac-only native probe. One primary owns all Q4/DFlash2 weights. Each conversation has an independent Metal context, queue, scratch, recurrent/attention/ring states and draft workspace. The small lane is capped at 64 target rows and retains the normal 16384 context. Overlap all complete short target and draft prefills by releasing independent host threads together; the serial arm releases the same threads one by one. Check buffer ownership and refuse a new lane under native warning pressure, a 64 GiB Metal limit, or insufficient device headroom.",
+  "hypothesis": "Overlapping command queues on the real 29\u201334-row Qwen Agent suffixes might provide useful aggregate device throughput without redesigning every layer. It may slow down through weight bandwidth or queue contention. Private buffers, shared immutable weights and persistent numerical parity need direct verification.",
+  "metric": "One model owner, amount of Metal memory after each admitted lane, shared target weight count, private buffer count, real wall makespan and sum of individual native spans. Compare the entire FP32 vocabulary, greedy ID, complete target cartridge and physical DFlash2 cartridge with a serial full-capacity independent worker before and after the following greedy token. Record all admissions, warmups, hardware/archive counters and errors.",
+  "controls": "Seed 1208 tickets 1 through 5 with exact first-turn HTTP IDs, native input suffix width and grade fingerprints from the reviewed service. Restore its 3237-token prefix by replaying the independently reviewed 2048 and 3237 origin digests. Test three and four live lanes in opposite release orders. Each process gets one warmup per mode and two measured repetitions per mode. Change a single ticket between same-width processes and validate every conversation against its own independent expected state. Keep allocation, KV restore, hashing and follow-on numerical checks outside timed native spans. The first reference includes the staged sparse attention and stable bounded verifier but generates no tokens.",
+  "decision_rule": "Require correct private ownership and true target+draft equality on every request and real following token before accepting a numerical result. Report missing headroom or a differing snapshot even when the time is favorable. Require faster matched wall makespan in both process orders at a width to warrant exploring it. The capacity model suggests about twice aggregate native throughput is needed for both major phases; prefill alone cannot qualify throughput or the service. No public claim.",
+  "inputs": {
+    "worker": "${EVON_LANES_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LANES_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LANES_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LANES_BUILD}/bundle/manifest.json",
+    "driver": "scripts/measure_m2_private_lanes.py",
+    "native": "scripts/experiments/m2max_private_lanes.zig",
+    "patch": "scripts/experiments/m2max_private_lanes.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "inputs": "scripts/measure_m2_prefill.py",
+    "state": "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "source": "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json",
+    "scheduler": "docs/performance/experiments/m2max-client-feedback-model/attempts/20261211T002103Z-a56ddff7/cases.json",
+    "metal": "native/nanoattention/src/metal.m",
+    "draft": "native/nanoattention/src/mega/dflash2.zig",
+    "model_files": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_private_lanes.py",
+    "--origin",
+    "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "--service",
+    "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json",
+    "--output",
+    "{output}"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-agent-prefill-attribution",
+  "baseline": "The frozen four-client Q4 Agent incumbent takes 43.23684 correct jobs/min. The verified-argument profile used 49.77 seconds of native prefill in 79.75 seconds of total API wall. Existing GPU command totals identify a device bottleneck, but the 2048, 1189 and 31 token calls have different shapes.",
+  "change": "Enable the existing hardware timestamp profiler in a fresh, otherwise unchanged source worker. Replay the natural cold 2048-token chunk, its 1189-token continuation and the common 31-token suffix. Save real target and draft cartridges from one unprofiled trajectory, then restore the same files when isolating each continuation.",
+  "hypothesis": "At least one repeatedly dominant kernel family explains a large fraction of the diagnostic time for real Agent input, providing a more selective target than further global dispatch fusion.",
+  "metric": "All named kernel counts and GPU microseconds, device timestamp method and startup contribution in two opposite-order repetitions. Check all 248320 output scores and argmax of each run against the ordinary reference. Record position, host CPU samples and dispatch coverage.",
+  "controls": "Exact pinned Q4 and DFlash2 on the reference M2 Max, same native binary and strict archive, real service serialization of frozen seed 1208, no generated tokens or random sampling. Preserve the unprofiled reference trajectory, profiler startup-only control and complete counter report from each worker.",
+  "decision_rule": "Use only complete timestamp reports with zero invalid or failed dispatches and the same vocabulary as the uninstrumented trajectory. Keep startup cost separate and select a new kernel only if it ranks among the top two in both repetitions of at least one shape relevant to service time; instrumented GPU time cannot establish service uplift.",
+  "inputs": {
+    "driver": "scripts/profile_m2_agent_kernels.py",
+    "prompt": "scripts/measure_m2_prefill.py",
+    "service": "scripts/measure_m2_agent.py",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "worker": "${EVON_BASE_BUILD}/native/bin/nano",
+    "archive": "${EVON_BASE_BUNDLE}/pipelines.metallib",
+    "manifest": "${EVON_BASE_BUNDLE}/manifest.json",
+    "reference": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "metal_profiler": "native/nanoattention/src/metal.m",
+    "trace": "docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/profile_m2_agent_kernels.py",
+    "--output",
+    "{output}"
+  ]
+}

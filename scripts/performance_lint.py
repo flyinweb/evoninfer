@@ -23,7 +23,7 @@ GROUPS = {
 SEEDS = tuple(seed for group in GROUPS.values() for seed in group)
 GAIN = 1.40
 PROTOCOL = {
-    "version": 1,
+    "version": 2,
     "jobs": 8,
     "clients": 4,
     "reference_lines": 160,
@@ -119,6 +119,16 @@ def evaluate(report, peers, current):
     trials = report["trials"]
     if [t["seed"] for t in trials] != list(SEEDS):
         raise ValueError("Every preregistered seed is required once, in order")
+    planned_warmups = [(t["seed"], arm) for t in trials for arm in t["order"]]
+    warmups = report["warmups"]
+    if (
+        not isinstance(warmups, list)
+        or [(w["seed"], w["arm"]) for w in warmups] != planned_warmups
+        or any(type(w["passed"]) is not bool for w in warmups)
+    ):
+        raise ValueError(
+            "Require one recorded warmup outcome per fresh arm in order"
+        )
     checks = []
     for name, seeds in GROUPS.items():
         rows = [t for t in trials if t["seed"] in seeds]
@@ -178,6 +188,8 @@ def evaluate(report, peers, current):
             if a["passed"] and not b["passed"]
         ]
         failures = []
+        if any(not w["passed"] for w in warmups if w["seed"] in seeds):
+            failures.append("warmup")
         if lost or new["passed"] != new["requested"]:
             failures.append("correctness")
         if new["correct_per_minute"] < required:

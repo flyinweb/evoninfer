@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261210T220125Z-9ec5854e": "0fe61ee04d8280028de30edeca8160c83ad1fac7b8fdd252c1bbc72a0341ca27"
+  },
+  "observation": "Both workers reproduced all 248320 FP32 scores and the chosen token on every warmup and all 24 timed calls. No archive lookup missed. At 512 tokens each enabled request ran 39 indirect gates and 39 indirect down projections. The GPU counted 7780 occupied expert tiles versus 12480 bounded, removing 451200 empty threadgroups. GPU throughput rose 14.91% and 12.91% in the two workers, and native wall throughput rose 11.63% and 11.68%. At 2048 tokens the GPU gains were +0.55% and -6.17%. At 3268 tokens they were -2.90% and +3.90% despite removing 955680 empty threadgroups. Pooled GPU throughput changed -0.11% and +1.11%.",
+  "limits": "All requests were cold and used one real frozen ticket prefix. CPU samples outside the measurement exceeded 1100 percent during both processes. GPU command completion and native wall time cover this input ladder, and the fully graded service workload has many short resident continuations below the 512-row path. No four-client or public-record inference follows.",
+  "lesson": "A narrower hardware work grid saved actual threadgroups and preserved all scores, but the cost of empty groups differs by shape. The fastest result at 512 tokens cannot justify switching the larger 2048- and 3268-token prefills.",
+  "next": "Keep the bounded grid as the default. Measure a dispatch cutoff near 512 on independent prompt contents, then demonstrate whether real traffic spends sufficient time at these lengths to justify a per-shape policy. A clean repeated agent run remains necessary for any service claim.",
+  "evidence": {
+    "docs/performance/experiments/m2max-routed-expert-grid/attempts/20261210T220125Z-9ec5854e/cases.json": "1f7cc059b5e7dc251bc65a2642bc16b2d713d519a465671b78e512fe8aeffa91"
+  },
+  "claims": []
+}

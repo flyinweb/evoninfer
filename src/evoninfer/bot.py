@@ -23,18 +23,14 @@ from evoninfer.http import RequestError
 
 VERSION = "0.2.2rc2"
 # An older live workspace can own the same library and model credential.
-WORKSPACE_PROTOCOL = 2
+WORKSPACE_PROTOCOL = 3
 LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 
 
 def executable():
     """Locate the signed application resource or the matching runtime wheel."""
     if getattr(sys, "frozen", False):
-        binary = (
-            Path(sys.executable).parent
-            / "harness"
-            / "deepseek-harness-sdk-runtime-macos-arm64"
-        )
+        binary = Path(sys.executable).parent / "harness" / "evonbot"
         if binary.is_file():
             return binary
     try:
@@ -179,8 +175,16 @@ class Bot:
         if (self.root / "active.json").is_file():
             with contextlib.suppress(OSError, KeyError, ValueError):
                 _, active = self._control("status", timeout=0.7)
+        limits = self.store.setting("local_bot_limits", {})
+        limits_changed = limits.get(
+            "endpoint"
+        ) == self.connection.credentials()[0] and any(
+            active.get(field) != limits.get(field)
+            for field in ("context", "maximum")
+        )
         update = bool(active.get("ready")) and (
             active.get("workspace_protocol") != WORKSPACE_PROTOCOL
+            or limits_changed
         )
         return {
             "available": executable() is not None
@@ -271,9 +275,15 @@ class Bot:
                 profile = self.connection.request(
                     "/nano/diagnostics", timeout=3
                 ).get("engine_profile", {})
-            context = int(profile.get("context") or 32768)
+            context = int(
+                models[0].get("context_length")
+                or profile.get("context")
+                or 32768
+            )
             maximum = min(context - 1, int(profile.get("max_tokens") or 4096))
-            gateway = BotGateway(self.connection, model, maximum)
+            gateway = BotGateway(
+                self.connection, model, maximum, context=context
+            )
             self.gateway = gateway
             gateway.recording = self.store.setting("bot_record_activity", True)
             gateway.start()
@@ -318,6 +328,15 @@ class Bot:
                 )
                 if k in os.environ
             }
+            if getattr(sys, "frozen", False):
+                resources = Path(sys.executable).resolve().parent
+                env["PATH"] = os.pathsep.join(
+                    [
+                        str(resources / "harness/bin"),
+                        str(resources / "local-engine/python/bin"),
+                        env.get("PATH", os.defpath),
+                    ]
+                )
             env.update(
                 DSH_HOME=str(home),
                 LANG="en_US.UTF-8",

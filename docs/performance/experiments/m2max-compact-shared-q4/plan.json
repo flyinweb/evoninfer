@@ -1,0 +1,39 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-compact-q4-projection",
+  "baseline": "FP32 expansion preserved every output but was slower than the ordinary 9 MiB Q4 projection on both real Agent long lengths. Use the same unchanged production 64x32 FP32 accumulation as the control.",
+  "change": "Keep every production Q4 nibble and both BF16 affine words. Store each block of 32 outputs by 64 inputs as two contiguous 512-byte packed half tiles followed by 128 bytes of metadata. Each 64-thread group reads adjacent uint2s for one half of the tile. The rest of the production decoder, threadgroup scratch, barriers, MMA order and output addressing is identical.",
+  "hypothesis": "A capacity-neutral tile organization could improve device access to widely separated Q4 rows while keeping the shared scratch reuse lost in the FP32 expansion.",
+  "metric": "GPU pack time, exact compressed and prepared bytes, bitwise identity of all 262144 groups of payload and metadata and every projected output. Run two opposite-order independent processes with 24 timed calls each; retain 512, 1189 and 2048-row figures.",
+  "controls": "Two independently launched processes in opposite width and dispatch order. Fix the real QKV weights, use deterministic finite signed input activations with a different pattern per worker, one native command buffer per timed dispatch, same FP32 multiply-accumulate order, identical 64-thread launch geometry and real production loader and baseline tile. Both modes run under the same compiler math settings. Synthetic input activations exclude this from any product throughput claim.",
+  "decision_rule": "Only trial this compact layout inside the model if it preserves every source group and output and improves mean GPU throughput at both 1189 and 2048 in both workers. Keep the source-buffer plus converted-cache cost visible. Native and end-to-end trials and quality qualification remain necessary for promotion.",
+  "inputs": {
+    "driver": "scripts/measure_m2_expanded_shared.py",
+    "probe": "${EVON_M2_EXPANDED_PROBE}",
+    "swift": "scripts/experiments/m2max_expanded_shared.swift",
+    "shader": "scripts/experiments/m2max_expanded_shared.metal",
+    "reference_core": "native/nanoattention/src/mega/qwen4.metal",
+    "unroll": "native/nanoattention/src/mega/mlx.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "hardware": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "kernel_attribution": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "compact_shader": "scripts/experiments/m2max_shared_pack.metal",
+    "source_transform": "scripts/experiments/m2max_shared_pack.py",
+    "previous": "docs/performance/experiments/m2max-shared-weight-expansion/attempts/20261210T223507Z-2d4d3691/cases.json"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_expanded_shared.py",
+    "--compact",
+    "--output",
+    "{output}"
+  ]
+}

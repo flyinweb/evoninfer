@@ -1,0 +1,1292 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "native_sha256": "936537f78f47853868c677db8c9180f7b7eb3420ea8c0ec55cf93fb8a1b8f31c",
+  "bundle_files": {
+    "kernels.txt": "d86d8f4bad1d0eece379ff93c7737851c5a2a9923a494ddd8d5b25c7afeac78f",
+    "pipelines.metallib": "a3ba8d4d25d2b055d9e1b4360042636d46d922d8e66d0edc9881f5f1f20ea8f3",
+    "coefficients.metal": "45ba80d14313a3dcf135740ec899bd9091f5dbc71cb57f5bbcef84cd5ad9dfbd",
+    "manifest.json": "27aa7ee0d647f23ae9464498c497573f7248db5bfb6a461535affc7c513ec915"
+  },
+  "fixtures": {
+    "agent-tools": "608a0068bbf068912a42efecff2212dcdd3d1aa1364e97f02d09f9e4fe28339a",
+    "gsm8k": "c665ccf4850000e72523a0003a9936a40cad6b10b6a95335e93b65f9383423ba"
+  },
+  "graded_workloads_sha256": "c735bc04a344d626e58b6e327bb3d6838417f163bb4e13b13185c50e98519349",
+  "arms": [
+    {
+      "profile": "original",
+      "cases": [
+        {
+          "dataset": "agent-tools",
+          "id": "ci-1",
+          "turns": [
+            {
+              "input_sha256": "219e097d82323e0970f19d65500117cf25a9127f17f79ae24f8f1771d706feb4",
+              "response_sha256": "993494948e8dd20faa7777e2d64efa810b6dcd582f498ff02a044b5b91368e2e",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "fe00d7867f4cbd2835803c55314ed8b8257a8e7271dfb3cd798756c456fcd7c1",
+              "response_sha256": "2330b17a86bf0b3a0c56b76dc8521c88966367c15fedf8e1f9d66af9d031f629",
+              "completion_tokens": 21
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-2",
+          "turns": [
+            {
+              "input_sha256": "02706938a745441e138a9b404c5725dfca9ff737d67fa06cac5bfc075dd85c82",
+              "response_sha256": "4e2b1b946564783b4c22278cb14a5fa65bf6ba9ec4a1a778951f0374a72a52f5",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "81e80e59d63c92313841fd525a51d7e8d58a846a1ec48d960fff5054e1997ea1",
+              "response_sha256": "a50255305507a18b69e84e275acc8a92be1fa01419c24a6f649e67161bd49c97",
+              "completion_tokens": 29
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-3",
+          "turns": [
+            {
+              "input_sha256": "69d6f2d33aca61463a93bb10b2cb07bf244120d89412c3a517a776691c39b724",
+              "response_sha256": "a32eb40af5a848403ae59fc370f44fec84cccaf37b5add1fbfa4d4c8cfda97fb",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "9714a24820baf13da60f6c04a8331a84a42c8d9046a4138d8318989c969c80fd",
+              "response_sha256": "346bcd770454e766d18c0c9f5e35e5f720f347bf8e6e5aba1c84265e84711900",
+              "completion_tokens": 60
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": false,
+          "detail": "Final JSON did not match the tool result"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-4",
+          "turns": [
+            {
+              "input_sha256": "6b59b6c90a1e0f8c26a019cd54ab27c4d1ffba1eaa1614788ebf0d4f5e9e6d05",
+              "response_sha256": "1be7c240b6206db1c4cce8e5ccf29be130e0cc2fb582d79d0492a818c117574b",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "5a62f12835b91cbe1d0e832f84572777ebb7dde30ee6e63ab9e17919ce5332b0",
+              "response_sha256": "d6adbdf270591122e212eb86edb98226f91bfea34a876cc33fd6a66c579c0e08",
+              "completion_tokens": 21
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-0",
+          "turns": [
+            {
+              "input_sha256": "5198fba9c8896c51e545a4e2de5a2df29d9499d756bc68fa8f45f7daa3324eb3",
+              "response_sha256": "c2286fdf0641be3f1cf3ae31258e31862b3969206481fdb2091d904e3c2c40f9",
+              "completion_tokens": 84
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-17",
+          "turns": [
+            {
+              "input_sha256": "27ad823c1522080dbad188c5d0c58c3f71098d9d91c5f81ecee0d9dca738deea",
+              "response_sha256": "e0dc34082cdce7535c34446689f1a70788005f4fb76062930c5841ac940beec4",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-43",
+          "turns": [
+            {
+              "input_sha256": "5952205ba42eb85ce5d76110ca678f96b969298f30319d3c6d46ecb467821f95",
+              "response_sha256": "ca11aa7a6e4021008967ea528aecd71558411b7c5f36d4208ec1b9a282a55e67",
+              "completion_tokens": 132
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-79",
+          "turns": [
+            {
+              "input_sha256": "3497d861fc73d64f3d5c8ed2f89778275db7ce4cf6863a1622ef6f130db6f197",
+              "response_sha256": "a565e4cc1577876911965912b0243e63deccf1673cbe5cdcccd0f836f4841245",
+              "completion_tokens": 49
+            }
+          ],
+          "native": [
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-111",
+          "turns": [
+            {
+              "input_sha256": "63ccee8758b6cdd41936962a797c3a9dc03b7f6d249c6d4e82e73fa69943be2f",
+              "response_sha256": "bf1ac93a995ce062d3316e9ca2cf1d3af14046bf49ca6ca434f67f7e2160b180",
+              "completion_tokens": 166
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-152",
+          "turns": [
+            {
+              "input_sha256": "a39088e3511b13e24c8adc2d7cc77b7772f571194c9bf9f0f3cfbf419e04c4e7",
+              "response_sha256": "e1620c689253cd5d68238fb27c4c6366c7da968f69d4830d5f5fc6b86a2c0f56",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-233",
+          "turns": [
+            {
+              "input_sha256": "293dd71c42e51ce2dd07d2ecb44986d49d2740a48b5946c3caca7f4f95eb6f6f",
+              "response_sha256": "480e48d39cd531824e903db8ff01e8918cde01dc41b89329c34fa439e434b619",
+              "completion_tokens": 85
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-309",
+          "turns": [
+            {
+              "input_sha256": "9ccea0e4d3f17c39bdc224af1cf11b074c0f574e8506df442f4b3d35be86d47f",
+              "response_sha256": "a0fd497d7df1cd4c9cd18ef8859de0b5795c74e0aa70bc0ff3db9ef7e64a88e5",
+              "completion_tokens": 102
+            }
+          ],
+          "native": [
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        }
+      ],
+      "warmup": {
+        "passed": true,
+        "turns": [
+          {
+            "input_sha256": "323f0b9c5a058f2c86a1c38801a304a70ee7a297aabbfded9c1a4d8b08c50523",
+            "response_sha256": "63c89045c10261826fc2cb2838111a09ded5e81f00557b5530ef4231ff94e1fa",
+            "completion_tokens": 2
+          }
+        ]
+      }
+    },
+    {
+      "profile": "vector",
+      "cases": [
+        {
+          "dataset": "agent-tools",
+          "id": "ci-1",
+          "turns": [
+            {
+              "input_sha256": "219e097d82323e0970f19d65500117cf25a9127f17f79ae24f8f1771d706feb4",
+              "response_sha256": "993494948e8dd20faa7777e2d64efa810b6dcd582f498ff02a044b5b91368e2e",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "e812c91c571ff8823a06e0c741aa57ef314c9693c77c3e33df2f4844a13f37c5",
+              "response_sha256": "589b6b6b61948ce6df3d3cfaa25cbdf9fe6d2be539bd81c1d7c3d5603291b608",
+              "completion_tokens": 19
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 162,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-2",
+          "turns": [
+            {
+              "input_sha256": "02706938a745441e138a9b404c5725dfca9ff737d67fa06cac5bfc075dd85c82",
+              "response_sha256": "4e2b1b946564783b4c22278cb14a5fa65bf6ba9ec4a1a778951f0374a72a52f5",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "8154faf09f3471184f2077c18951600caf86895382c85a9dd014333fb8eaf615",
+              "response_sha256": "e61f764e70d3c028c6c0053cb33da77027df194c2282a5e0d52f9965bebbd06b",
+              "completion_tokens": 30
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 162,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 486,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-3",
+          "turns": [
+            {
+              "input_sha256": "69d6f2d33aca61463a93bb10b2cb07bf244120d89412c3a517a776691c39b724",
+              "response_sha256": "a32eb40af5a848403ae59fc370f44fec84cccaf37b5add1fbfa4d4c8cfda97fb",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "20b57e870160b30ba99371ac380d3fce590c16d81aaba95a9058783256df3e8f",
+              "response_sha256": "7e1f92de8de5899ccd8285ebe59e2c35d09717d90c6c0e278fe452ac5a93f5a0",
+              "completion_tokens": 63
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 162,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 3,
+              "eight_path_calls": 324,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-4",
+          "turns": [
+            {
+              "input_sha256": "6b59b6c90a1e0f8c26a019cd54ab27c4d1ffba1eaa1614788ebf0d4f5e9e6d05",
+              "response_sha256": "1be7c240b6206db1c4cce8e5ccf29be130e0cc2fb582d79d0492a818c117574b",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "5b53f9803f525504ce95789644b0a1a8e9b286a3652a8800507e542f93698e54",
+              "response_sha256": "e115c7f7e5c4f6939bd7c3028ba3e9229e121d7cb771e777d8da02e4733cecc4",
+              "completion_tokens": 21
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-0",
+          "turns": [
+            {
+              "input_sha256": "5198fba9c8896c51e545a4e2de5a2df29d9499d756bc68fa8f45f7daa3324eb3",
+              "response_sha256": "c2286fdf0641be3f1cf3ae31258e31862b3969206481fdb2091d904e3c2c40f9",
+              "completion_tokens": 84
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 1053,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-17",
+          "turns": [
+            {
+              "input_sha256": "27ad823c1522080dbad188c5d0c58c3f71098d9d91c5f81ecee0d9dca738deea",
+              "response_sha256": "e0dc34082cdce7535c34446689f1a70788005f4fb76062930c5841ac940beec4",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 1782,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-43",
+          "turns": [
+            {
+              "input_sha256": "5952205ba42eb85ce5d76110ca678f96b969298f30319d3c6d46ecb467821f95",
+              "response_sha256": "ca11aa7a6e4021008967ea528aecd71558411b7c5f36d4208ec1b9a282a55e67",
+              "completion_tokens": 132
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 2106,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-79",
+          "turns": [
+            {
+              "input_sha256": "3497d861fc73d64f3d5c8ed2f89778275db7ce4cf6863a1622ef6f130db6f197",
+              "response_sha256": "a565e4cc1577876911965912b0243e63deccf1673cbe5cdcccd0f836f4841245",
+              "completion_tokens": 49
+            }
+          ],
+          "native": [
+            {
+              "id": 2,
+              "eight_path_calls": 891,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-111",
+          "turns": [
+            {
+              "input_sha256": "63ccee8758b6cdd41936962a797c3a9dc03b7f6d249c6d4e82e73fa69943be2f",
+              "response_sha256": "33a5795b74fd185c869a4b6d02f3c68005d7b33970f97293a0766cdf938c0a92",
+              "completion_tokens": 166
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 2349,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": false,
+          "detail": "Answer did not match"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-152",
+          "turns": [
+            {
+              "input_sha256": "a39088e3511b13e24c8adc2d7cc77b7772f571194c9bf9f0f3cfbf419e04c4e7",
+              "response_sha256": "e1620c689253cd5d68238fb27c4c6366c7da968f69d4830d5f5fc6b86a2c0f56",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 1863,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-233",
+          "turns": [
+            {
+              "input_sha256": "293dd71c42e51ce2dd07d2ecb44986d49d2740a48b5946c3caca7f4f95eb6f6f",
+              "response_sha256": "b0cc8e0f062d6fdf0ca3485c4bf197bdd3973ed3217279dd8b9341ebb272af68",
+              "completion_tokens": 75
+            }
+          ],
+          "native": [
+            {
+              "id": 4,
+              "eight_path_calls": 1134,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-309",
+          "turns": [
+            {
+              "input_sha256": "9ccea0e4d3f17c39bdc224af1cf11b074c0f574e8506df442f4b3d35be86d47f",
+              "response_sha256": "a0fd497d7df1cd4c9cd18ef8859de0b5795c74e0aa70bc0ff3db9ef7e64a88e5",
+              "completion_tokens": 102
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 1215,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        }
+      ],
+      "warmup": {
+        "passed": true,
+        "turns": [
+          {
+            "input_sha256": "323f0b9c5a058f2c86a1c38801a304a70ee7a297aabbfded9c1a4d8b08c50523",
+            "response_sha256": "63c89045c10261826fc2cb2838111a09ded5e81f00557b5530ef4231ff94e1fa",
+            "completion_tokens": 2
+          }
+        ]
+      }
+    },
+    {
+      "profile": "vector",
+      "cases": [
+        {
+          "dataset": "agent-tools",
+          "id": "ci-1",
+          "turns": [
+            {
+              "input_sha256": "219e097d82323e0970f19d65500117cf25a9127f17f79ae24f8f1771d706feb4",
+              "response_sha256": "993494948e8dd20faa7777e2d64efa810b6dcd582f498ff02a044b5b91368e2e",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "1f6f800506f44f2746364f5b3fb28ea322d1541d65fb66fd419abd7ae0917583",
+              "response_sha256": "59fedda59eb80b1768aa4d9efb067a6389c8d4adc850085dea3345e5e66c31c2",
+              "completion_tokens": 20
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 162,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-2",
+          "turns": [
+            {
+              "input_sha256": "02706938a745441e138a9b404c5725dfca9ff737d67fa06cac5bfc075dd85c82",
+              "response_sha256": "4e2b1b946564783b4c22278cb14a5fa65bf6ba9ec4a1a778951f0374a72a52f5",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "c8df6f024aaed7b588cfc076bf29404b50d9109a1916880add4f511d328c89e6",
+              "response_sha256": "34a660d0fbbde884119fd04f2cc5b02f257089e7812f4a011311256a20e60e84",
+              "completion_tokens": 62
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 162,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 3,
+              "eight_path_calls": 324,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-3",
+          "turns": [
+            {
+              "input_sha256": "69d6f2d33aca61463a93bb10b2cb07bf244120d89412c3a517a776691c39b724",
+              "response_sha256": "a32eb40af5a848403ae59fc370f44fec84cccaf37b5add1fbfa4d4c8cfda97fb",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "fa0489ab029506b51d018d519ec991982914387425e06c64320bdae4aa7599cd",
+              "response_sha256": "0964ec3aa2fec8491f4e97e59263b8042662acad8794d0a3995f963ac4295dc9",
+              "completion_tokens": 21
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-4",
+          "turns": [
+            {
+              "input_sha256": "6b59b6c90a1e0f8c26a019cd54ab27c4d1ffba1eaa1614788ebf0d4f5e9e6d05",
+              "response_sha256": "1be7c240b6206db1c4cce8e5ccf29be130e0cc2fb582d79d0492a818c117574b",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "1790dfef0d41af1cfcf0c4b40f483c36365a5a412a448c98e7f674405a20b53c",
+              "response_sha256": "e688ede1e51ff1fd511e65b4ba1385f428679e9f28c4907a652488ac4140b1bd",
+              "completion_tokens": 21
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 81,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-0",
+          "turns": [
+            {
+              "input_sha256": "5198fba9c8896c51e545a4e2de5a2df29d9499d756bc68fa8f45f7daa3324eb3",
+              "response_sha256": "c2286fdf0641be3f1cf3ae31258e31862b3969206481fdb2091d904e3c2c40f9",
+              "completion_tokens": 84
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 1215,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-17",
+          "turns": [
+            {
+              "input_sha256": "27ad823c1522080dbad188c5d0c58c3f71098d9d91c5f81ecee0d9dca738deea",
+              "response_sha256": "e0dc34082cdce7535c34446689f1a70788005f4fb76062930c5841ac940beec4",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 1701,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-43",
+          "turns": [
+            {
+              "input_sha256": "5952205ba42eb85ce5d76110ca678f96b969298f30319d3c6d46ecb467821f95",
+              "response_sha256": "ca11aa7a6e4021008967ea528aecd71558411b7c5f36d4208ec1b9a282a55e67",
+              "completion_tokens": 132
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 2106,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-79",
+          "turns": [
+            {
+              "input_sha256": "3497d861fc73d64f3d5c8ed2f89778275db7ce4cf6863a1622ef6f130db6f197",
+              "response_sha256": "a565e4cc1577876911965912b0243e63deccf1673cbe5cdcccd0f836f4841245",
+              "completion_tokens": 49
+            }
+          ],
+          "native": [
+            {
+              "id": 2,
+              "eight_path_calls": 891,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-111",
+          "turns": [
+            {
+              "input_sha256": "63ccee8758b6cdd41936962a797c3a9dc03b7f6d249c6d4e82e73fa69943be2f",
+              "response_sha256": "33a5795b74fd185c869a4b6d02f3c68005d7b33970f97293a0766cdf938c0a92",
+              "completion_tokens": 166
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 2430,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": false,
+          "detail": "Answer did not match"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-152",
+          "turns": [
+            {
+              "input_sha256": "a39088e3511b13e24c8adc2d7cc77b7772f571194c9bf9f0f3cfbf419e04c4e7",
+              "response_sha256": "e1620c689253cd5d68238fb27c4c6366c7da968f69d4830d5f5fc6b86a2c0f56",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 4,
+              "eight_path_calls": 1863,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-233",
+          "turns": [
+            {
+              "input_sha256": "293dd71c42e51ce2dd07d2ecb44986d49d2740a48b5946c3caca7f4f95eb6f6f",
+              "response_sha256": "b0cc8e0f062d6fdf0ca3485c4bf197bdd3973ed3217279dd8b9341ebb272af68",
+              "completion_tokens": 75
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 1134,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-309",
+          "turns": [
+            {
+              "input_sha256": "9ccea0e4d3f17c39bdc224af1cf11b074c0f574e8506df442f4b3d35be86d47f",
+              "response_sha256": "a0fd497d7df1cd4c9cd18ef8859de0b5795c74e0aa70bc0ff3db9ef7e64a88e5",
+              "completion_tokens": 102
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 1215,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        }
+      ],
+      "warmup": {
+        "passed": true,
+        "turns": [
+          {
+            "input_sha256": "323f0b9c5a058f2c86a1c38801a304a70ee7a297aabbfded9c1a4d8b08c50523",
+            "response_sha256": "63c89045c10261826fc2cb2838111a09ded5e81f00557b5530ef4231ff94e1fa",
+            "completion_tokens": 2
+          }
+        ]
+      }
+    },
+    {
+      "profile": "original",
+      "cases": [
+        {
+          "dataset": "agent-tools",
+          "id": "ci-1",
+          "turns": [
+            {
+              "input_sha256": "219e097d82323e0970f19d65500117cf25a9127f17f79ae24f8f1771d706feb4",
+              "response_sha256": "993494948e8dd20faa7777e2d64efa810b6dcd582f498ff02a044b5b91368e2e",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "d9c18f53f155d60b9a050d5e45018e72ef3967a317f16e595a36f4b4224de261",
+              "response_sha256": "9e05186803d62fb1c4aa4098c5da520f5729c2d535be10e907aab20b9346250e",
+              "completion_tokens": 31
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-2",
+          "turns": [
+            {
+              "input_sha256": "02706938a745441e138a9b404c5725dfca9ff737d67fa06cac5bfc075dd85c82",
+              "response_sha256": "4e2b1b946564783b4c22278cb14a5fa65bf6ba9ec4a1a778951f0374a72a52f5",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "2d86d95b3797ff622e6e9ab67aa4c88f66bd290a9a4ecf1cff89fb426c763a4f",
+              "response_sha256": "233696aedab971b378d0446b4ecbab45d612836e62b09d0382996214513f1774",
+              "completion_tokens": 33
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-3",
+          "turns": [
+            {
+              "input_sha256": "69d6f2d33aca61463a93bb10b2cb07bf244120d89412c3a517a776691c39b724",
+              "response_sha256": "a32eb40af5a848403ae59fc370f44fec84cccaf37b5add1fbfa4d4c8cfda97fb",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "dbaa310f676a4af41cc6cc4eb62eff126f51308fb6b02a05eb0e60cd43b4e21b",
+              "response_sha256": "2a8926c00f295197bcd5d05fc6badd7b296c5a132f88b8aa8c92b8a56855b33d",
+              "completion_tokens": 22
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "agent-tools",
+          "id": "ci-4",
+          "turns": [
+            {
+              "input_sha256": "6b59b6c90a1e0f8c26a019cd54ab27c4d1ffba1eaa1614788ebf0d4f5e9e6d05",
+              "response_sha256": "1be7c240b6206db1c4cce8e5ccf29be130e0cc2fb582d79d0492a818c117574b",
+              "completion_tokens": 30
+            },
+            {
+              "input_sha256": "75ddfe4d388fe744fdbf4cb5fb1fbbcb9369da2760a1042340830b6afa1303df",
+              "response_sha256": "f3ffd608812d06b6fc525cc26bbf71c6c2dde30502acb83d81e68ad1bb3bafad",
+              "completion_tokens": 21
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Verified tool, status and receipt"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-0",
+          "turns": [
+            {
+              "input_sha256": "5198fba9c8896c51e545a4e2de5a2df29d9499d756bc68fa8f45f7daa3324eb3",
+              "response_sha256": "c2286fdf0641be3f1cf3ae31258e31862b3969206481fdb2091d904e3c2c40f9",
+              "completion_tokens": 84
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-17",
+          "turns": [
+            {
+              "input_sha256": "27ad823c1522080dbad188c5d0c58c3f71098d9d91c5f81ecee0d9dca738deea",
+              "response_sha256": "e0dc34082cdce7535c34446689f1a70788005f4fb76062930c5841ac940beec4",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-43",
+          "turns": [
+            {
+              "input_sha256": "5952205ba42eb85ce5d76110ca678f96b969298f30319d3c6d46ecb467821f95",
+              "response_sha256": "00da3a1e053d89b52a144f9eeb0e5b05a071cd3348d9bfb6a0f6f59cea201391",
+              "completion_tokens": 147
+            }
+          ],
+          "native": [
+            {
+              "id": 1,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-79",
+          "turns": [
+            {
+              "input_sha256": "3497d861fc73d64f3d5c8ed2f89778275db7ce4cf6863a1622ef6f130db6f197",
+              "response_sha256": "49044ac929d2667e17d2a5cc9a43aeea6cb1ef19baf0118354f381e2a592e82e",
+              "completion_tokens": 50
+            }
+          ],
+          "native": [
+            {
+              "id": 2,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-111",
+          "turns": [
+            {
+              "input_sha256": "63ccee8758b6cdd41936962a797c3a9dc03b7f6d249c6d4e82e73fa69943be2f",
+              "response_sha256": "bf1ac93a995ce062d3316e9ca2cf1d3af14046bf49ca6ca434f67f7e2160b180",
+              "completion_tokens": 166
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-152",
+          "turns": [
+            {
+              "input_sha256": "a39088e3511b13e24c8adc2d7cc77b7772f571194c9bf9f0f3cfbf419e04c4e7",
+              "response_sha256": "e1620c689253cd5d68238fb27c4c6366c7da968f69d4830d5f5fc6b86a2c0f56",
+              "completion_tokens": 144
+            }
+          ],
+          "native": [
+            {
+              "id": 0,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            },
+            {
+              "id": 4,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-233",
+          "turns": [
+            {
+              "input_sha256": "293dd71c42e51ce2dd07d2ecb44986d49d2740a48b5946c3caca7f4f95eb6f6f",
+              "response_sha256": "480e48d39cd531824e903db8ff01e8918cde01dc41b89329c34fa439e434b619",
+              "completion_tokens": 85
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        },
+        {
+          "dataset": "gsm8k",
+          "id": "gsm-309",
+          "turns": [
+            {
+              "input_sha256": "9ccea0e4d3f17c39bdc224af1cf11b074c0f574e8506df442f4b3d35be86d47f",
+              "response_sha256": "29067ef20a8e371532e79f787bdb387668b5e5566fe78a54a9e00ab10c3347f3",
+              "completion_tokens": 102
+            }
+          ],
+          "native": [
+            {
+              "id": 3,
+              "eight_path_calls": 0,
+              "prefill_forwards": 1,
+              "qwen4_m2max_archive_misses": 0
+            }
+          ],
+          "passed": true,
+          "detail": "Answer matched"
+        }
+      ],
+      "warmup": {
+        "passed": true,
+        "turns": [
+          {
+            "input_sha256": "323f0b9c5a058f2c86a1c38801a304a70ee7a297aabbfded9c1a4d8b08c50523",
+            "response_sha256": "63c89045c10261826fc2cb2838111a09ded5e81f00557b5530ef4231ff94e1fa",
+            "completion_tokens": 2
+          }
+        ]
+      }
+    }
+  ]
+}

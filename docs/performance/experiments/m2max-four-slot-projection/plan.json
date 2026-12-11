@@ -1,0 +1,36 @@
+{
+  "origin": "prospective",
+  "workload": "evoninfer-m2max-four-slot-shared-projection",
+  "baseline": "The four-client Agent makes 120/128 calls with 29\u201334 new rows. The short shared Q4 multi-projection ranked first or second in both device profiles. Model execution currently gives one request at a time access to the shared Metal worker. Compare four separate stock short projections in one GPU command buffer.",
+  "change": "Combine four independent activation ranges for the same immutable 8192 by 2048 QKV matrix into one shared projection, then scatter every output back into private slot buffers. Compare a packed 32x16 production tile and a 64x32 production tile which covers twice as many input rows per weight tile. Include gather and scatter in the GPU interval.",
+  "hypothesis": "Cooperatively processing four queued Agent turns may reduce repeated weight reads and redundant padded tiles sufficiently to pay the actual slot-copy costs without any cross-slot arithmetic changes.",
+  "metric": "GPU command milliseconds covering the ordinary four dispatches or gather, one dispatch and scatter. Compare every projected FP32 word of each bounded slot, including tails. Keep all warmups, all 72 timed alternatives and controls across two fresh processes, per-slot reference hashes, bytes copied and outside CPU samples.",
+  "controls": "Real layer-zero QKV MLX Q4 weights and original FP32 tile bodies on the 38-core M2 Max, synthetic signed input activations that differ between conversations and workers. Frozen workloads use (31,31,31,31), (29,30,31,34) and (29,32,33,34) private rows. Four independent allocations and results use the same immutable matrix. Use a single command buffer also for the control. The two workers use opposite width and dispatch orders.",
+  "decision_rule": "Before broader integration require one batching tile to preserve every output word and improve GPU throughput for all three width groups in both fresh workers, with blit overhead included. Report every mismatch even when throughput rises. This experiment has no recurrent state or attention and cannot qualify a four-client service gain; repeat the real stateful boundary before trialing a scheduler.",
+  "inputs": {
+    "driver": "scripts/measure_m2_slot_projection.py",
+    "source": "scripts/experiments/m2max_slot_projection.swift",
+    "probe": "${EVON_SLOT_PROBE}",
+    "extract": "scripts/measure_m2_expanded_shared.py",
+    "wrapper": "scripts/experiments/m2max_expanded_shared.metal",
+    "tiles": "native/nanoattention/src/mega/qwen4.metal",
+    "unroll": "native/nanoattention/src/mega/mlx.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "reference": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "attribution": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json"
+  },
+  "retain_inputs": [
+    "probe"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_slot_projection.py",
+    "--output",
+    "{output}"
+  ]
+}
