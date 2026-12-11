@@ -15,6 +15,25 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
 
 
+def test_promotion_waits_for_the_public_release_list_without_accepting_stale_data():
+    from publish_mac_site import wait_for_public_listing
+
+    old = [{"tag_name": "v0.1.0-preview.3"}]
+    current = [{"tag_name": "v0.2.0"}, *old]
+    sequence = iter([old, old, current])
+    waits = []
+    wait_for_public_listing(
+        "v0.2.0", lookup=lambda: next(sequence), sleep=waits.append
+    )
+    assert waits == [2, 4]
+    with pytest.raises(TimeoutError, match="has not reported"):
+        wait_for_public_listing(
+            "v0.2.0", lookup=lambda: old, sleep=lambda _: None
+        )
+    with pytest.raises(ValueError, match="newer public"):
+        wait_for_public_listing("v0.1.0-preview.3", lookup=lambda: current)
+
+
 def test_vercel_upload_includes_signed_release_inputs(tmp_path):
     import subprocess
 

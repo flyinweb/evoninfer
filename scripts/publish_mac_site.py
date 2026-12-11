@@ -36,6 +36,23 @@ def gh_api(path):
     return json.loads(output("gh", "api", f"repos/{REPO}/{path}"))
 
 
+def wait_for_public_listing(
+    tag, *, lookup=public_mac_releases, sleep=time.sleep
+):
+    """Wait for GitHub's paginated public feed to acknowledge the promotion."""
+    target = version(tag)
+    for delay in (2, 4, 8, 15, 15, 15, 15, 15, 15, 0):
+        releases = lookup()
+        latest = max((version(r["tag_name"]) for r in releases), default=None)
+        if latest == target:
+            return
+        if latest is not None and latest > target:
+            raise ValueError("A newer public Mac release already exists")
+        if delay:
+            sleep(delay)
+    raise TimeoutError(f"GitHub's public release list has not reported {tag}")
+
+
 def publish(tag, image, run_id, vercel, *, website_only=False):
     """Block before publication on missing evidence, draft identity or hosted verification."""
     local = [
@@ -195,6 +212,7 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
                 raise ValueError(
                     "Retry from the release receipt's website commit and hosted verification run"
                 )
+    wait_for_public_listing(tag)
     subprocess.run([*local, "--online"], cwd=ROOT, check=True)
     spec = {
         "name": "evonwork",
