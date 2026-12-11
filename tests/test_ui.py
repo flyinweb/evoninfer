@@ -316,6 +316,18 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("button", name="Test & connect").click()
         page.get_by_text("Connected to inference server.").wait_for()
         go("Settings")
+        # Only the rounded settings group paints a surface over the workspace.
+        transparent = "rgba(0, 0, 0, 0)"
+        for selector in (".preferences", "#profile-form", ".profile-actions"):
+            wrapper = page.locator(selector)
+            expect(wrapper).to_have_css("background-color", transparent)
+            expect(wrapper).to_have_css("background-image", "none")
+        group = page.locator(".preferences .settings-group").first
+        expect(group).not_to_have_css("background-color", transparent)
+        page.emulate_media(contrast="more")
+        expect(group).to_have_css("backdrop-filter", "none")
+        expect(page.locator("#studio-scene")).to_be_hidden()
+        page.emulate_media(contrast="no-preference")
         page.get_by_role("button", name="Appearance", exact=True).click()
         material = page.locator("#workspace-material")
         material.select_option("solid")
@@ -324,6 +336,7 @@ def test_studio_workflow(system, viewport):
         page.locator("html[data-material=solid]").wait_for(state="attached")
         page.get_by_role("button", name="Appearance", exact=True).click()
         assert material.input_value() == "solid"
+        expect(group).to_have_css("backdrop-filter", "none")
         assert (
             page.locator("#topbar").evaluate(
                 "el => getComputedStyle(el).backdropFilter"

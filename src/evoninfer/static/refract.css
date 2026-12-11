@@ -204,10 +204,21 @@ body {
 .btn,
 .pg-starter,
 .card,
-.settings-group,
-.preferences {
+.settings-group {
   background: var(--surface);
   border-color: var(--line);
+}
+/* Keep the workspace visible around each group, including the title and actions. */
+.preferences .settings-group {
+  background-color: color-mix(in srgb, var(--surface) 58%, var(--glass));
+  -webkit-backdrop-filter: var(--control-filter);
+  backdrop-filter: var(--control-filter);
+}
+.preferences .actions {
+  margin-bottom: 10px;
+}
+.preferences .actions h2 {
+  margin: 0;
 }
 .btn.primary,
 .btn.primary:hover {
