@@ -1,0 +1,215 @@
+--- a/native/nanoattention/src/metal.m
++++ b/native/nanoattention/src/metal.m
+@@ -48,0 +49,11 @@
++
++enum { FM_D2_BARRIER = 1, FM_D2_CONCURRENT = 2, FM_D2_PENDING = 64 };
++typedef struct {
++    id<MTLCommandBuffer> commands[FM_D2_PENDING];
++    double committed[FM_D2_PENDING];
++    size_t count;
++    id<MTLSharedEvent> gate, done;
++    double signaled, prev_gpu_end;
++    uint64_t done_seq;
++    bool trace_bubbles;
++} FMAsyncQueue;
+@@ -72,0 +84 @@
++    FMAsyncQueue pending;
+@@ -322,0 +335,2 @@
++    const char *trace = getenv("NANO_D2_BUBBLE_TRACE");
++    c->pending.trace_bubbles = trace && trace[0] == '1';
+@@ -714,12 +728,2 @@
+-// (fm_d2_dispatch falls back to fm_dispatch). Pending commits are per process:
+-// one context at a time may have them; it must drain them before fm_close.
+-enum { FM_D2_BARRIER = 1, FM_D2_CONCURRENT = 2, FM_D2_PENDING = 64 };
+-static struct {
+-    void *owner;
+-    id<MTLCommandBuffer> commands[FM_D2_PENDING];
+-    double committed[FM_D2_PENDING];
+-    size_t count;
+-} fm_d2_pending;
+-static struct { void *owner; id<MTLSharedEvent> event; double signaled; } fm_d2_event;
+-static struct { void *owner; id<MTLSharedEvent> event; uint64_t seq; } fm_d2_done_event;
+-
++// (fm_d2_dispatch falls back to fm_dispatch). Each queue owns its command
++// buffers and fences until its own waits or cleanup retire them.
+@@ -727 +731 @@
+-    static mach_timebase_info_data_t tb;
++    static _Thread_local mach_timebase_info_data_t tb;
+@@ -770,2 +774 @@
+-    if (fm_d2_pending.count && fm_d2_pending.owner != opaque) { fail(@"fm_d2_commit: another context has pending work"); return 0; }
+-    if (fm_d2_pending.count == FM_D2_PENDING) { fail(@"fm_d2_commit: too many pending command buffers"); return 0; }
++    if (c->pending.count == FM_D2_PENDING) { fail(@"fm_d2_commit: too many pending command buffers"); return 0; }
+@@ -774 +777 @@
+-    fm_d2_pending.committed[fm_d2_pending.count] = fm_d2_host_seconds();
++    c->pending.committed[c->pending.count] = fm_d2_host_seconds();
+@@ -776,2 +779 @@
+-    fm_d2_pending.owner = opaque;
+-    fm_d2_pending.commands[fm_d2_pending.count++] = c->command; // keeps the retain
++    c->pending.commands[c->pending.count++] = c->command; // keeps the retain
+@@ -797,4 +799,4 @@
+-static void fm_d2_pop(size_t done) {
+-    memmove(fm_d2_pending.commands, fm_d2_pending.commands + done, (fm_d2_pending.count - done) * sizeof(id));
+-    memmove(fm_d2_pending.committed, fm_d2_pending.committed + done, (fm_d2_pending.count - done) * sizeof(double));
+-    fm_d2_pending.count -= done;
++static void fm_d2_pop(FMContext *c, size_t done) {
++    memmove(c->pending.commands, c->pending.commands + done, (c->pending.count - done) * sizeof(id));
++    memmove(c->pending.committed, c->pending.committed + done, (c->pending.count - done) * sizeof(double));
++    c->pending.count -= done;
+@@ -805 +807 @@
+-    if (!fm_d2_pending.count || fm_d2_pending.owner != opaque) return 1;
++    if (!c->pending.count) return 1;
+@@ -808,2 +810,2 @@
+-    while (fm_d2_pending.count - done > keep) {
+-        id<MTLCommandBuffer> b = fm_d2_pending.commands[done++];
++    while (c->pending.count - done > keep) {
++        id<MTLCommandBuffer> b = c->pending.commands[done++];
+@@ -813 +815 @@
+-    fm_d2_pop(done);
++    fm_d2_pop(c, done);
+@@ -816 +818,4 @@
+-size_t fm_d2_pending_count(void *opaque) { return fm_d2_pending.owner == opaque ? fm_d2_pending.count : 0; }
++size_t fm_d2_pending_count(void *opaque) {
++    FMContext *c = opaque;
++    return c ? c->pending.count : 0;
++}
+@@ -821,2 +826,3 @@
+-    if (fm_d2_pending.owner != opaque || index >= fm_d2_pending.count) { fail(@"fm_d2_spin: no such pending buffer"); return 0; }
+-    id<MTLCommandBuffer> b = fm_d2_pending.commands[index];
++    FMContext *c = opaque;
++    if (index >= c->pending.count) { fail(@"fm_d2_spin: no such pending buffer"); return 0; }
++    id<MTLCommandBuffer> b = c->pending.commands[index];
+@@ -832 +837,0 @@
+-    if (fm_d2_pending.owner != opaque) return 1;
+@@ -835,3 +840,3 @@
+-    while (done < fm_d2_pending.count && fm_d2_pending.commands[done].status >= MTLCommandBufferStatusCompleted)
+-        ok = fm_d2_retire(c, fm_d2_pending.commands[done++], ok);
+-    fm_d2_pop(done);
++    while (done < c->pending.count && c->pending.commands[done].status >= MTLCommandBufferStatusCompleted)
++        ok = fm_d2_retire(c, c->pending.commands[done++], ok);
++    fm_d2_pop(c, done);
+@@ -865,8 +870,3 @@
+-    if (count == 0 || count > fm_d2_pending.count || fm_d2_pending.owner != (void *)c) return 1;
+-    static int bubble_trace = -1;
+-    if (bubble_trace < 0) {
+-        const char *env = getenv("NANO_D2_BUBBLE_TRACE");
+-        bubble_trace = (env != NULL && env[0] == '1') ? 1 : 0;
+-    }
+-    static double prev_gpu_end = 0.0;
+-    id<MTLCommandBuffer> last = fm_d2_pending.commands[count - 1];
++    if (count == 0 || count > c->pending.count) return 1;
++    const bool bubble_trace = c->pending.trace_bubbles;
++    id<MTLCommandBuffer> last = c->pending.commands[count - 1];
+@@ -875 +875 @@
+-    if (bubble_trace == 1) t_wait_done = fm_d2_host_seconds();
++    if (bubble_trace) t_wait_done = fm_d2_host_seconds();
+@@ -879 +879 @@
+-        id<MTLCommandBuffer> b = fm_d2_pending.commands[i];
++        id<MTLCommandBuffer> b = c->pending.commands[i];
+@@ -883,2 +883,2 @@
+-        if (bubble_trace == 1) {
+-            double commit_to_start = (begin - fm_d2_pending.committed[i]) * 1e6;
++        if (bubble_trace) {
++            double commit_to_start = (begin - c->pending.committed[i]) * 1e6;
+@@ -887 +887 @@
+-                double prev_gap = (prev_gpu_end > 0.0) ? (begin - prev_gpu_end) * 1e6 : 0.0;
++                double prev_gap = (c->pending.prev_gpu_end > 0.0) ? (begin - c->pending.prev_gpu_end) * 1e6 : 0.0;
+@@ -892 +892 @@
+-                double commit_minus_prev = (fm_d2_pending.committed[i] - prev_cb_end) * 1e6;
++                double commit_minus_prev = (c->pending.committed[i] - prev_cb_end) * 1e6;
+@@ -906 +906 @@
+-    if (bubble_trace == 1) {
++    if (bubble_trace) {
+@@ -912,3 +912,3 @@
+-        prev_gpu_end = last_end;
+-    }
+-    fm_d2_pop(count);
++        c->pending.prev_gpu_end = last_end;
++    }
++    fm_d2_pop(c, count);
+@@ -923,2 +923,2 @@
+-    if (!fm_d2_pending.count || fm_d2_pending.owner != opaque) return 1;
+-    id<MTLCommandBuffer> last = fm_d2_pending.commands[fm_d2_pending.count - 1];
++    if (!c->pending.count) return 1;
++    id<MTLCommandBuffer> last = c->pending.commands[c->pending.count - 1];
+@@ -927 +927 @@
+-    return fm_d2_retire_range(c, fm_d2_pending.count, t_spin_done, split_count, first_gpu_s, second_gpu_s);
++    return fm_d2_retire_range(c, c->pending.count, t_spin_done, split_count, first_gpu_s, second_gpu_s);
+@@ -943,9 +943,7 @@
+-        if (fm_d2_done_event.owner != opaque || !fm_d2_done_event.event) {
+-            [fm_d2_done_event.event release];
+-            fm_d2_done_event.event = [c->device newSharedEvent];
+-            fm_d2_done_event.owner = opaque;
+-            fm_d2_done_event.seq = 0;
+-        }
+-        if (fm_d2_done_event.event) {
+-            sig = ++fm_d2_done_event.seq;
+-            [c->command encodeSignalEvent:fm_d2_done_event.event value:sig];
++        if (!c->pending.done) {
++            c->pending.done = [c->device newSharedEvent];
++            c->pending.done_seq = 0;
++        }
++        if (c->pending.done) {
++            sig = ++c->pending.done_seq;
++            [c->command encodeSignalEvent:c->pending.done value:sig];
+@@ -955,5 +953,5 @@
+-    if (!fm_d2_pending.count || fm_d2_pending.owner != opaque) return 1;
+-    size_t n = fm_d2_pending.count;
+-    id<MTLCommandBuffer> last = fm_d2_pending.commands[n - 1];
+-    if (sig != 0 && fm_d2_done_event.event) {
+-        while (fm_d2_done_event.event.signaledValue < sig && last.status < MTLCommandBufferStatusCompleted) {}
++    if (!c->pending.count) return 1;
++    size_t n = c->pending.count;
++    id<MTLCommandBuffer> last = c->pending.commands[n - 1];
++    if (sig != 0 && c->pending.done) {
++        while (c->pending.done.signaledValue < sig && last.status < MTLCommandBufferStatusCompleted) {}
+@@ -983,5 +981,3 @@
+-    if (fm_d2_event.owner != opaque) {
+-        [fm_d2_event.event release];
+-        fm_d2_event.event = [c->device newSharedEvent];
+-        fm_d2_event.owner = opaque;
+-        if (!fm_d2_event.event) { fail(@"Cannot create shared event"); return 0; }
++    if (!c->pending.gate) {
++        c->pending.gate = [c->device newSharedEvent];
++        if (!c->pending.gate) { fail(@"Cannot create shared event"); return 0; }
+@@ -991 +987 @@
+-    [c->command encodeWaitForEvent:fm_d2_event.event value:value];
++    [c->command encodeWaitForEvent:c->pending.gate value:value];
+@@ -995,3 +991,4 @@
+-    if (fm_d2_event.owner != opaque) { fail(@"fm_d2_signal: no event"); return 0; }
+-    fm_d2_event.signaled = fm_d2_host_seconds();
+-    fm_d2_event.event.signaledValue = value;
++    FMContext *c = opaque;
++    if (!c->pending.gate) { fail(@"fm_d2_signal: no event"); return 0; }
++    c->pending.signaled = fm_d2_host_seconds();
++    c->pending.gate.signaledValue = value;
+@@ -1004,2 +1001,2 @@
+-    if (!fm_d2_pending.count || fm_d2_pending.owner != opaque) { fail(@"fm_d2_wait_oldest: nothing pending"); return 0; }
+-    id<MTLCommandBuffer> b = fm_d2_pending.commands[0];
++    if (!c->pending.count) { fail(@"fm_d2_wait_oldest: nothing pending"); return 0; }
++    id<MTLCommandBuffer> b = c->pending.commands[0];
+@@ -1010,2 +1007,2 @@
+-        double t0 = fm_d2_pending.committed[0];
+-        if (fm_d2_event.owner == opaque && fm_d2_event.signaled > t0) t0 = fm_d2_event.signaled;
++        double t0 = c->pending.committed[0];
++        if (c->pending.signaled > t0) t0 = c->pending.signaled;
+@@ -1015 +1012 @@
+-    fm_d2_pop(1);
++    fm_d2_pop(c, 1);
+@@ -1038,13 +1035,4 @@
+-    if (fm_d2_pending.owner == opaque) fm_d2_drain(opaque, 0);
+-    if (fm_d2_event.owner == opaque) {
+-        [fm_d2_event.event release];
+-        fm_d2_event.event = nil;
+-        fm_d2_event.owner = NULL;
+-        fm_d2_event.signaled = 0.0;
+-    }
+-    if (fm_d2_done_event.owner == opaque) {
+-        [fm_d2_done_event.event release];
+-        fm_d2_done_event.event = nil;
+-        fm_d2_done_event.owner = NULL;
+-        fm_d2_done_event.seq = 0;
+-    }
++    FMContext *c = opaque;
++    fm_d2_drain(c, 0);
++    [c->pending.gate release];
++    [c->pending.done release];

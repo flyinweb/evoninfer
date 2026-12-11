@@ -75,6 +75,13 @@ def run_worker(cmd, env, directory, inputs, indices, reverse, proofs, record):
         output = result.stdout
         record["exit_code"] = result.returncode
         record["stderr_sha256"] = hashlib.sha256(result.stderr).hexdigest()
+        lines = result.stderr.decode(errors="replace").splitlines()
+        record["failure_phase"] = [
+            s for s in lines if s.startswith("Isolated lane ")
+        ]
+        record["bridge_errors"] = [
+            s[:220] for s in lines if s.startswith("Metal: ")
+        ]
         record["native_errors"] = re.findall(
             r"(?:error: |Isolated lane \d+: )([A-Za-z0-9_]+)",
             result.stderr.decode(errors="replace"),
@@ -134,6 +141,11 @@ def run_worker(cmd, env, directory, inputs, indices, reverse, proofs, record):
 def main():
     """Restore independently authenticated live state before every native timing interval."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--queue-local",
+        action="store_true",
+        help="Verify the two-context Metal ABI before measuring the complete worker",
+    )
     parser.add_argument("--origin", required=True, type=Path)
     parser.add_argument("--service", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
@@ -179,6 +191,42 @@ def main():
     )
     with model_lease(target), tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp)
+        if args.queue_local:
+            from experiments.metal_queue_check import bridge, exercise
+
+            native_dir = (
+                Path(__file__).resolve().parents[1] / "native/nanoattention/src"
+            )
+            staged_dir = build / "source/native/nanoattention/src"
+            report["bridge"] = {}
+            for label, directory in (
+                ("original", native_dir),
+                ("queue_local", staged_dir),
+            ):
+                row = exercise(bridge(directory, home / (label + ".dylib")))
+                row["source_sha256"] = digest(directory / "metal.m")
+                report["bridge"][label] = row
+                save(args.output, report)
+                if (
+                    not row["first"]["submitted"]
+                    or row["first"]["outstanding"] != 1
+                    or row["first"]["word"] != 0x13579
+                    or row["second"]["word"] != 0x2468A
+                    or row["first"]["retired"]
+                    or row["second"]["retired"]
+                    or row["after_other_close"] != 1
+                    or row["second"]["submitted"] != (label == "queue_local")
+                    or row["second"]["outstanding"]
+                    != int(label == "queue_local")
+                    or (
+                        label == "original"
+                        and row["second"]["error"]
+                        != "fm_d2_commit: another context has pending work"
+                    )
+                ):
+                    raise ValueError(
+                        "Metal pending work did not follow the expected queue ownership"
+                    )
         root = home / "root.kv"
         env = {
             k: v

@@ -79,6 +79,7 @@ const Lane = struct {
     initialized: Counter = .init(0),
     resources: std.ArrayList(usize) = .empty,
     immutable_weights: usize = 0,
+    phase: []const u8 = "admission",
     result: Observation = undefined,
 
     fn record(self: *Lane, buffer: metal.Buffer) !void {
@@ -132,6 +133,7 @@ const Lane = struct {
             var arena = std.heap.ArenaAllocator.init(allocator);
             defer arena.deinit();
             const a = arena.allocator();
+            self.phase = "restore";
             _ = try kv.load(&engine, a, cfg.checkpoint);
             try draft.loadCartridge(a, original_draft, engine.position);
             if (engine.position != 3237) return error.WrongCheckpoint;
@@ -139,6 +141,7 @@ const Lane = struct {
             const draft_path = try std.fmt.allocPrint(a, "{s}.df2", .{path});
             self.ready.store(epoch, .release);
             try wait(&self.grant, epoch, shared);
+            self.phase = "prefill";
             self.result.start = try io.now();
             const forward = try draft.prefill(&engine, input.tokens);
             self.result.end = try io.now();
@@ -147,7 +150,9 @@ const Lane = struct {
             self.result.misses = fm_qwen4_m2max_misses(ctx.handle);
             self.done.store(epoch, .release);
             try wait(&shared.audit, epoch, shared);
+            self.phase = "initial-state";
             self.result.initial = try snapshot(&engine, draft, a, forward.last_row, path, draft_path);
+            self.phase = "following";
             const follow = try draft.prefill(&engine, &.{input.follow});
             self.result.following = try snapshot(&engine, draft, a, follow.last_row, path, draft_path);
             self.audited.store(epoch, .release);
@@ -156,7 +161,7 @@ const Lane = struct {
 
     fn thread(self: *Lane) void {
         self.run() catch |err| {
-            std.debug.print("Isolated lane {d}: {s}\n", .{ self.lane, @errorName(err) });
+            std.debug.print("Isolated lane {d}: {s} at {s}\n", .{ self.lane, @errorName(err), self.phase });
             self.group.cancel.store(true, .release);
         };
     }

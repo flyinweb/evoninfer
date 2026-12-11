@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261211T003240Z-cce612d1": "24599df6bb8cc36e3d9e7d8d89bfc2e0f392a37fdb20225e67100181db7999fc"
+  },
+  "observation": "The ordinary worker reproduced both the 2048/3237-token target and draft roots. It recorded all five real 31-row first-turn suffixes and their follow-on numerical states. Three independent native queues were admitted with 947 shared target weight views and 123 checked private target/draft buffers per lane. Device allocation increased from 54058909696 to 55517200384 bytes, 486096896 per lane. The first process returned two MetalFailure reports before an entire warmup finished. No parallel wall-time result was recorded.",
+  "limits": "The previous driver retained the error classes and stderr digest, not the Metal error text. The specific failing call in this attempt cannot be proven retroactively. Its partial warmup is not a measured speed result. Allocation is the Metal device counter at admission, not physical RSS.",
+  "lesson": "Isolating recurrent state, workspace and command queues is insufficient when the native bridge shares outstanding command buffers and shared events across contexts. The bridge contains an explicit rejection when one context submits while another still has unretired work.",
+  "next": "Before a new full-model timing, reproduce that rejection with two threads and independent GPU blits. Move the outstanding list, signals and completion tracking into their individual Metal contexts; verify independent close while the other queue still has unretired work and preserve the detailed Metal errors.",
+  "evidence": {
+    "docs/performance/experiments/m2max-private-metal-lanes/attempts/20261211T003240Z-cce612d1/cases.json": "3d3ed52613b6cb47796149880946496ecb7b5637055e6996f5cb0fd22be8b575"
+  },
+  "claims": []
+}

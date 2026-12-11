@@ -42,6 +42,11 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--reference-build", required=True, type=Path)
     parser.add_argument(
+        "--queue-local",
+        action="store_true",
+        help="Give each private Metal queue its own outstanding commits and fences",
+    )
+    parser.add_argument(
         "--resident-counters",
         action="store_true",
         help="Record matched token counts and live checkpoint time in resident-vector",
@@ -72,6 +77,8 @@ def main():
         default="register",
     )
     args = parser.parse_args()
+    if args.queue_local and args.variant != "private-lanes":
+        parser.error("--queue-local requires --variant private-lanes")
     if args.resident_counters and args.variant != "resident-vector":
         parser.error("--resident-counters requires --variant resident-vector")
     stage = args.output.resolve()
@@ -167,6 +174,8 @@ def main():
             patches.append("m2max_bounded_short.patch")
             if args.variant == "private-lanes":
                 patches.append("m2max_private_lanes.patch")
+                if args.queue_local:
+                    patches.append("m2max_queue_local.patch")
                 shutil.copyfile(
                     directory / "m2max_private_lanes.zig",
                     native / "src/mega/evon_lane_probe.zig",
