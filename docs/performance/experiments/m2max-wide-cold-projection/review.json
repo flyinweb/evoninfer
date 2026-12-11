@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T054903Z-4c26f21b": "e429a09cbc9cb90122d3a5e879af66eec0b535cb21458370ba95ad27cf0a758e"
+  },
+  "observation": "All 16 external comparisons matched for the full vocabulary, the greedy token and both model states. Each candidate worker used the 128-row kernel on 41 projections in each cold chunk. Selected workgroups declined from 479,360 to 239,680 for 2048 tokens and 284,620 to 149,800 for 1189. Four fresh workers took 5.6828, 4.2913, 5.4826 and 4.2117 native prefill seconds in 64/128/128/64 order. Cold throughput changed by +32.43% and -23.18% in the two paired orders.",
+  "limits": "This was one frozen 3268-token Agent input on the 38-core M2 Max, with two independent fresh-worker comparisons. The reported throughput covers the first 3237 prompt tokens. Each geometry produced one long and one short 2048-token first call. The counters establish dispatched workgroups, not physical memory reads or GPU occupancy.",
+  "lesson": "The 1189-token continuation consumed 1.4200 and 1.4162 s in the ordinary workers and 1.4340 and 1.4333 s in the wide workers. Reusing dequantized weights across twice as many prompt rows preserved numerical behavior, but the full model missed the prespecified 10% improvement in both orders.",
+  "next": "Keep the ordinary 64-row kernel in the service. Compare identical 2048-token requests after independent logical resets in the same model process and record first-call versus resident GPU and page-in time. Separate process startup variance before trying another Q4 tile.",
+  "evidence": {
+    "docs/performance/experiments/m2max-wide-cold-projection/attempts/20261211T054903Z-4c26f21b/cases.json": "e2156d983b47fd4b30171fc4e9b8406a54b32963e90d73d211b8fdabff6fcd63"
+  },
+  "claims": []
+}
