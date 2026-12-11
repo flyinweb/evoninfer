@@ -349,17 +349,14 @@ def test_mobile_site_touch_history_and_screenshot_size(
             page.get_by_role("link", name="See server usage").tap()
             sharing = page.locator("#workspace-sharing")
             expect(sharing).to_be_visible()
-            expect(sharing).to_contain_text("source build")
+            expect(sharing).to_contain_text("Signed installer")
             capture = sharing.locator("[data-expand]")
             capture.tap()
-            shot = (
-                "server-usage-mobile.webp"
-                if width <= 640
-                else "server-usage.webp"
+            url = sharing.locator("img").evaluate("img => img.currentSrc")
+            assert url.endswith(
+                "/usage-mobile.png" if width <= 640 else "/usage.png"
             )
-            expect(page.locator("#viewer-image")).to_have_attribute(
-                "src", website + "/assets/" + shot
-            )
+            expect(page.locator("#viewer-image")).to_have_attribute("src", url)
             page.get_by_role("button", name="Close screenshot").tap()
             expect(capture).to_be_focused()
             page.go_back()

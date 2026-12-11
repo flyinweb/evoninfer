@@ -384,12 +384,12 @@
             >
               <a id="tab-bot" href="#workspace-bot" data-tab
                 ><svg class="icon"><use href="#i-bot" /></svg
-                ><span>EvonBot<small>Files and conversations</small></span></a
+                ><span>Work<small>EvonBot conversations and files</small></span></a
               >
               <a id="tab-playground" href="#workspace-playground" data-tab
                 ><svg class="icon"><use href="#i-code" /></svg
                 ><span
-                  >API Playground<small>Chat and tool calls</small></span
+                  >Server<small>Engine controls and overview</small></span
                 ></a
               >
               <a id="tab-trace" href="#workspace-trace" data-tab
@@ -414,62 +414,17 @@
           </div>
           <div class="product-stage">
             <figure id="workspace-bot" data-panel>
-              <a class="capture" href="/assets/bot-refract.webp" data-expand
-                ><img
-                  src="/assets/bot-refract.webp"
-                  width="1920"
-                  height="1080"
-                  alt="EvonBot conversation with a completed workspace file read and the returned receipt."
-                  loading="lazy"
-                /><span
-                  ><svg class="icon"><use href="#i-expand" /></svg>Expand</span
-                ></a
-              >
+              <a class="capture" href="/assets/releases/{{ tag }}/work.png" data-expand><img src="/assets/releases/{{ tag }}/work.png" width="1440" height="950" alt="Work conversation showing EvonBot reading release.txt and returning its receipt." loading="lazy" /><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
               <figcaption>
-                <div>
-                  <span class="figure-kind">Recorded file task</span>
-                  <h3>A receipt only the file could supply.</h3>
-                  <p>
-                    EvonBot read the selected file and returned
-                    <code>{{ bot_receipt }}</code>. Two model calls completed. The
-                    receipt appeared after {{ bot_time }} seconds.
-                  </p>
-                </div>
-                <a
-                  class="text-link"
-                  href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/bot-workspace.json"
-                  >Run record</a
-                >
+                <div><span class="figure-kind">Signed installer · Work</span><h3>Read a file and verify the reply.</h3><p>Work opens your conversations and tools. Here EvonBot read a fresh receipt from release.txt in the selected folder and returned it in the conversation.</p></div>
+                <a class="text-link" href="/assets/releases/{{ tag }}/capture.json">Verification record</a>
               </figcaption>
             </figure>
             <figure id="workspace-playground" data-panel>
-              <a class="capture" href="/assets/server-refract.webp" data-expand
-                ><img
-                  src="/assets/server-refract.webp"
-                  width="1680"
-                  height="1040"
-                  alt="EvonInfer Playground showing a two-turn CI tool exchange and the request inspector."
-                  loading="lazy"
-                /><span
-                  ><svg class="icon"><use href="#i-expand" /></svg>Expand</span
-                ></a
-              >
+              <a class="capture" href="/assets/releases/{{ tag }}/server.png" data-expand><img src="/assets/releases/{{ tag }}/server.png" width="1440" height="950" alt="Server overview after using Restart engine on the reference Mac." loading="lazy" /><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
               <figcaption>
-                <div>
-                  <span class="figure-kind">EvonInfer Playground</span>
-                  <h3>Follow both sides of a tool call.</h3>
-                  <p>
-                    In this separate CI example, the model requests run Q-104,
-                    receives the fixture and reports its status and receipt.
-                    Inspect the request, response and timing beside the
-                    conversation.
-                  </p>
-                </div>
-                <a
-                  class="text-link"
-                  href="https://github.com/flyinweb/evoninfer/blob/main/docs/operator-guide.md#use-the-playground"
-                  >Playground guide</a
-                >
+                <div><span class="figure-kind">Signed installer · Server</span><h3>Restart the local engine in place.</h3><p>Open Server to inspect the running engine, test the API or start an evaluation. The restart control in this capture restarted the local engine and returned a different runtime ID.</p></div>
+                <a class="text-link" href="/blog/releases/{{ tag }}/">Release notes</a>
               </figcaption>
             </figure>
             <figure id="workspace-trace" data-panel>
@@ -534,20 +489,9 @@
               </figcaption>
             </figure>
             <figure id="workspace-sharing" data-panel>
-              <a class="capture" href="/assets/server-usage.webp" data-expand>
-                <picture>
-                  <source media="(max-width: 640px)" srcset="/assets/server-usage-mobile.webp" width="390" height="1173" />
-                  <img src="/assets/server-usage.webp" width="1194" height="780" loading="lazy"
-                    alt="Server Usage shows two API connections. Family MacBook has a request generating and Kitchen iPad has one queued." />
-                </picture>
-                <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
-              </a>
+              <a class="capture" href="/assets/releases/{{ tag }}/usage.png" data-expand><picture><source media="(max-width: 640px)" srcset="/assets/releases/{{ tag }}/usage-mobile.png" width="390" height="844" /><img src="/assets/releases/{{ tag }}/usage.png" width="1440" height="950" alt="Usage shows requests on the same Mac from the Home desk and Build runner application keys." loading="lazy" /></picture><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
               <figcaption>
-                <div>
-                  <a class="figure-kind" href="https://github.com/flyinweb/evoninfer/blob/b78375e242071d2019aff75a3299a2f5e68b0420/docs/operator-guide.md#see-who-is-using-the-server">Server → Usage · source build</a>
-                  <h3>See who’s using your Mac.</h3>
-                  <p>Two named keys share this Mac. One request is generating and one is waiting. The owner can check each key’s requests, errors and token usage for today, the past week or the past 30 days.</p>
-                </div>
+                <div><span class="figure-kind">Signed installer · Server → Usage</span><h3>See which keys used your Mac.</h3><p>Home desk and Build runner each made an authenticated model call. Review requests, errors, input and output tokens for each key and inspect current connections.</p></div>
                 <a class="text-link" href="#shared-setup">Set up sharing</a>
               </figcaption>
             </figure>

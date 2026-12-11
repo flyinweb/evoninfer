@@ -9,6 +9,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import release_surfaces
 from release_qualification import receipt_files, sha256, version
 from site_editorial import posts_from, published_dates
 from site_evidence import (
@@ -46,7 +47,7 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         str(image),
     ]
     subprocess.run(local, cwd=ROOT, check=True)
-    subprocess.run(["make", "site-lint"], cwd=ROOT, check=True)
+    subprocess.run(["make", "release-lint"], cwd=ROOT, check=True)
     if output(
         "git",
         "status",
@@ -60,6 +61,7 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         ".github",
         "AGENTS.md",
         "CHANGELOG.md",
+        "README.md",
         "Makefile",
     ):
         raise ValueError(
@@ -67,6 +69,8 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         )
     record = current_release()
     commit = output("git", "rev-parse", "HEAD")
+    if website_only and release_surfaces.enabled(record["tag"]):
+        release_surfaces.client_synced(record["source"], commit)
     gh_api("commits/" + commit)
     release_id = output(
         "gh",
@@ -81,6 +85,15 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         ".databaseId",
     )
     draft = gh_api("releases/" + release_id)
+    if release_surfaces.enabled(tag):
+        repo = json.loads(output("gh", "api", f"repos/{REPO}"))
+        release_surfaces.github(
+            record,
+            repo,
+            draft,
+            lambda path, ref: gh_api("contents/" + path + "?ref=" + ref),
+            draft=bool(draft["draft"]),
+        )
     check_asset(
         record,
         draft,
@@ -147,6 +160,8 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         args = ["gh", "release", "edit", tag, "--repo", REPO, "--draft=false"]
         if not version(tag)[3]:
             args += ["--prerelease", "--latest=false"]
+        else:
+            args += ["--prerelease=false", "--latest"]
         output(*args)
     else:
         # A retry must publish the same website revision named in the public receipt.

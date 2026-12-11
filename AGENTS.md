@@ -14,6 +14,15 @@ Edit `website/index.html.in` and run `make site-render site-lint`. A release wit
 
 Promote a draft with `scripts/publish_mac_site.py`. This command verifies the hosted macOS check against the exact DMG digest, attaches the website commit and case-ledger checksum to the release, deploys that revision, and verifies the public alias. The published-release workflow independently reads that receipt and checks the live deployment.
 
+Starting with 0.2.0, qualify the Work, Server and Usage interfaces from the
+final signed DMG with `scripts/capture_mac_release.py`. Capture a real file
+read, a real restart and activity by two named keys, including a narrow Usage
+view. Publish the same versioned captures on the homepage, release article,
+default-branch README and GitHub Release. Run `make release-lint` before
+promotion. The publisher reads the live default branch and GitHub asset,
+binds the capture manifest to the release receipt and checks production after
+deployment. A website-only update must reference the shipped client source.
+
 Maintain one English release deep dive in `website/posts/releases/<tag>.html` for every public Mac version, including previews. Use its actual GitHub publication date in UTC and include the user-visible changes and a link to the tagged release. The same source feeds the homepage, Blog, web changelog and repository changelog. A missing entry or stale generated page fails `make site-lint`. Dated comparisons identify the workload, build and limitations and link to the measured cases. Best practices must work entirely on the user's Mac after provisioning, explain any connected staging step and provide a locally observable acceptance check. [Editorial workflow](website/README.md#publish-an-article-or-release-note)
 
 Every article needs a visible evidence figure with a descriptive alternative, a caption and a primary source. Generate measured figures from their dated records with `make site-figures`. Label comparisons as reference-Mac measurements, loader checks or documented workflows. Record publication and revision dates separately from the date of a software release. Maintain canonical URLs, source-linked structured data, an image sitemap and a feed through the same static render. Run `make site-render site-lint` and verify the live pages and images before announcing a website update.
