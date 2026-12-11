@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261211T214701Z-a7a16700": "dd65b2a8fe9c1c52dd4fb9ac259e9eebb84ad58e0cee1b0f71207b8e63512c10"
+  },
+  "observation": "All six warmups, 48 tickets and 96 HTTP turns completed. Both trace arms retained the same 32 ordered per-turn token trajectories as the owner-warm controls, with the same cache reuse, normal pressure, zero archive misses and no measured external contention. The development and holdout traces captured 53 and 47 rounds without loss. Matching-width and matching-pipeline-mode rounds overlapped across lanes for 3.145 and 3.071 seconds, yet neither seed had a single disjoint matching arrival within five milliseconds. The first tool call in each of 16 tickets produced 34 tokens. Its first forward used 32 rows and its second used 4 to 8 rows over 0.173 to 0.565 seconds of host time.",
+  "limits": "One fresh eight-ticket run per arm and cohort. The trace added 2.42 and 2.44 percent wall time vs the owner control and 0.722 and 0.039 seconds to P95. Host spans include queued work and, for pipelined rounds, the draft stage. Intersecting spans are not removable wall time. The trace would have to save 2.577 and 2.182 seconds to reach the stricter frozen or fresh 40-percent target. It does not establish a speedup or artifact performance.",
+  "lesson": "Several independent verifiers can be active without becoming ready close enough together for immediate paired admission. The whole 32-token tool prefix was already verified. The short remaining tail still paid for another speculative draft, identifying a target that does not depend on waiting for another client.",
+  "next": "Test an opt-in, model-verified two-row terminal suffix after a fully matching greedy tool-call hint. Keep ordinary single-worker prefill, target verification on mismatch, independent continuations, fresh serial and private controls. Preserve every output and distinguish final-token savings from end-to-end throughput.",
+  "evidence": {
+    "docs/performance/experiments/m2max-http-verifier-readiness/attempts/20261211T214701Z-a7a16700/cases.json": "3e80c5eb9c8fbfc8790a14491223f0a58f1a3eb7d42af03d8a5fc9b8135bf3ba"
+  },
+  "claims": []
+}
