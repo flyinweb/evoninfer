@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T012509Z-87e2cee9": "d6af6d842c17939af20a7225e5b46730cf7f2d6e948fd5365e434a26bc438259"
+  },
+  "observation": "All six service warmups and all 48 graded jobs passed, with all 96 measured API requests bound to the compiled worker. Over the same 16 development tickets BF16 achieved 39.877 correct jobs/min, Q8 40.766 and Q4 41.399. Q8 gains were 1.99% and 2.45% by seed, and Q4 gains were 0.57% and 6.98%. For seed 1208 the P95 increased from 8.023 s to 8.222 s (Q8) and 8.274 s (Q4). Q8 and Q4 recorded respectively 696 and 707 real quantized projection dispatches; BF16 recorded zero.",
+  "limits": "Two development seeds, four concurrent clients, a matched AOT archive and the same verified target. Outside CPU activity was present. These results characterize a loaded screen. Only the format of the draft projections was changed; the original model files and independent target grading were preserved.",
+  "lesson": "Neither proposal precision met both seed-level thresholds. BF16 draft GPU time was only 0.223 and 0.384 s per seed, out of 11.501 and 12.573 s of wall time. Reducing this component alone cannot account for most of the required saving.",
+  "next": "Retain the BF16 draft setting. Measure the long target prefill and the short verified target steps on the actual input shapes.",
+  "evidence": {
+    "docs/performance/experiments/m2max-draft-precision-service/attempts/20261211T012509Z-87e2cee9/cases.json": "08cd2118c40c47c976944d1305c5ff6c3aea1742268c881674a3304b6a37fd2e"
+  },
+  "claims": []
+}
