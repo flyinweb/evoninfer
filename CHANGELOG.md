@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.2.1 · 2026-12-11
+
+- Click either the DFlash2 checkbox or its label in Model setup. The option and the neighboring download control fit in their own fields as the window narrows.
+- Work and Server reserve space beside the Mac window controls while keeping the compact title bar.
+- The Server toolbar shows a play icon to start a local engine, a restart icon for an engine you own, or a settings action for an engine managed elsewhere.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.2.1/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.2.1)
+
 ## v0.2.0 · 2026-12-11
 
 - Work and Server now sit beside the Mac window controls. The first-visit guide opens either workspace and can be replayed from Help.

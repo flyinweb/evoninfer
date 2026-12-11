@@ -17,6 +17,8 @@ Complete this checklist for the exact revision and hardware named in the technic
 
 ## Interface acceptance
 
+In the 0.2.0 setup wizard, the page fitted a 1280-pixel window while a checkbox occupied 319 CSS pixels and its label extended 68 pixels past the field. The page-level overflow check passed. In a delayed estimate, a user could type 32768 into the next field and see it revert to 65536 as focus moved back to the checkbox. These failures require checks on individual controls in the middle of an interaction.
+
 For a reported visual defect, reproduce it in the same workspace, engine state and window width. Record the old measurement or capture, apply the fix, then exercise the actual control with a pointer and keyboard. Review the signed build at normal viewing size.
 
 | Surface | Acceptance |
