@@ -556,7 +556,10 @@ def test_frozen_runtime_uses_only_the_paired_offline_interpreter(
 
 def test_start_saved_requires_verified_local_weights(library, monkeypatch):
     store = Store()
-    engine = setup.Setup(store, Connection("http://127.0.0.1:18767/v1", "local-test-key-for-start"))
+    engine = setup.Setup(
+        store,
+        Connection("http://127.0.0.1:18767/v1", "local-test-key-for-start"),
+    )
     assert engine.start_saved() == {"review_required": True}
     store.set(
         "setup_last_ready", {"choice": {"intent": "serve", "variant": "MLX Q4"}}
