@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T223831Z-7cbc0216": "2d239d414be9081402f50eb6749c3734d54b966a83e03555597a9ed443edf58b"
+  },
+  "observation": "The real two-turn grader reproduced the original case, both exact input digests, the complete 34-ID tool call, the 3237-token semantic boundary and the 32-ID tool observation. Both independent replay workers had identical first-prefill scores and 34 generated tool IDs across widths. At position 3302, 101 of the 102 serialized target tensor digests, the physical draft cartridge and the final score digest differed between widths in both workers. The follow-up prefill scores also differed. The two workers reproduced all original HTTP outputs in one of two orders. There were no archive misses, nonfinite scores or abnormal pressure.",
+  "limits": "This was a controlled single-slot state replay of one development ticket. Whole-tensor hashes detect unequal bytes but do not quantify numerical error or attribute every differing word to active state. The real grader and traces used the evaluator’s explicit off reasoning request. A disambiguation between pipeline selection and all other history carried between arms requires isolating the pipeline path.",
+  "lesson": "Wide verification repeated every target tensor hash and draft hash across workers and emitted the fenced 33-ID JSON both times. The 32-row marker control used a synchronous eight-row second round in its first run and a pipelined eight-row round in its second. Their first-tool state differed in 88 tensors despite identical 34 tool IDs. The next prefill preferred vocabulary ID 71093 over 90 by 0.43124 on the synchronous run and 90 over 71093 by 0.18723 on the pipelined run. This identifies the first output difference at token zero of the actual tool follow-up. The route and order changed together.",
+  "next": "Isolate the second eight-row control round under forced eligible pipelined and synchronous execution, starting in independent process generations. Compare accepted token counts and the target and logical draft rings at the EOS boundary. Continue the separate shared-prefix service work using the incumbent verified proposal.",
+  "evidence": {
+    "docs/performance/experiments/m2max-tool-continuation-state/attempts/20261211T223831Z-7cbc0216/cases.json": "20e04cd000272ff23d82aef4b8f056253ab79457f3f8c046ef7bcd99e20e6e21"
+  },
+  "claims": []
+}
