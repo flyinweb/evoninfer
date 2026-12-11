@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-agent-verifier-readiness",
+  "baseline": "Use a fresh serial HTTP service and the one-owner-warmup four-queue service. Four clients share one Q4 target and DFlash2 process. Preserve the reviewed archive, argument policy and cold shared prefix.",
+  "change": "Observe each normal speculative target forward with its existing monotonic start and result clocks, actual row count, target position and pipelined flag. Store bounded per-request records on the owning lane. The trace introduces no GPU operation, partner barrier, proposal change or model synchronization. Compare trace on and off in the same binary.",
+  "hypothesis": "Some independent verifier forwards of the same width are ready close together. Their measured overlap and arrival skew determine whether a combined forward is worth implementing for this workload, and how much time still needs to come from first prefill or other work.",
+  "metric": "Record every verdict, HTTP and native ID, ordered per-turn output hashes, native start and result clocks, total and dropped speculative rounds, first decode delay, ticket P95, correct jobs per minute, memory pressure and archive misses. Calculate union wall time with any overlapping verifier rounds and with matching widths and pipeline mode on distinct lanes. Count disjoint matching arrivals inside 0.25, 1 and 5 milliseconds. Report normal and pipelined observation semantics separately.",
+  "controls": "Use 1217 in serial, private owner trace off, private owner trace on order. Reverse on 28301. Start a fresh service and empty cache for every arm. Four clients, eight two-turn tickets, 160-line runbook, context 16384, low reasoning, unchanged weights and grader. Compare source and archive hashes, all case fingerprints, both turns, one initialization per owner and measured outside CPU between arms.",
+  "decision_rule": "Only accept a timing diagnostic when all six warmups and 48 tickets pass, every scored turn maps to native output, dropped rounds are zero, captured rounds equal the native speculative batch counter, the trace pair has identical token trajectories and cache reuse, pressure is normal, load checks pass and the strict archive has zero misses. Report any deviations and the actual overhead. Compute the time that a 40-percent gain would require against both each fresh serial arm and the frozen seed. If even deleting the entire observed matching overlap cannot close that gap on either seed, pursue another measured phase alongside batching. A favorable overlap only permits prototyping. A trace cannot qualify a speedup, a true no-wait batch, P95 improvement, or a public record.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "queue_patch": "scripts/experiments/m2max_http_queues.patch",
+    "queues": "scripts/experiments/m2max_http_queues.zig",
+    "adapter": "scripts/experiments/private_http_queues.py",
+    "driver": "scripts/measure_m2_http_queues.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "service": "scripts/measure_m2_agent.py",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "native_reference": "docs/performance/experiments/m2max-cross-slot-tool-jobs/attempts/20261211T203234Z-4be0c8f8/cases.json",
+    "http_reference": "docs/performance/experiments/m2max-private-http-queues/attempts/20261211T205942Z-8624fd5c/cases.json",
+    "trace_patch": "scripts/experiments/m2max_verify_readiness.patch",
+    "trace_analysis": "scripts/experiments/verify_readiness.py",
+    "trace_driver": "scripts/measure_m2_verifier_readiness.py",
+    "prior_owner": "docs/performance/experiments/m2max-http-owner-warmup/attempts/20261211T210603Z-a2a712cf/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_verifier_readiness.py",
+    "--output",
+    "{output}"
+  ]
+}
