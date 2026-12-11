@@ -1,0 +1,70 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -211,6 +211,9 @@
+     eight_path_calls: u64 = 0,
+     sparse_direct: bool = false,
+     sparse_calls: u64 = 0,
++    wide_cold: bool = false,
++    wide_cold_calls: u64 = 0,
++    sampled_q4_groups: u64 = 0,
+     bounded_short: bool = false,
+     bounded_prefills: u64 = 0,
+     bounded_verifies: u64 = 0,
+@@ -1489,6 +1492,10 @@
+             .store = store,
+             .knobs = knobs,
+             .eight_path = eightPath(ctx),
++            .wide_cold = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_WIDE_COLD") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+             .bounded_short = fm_qwen4_m2max_literals(ctx.handle) and blk: {
+                 const option = std.c.getenv("EVON_M2_BOUNDED_SHORT") orelse break :blk false;
+                 break :blk std.mem.eql(u8, std.mem.span(option), "1");
+@@ -8484,7 +8491,16 @@
+     if (all_fast_al16) {
+         try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_32x16_bk64_fp32_al16", &.{ buf.?, self.arena }, &x, tgs_32 * 64, 64);
+     } else if (all_long_f16_al16) {
+-        try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16", &.{ buf.?, self.arena }, &x, tgs_64 * 64, 64);
++        if (self.wide_cold and x.p.n == 2048) {
++            // All matrices in this fused call span the same prompt rows.
++            const groups = (tgs_64 / m_tiles) * ((@as(usize, rows) + 127) / 128);
++            try gpu.dispatch(self.ctx, "mk_evon_m2_q4_shared_128x32", &.{ buf.?, self.arena }, &x, groups * 128, 128);
++            self.wide_cold_calls += 1;
++            self.sampled_q4_groups += groups;
++        } else {
++            try gpu.dispatch(self.ctx, "mk_q4_g64_prefill_multi_64x32_bk64_f16f32_al16", &.{ buf.?, self.arena }, &x, tgs_64 * 64, 64);
++            if (x.p.n == 2048) self.sampled_q4_groups += tgs_64;
++        }
+     } else {
+         try gpu.dispatch(self.ctx, "mk_mlx2_multi_bf16_g64", &.{ buf.?, self.arena }, &x, tgs * 64, 64);
+     }
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -129,6 +129,8 @@
+     qwen4_m2max_embedded: u32 = 0,
+     eight_path_calls: u64 = 0,
+     sparse_calls: u64 = 0,
++    wide_cold_calls: u64 = 0,
++    sampled_q4_groups: u64 = 0,
+     bounded_prefills: u64 = 0,
+     bounded_verifies: u64 = 0,
+     sparse_direct: bool = false,
+@@ -338,6 +340,8 @@
+     const engine = selected.engine;
+     const eight_before = engine.eight_path_calls;
+     const sparse_before = engine.sparse_calls;
++    const wide_before = engine.wide_cold_calls;
++    const groups_before = engine.sampled_q4_groups;
+     const prefill_before = engine.bounded_prefills;
+     const verify_before = engine.bounded_verifies;
+     const draft = selected.draft;
+@@ -713,6 +717,8 @@
+         .expert_routes = routes,
+         .eight_path_calls = engine.eight_path_calls - eight_before,
+         .sparse_calls = engine.sparse_calls - sparse_before,
++        .wide_cold_calls = engine.wide_cold_calls - wide_before,
++        .sampled_q4_groups = engine.sampled_q4_groups - groups_before,
+         .bounded_prefills = engine.bounded_prefills - prefill_before,
+         .bounded_verifies = engine.bounded_verifies - verify_before,
+         .sparse_direct = engine.sparse_direct,

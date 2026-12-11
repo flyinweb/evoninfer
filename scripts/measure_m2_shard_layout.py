@@ -119,6 +119,8 @@ def probe(
                             "metal_allocated_bytes",
                             "kv_allocated_bytes",
                             "prefill_forwards",
+                            "wide_cold_calls",
+                            "sampled_q4_groups",
                             "qwen4_m2max_archive_hits",
                             "qwen4_m2max_archive_misses",
                             "qwen4_m2max_embedded",
@@ -171,9 +173,14 @@ def main():
         action="store_true",
         help="Keep sparse n-gram and vision tables mapped from the canonical files",
     )
+    parser.add_argument(
+        "--wide-cold",
+        action="store_true",
+        help="Compare 64- and 128-row Q4 projection tiles with ordinary weights",
+    )
     args = parser.parse_args()
-    if args.selective and args.files:
-        parser.error("Choose one weight source layout")
+    if sum((args.selective, args.files, args.wide_cold)) > 1:
+        parser.error("Choose one native experiment")
     source, _ = reviewed(args.source)
     build = Path(os.environ["EVON_LAYOUT_BUILD"]).resolve()
     bundle = build / "bundle"
@@ -190,8 +197,18 @@ def main():
     )
     source_case = source["cases"][0]
     ids, fingerprint = native_input(1208, source_case["index"])
+    if args.wide_cold:
+        kernel = "mk_evon_m2_q4_shared_128x32"
+        if (
+            files["coefficients.metal"]
+            != source["bundle_files"]["coefficients.metal"]
+            or kernel not in (bundle / "kernels.txt").read_text().splitlines()
+        ):
+            raise ValueError(
+                "The wide Q4 archive or embedded coefficients changed"
+            )
     if (
-        files != source["bundle_files"]
+        (not args.wide_cold and files != source["bundle_files"])
         or report["hardware"] != source["hardware"]
         or len(ids) != 3268
         or fingerprint != source_case["input_sha256"]
@@ -234,6 +251,8 @@ def main():
         modes = ("audit", "0", "1", "1", "0")
         if args.selective:
             env["EVON_M2_SELECTIVE_SHARDS"] = "1"
+        if args.wide_cold:
+            modes = ("64", "128", "128", "64")
         if args.files:
             from experiments.aligned_shards import prepare
 
@@ -243,6 +262,8 @@ def main():
             write()
             modes = ("0", "1", "1", "0")
         for index, mode in enumerate(modes):
+            if args.wide_cold:
+                env["EVON_M2_WIDE_COLD"] = "1" if mode == "128" else "0"
             record = dict(mode=mode, outside_before=sample(), requests=[])
             report["workers"].append(record)
             path = Path(temp) / str(index)
@@ -255,11 +276,20 @@ def main():
                     path,
                     ids,
                     source,
-                    mode,
+                    "0" if args.wide_cold else mode,
                     record,
                     write,
-                    cold_start=args.files or args.selective,
+                    cold_start=args.files or args.selective or args.wide_cold,
                 )
+                if args.wide_cold:
+                    for row in record["requests"]:
+                        cold = row["phase"] in ("cold", "cold_remainder")
+                        if bool(row["sampled_q4_groups"]) != cold or bool(
+                            row["wide_cold_calls"]
+                        ) != (cold and mode == "128"):
+                            raise ValueError(
+                                "Unexpected Q4 projection dispatch geometry"
+                            )
             finally:
                 record["outside_after"] = sample()
                 write()

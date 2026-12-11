@@ -66,6 +66,7 @@ def main():
             "private-lanes",
             "shard-layout",
             "draft-dtypes",
+            "wide-cold",
             "file-layout",
             "selective-layout",
             "indexed",
@@ -154,6 +155,7 @@ def main():
         "private-lanes",
         "shard-layout",
         "draft-dtypes",
+        "wide-cold",
         "file-layout",
         "selective-layout",
     }:
@@ -170,6 +172,7 @@ def main():
             "private-lanes",
             "shard-layout",
             "draft-dtypes",
+            "wide-cold",
             "file-layout",
             "selective-layout",
         }:
@@ -187,12 +190,20 @@ def main():
             "private-lanes",
             "shard-layout",
             "draft-dtypes",
+            "wide-cold",
             "file-layout",
             "selective-layout",
         }:
             patches.append("m2max_bounded_short.patch")
             if args.variant == "draft-dtypes":
                 patches.append("m2max_draft_dtypes.patch")
+            if args.variant == "wide-cold":
+                patches.append("m2max_wide_cold.patch")
+                with metal.open("a") as stream:
+                    stream.write(
+                        "\n" + (directory / "m2max_wide_cold.metal").read_text()
+                    )
+
             if args.variant in {
                 "shard-layout",
                 "file-layout",
@@ -280,16 +291,17 @@ def main():
     capture = None
     if args.variant == "resident-vector":
         capture = directory / "m2max_eight_pipelines.txt"
-    elif args.variant in {"direct-sparse", "draft-dtypes"}:
+    elif args.variant in {"direct-sparse", "draft-dtypes", "wide-cold"}:
         capture = stage / "direct-pipelines.txt"
+        extra = ""
+        if args.variant == "draft-dtypes":
+            extra = (directory / "m2max_draft_pipelines.txt").read_text()
+        elif args.variant == "wide-cold":
+            extra = "mk_evon_m2_q4_shared_128x32\n"
         capture.write_text(
             (directory / "m2max_eight_pipelines.txt").read_text().rstrip("\n")
             + "\nmk_qsa_attn_sparse_direct\n"
-            + (
-                (directory / "m2max_draft_pipelines.txt").read_text()
-                if args.variant == "draft-dtypes"
-                else ""
-            )
+            + extra
         )
     subprocess.run(
         [
