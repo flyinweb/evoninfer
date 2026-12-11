@@ -1,0 +1,149 @@
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -204,6 +204,7 @@
+     hint_width: u32 = 0,
+     hint_ids: []const u32 = &.{},
+     hint_after_start: bool = false,
++    short_terminal_hint: bool = false,
+     moe_mode: u32 = 0,
+     route_probe: bool = false,
+     /// Optional token id (e.g. `</think>`) that ends this decode phase once emitted (without setting `eos`).
+@@ -232,6 +233,8 @@
+     lookup_accepted: usize = 0,
+     hint_rounds: usize = 0,
+     hint_accepted: usize = 0,
++    terminal_pairs: usize = 0,
++    terminal_accepted: usize = 0,
+     routes: RouteStats = .{},
+ };
+ 
+@@ -326,6 +329,15 @@
+     const n = lookupBlock(&.{ 2, 3, 4, 5, 6 }, &.{ 7, 2, 3 }, 4, &block);
+     try std.testing.expectEqualSlices(u32, &.{ 4, 5, 6, 7, 2, 3 }, block[0..n]);
+     try std.testing.expectEqual(@as(usize, 0), lookupBlock(&.{ 2, 3, 4, 5 }, &.{ 9, 3 }, 4, &block));
++}
++
++// A short tail is eligible only at the exact end of a fully matched proposal.
++// Its EOS still goes through the normal verifier and rewind on disagreement.
++fn terminalPair(hint: []const u32, emitted: []const u32, anchor: u32, dst: []u32) bool {
++    if (dst.len < 2 or hint.len < 3 or emitted.len != hint.len - 2) return false;
++    if (anchor != hint[emitted.len] or !std.mem.eql(u32, emitted, hint[0..emitted.len])) return false;
++    @memcpy(dst[0..2], hint[emitted.len..]);
++    return true;
+ }
+ 
+ fn hintBlock(hint: []const u32, emitted: []const u32, anchor: u32, dst: []u32) usize {
+@@ -2495,6 +2507,8 @@
+         var lookup_accepted: usize = 0;
+         var hint_rounds: usize = 0;
+         var hint_accepted: usize = 0;
++        var terminal_pairs: usize = 0;
++        var terminal_accepted: usize = 0;
+         var hint_started = !opts.hint_after_start;
+         var hint_checked: usize = 0;
+         var hint_origin: usize = 0;
+@@ -2592,7 +2606,12 @@
+             }
+             const width = if (hint_misses == 1) @min(opts.hint_width, 8) else opts.hint_width;
+             const hint_capacity = if (opts.sampler != null) 0 else @min(max_lookup_rows, width, self.capture_cap, target.batch, remaining, avail_ctx);
+-            const hint_len = if (hint_started and hint_misses < 2) hintBlock(opts.hint_ids, out_tokens[hint_origin..count], anchor, block[0..hint_capacity]) else 0;
++            const emitted = out_tokens[hint_origin..count];
++            const short_tail = opts.short_terminal_hint and opts.stop_on_eos and hint_started and hint_misses == 0 and
++                hint_capacity >= 2 and opts.hint_ids.len >= 3 and isEos(target, opts.hint_ids[opts.hint_ids.len - 1]) and
++                terminalPair(opts.hint_ids, emitted, anchor, block[0..hint_capacity]);
++            const hint_len = if (short_tail) @as(usize, 2) else if (hint_started and hint_misses < 2)
++                hintBlock(opts.hint_ids, emitted, anchor, block[0..hint_capacity]) else 0;
+             const lookup_len = if (hint_len > 0) hint_len else if (lookup_capacity >= 3) lookupBlock(opts.lookup_prompt, out_tokens[0..count], anchor, block[0..lookup_capacity]) else 0;
+             const from_lookup = lookup_len > 0;
+             if (from_lookup) propose_size = @intCast(lookup_len);
+@@ -2903,6 +2922,10 @@
+                     }
+                 }
+                 if (hint_len > 0) {
++                    if (short_tail) {
++                        terminal_pairs += 1;
++                        terminal_accepted += acc;
++                    }
+                     hint_accepted += acc;
+                     hint_misses = if (3 * acc < verify_size - 1) hint_misses + 1 else 0;
+                 } else if (from_lookup) lookup_accepted += acc;
+@@ -2988,6 +3011,8 @@
+             .lookup_accepted = lookup_accepted,
+             .hint_rounds = hint_rounds,
+             .hint_accepted = hint_accepted,
++            .terminal_pairs = terminal_pairs,
++            .terminal_accepted = terminal_accepted,
+             .routes = route_stats,
+         };
+     }
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -62,6 +62,7 @@
+     hint_width: u32 = 0,
+     hint_ids: []const u32 = &.{},
+     hint_after_start: bool = false,
++    short_terminal_hint: bool = false,
+     moe_mode: u32 = 0,
+     route_probe: bool = false,
+     profile_decode: bool = false,
+@@ -134,6 +135,8 @@
+     lookup_accepted: usize = 0,
+     hint_rounds: usize = 0,
+     hint_accepted: usize = 0,
++    terminal_pairs: usize = 0,
++    terminal_accepted: usize = 0,
+     expert_routes: dflash2.RouteStats = .{},
+     qwen4_m2max_archive_hits: u32 = 0,
+     qwen4_m2max_archive_misses: u32 = 0,
+@@ -221,7 +224,7 @@
+     var fields = object.iterator();
+     while (fields.next()) |field| {
+         const name = field.key_ptr.*;
+-        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "moe_mode", "route_probe", "profile_decode", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
++        inline for (.{ "stream", "temperature", "top_p", "top_k", "min_p", "presence_penalty", "frequency_penalty", "repetition_penalty", "seed", "max_thinking_tokens", "think_end_token", "id", "slot", "static_prefix", "prefix_boundary", "prefix_scope", "tokens", "images", "max_image_tokens", "max_tokens", "verify_cap", "lookup_width", "hint_width", "hint_ids", "hint_after_start", "short_terminal_hint", "moe_mode", "route_probe", "profile_decode", "reset", "return_logits", "kv_in", "kv_out", "kv_dtype" }) |known| {
+             if (std.mem.eql(u8, name, known)) break;
+         } else return error.UnknownRequestField;
+     }
+@@ -266,6 +269,7 @@
+         .hint_width = if (object.get("hint_width")) |v| try jsonU32(v) else 0,
+         .hint_ids = hint,
+         .hint_after_start = if (object.get("hint_after_start")) |v| try jsonBool(v) else false,
++        .short_terminal_hint = if (object.get("short_terminal_hint")) |v| try jsonBool(v) else false,
+         .moe_mode = if (object.get("moe_mode")) |v| try jsonU32(v) else 0,
+         .route_probe = if (object.get("route_probe")) |v| try jsonBool(v) else false,
+         .reset = if (object.get("reset")) |v| try jsonBool(v) else false,
+@@ -526,6 +530,8 @@
+     var lookup_accepted: usize = 0;
+     var hint_rounds: usize = 0;
+     var hint_accepted: usize = 0;
++    var terminal_pairs: usize = 0;
++    var terminal_accepted: usize = 0;
+     var routes: dflash2.RouteStats = .{};
+     const StreamEmitter = struct {
+         id: u32,
+@@ -603,6 +609,7 @@
+                     .verify_cap = request.verify_cap, .lookup_width = request.lookup_width,
+                     .lookup_prompt = history.items, .hint_width = request.hint_width,
+                     .hint_ids = request.hint_ids, .hint_after_start = request.hint_after_start,
++                    .short_terminal_hint = request.short_terminal_hint,
+                     .moe_mode = request.moe_mode, .route_probe = request.route_probe,
+                     .verify_trace = if (tracing) &verify_trace else null,
+                 });
+@@ -619,6 +626,8 @@
+                 lookup_accepted += res.lookup_accepted;
+                 hint_rounds += res.hint_rounds;
+                 hint_accepted += res.hint_accepted;
++                terminal_pairs += res.terminal_pairs;
++                terminal_accepted += res.terminal_accepted;
+                 routes = res.routes;
+                 dispatches += res.dispatches;
+             } else {
+@@ -742,6 +751,8 @@
+         .lookup_accepted = lookup_accepted,
+         .hint_rounds = hint_rounds,
+         .hint_accepted = hint_accepted,
++        .terminal_pairs = terminal_pairs,
++        .terminal_accepted = terminal_accepted,
+         .expert_routes = routes,
+         .eight_path_calls = engine.eight_path_calls - eight_before,
+         .sparse_calls = engine.sparse_calls - sparse_before,
