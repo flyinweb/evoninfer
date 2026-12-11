@@ -87,6 +87,42 @@ def test_setup_checkbox_belongs_to_its_field(system, engine, width):
 
 
 @pytest.mark.parametrize("engine", ["webkit", "chromium"])
+def test_resource_estimate_preserves_the_next_field_and_keystrokes(
+    system, engine
+):
+    system.store.set("local_endpoint", system.url)
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(viewport={"width": 1024, "height": 850})
+        try:
+            open_page(page, system, "setup", 1024)
+            page.get_by_label("Setup action").select_option("serve")
+            page.get_by_label("Weight package").select_option("MLX Q4")
+            review = page.get_by_role("button", name="Review configuration")
+            expect(review).to_be_enabled()
+            checkbox = page.get_by_role(
+                "checkbox", name="Include DFlash2 draft weights"
+            )
+            pending = []
+            page.route(
+                "**/api/setup/review", lambda route: pending.append(route)
+            )
+            checkbox.press("Space")
+            expect(review).to_be_disabled()
+            field = page.get_by_label("Context window (tokens)")
+            field.fill("32768")
+            expect(field).to_be_focused()
+            assert len(pending) == 1
+            with page.expect_response("**/api/setup/review"):
+                pending[0].continue_()
+            expect(review).to_be_enabled()
+            expect(field).to_be_focused()
+            expect(field).to_have_value("32768")
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("engine", ["webkit", "chromium"])
 def test_local_engine_commands_and_settings_surface(system, engine):
     system.store.set("local_endpoint", system.url)
     with sync_playwright() as pw:

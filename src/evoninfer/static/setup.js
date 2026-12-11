@@ -150,11 +150,27 @@ function storageField(name, label, value, mac) {
     >${mac ? btn('Choose folder…', 'setup-folder-' + name, null, '') : ''}
   </div>`;
 }
+function estimateContent(x) {
+  const { choice: c, plan: p } = x;
+  const suggested = p?.suggested || x.data;
+  return html`<h3>
+      ${c.intent === 'verify' ? 'Verification' : 'Estimated resources'}
+    </h3>
+    ${
+      c.intent !== 'verify'
+        ? html`<p class="setup-recommend">
+            <strong>Recommended · ${suggested.recommended}</strong
+            ><span>${suggested.reason}</span>
+            ${c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
+          </p>`
+        : ''
+    }
+    ${p ? html`${estimate(p)}${p.blocks.map((m) => html`<p class="note warn">${m}</p>`)}` : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}`;
+}
 function options(x) {
   const o = x.data,
     c = x.choice,
     p = x.plan;
-  const suggested = p?.suggested || o;
   return html`<section class="card inset setup-card">
     <div class="setup-title">
       <span class="setup-glyph">${icon('cpu')}</span>
@@ -223,19 +239,7 @@ function options(x) {
         }
       </form>
       <section class="setup-summary" aria-label="Configuration estimate">
-        <h3>
-          ${c.intent === 'verify' ? 'Verification' : 'Estimated resources'}
-        </h3>
-        ${
-          c.intent !== 'verify'
-            ? html`<p class="setup-recommend">
-                <strong>Recommended · ${suggested.recommended}</strong
-                ><span>${suggested.reason}</span>
-                ${c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
-              </p>`
-            : ''
-        }
-        ${p ? html`${estimate(p)}${p.blocks.map((m) => html`<p class="note warn">${m}</p>`)}` : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}
+        ${estimateContent(x)}
       </section>
     </div>
     ${variants(o, c)}
@@ -247,7 +251,14 @@ function options(x) {
         ${!p ? 'disabled' : ''}
       >
         Review configuration ${icon('arrow')}</button
-      >${c.intent === 'serve' && p?.blocks.length ? btn('Switch to download only', 'setup-download', null, '') : ''}
+      ><button
+        type="button"
+        class="btn"
+        data-action="setup-download"
+        ${c.intent === 'serve' && p?.blocks.length ? '' : 'hidden'}
+      >
+        Switch to download only
+      </button>
       ${btn('Connection settings', 'navigate', null, 'flat', 'connection')}
     </div>
   </section>`;
@@ -381,11 +392,21 @@ export function page(s) {
 function paint(s, ux) {
   if (s.page === 'setup') ux.render();
 }
-async function price(s, ux) {
+function paintEstimate(x) {
+  const card = document.getElementById('setup-options')?.closest('.setup-card');
+  if (!card) return;
+  card.querySelector('.setup-summary').innerHTML = String(estimateContent(x));
+  card.querySelector('[data-action="setup-review"]').disabled = !x.plan;
+  card.querySelector('[data-action="setup-download"]').hidden = !(
+    x.choice.intent === 'serve' && x.plan?.blocks.length
+  );
+}
+async function price(s, ux, keepForm = false) {
   const x = s.setup,
     ticket = ++sequence;
   x.plan = null;
   x.error = '';
+  if (keepForm) paintEstimate(x);
   try {
     const plan = await ux.api('setup/review', 'POST', x.choice);
     if (ticket !== sequence) return;
@@ -393,7 +414,10 @@ async function price(s, ux) {
   } catch (e) {
     if (ticket === sequence) x.error = e.message;
   }
-  if (ticket === sequence) paint(s, ux);
+  if (ticket === sequence && s.page === 'setup') {
+    if (keepForm) paintEstimate(x);
+    else paint(s, ux);
+  }
 }
 function watch(s, ux) {
   clearTimeout(poll);
@@ -472,8 +496,19 @@ export async function update(s, ux, el) {
     c.draft = false;
     c.kernel = 'auto';
   }
-  await price(s, ux);
-  document.querySelector('#setup-options [name="' + name + '"]')?.focus();
+  // Apply dependent fields immediately. A later estimate may arrive after the
+  // operator has tabbed away, started typing or pressed Space on a checkbox.
+  if (['intent', 'variant', 'workload'].includes(name)) {
+    const focused = document.activeElement === el;
+    x.plan = null;
+    paint(s, ux);
+    if (focused)
+      document
+        .getElementById('setup-options')
+        ?.elements.namedItem(name)
+        ?.focus({ preventScroll: true });
+  }
+  await price(s, ux, true);
 }
 export async function action(id, s, ux) {
   const x = s.setup;
