@@ -9,7 +9,7 @@ from string import Template
 
 import site_metadata as meta
 from release_qualification import version
-from site_figures import study_data
+from site_figures import chart_data, study_data
 
 ORIGIN = meta.ORIGIN
 REPO = meta.REPO
@@ -318,13 +318,83 @@ def category_nav(active):
     )
 
 
-def article_content(post, tables):
+def evidence_figure(node, charts):
+    """Lay out the same plotted data as readable text and bars on narrow screens."""
+    image = node.find(".//img")
+    figure = ET.Element("figure", {"id": "evidence", "class": "evidence"})
+    chart = charts.get(image.get("src"))
+    if chart is None:
+        figure.extend(node)
+        return ET.tostring(figure, encoding="unicode", method="html")
+
+    figure.set("class", "evidence responsive-chart")
+    small = ET.SubElement(figure, "div", {"class": "compact-chart"})
+    ET.SubElement(small, "strong", {"class": "chart-title"}).text = chart.title
+    ET.SubElement(
+        small, "span", {"class": "chart-context"}
+    ).text = chart.subtitle
+    if chart.unit:
+        ET.SubElement(small, "span", {"class": "chart-unit"}).text = chart.unit
+    rows = ET.SubElement(small, "ul")
+    if not chart.columns and not chart.status:
+        limit = (
+            32
+            if chart.unit.endswith("out of 32")
+            else max(1, max(r[1] for r in chart.rows))
+        )
+    for label, value, detail in chart.rows:
+        row = ET.SubElement(rows, "li")
+        ET.SubElement(row, "strong", {"class": "chart-label"}).text = label
+        if chart.columns:
+            cells = ET.SubElement(row, "dl")
+            for column, cell in zip(
+                chart.columns[1:], (value, detail), strict=True
+            ):
+                ET.SubElement(cells, "dt").text = column
+                ET.SubElement(cells, "dd").text = cell
+            continue
+        score = ET.SubElement(row, "b", {"class": "chart-value"})
+        if chart.status:
+            score.text = f"HTTP {value}"
+        else:
+            score.text = (
+                f"{value:.2f}" if isinstance(value, float) else str(value)
+            )
+            ET.SubElement(
+                row,
+                "meter",
+                {
+                    "min": "0",
+                    "max": str(limit),
+                    "value": str(value),
+                    "aria-hidden": "true",
+                },
+            )
+        if detail:
+            ET.SubElement(row, "span", {"class": "chart-detail"}).text = detail
+    link = ET.SubElement(
+        figure,
+        "a",
+        {"href": image.get("src"), "aria-label": "Open full-size figure"},
+    )
+    link.append(image)
+    ET.SubElement(
+        link, "span", {"class": "chart-action"}
+    ).text = "Open full-size figure"
+    figure.append(node.find("figcaption"))
+    return ET.tostring(figure, encoding="unicode", method="html")
+
+
+def article_content(post, tables, charts):
     """Render article sections, local anchors and a reading navigation."""
     lead = ""
     sections = []
     contents = []
     ids = set()
     for node in post.body:
+        if node.get("class") == "evidence":
+            lead = evidence_figure(node, charts)
+            continue
         if node.tag == "figure" and "data-study" in node.attrib:
             sections.append(tables[node.attrib["data-study"]])
             continue
@@ -342,9 +412,6 @@ def article_content(post, tables):
             markup = ET.tostring(
                 node, encoding="unicode", method="html"
             ).strip()
-            if node.get("class") == "evidence":
-                lead = markup.replace("<figure ", '<figure id="evidence" ', 1)
-                continue
             if node.tag == "table":
                 markup = '<div class="study-table">' + markup + "</div>"
             sections.append(markup)
@@ -375,6 +442,9 @@ def pages(root, posts):
         (root / "website/editorial.html.in").read_text(encoding="utf-8")
     )
     tables = study_tables(root)
+    charts = {
+        f"/assets/figures/{key}.png": c for key, c in chart_data(root).items()
+    }
     outputs = {}
 
     def add(url, title, description, content, *, post=None, items=()):
@@ -417,7 +487,7 @@ def pages(root, posts):
             post.url,
             post.title,
             post.summary,
-            article_content(post, tables),
+            article_content(post, tables, charts),
             post=post,
         )
     groups = {}
