@@ -115,10 +115,17 @@ def main():
     """Preserve every measured arm, followed by a separate greedy rollback oracle."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--oracle-only", action="store_true")
     args = parser.parse_args()
     build = Path(os.environ["EVON_LAYOUT_BUILD"]).resolve()
-    plan = json.loads((STUDY / "plan.json").read_bytes())
-    prior, receipt = reviewed(gate.ROOT / plan["inputs"]["readiness"])
+    study = (
+        STUDY.with_name("m2max-terminal-pair-oracle-recovery")
+        if args.oracle_only
+        else STUDY
+    )
+    plan = json.loads((study / "plan.json").read_bytes())
+    reference = "parent_pair" if args.oracle_only else "readiness"
+    prior, receipt = reviewed(gate.ROOT / plan["inputs"][reference])
     frozen = json.loads(agent.CONTROL.read_bytes())
     archive = {
         p.name: digest(p) for p in (build / "bundle").iterdir() if p.is_file()
@@ -145,6 +152,13 @@ def main():
     checkpoint = partial(save, args.output, report)
     checkpoint()
     verify_models(config.model_path("target"), config.model_path("draft"))
+    if args.oracle_only:
+        if report["worker_sha256"] != receipt["inputs_sha256"]["worker"]:
+            raise ValueError("Recovery must reuse the exact measured worker")
+        wait_idle()
+        terminal_pair_oracle.run(build, report, checkpoint)
+        checkpoint()
+        return
     agent.server = server
     for seed, order in ((1217, ORDER), (28301, ORDER[::-1])):
         group = {}
@@ -174,7 +188,9 @@ def main():
     try:
         terminal_pair_oracle.run(build, report, checkpoint)
     except (OSError, RuntimeError, ValueError, KeyError) as exc:
-        report["oracle_error"] = f"{type(exc).__name__}: {exc}"[:350]
+        report["oracle_error"] = f"{type(exc).__name__}: {exc}".replace(
+            str(gate.ROOT), "<checkout>"
+        )[:350]
     report["advance"] = report.get("oracle", {}).get("passed", False) and all(
         r["screen_passed"] for r in report["comparisons"]
     )

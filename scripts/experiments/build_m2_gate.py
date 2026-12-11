@@ -53,6 +53,11 @@ def main():
         help="Observe actual speculative forward widths on the HTTP lanes",
     )
     parser.add_argument(
+        "--wide-terminal",
+        action="store_true",
+        help="Extend the verified full tool-call tape to at most 48 target rows",
+    )
+    parser.add_argument(
         "--terminal-pair",
         action="store_true",
         help="Verify a matching tool-call terminator with a two-row target forward",
@@ -151,6 +156,8 @@ def main():
         )
     if args.verify_readiness and not args.http_queues:
         parser.error("--verify-readiness requires --http-queues")
+    if args.wide_terminal and not args.terminal_pair:
+        parser.error("--wide-terminal requires --terminal-pair")
     if args.terminal_pair and not args.verify_readiness:
         parser.error("--terminal-pair requires --verify-readiness")
     if args.http_queues and (not args.queue_local or args.cross_slot_experts):
@@ -353,6 +360,8 @@ def main():
                         patches.append("m2max_verify_readiness.patch")
                     if args.terminal_pair:
                         patches.append("m2max_terminal_pair.patch")
+                    if args.wide_terminal:
+                        patches.append("m2max_wide_tool_hint.patch")
                     shutil.copyfile(
                         directory / "m2max_http_queues.zig",
                         native / "src/mega/evon_http_queues.zig",

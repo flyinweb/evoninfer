@@ -133,3 +133,18 @@ def test_terminal_oracle_exercises_the_wrong_end_with_a_matching_anchor():
     premature = probes["premature-eos"]
     assert premature[:-1] == teacher[:32]
     assert premature[-1] == teacher[-1] != teacher[32]
+
+
+def test_native_oracle_uses_registered_build_for_tokenizer(
+    tmp_path, monkeypatch
+):
+    from experiments import terminal_pair_oracle as oracle
+
+    from evoninfer import config
+
+    previous = tmp_path / "previous"
+    selected = tmp_path / "measured"
+    monkeypatch.setenv("EVONINFER_BUILD", str(previous))
+    monkeypatch.setattr(oracle, "native_input", config.build_dir)
+    assert oracle.registered_input(selected) == selected
+    assert config.build_dir() == previous

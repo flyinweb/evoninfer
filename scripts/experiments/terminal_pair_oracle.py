@@ -3,6 +3,7 @@
 import os
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from functools import partial
 
 from experiments.joint_verify import summarize
@@ -38,13 +39,23 @@ def state(response):
     }
 
 
-def run(build, report, checkpoint):
-    """Use a fresh native worker and append a real continuation to every probe."""
-    ids, ticket = native_input()
+def registered_input(build):
+    """Resolve the normal tokenizer bootstrap against the measured worker."""
+    previous = os.environ.get("EVONINFER_BUILD")
+    os.environ["EVONINFER_BUILD"] = str(build)
+    try:
+        return native_input()
+    finally:
+        if previous is None:
+            os.environ.pop("EVONINFER_BUILD")
+        else:
+            os.environ["EVONINFER_BUILD"] = previous
+
+
+@contextmanager
+def worker_for(build, *, trace=False):
+    """Open one local model owner with the measured native assets."""
     target, draft = config.model_path("target"), config.model_path("draft")
-    check = {"ticket_sha256": ticket, "cases": [], "passed": False}
-    report["oracle"] = check
-    checkpoint()
     command = native_command(
         build / "native/bin/nano",
         target,
@@ -62,6 +73,7 @@ def run(build, report, checkpoint):
         }
         env.update(
             EVONINFER_HOME=home,
+            EVON_VERIFY_READINESS="1" if trace else "0",
             EVONINFER_ENGINE_OWNER_PID=str(os.getpid()),
             EVONINFER_BUILD=str(build),
             EVONINFER_QWEN4_M2MAX_BUNDLE=str(build / "bundle"),
@@ -74,75 +86,83 @@ def run(build, report, checkpoint):
         with NativeSession(
             command, timeout=180, popen=partial(subprocess.Popen, env=env)
         ) as worker:
-            initial = dict(
-                tokens=ids, max_tokens=96, reset=True, return_logits=False
-            )
-            following = dict(
-                tokens=ids[-3:],
-                max_tokens=4,
-                reset=False,
-                verify_cap=1,
-                return_logits=False,
-            )
-            teacher = worker.request(dict(initial, id=1, verify_cap=1))
-            reference = [
-                state(teacher),
-                state(worker.request(dict(following, id=2))),
-            ]
-            check["reference"] = reference
-            checkpoint()
-            if not teacher["eos"]:
-                raise ValueError("The greedy teacher did not reach EOS")
-            probes = hints(teacher["tokens"])
-            seq = 3
-            for name, tokens in probes.items():
-                for short in (False, True):
-                    row = dict(
-                        probe=name,
-                        short_terminal_hint=short,
+            yield worker
+
+
+def run(build, report, checkpoint):
+    """Use a fresh native worker and append a real continuation to every probe."""
+    ids, ticket = registered_input(build)
+    check = {"ticket_sha256": ticket, "cases": [], "passed": False}
+    report["oracle"] = check
+    checkpoint()
+    with worker_for(build) as worker:
+        initial = dict(
+            tokens=ids, max_tokens=96, reset=True, return_logits=False
+        )
+        following = dict(
+            tokens=ids[-3:],
+            max_tokens=4,
+            reset=False,
+            verify_cap=1,
+            return_logits=False,
+        )
+        teacher = worker.request(dict(initial, id=1, verify_cap=1))
+        reference = [
+            state(teacher),
+            state(worker.request(dict(following, id=2))),
+        ]
+        check["reference"] = reference
+        checkpoint()
+        if not teacher["eos"]:
+            raise ValueError("The greedy teacher did not reach EOS")
+        probes = hints(teacher["tokens"])
+        seq = 3
+        for name, tokens in probes.items():
+            for short in (False, True):
+                row = dict(
+                    probe=name,
+                    short_terminal_hint=short,
+                    hint_ids=tokens,
+                    turns=[],
+                )
+                check["cases"].append(row)
+                checkpoint()
+                reply = worker.request(
+                    dict(
+                        initial,
+                        id=seq,
                         hint_ids=tokens,
-                        turns=[],
+                        hint_width=len(tokens) - 2,
+                        short_terminal_hint=short,
                     )
-                    check["cases"].append(row)
-                    checkpoint()
-                    reply = worker.request(
-                        dict(
-                            initial,
-                            id=seq,
-                            hint_ids=tokens,
-                            hint_width=len(tokens) - 2,
-                            short_terminal_hint=short,
-                        )
+                )
+                row["turns"].append(state(reply))
+                checkpoint()
+                row["turns"].append(
+                    state(worker.request(dict(following, id=seq + 1)))
+                )
+                seq += 2
+                fields = ("tokens", "eos", "cache_after", "archive_misses")
+                expected = (
+                    int(short and name != "early-miss"),
+                    int(short and name == "match"),
+                )
+                row["passed"] = (
+                    all(
+                        t[f] == ref[f]
+                        for t, ref in zip(row["turns"], reference, strict=True)
+                        for f in fields
                     )
-                    row["turns"].append(state(reply))
-                    checkpoint()
-                    row["turns"].append(
-                        state(worker.request(dict(following, id=seq + 1)))
+                    and row["turns"][1]["cache_before"]
+                    == reference[1]["cache_before"]
+                    and (
+                        reply["terminal_pairs"],
+                        reply["terminal_accepted"],
                     )
-                    seq += 2
-                    fields = ("tokens", "eos", "cache_after", "archive_misses")
-                    expected = (
-                        int(short and name != "early-miss"),
-                        int(short and name == "match"),
-                    )
-                    row["passed"] = (
-                        all(
-                            t[f] == ref[f]
-                            for t, ref in zip(
-                                row["turns"], reference, strict=True
-                            )
-                            for f in fields
-                        )
-                        and row["turns"][1]["cache_before"]
-                        == reference[1]["cache_before"]
-                        and (
-                            reply["terminal_pairs"],
-                            reply["terminal_accepted"],
-                        )
-                        == expected
-                        and all(t["archive_misses"] == 0 for t in row["turns"])
-                    )
-                    checkpoint()
+                    == expected
+                    and all(t["archive_misses"] == 0 for t in row["turns"])
+                )
+                checkpoint()
     check["passed"] = len(check["cases"]) == 6 and all(
         r["passed"] for r in check["cases"]
     )
