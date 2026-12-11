@@ -74,6 +74,9 @@ def instrument():
             result = original(self, payload, on_token=on_token)
             row["received"] = telemetry.clock()
             row.update({key: result[key] for key in FIELDS})
+            for key in ("prefill_extended_submits", "decode_extended_submits"):
+                if key in result:
+                    row[key] = result[key]
             row.update(
                 output_tokens=len(result["tokens"]),
                 output_sha256=token_hash(result["tokens"]),
@@ -91,15 +94,19 @@ def instrument():
 
 
 def server(command, env, log):
-    """Select only the paired shared-projection row tile in the same worker."""
+    """Apply the chosen native setting to the otherwise fixed instrumented service."""
     if command[2] != "--serve" or command[3] not in (
         "service-prefix",
         "service-wide",
+        "service-early-submit",
     ):
         raise ValueError("Unexpected serving profile for prefix tracing")
     clean = {k: v for k, v in env.items() if not k.startswith("EVON_M2_")}
     clean.update(
         EVON_M2_WIDE_COLD="1" if command[3] == "service-wide" else "0",
+        EVON_M2_EARLY_SUBMIT="1"
+        if command[3] == "service-early-submit"
+        else "0",
         EVON_M2_SHARD_LAYOUT="0",
         EVON_M2_EIGHT_PATH="vector",
         EVON_M2_BOUNDED_SHORT="1",
@@ -239,6 +246,36 @@ def bind(arm, frozen):
     )
 
 
+def run_traced_arm(arm, build, base, checkpoint):
+    """Keep native frames and traces from a fresh service even if a run fails."""
+    with tempfile.TemporaryDirectory() as temp:
+        home = Path(temp)
+        try:
+            agent.run_seed(
+                arm["profile"],
+                arm["seed"],
+                home,
+                build,
+                build / "bundle",
+                secrets.token_urlsafe(32),
+                arm,
+                checkpoint,
+                timed_cpu=True,
+                record_contended=True,
+            )
+        finally:
+            logfile = home / "prefill-frames.jsonl"
+            arm["frames"] = (
+                [json.loads(line) for line in logfile.read_text().splitlines()]
+                if logfile.exists()
+                else []
+            )
+            db = home / "workspace.sqlite3"
+            arm["traces"] = Store(db).rows("traces") if db.exists() else []
+            checkpoint()
+    arm["timing"] = bind(arm, base)
+
+
 def main():
     """Run two independent workers per seed with the existing four-client grader."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -299,35 +336,7 @@ def main():
         )
         report["arms"].append(arm)
         checkpoint()
-        with tempfile.TemporaryDirectory() as temp:
-            home = Path(temp)
-            try:
-                agent.run_seed(
-                    arm["profile"],
-                    seed,
-                    home,
-                    build,
-                    bundle,
-                    secrets.token_urlsafe(32),
-                    arm,
-                    checkpoint,
-                    timed_cpu=True,
-                    record_contended=True,
-                )
-            finally:
-                logfile = home / "prefill-frames.jsonl"
-                arm["frames"] = (
-                    [
-                        json.loads(line)
-                        for line in logfile.read_text().splitlines()
-                    ]
-                    if logfile.exists()
-                    else []
-                )
-                db = home / "workspace.sqlite3"
-                arm["traces"] = Store(db).rows("traces") if db.exists() else []
-                checkpoint()
-        arm["timing"] = bind(arm, base)
+        run_traced_arm(arm, build, base, checkpoint)
         timed = [f for f in arm["frames"] if f["request_id"]]
         arm["wide_calls"] = sum(f["wide_cold_calls"] for f in timed)
         if (arm["wide_calls"] > 0) != (profile == "service-wide"):
