@@ -9,7 +9,7 @@ import struct
 import subprocess
 from pathlib import Path
 
-from console_layout import check_settings, check_setup
+from console_layout import check_settings, check_setup, check_unchecked_setup
 from release_qualification import version
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,8 +109,14 @@ def local(root, record, home, article):
             raise ValueError(
                 "The signed gallery lacks its setup and settings measurements"
             )
-        # The published 0.2.1 capture predates the independent select-height check.
-        check_setup(checks["setup"], require_select_heights=tag != "v0.2.1")
+        # The immutable 0.2.1 gallery predates the additional row measurements.
+        check_setup(checks["setup"], legacy_capture=tag == "v0.2.1")
+        if tag != "v0.2.1":
+            if "setup_unchecked" not in checks:
+                raise ValueError(
+                    "Signed release is missing its unchecked DFlash2 measurement"
+                )
+            check_unchecked_setup(checks["setup_unchecked"])
         check_settings(checks["settings"])
     digests = set()
     for role in receipt["images"]:

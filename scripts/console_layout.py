@@ -1,5 +1,7 @@
 """Measure console layout in the rendered document and verify release captures."""
 
+REPORTED_SETUP_WIDTH = 1199
+
 
 def setup_geometry(page):
     """Read the checkbox, its text and the neighboring panel in one layout pass."""
@@ -11,6 +13,7 @@ def setup_geometry(page):
         const range = document.createRange();
         range.selectNodeContents(label.lastChild);
         const text = range.getBoundingClientRect();
+        const centerY = control.top + control.height / 2;
         const options = label.closest("form");
         const form = options.getBoundingClientRect();
         const panel = document.querySelector(".setup-summary").getBoundingClientRect();
@@ -18,6 +21,10 @@ def setup_geometry(page):
         return {
             checkboxWidth: control.width, textWidth: text.width, textGap: text.left - control.right,
             textEnd: text.right, fieldEnd: field.right, formEnd: form.right,
+            textCenterInset: Math.min(centerY - text.top, text.bottom - centerY),
+            textFieldInsetY: Math.min(text.top - field.top, field.bottom - text.bottom),
+            textLines: range.getClientRects().length, draftChecked: input.checked,
+            draftEnabled: !input.disabled,
             hitHeight: field.height, panelGap: panel.top >= form.bottom - 1
                 ? panel.top - form.bottom : panel.left - form.right,
             viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
@@ -45,7 +52,7 @@ def settings_surface(page):
     }""")
 
 
-def check_setup(box, *, require_select_heights=True):
+def check_setup(box, *, legacy_capture=False):
     """Reject stretched checkboxes, clipped labels and overlapping resource panels."""
     if not (
         12 <= box["checkboxWidth"] <= 22
@@ -59,14 +66,38 @@ def check_setup(box, *, require_select_heights=True):
         raise ValueError(
             f"Model setup checkbox or panel exceeds its bounds: {box}"
         )
-    if require_select_heights:
-        download = box.get("downloadSelectHeight", 0)
-        weight = box.get("weightSelectHeight", 0)
-        if not (download > 0 and weight > 0 and abs(download - weight) <= 1):
+    if legacy_capture:
+        return
+    download = box.get("downloadSelectHeight", 0)
+    weight = box.get("weightSelectHeight", 0)
+    if not (download > 0 and weight > 0 and abs(download - weight) <= 1):
+        raise ValueError(
+            f"Model setup select heights differ or are missing: "
+            f"Download connections {download}, Weight package {weight}"
+        )
+    for key in ("textCenterInset", "textFieldInsetY"):
+        inset = box.get(key)
+        if (
+            type(inset) not in (int, float)
+            or not -1 <= inset <= box["hitHeight"]
+        ):
             raise ValueError(
-                f"Model setup select heights differ or are missing: "
-                f"Download connections {download}, Weight package {weight}"
+                f"Checkbox and label must share the same row inside their field: {box}"
             )
+
+
+def check_unchecked_setup(box):
+    """Validate the enabled Q4 option at the width reported by a Mac user."""
+    check_setup(box)
+    if not (
+        box.get("viewport") == REPORTED_SETUP_WIDTH
+        and box.get("draftChecked") is False
+        and box.get("draftEnabled") is True
+        and box.get("textLines") == 1
+    ):
+        raise ValueError(
+            f"Expected a single-line, unchecked DFlash2 option at {REPORTED_SETUP_WIDTH}px: {box}"
+        )
 
 
 def check_settings(surface):
