@@ -30,6 +30,8 @@ Use `--record-contended` to finish every ticket for quality diagnosis on a share
 
 On a separate loaded crossover, verifying the actual end-of-turn token and changing the last proposal block raised correct throughput by 4.28% on development and 4.29% on holdout. Both policies passed 64/64. Thirteen of sixteen arms encountered sustained outside work. [Case ledger and interpretation](experiments/m2max-terminal-tiles-loaded/review.json)
 
+Earlier Metal command submission on larger target forwards passed all four warmups and all 32 graded tickets. Each candidate submitted 36 extra command buffers during prefill and 16 during decode. Correct throughput fell 1.26% and 1.31% in the two seed pairs, and both ticket P95s rose. Each pair encountered outside CPU load in one arm. The serving default keeps its original submission boundaries. [Native frames, grades and decision](experiments/m2max-early-submit-service/review.json)
+
 Four additional workers recorded the exact matching prefix on 64 proposals across two seeds. All 16 rejected tool-result suggestions differed at the first token. Saving and restoring the live state took a total of 0.180 s in 51.115 s of API wall time. [Per-request mismatch and checkpoint timers](experiments/m2max-resident-miss-boundary/review.json)
 
 | M2 Max source experiment | Measured outcome | Engineering decision |
