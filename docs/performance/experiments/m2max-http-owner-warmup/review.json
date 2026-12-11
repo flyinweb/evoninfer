@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261211T210603Z-a2a712cf": "f4911ed795cff1798af3571ec5ea91280821c2f61605e0dba5fcbb7178b106ee"
+  },
+  "observation": "All six external warmups and 48/48 graded HTTP tickets passed. Each arm used one native process, restored 22,659 shared prefix tokens, had normal pressure and passed the outside-load check. The ordinary private-queue service ran four native initializations per owner, including three in measured requests. The owner-warm service ran one initialization and zero during measured work. On seed 1217, serial, private and owner-warm produced 51.47, 46.76 and 53.13 correct jobs/min. Their ticket P95s were 6.28, 7.41 and 6.47 s. On seed 28301 the same three policies produced 50.12, 48.22 and 55.63, with P95 6.56, 7.57 and 6.03 s. Across the two seeds, all 32 owner-warm generated turn trajectories matched the four-warm control. Against serial the final turn of ticket index 1 on 1217 had a different generated token hash, with the same passing receipt verdict.",
+  "limits": "The two seeds provide one eight-ticket sample from each cohort. Owner-warm improved each matched four-queue control by 13.63 and 15.36 percent. Against the ordinary serial service the gains were 3.23 and 11.00 percent. Development did not meet the 5 percent screening threshold, its tail rose, and one trajectory changed. These are source experiments using the same binary, with no signed artifact or broad quality claim.",
+  "lesson": "A native worker's immutable protocol capability is sufficient for additional lanes to reuse the same 3,237-token runbook. Extra synthetic generations inside real requests were avoidable contention. Global warmup belongs to the successful process generation and must retry if the first initialization fails. This corrects much of the first screen's slowdown, but does not qualify a replacement serial service.",
+  "next": "Retain owner warmup as the private-queue research control. Measure the cold runbook producer's critical path and the ready verification widths of the newly admitted requests. Evaluate scheduling one combined matching-width verifier forward across already-ready requests, with separate mutable target and draft state and zero waiting for partners. Compare latency and all per-turn tokens to both the serial and owner-warm controls before the full crossover.",
+  "evidence": {
+    "docs/performance/experiments/m2max-http-owner-warmup/attempts/20261211T210603Z-a2a712cf/cases.json": "c0eccc9810742450eff2b1fe70dbcfd8d189ef6e762d3fddc15d61b1c59f85f6"
+  },
+  "claims": []
+}

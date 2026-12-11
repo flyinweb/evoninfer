@@ -1,9 +1,6 @@
 --- a/native/nanoattention/src/metal.m
 +++ b/native/nanoattention/src/metal.m
-@@ -13,6 +13,15 @@
- #include <sys/event.h>
- #include <pthread.h>
- #include <errno.h>
+@@ -15,0 +16,9 @@
 +#include <poll.h>
 +
 +static pthread_mutex_t fm_http_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -13,112 +10,50 @@
 +    struct pollfd p = {.fd = fd, .events = 0};
 +    return poll(&p, 1, 0) > 0 && (p.revents & (POLLHUP | POLLERR | POLLNVAL));
 +}
- 
- // Opt-in diagnostics only: FLINT_PROFILE=1. These timings/throughputs are NOT
- // benchmarks. Auto selection prefers dispatch counters, then encoder-boundary
 --- a/native/nanoattention/src/mega/io.zig
 +++ b/native/nanoattention/src/mega/io.zig
-@@ -18,8 +18,10 @@
-         offset += @intCast(n);
-     }
- }
+@@ -20,0 +21,2 @@
 +pub threadlocal var channel: c_int = -1;
 +
- pub fn out(bytes: []const u8) !void {
+@@ -22 +24 @@
 -    return writeAll(1, bytes);
 +    return writeAll(if (channel >= 0) channel else 1, bytes);
- }
- pub fn print(a: std.mem.Allocator, comptime fmt: []const u8, args: anytype) !void {
-     return out(try std.fmt.allocPrint(a, fmt, args));
 --- a/native/nanoattention/src/mega/main.zig
 +++ b/native/nanoattention/src/mega/main.zig
-@@ -268,6 +268,9 @@
-     defer if (draft) |d| d.deinit();
-     std.debug.print("nano: {s}, preset={s}, {d} ops, {d} states, context={d}, batch={d}, {d} mapped bytes\n", .{ loaded.program.meta.model_type, preset_label, loaded.program.ops.len, loaded.program.states.len, loaded.engine.context, loaded.engine.batch, loaded.store.bytes });
-     if (std.mem.eql(u8, command, "session")) {
+@@ -270,0 +271,3 @@
 +        if (std.c.getenv("EVON_M2_HTTP_FDS")) |fds| {
 +            return @import("evon_http_queues.zig").run(&loaded.engine, draft orelse return error.DraftRequired, directory, draft_dir.?, std.mem.span(fds));
 +        }
-         if (std.c.getenv("EVON_M2_PRIVATE_LANES")) |request| {
-             return @import("evon_lane_probe.zig").run(&loaded.engine, draft orelse return error.DraftRequired, directory, draft_dir.?, std.mem.span(request));
-         }
 --- a/native/nanoattention/src/mega/prompt_prefix.zig
 +++ b/native/nanoattention/src/mega/prompt_prefix.zig
-@@ -307,13 +307,17 @@
-     }
- 
-     pub fn restore(self: *Cache, eng: *exec.Engine, draft: *dflash2.Draft, ids: []const u32, scope: []const u8, first: usize, boundary: usize) !Match {
+@@ -309,0 +310,4 @@
 +        return self.restoreWithGrid(eng, draft, ids, scope, eng.batch, first, boundary);
 +    }
 +
 +    pub fn restoreWithGrid(self: *Cache, eng: *exec.Engine, draft: *dflash2.Draft, ids: []const u32, scope: []const u8, grid: usize, first: usize, boundary: usize) !Match {
-         self.tick += 1;
-         self.last_disk_tokens = 0;
-         var matched: Match = .{};
-         var path: [max_entries]usize = undefined;
-         var depth: usize = 0;
-         while (depth < path.len) {
+@@ -316 +320 @@
 -            const size = blockLength(matched.count, eng.batch, first, boundary);
 +            const size = blockLength(matched.count, grid, first, boundary);
-             if (size > ids.len - matched.count) break;
-             const block = ids[matched.count..][0..size];
-             const digest = self.hash(matched.node, scope, block);
-@@ -350,7 +354,7 @@
-                         self.removeBranch(index);
-                         eng.reset();
-                         draft.reset();
+@@ -353 +357 @@
 -                        return self.restore(eng, draft, ids, scope, first, boundary);
 +                        return self.restoreWithGrid(eng, draft, ids, scope, grid, first, boundary);
-                     }
-                     self.disk_reads += 1;
-                     self.read_bytes += staging[i].data.len * @sizeOf(f32);
 --- a/native/nanoattention/src/mega/session.zig
 +++ b/native/nanoattention/src/mega/session.zig
-@@ -7,6 +7,7 @@
- const vision_mod = @import("vision.zig");
- const io = @import("io.zig");
- const kv_cartridge = @import("kv_cartridge.zig");
+@@ -9,0 +10 @@
 +const queues = @import("evon_http_queues.zig");
- const Slots = @import("conversation_slots.zig").Slots;
- const sample_mod = @import("sample.zig");
- const Allocator = std.mem.Allocator;
-@@ -26,6 +27,10 @@
- 
- fn onCancel(_: std.posix.SIG) callconv(.c) void {
-     cancel_requested.store(true, .seq_cst);
+@@ -28,0 +30,4 @@
 +}
 +
 +fn isCancelled() bool {
 +    return if (queues.shared != null) queues.disconnected() else cancel_requested.load(.seq_cst);
- }
- 
- fn catchCancel() void {
-@@ -98,6 +103,7 @@
-     metal_recommended_bytes: u64 = 0,
-     supports_prefix_boundary: bool = true,
-     static_prefix_reused: usize = 0,
+@@ -100,0 +106 @@
 +    http_queue_lane: ?u8 = null,
-     prefix_storage_bytes: usize = 0,
-     prefix_disk_bytes: usize = 0,
-     prefix_disk_limit: usize = 0,
-@@ -316,7 +322,7 @@
- }
- 
- fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft: ?*dflash2.Draft, vision: ?*const vision_mod.VisionEncoder, slots: *Slots) !void {
+@@ -319 +325 @@
 -    cancel_requested.store(false, .seq_cst);
 +    if (queues.shared == null) cancel_requested.store(false, .seq_cst);
-     var arena = std.heap.ArenaAllocator.init(gpa);
-     defer arena.deinit();
-     const a = arena.allocator();
-@@ -426,11 +432,21 @@
-     const prefill_start = try io.now();
-     var row: u32 = 0;
-     var cached_prefix: usize = 0;
+@@ -428,0 +435 @@
 +    var lane_disk_tokens: usize = 0;
-     if (draft) |d| {
-         const PrefixCache = @import("prompt_prefix.zig").Cache;
-         const first = PrefixCache.firstBlock(primary.batch);
-         var split: usize = 0;
+@@ -433 +440,10 @@
 -        if (request.static_prefix >= first) {
 +        if (queues.shared) |owner| {
 +            if (request.static_prefix >= PrefixCache.firstBlock(owner.root.batch)) {
@@ -130,49 +65,19 @@
 +                forwards += restored.forwards;
 +            }
 +        } else if (request.static_prefix >= first) {
-             const prefix = prompt_tokens[0..request.static_prefix];
-             const matched = try slots.prefixes.restore(engine, d, prefix, request.prefix_scope, first, request.prefix_boundary);
-             cached_prefix = matched.count;
-@@ -518,7 +534,7 @@
-             try io.out(out_line);
-         }
-         fn shouldStop(_: *anyopaque) bool {
+@@ -521 +537 @@
 -            return cancel_requested.load(.seq_cst);
 +            return isCancelled();
-         }
-     };
-     const sample_seed: u64 = request.seed orelse (@as(u64, @bitCast(try io.now())) ^ (@as(u64, request.id) *% 0x9e3779b97f4a7c15));
-@@ -547,7 +563,7 @@
-         .should_stop = StreamEmitter.shouldStop,
-     };
-     const use_think_cap = request.max_thinking_tokens > 0 and request.think_end_token > 0 and request.think_end_token < engine.program.meta.vocab and request.max_tokens > 0;
+@@ -550 +566 @@
 -    var cancelled = cancel_requested.load(.seq_cst);
 +    var cancelled = isCancelled();
- 
-     // Two-phase decode when `max_thinking_tokens` is set:
-     // Phase 0: decode up to `max_thinking_tokens` stopping early on `think_end_token` (or EOS).
-@@ -598,7 +614,7 @@
-                 dispatches += res.dispatches;
-             } else {
-                 while (count < phase_end) {
+@@ -601 +617 @@
 -                    if (cancel_requested.load(.seq_cst)) {
 +                    if (isCancelled()) {
-                         cancelled = true;
-                         break;
-                     }
-@@ -622,7 +638,7 @@
-                 }
-             }
-         }
+@@ -625 +641 @@
 -        if (!cancelled and cancel_requested.load(.seq_cst)) cancelled = true;
 +        if (!cancelled and isCancelled()) cancelled = true;
- 
-         // If Phase 0 exhausted `max_thinking_tokens` without closing `</think>`, inject `think_end_token` now.
-         if (is_think_phase and !eos and !cancelled and count < request.max_tokens) {
-@@ -663,8 +679,13 @@
-     }
-     const bytes = engine.stateBytes(engine.position);
-     const recommended = fm_model_recommended(engine.ctx.handle);
+@@ -666,2 +682,7 @@
 -    slots.prefixes.initialize(fm_model_admission_limit(engine.ctx.handle));
 -    const response: Response = .{
 +    const response: Response = response: {
@@ -182,13 +87,7 @@
 +        prefixes.initialize(fm_model_admission_limit(engine.ctx.handle));
 +        break :response .{
 +        .http_queue_lane = queues.index,
-         .id = request.id,
-         .tokens = generated[0..count],
-         .eos = eos,
-@@ -686,20 +707,20 @@
-         .metal_allocated_bytes = fm_model_allocated(engine.ctx.handle),
-         .metal_recommended_bytes = recommended,
-         .static_prefix_reused = cached_prefix,
+@@ -689,8 +710,8 @@
 -        .prefix_storage_bytes = slots.prefixes.bytes(),
 -        .prefix_disk_bytes = slots.prefixes.disk_bytes,
 -        .prefix_disk_limit = slots.prefixes.disk_limit,
@@ -205,39 +104,18 @@
 +        .prefix_disk_read_bytes = prefixes.read_bytes,
 +        .prefix_disk_writes = prefixes.disk_writes,
 +        .prefix_disk_failures = prefixes.disk_failures,
-         .inferd_core_linked = @import("prompt_prefix.zig").linked,
-         .can_grow_slots = slots.canGrow(engine),
-         .resident_permits = if (slots.resident_admission != null) slots.count - 1 else 0,
+@@ -700,3 +721,3 @@
 -        .prefix_budget_skips = slots.prefixes.budget_skips,
 -        .prefix_evictions = slots.prefixes.evictions,
 -        .prefix_budget_bytes = slots.prefixes.limitBytes(),
 +        .prefix_budget_skips = prefixes.budget_skips,
 +        .prefix_evictions = prefixes.evictions,
 +        .prefix_budget_bytes = prefixes.limitBytes(),
-         .kv_valid_bytes = bytes.valid,
-         .speculative_batches = spec_batches,
-         .speculative_proposed = spec_proposed,
-@@ -724,6 +745,7 @@
-         .prefill_logits = prefill_copy,
-         .final_logits = final_copy,
-         .image_token_counts = if (encoded_batch) |eb| eb.counts else null,
+@@ -726,0 +748 @@
 +        };
-     };
-     const json = try std.json.Stringify.valueAlloc(a, response, .{});
-     try io.out(json);
-@@ -748,13 +770,13 @@
- fn runImpl(engine: *exec.Engine, gpa: Allocator, draft: ?*dflash2.Draft, vision: ?*const vision_mod.VisionEncoder) !void {
-     var slots: Slots = .{};
-     defer slots.deinit(gpa);
+@@ -751 +773 @@
 -    catchCancel();
 +    if (queues.shared == null) catchCancel();
-     var line_buf: std.ArrayList(u8) = .empty;
-     defer line_buf.deinit(gpa);
-     try line_buf.ensureTotalCapacity(gpa, 64 * 1024);
-     var chunk: [65536]u8 = undefined;
-     while (true) {
+@@ -757 +779 @@
 -        const n = read(0, &chunk, chunk.len);
 +        const n = read(if (io.channel >= 0) io.channel else 0, &chunk, chunk.len);
-         if (n < 0) {
-             if (std.c._errno().* == @intFromEnum(std.c.E.INTR)) continue;
-             return error.InputFailed;
