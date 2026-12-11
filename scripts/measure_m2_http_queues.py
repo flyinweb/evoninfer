@@ -60,9 +60,10 @@ FIELDS = (
 )
 
 
-def instrument():
+def instrument(policy=verified_argument.install, extra_fields=()):
     """Capture request-scoped results at the same JSONL boundary in both arms."""
-    verified_argument.install()
+    policy()
+    fields = FIELDS + tuple(extra_fields)
     original = LoggedSession.request
     target = Path(os.environ["EVONINFER_HOME"]) / "native-frames.jsonl"
     writer = threading.Lock()
@@ -84,7 +85,7 @@ def instrument():
         )
         try:
             result = original(self, payload, on_token=on_token)
-            frame.update({k: result.get(k) for k in FIELDS})
+            frame.update({k: result.get(k) for k in fields})
             frame.update(
                 output_sha256=token_hash(result["tokens"]),
                 output_tokens=len(result["tokens"]),
@@ -101,7 +102,7 @@ def instrument():
     LoggedSession.request = request
 
 
-def server(command, env, log):
+def server(command, env, log, *, entry=__file__):
     """Launch a fresh private service with only the requested experimental policy."""
     if command[2] != "--serve" or command[3] not in (
         CONTROL,
@@ -118,7 +119,7 @@ def server(command, env, log):
     return compare_local.server(
         [
             sys.executable,
-            str(Path(__file__).resolve()),
+            str(Path(entry).resolve()),
             *command[2:],
             "--context",
             "16384",
@@ -406,14 +407,19 @@ def main():
     checkpoint()
 
 
+def serve(argv, policy=verified_argument.install, extra_fields=()):
+    """Start the requested private HTTP profile in its isolated process."""
+    from evoninfer.cli import main as cli
+
+    instrument(policy, extra_fields)
+    if argv[0] in (CANDIDATE, OWNER_WARM):
+        from experiments.private_http_queues import install
+
+        install(owner_warmup=argv[0] == OWNER_WARM)
+    return cli(argv[1:])
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--serve"]:
-        from evoninfer.cli import main as cli
-
-        instrument()
-        if sys.argv[2] in (CANDIDATE, OWNER_WARM):
-            from experiments.private_http_queues import install
-
-            install(owner_warmup=sys.argv[2] == OWNER_WARM)
-        raise SystemExit(cli(sys.argv[3:]))
+        raise SystemExit(serve(sys.argv[2:]))
     main()

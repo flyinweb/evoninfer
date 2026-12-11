@@ -107,3 +107,29 @@ def test_only_complete_greedy_tool_serializations_offer_the_terminator():
     assert proposal(plan) == '{"ok":true}' + IM_END
     plan["reordered_messages"][-1]["content"] = '{"ok":'
     assert proposal(plan) == ""
+
+
+def test_terminal_pair_policy_keeps_tool_observations_and_partial_hints():
+    from experiments.verified_terminal import proposal as terminal
+
+    from evoninfer.vendor.qwen4_tool_protocol import IM_END
+
+    plan = make_plan("Inspect CASE-8.")
+    assert terminal(plan) == proposal(plan) + IM_END
+    incomplete = make_plan("Choose an entry.")
+    assert terminal(incomplete) == proposal(incomplete)
+    plan["reordered_messages"] = [{"role": "tool", "content": '{"ok":true}'}]
+    assert terminal(plan) == '{"ok":true}'
+
+
+def test_terminal_oracle_exercises_the_wrong_end_with_a_matching_anchor():
+    from experiments.terminal_pair_oracle import hints
+
+    teacher = list(range(1, 35))
+    probes = hints(teacher)
+    assert probes["match"] == teacher
+    assert probes["early-miss"][0] != teacher[0]
+    assert probes["early-miss"][1:] == teacher[1:]
+    premature = probes["premature-eos"]
+    assert premature[:-1] == teacher[:32]
+    assert premature[-1] == teacher[-1] != teacher[32]
