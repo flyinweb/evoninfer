@@ -12,6 +12,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from http.client import IncompleteRead
 from pathlib import Path
 
 from desktop_updates import BUILD, NAMESPACE, RELEASE
@@ -361,7 +362,7 @@ def fetch(url):
                 urllib.request.Request(url, headers=headers), timeout=20
             ) as response:
                 return response.read()
-        except OSError:
+        except (OSError, IncompleteRead):
             if attempt == 2:
                 raise
             time.sleep(2**attempt)

@@ -4,13 +4,36 @@ import copy
 import hashlib
 import json
 import sys
+from http.client import IncompleteRead
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+def test_truncated_public_evidence_is_retried(monkeypatch, recovers):
+    open_url = MagicMock()
+    interrupted = IncompleteRead(b"part", 4)
+    open_url.return_value.__enter__.return_value.read.side_effect = (
+        [interrupted, b"complete"] if recovers else [interrupted] * 3
+    )
+    monkeypatch.setattr(gate.urllib.request, "urlopen", open_url)
+    delays = []
+    monkeypatch.setattr(gate.time, "sleep", delays.append)
+
+    if recovers:
+        assert gate.fetch("https://example.com/evidence") == b"complete"
+        assert delays == [1]
+    else:
+        with pytest.raises(IncompleteRead):
+            gate.fetch("https://example.com/evidence")
+        assert delays == [1, 2]
+    assert open_url.call_count == len(delays) + 1
 
 
 def public_release(record):
