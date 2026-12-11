@@ -148,3 +148,26 @@ def test_native_oracle_uses_registered_build_for_tokenizer(
     monkeypatch.setattr(oracle, "native_input", config.build_dir)
     assert oracle.registered_input(selected) == selected
     assert config.build_dir() == previous
+
+
+def test_wide_forward_evidence_requires_one_complete_scored_tool_turn():
+    from measure_m2_terminal_pair import wide_shapes
+
+    cases = [{"requests": [{"id": str(i)}]} for i in range(8)]
+    arm = {"trial": {"cases": cases}}
+    frames = [
+        dict(
+            request_id=str(i),
+            output_tokens=34,
+            speculative_batches=1,
+            verify_trace_dropped=0,
+            verify_rounds=[dict(rows=34, pipeline=False)],
+        )
+        for i in range(8)
+    ]
+    assert wide_shapes(arm, frames)["all_first_turns"]
+    frames[0]["verify_rounds"][0]["rows"] = 32
+    assert not wide_shapes(arm, frames)["all_first_turns"]
+    frames[0]["verify_trace_dropped"] = 1
+    with pytest.raises(ValueError, match="lost verifier widths"):
+        wide_shapes(arm, frames)

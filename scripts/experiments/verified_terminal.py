@@ -15,8 +15,8 @@ def proposal(plan):
     return text
 
 
-def install(short_tail):
-    """Select marker-only or native pair verification in one research service."""
+def install(short_tail, *, whole=False):
+    """Select marker-only, two-row or complete tool verification in one service."""
     from evoninfer.engine import backend
 
     verified_argument.install()
@@ -34,9 +34,12 @@ def install(short_tail):
             and not payload.get("nanoattention_options")
             and plan["reordered_messages"][-1]["role"] == "user"
             and ids
+            and (not whole or 33 <= len(ids) <= 48)
             and ids[-1] == self.tokenizer.convert_tokens_to_ids(IM_END)
         ):
             plan["decode_options"] = dict(options, short_terminal_hint=True)
+            if whole:
+                plan["decode_options"]["hint_width"] = len(ids)
         return plan
 
     backend.LocalBackend.prepare = prepare
