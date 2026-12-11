@@ -1,7 +1,6 @@
 """Publish a qualified draft Mac release and deploy its measured website revision."""
 
 import argparse
-import hashlib
 import json
 import subprocess
 import sys
@@ -9,7 +8,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from site_evidence import ROOT, check_asset, current_record, version
+from release_qualification import receipt_files, sha256, version
+from site_evidence import PUBLIC, ROOT, check_asset, current_release
 
 REPO = "flyinweb/evoninfer"
 SCOPE = "datacloud2100"
@@ -53,9 +53,9 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         "AGENTS.md",
     ):
         raise ValueError(
-            "Commit the exact measured release and website sources before publication"
+            "Commit the release qualification and website sources before publication"
         )
-    record = current_record()
+    record = current_release()
     commit = output("git", "rev-parse", "HEAD")
     gh_api("commits/" + commit)
     release_id = output(
@@ -88,7 +88,10 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         run["path"] != ".github/workflows/native.yml"
         or run["conclusion"] != "success"
         or run["head_sha"] != record["source"]
-        or "notarized-disk-image-" + record["sha256"] not in names
+        or (
+            not website_only
+            and "notarized-disk-image-" + record["sha256"] not in names
+        )
     ):
         raise ValueError(
             "No successful hosted macOS run for this exact source and signed DMG"
@@ -97,14 +100,10 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         "tag": tag,
         "website_commit": commit,
         "installer_sha256": record["sha256"],
-        "case_ledger_sha256": hashlib.sha256(
-            (ROOT / "website/public/benchmarks" / (tag + ".json")).read_bytes()
-        ).hexdigest(),
-        "recurrent_ledger_sha256": hashlib.sha256(
-            (
-                ROOT / "website/public/benchmarks/recurrent" / (tag + ".json")
-            ).read_bytes()
-        ).hexdigest(),
+        **{
+            key: sha256(PUBLIC / name)
+            for key, name in receipt_files(record).items()
+        },
         "verification_run": run_id,
     }
     if website_only and draft["draft"]:

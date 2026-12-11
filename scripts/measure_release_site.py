@@ -68,8 +68,9 @@ def mounted(image, directory):
         subprocess.run(["hdiutil", "detach", directory], check=True)
 
 
-def trial(engine, target, draft, seed, home, *, recurrent=False):
-    """Start an isolated packaged engine, warm once, grade every requested case."""
+@contextlib.contextmanager
+def serving(engine, target, draft, home, options=()):
+    """Run the exact bundled engine in an isolated home until the caller finishes."""
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -91,13 +92,7 @@ def trial(engine, target, draft, seed, home, *, recurrent=False):
             "serve",
             "--port",
             str(port),
-            "--context",
-            "16384",
-            *(
-                ["--max-tokens", "4096", "--effort", "low", "--slots", "8"]
-                if recurrent
-                else []
-            ),
+            *options,
         ],
         env,
         home / "service.log",
@@ -113,6 +108,18 @@ def trial(engine, target, draft, seed, home, *, recurrent=False):
                         "The packaged engine did not become ready"
                     ) from None
                 time.sleep(0.3)
+        yield Connection(url, key)
+
+
+def trial(engine, target, draft, seed, home, *, recurrent=False):
+    """Start an isolated packaged engine, warm once, grade every requested case."""
+    options = ["--context", "16384"]
+    if recurrent:
+        options.extend(
+            ["--max-tokens", "4096", "--effort", "low", "--slots", "8"]
+        )
+    with serving(engine, target, draft, home, options) as connection:
+        url, key = connection.credentials()
         if recurrent:
             warm = measure(url, key, seed + 100, 1, 1, 160)
             if warm["passed"] != 1:

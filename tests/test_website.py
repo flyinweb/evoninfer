@@ -663,14 +663,15 @@ def test_mac_downloads_use_one_versioned_github_release():
     page = Inventory()
     page.feed(PAGE)
     releases = "https://github.com/flyinweb/evoninfer/releases"
-    record = site_evidence.current_record()
+    measured = site_evidence.current_record()
+    record = site_evidence.current_release(measured)
     tag = record["tag"]
     image = f"{releases}/download/{tag}/{record['image']}"
     assert page.links.count(image) == 3
     assert f"{image}.sha256" in page.links
     assert f"{releases}/tag/{tag}" in page.links
     hero = PAGE.split('class="hero"', 1)[1].split("</section>", 1)[0]
-    title = site_evidence.values(record)["title"]
+    title = site_evidence.values(measured, record)["title"]
     note = f"""href="{releases}/tag/{tag}">What's new in {title}</a>"""
     assert hero.count(note) == 2
     assert (

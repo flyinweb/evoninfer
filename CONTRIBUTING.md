@@ -22,8 +22,8 @@ Keep all distributed UI, documentation, errors, schemas and fixture labels in En
 
 Start a performance experiment by committing its plan. Include the case file, the baseline repeat and the engineering decision in review. The same journal records experiments that lost quality or disproved a hypothesis. [Performance workflow and worked examples](docs/performance/README.md)
 
-Run `make lint` for every change. A change to serving code, native code, model locks or benchmark inputs needs current reference Mac evidence. The checks cover cached upstream nanoattention, a separate seeded cohort, single-client agent throughput, code, math and multi-turn quality. Candidate-only results belong in the review until each applicable check passes. [Performance acceptance and reproduction](docs/performance-acceptance.md)
+Run `make lint` for every change. Publish performance claims through the dedicated `make perf-lint` review. A claim about revised native code, model locks or benchmark inputs needs a matching reference Mac run. The checks cover cached upstream nanoattention, a separate seeded cohort, single-client agent throughput, code, math and multi-turn quality. Candidate-only results belong in the review until each applicable check passes. [Performance acceptance and reproduction](docs/performance-acceptance.md)
 
-## Publishing measured releases
+## Publishing Mac releases
 
-Every Mac release and preview must pass [the signed-installer and website evidence rules](AGENTS.md). `make site-lint` is part of `make lint`. Run it before sending a change to an installer, a public metric or a download link. [Release commands](website/README.md#evidence-and-publication)
+Every daily Mac release and preview qualifies its exact signed installer with an offline launch, streamed answer and verified agent tool call. The original build and date stay attached to each published performance number. [Release requirements](AGENTS.md) `make site-lint` is part of `make lint`. Run it before sending a change to an installer, a public metric or a download link. [Release commands](website/README.md#evidence-and-publication)

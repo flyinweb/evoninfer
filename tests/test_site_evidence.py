@@ -341,3 +341,126 @@ def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
             original[0]["runbook_sha256"],
             True,
         )
+
+
+def test_daily_download_and_dated_measurements_stay_distinct(
+    tmp_path, monkeypatch
+):
+    import shutil
+    from datetime import datetime, timedelta, timezone
+
+    import release_qualification as daily
+
+    measured = gate.current_record()
+    ref = daily.reference(gate.PUBLIC, measured, "a" * 64)
+    now = datetime.now(timezone.utc)
+    release = {
+        "schema": 1,
+        "protocol": daily.PROTOCOL,
+        "tag": "v99.0.0",
+        "source": "b" * 40,
+        "image": "EvonWork-99.0.0-arm64.dmg",
+        "bytes": 12345,
+        "sha256": "c" * 64,
+        "worker_sha256": "d" * 64,
+        "kernel_source_sha256": ref["kernel_source_sha256"],
+        "started_at": (now - timedelta(seconds=1)).isoformat(),
+        "completed_at": now.isoformat(),
+        "checks": {
+            "offline_workspace": True,
+            "model_listed": True,
+            "streamed_answer": "42",
+            "tool_requests": 2,
+            "tool_receipt_verified": True,
+        },
+        "performance_reference": ref,
+    }
+    data = gate.values(measured, release)
+    assert (
+        data["tag"] == release["tag"]
+        and data["measured_tag"] == measured["tag"]
+    )
+    assert data["evidence"] == f"/benchmarks/{measured['tag']}.json"
+    assert (
+        data["release_single_source"]
+        == f"/benchmarks/recurrent/{measured['tag']}.json"
+    )
+    assert data["qualification_url"] == "/releases/v99.0.0.json"
+    assert "sources match" in data["qualification_label"]
+    page = gate.render(data)
+    assert f"/download/v99.0.0/{release['image']}" in page
+    assert f"Signed installer diagnostics · {data['measured_title']}" in page
+    assert "Signed installer diagnostics · 99.0.0" not in page
+    changed = dict(release, kernel_source_sha256="e" * 64)
+    assert (
+        "sources differ"
+        in gate.values(measured, changed)["qualification_label"]
+    )
+
+    shutil.copytree(gate.PUBLIC / "benchmarks", tmp_path / "benchmarks")
+    (tmp_path / "releases").mkdir()
+    (tmp_path / "releases/v99.0.0.json").write_text(json.dumps(release))
+    monkeypatch.setattr(gate, "PUBLIC", tmp_path)
+    assert gate.current_release() == release
+    assert gate.current_record() == measured
+    assert "qualification_sha256" in daily.receipt_files(release)
+    assert "qualification_sha256" not in daily.receipt_files(measured)
+    for field in release["checks"]:
+        bad = dict(release, checks={**release["checks"], field: False})
+        with pytest.raises(ValueError, match="Missing successful"):
+            daily.check_daily(tmp_path, bad)
+    with pytest.raises(ValueError, match="measured installer ledgers"):
+        daily.check_daily(
+            tmp_path,
+            dict(
+                release,
+                performance_reference=dict(ref, case_ledger_sha256="0" * 64),
+            ),
+        )
+    with pytest.raises(ValueError, match="identity or measurement"):
+        daily.check_daily(
+            tmp_path,
+            dict(release, performance_reference=dict(ref, tag=release["tag"])),
+        )
+    monkeypatch.setattr(daily, "kernel_id", lambda *_: "e" * 64)
+    with pytest.raises(ValueError, match="Kernel identity differs"):
+        daily.check_daily(tmp_path, release, root=tmp_path)
+
+
+def test_kernel_identity_tracks_build_inputs_independently_of_client_changes():
+    import release_qualification as daily
+
+    entries = [
+        (path + "/file", "100644 blob " + "a" * 40)
+        for path in daily.KERNEL_INPUTS
+    ]
+    original = daily.kernel_hash(entries)
+    assert (
+        daily.kernel_hash(
+            [
+                ("src/evoninfer/static/style.css", "100644 blob " + "b" * 40),
+                *reversed(entries),
+            ]
+        )
+        == original
+    )
+    assert (
+        daily.kernel_hash(
+            [
+                *entries,
+                (
+                    "native/nanoattention/src/new.metal",
+                    "100644 blob " + "c" * 40,
+                ),
+            ]
+        )
+        != original
+    )
+    assert (
+        daily.kernel_hash(
+            [(entries[0][0], "100644 blob " + "d" * 40), *entries[1:]]
+        )
+        != original
+    )
+    with pytest.raises(ValueError, match="Missing native kernel inputs"):
+        daily.kernel_hash(entries[1:])

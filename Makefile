@@ -68,7 +68,6 @@ lint: site-lint
 	uv run --locked ruff format --check
 	cargo fmt --check --manifest-path native/fusion/Cargo.toml
 	cargo fmt --check --manifest-path desktop/src-tauri/Cargo.toml
-	$(MAKE) perf-lint
 
 studio:
 	uv run --locked --extra bot evoninfer console

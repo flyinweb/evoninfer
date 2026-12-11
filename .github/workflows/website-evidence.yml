@@ -45,13 +45,8 @@ jobs:
           receipt="$RUNNER_TEMP/website-provenance.json"
           jq --exit-status --arg tag "$TAG" '.tag == $tag' "$receipt"
           revision=$(jq -er '.website_commit' "$receipt")
-          digest=$(jq -er '.case_ledger_sha256' "$receipt")
-          [[ "$revision" =~ ^[0-9a-f]{40}$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          recurrent=$(jq -r '.recurrent_ledger_sha256 // empty' "$receipt")
-          if [[ -n "$recurrent" ]]; then [[ "$recurrent" =~ ^[0-9a-f]{64}$ ]]; fi
-          echo "recurrent=$recurrent" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || steps.receipt.outputs.revision }}
@@ -62,14 +57,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-          DIGEST: ${{ steps.receipt.outputs.digest }}
-          RECURRENT: ${{ steps.receipt.outputs.recurrent }}
         run: |
           set -euo pipefail
-          echo "$DIGEST  website/public/benchmarks/$TAG.json" | sha256sum --check -
-          if [[ -n "$RECURRENT" ]]; then
-            echo "$RECURRENT  website/public/benchmarks/recurrent/$TAG.json" | sha256sum --check -
-          fi
+          python scripts/site_evidence.py --tag "$TAG" --receipt "$RUNNER_TEMP/website-provenance.json"
           for attempt in {1..20}; do
             if python scripts/site_evidence.py --deployed --tag "$TAG"; then exit 0; fi
             sleep 20
@@ -80,7 +70,8 @@ jobs:
           TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -euo pipefail
-          ledger="website/public/benchmarks/$TAG.json"
+          ledger="website/public/releases/$TAG.json"
+          if [[ ! -f "$ledger" ]]; then ledger="website/public/benchmarks/$TAG.json"; fi
           name=$(jq -er '.image' "$ledger")
           digest=$(jq -er '.sha256' "$ledger")
           [[ "$name" =~ ^EvonWork-[0-9A-Za-z.-]+-arm64\.dmg$ && "$digest" =~ ^[0-9a-f]{64}$ ]]

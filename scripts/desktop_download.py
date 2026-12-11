@@ -9,8 +9,11 @@ from pathlib import Path
 
 def digest(path):
     """Hash a release input without loading it into memory."""
+    result = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            result.update(block)
+    return result.hexdigest()
 
 
 def verified_download(work, name, url, checksum):

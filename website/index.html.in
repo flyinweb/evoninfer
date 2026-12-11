@@ -736,7 +736,7 @@
                     covers all requested tickets. llama.cpp used a different
                     GGUF quantizer and template. Ollama used its GGUF import and
                     a separate run order. Every measured failure counts.
-                    <a href="{{ evidence }}">Signed installer records · {{ title }} · {{ date }}</a>
+                    <a href="{{ evidence }}">Signed installer records · {{ measured_title }} · {{ date }}</a>
                   </p>
                 </div>
               </article>
@@ -819,11 +819,11 @@
                   <p>Each conversation carries forward 16 CI tickets, with low reasoning effort and 32-token history hints. A ticket passes when the agent calls the correct tool with the right arguments and reports the exact status and receipt.</p>
                   <div class="sources">
                     <a href="{{ peak_source }}">Record-setting run</a>
-                    <a href="{{ release_single_source }}">Installer record · {{ release_single_date }}</a>
+                    <a href="{{ release_single_source }}">Installer record · {{ measured_title }} · {{ release_single_date }}</a>
                     <a href="#four-client">Four-client comparison</a>
                   </div>
                   <details class="candidate-detail">
-                    <summary>Signed installer diagnostics · {{ title }}</summary>
+                    <summary>Signed installer diagnostics · {{ measured_title }}</summary>
                     <p>The record run generated {{ peak_tokens }} tokens at {{ peak_decode }} tok/s during decoding ({{ peak_e2e }} tok/s end to end). The signed installer generated {{ release_single_tokens }} tokens at {{ release_single_decode }} tok/s during decoding ({{ release_single_e2e }} tok/s end to end).</p>
                     <p>Every attempt counts toward elapsed time. The installer passed {{ release_single_passed }} tickets in {{ release_single_wall }} seconds, giving {{ release_single_rate }} correct jobs per minute.</p>
                   </details>
@@ -1452,6 +1452,7 @@
                 href="https://github.com/flyinweb/evoninfer/releases/download/{{ tag }}/{{ image }}.sha256"
                 >SHA-256 checksum</a
               >
+              <a href="{{ qualification_url }}">{{ qualification_label }}</a>
             </div>
             <div class="share-setup" hidden>
               <button id="share-setup" class="button quiet" type="button">

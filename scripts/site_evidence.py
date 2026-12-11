@@ -18,6 +18,15 @@ from pathlib import Path
 from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
 from perf_journal import check as check_journal
+from release_qualification import (
+    PROTOCOL,
+    TAG,
+    check_daily,
+    kernel_hash,
+    receipt_files,
+    sha256,
+    version,
+)
 from score_agent_trials import pool_trials
 from site_comparison import (
     comparison_values,
@@ -31,28 +40,12 @@ from site_peak import peak_values
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
 PUBLIC = SITE / "public"
-TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?")
 REPO = "https://api.github.com/repos/flyinweb/evoninfer"
 
 
 def load(path):
     """Read one checked-in JSON record."""
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def version(tag):
-    """Sort preview numbers numerically, and a final release after its previews."""
-    match = TAG.fullmatch(tag)
-    if not match:
-        raise ValueError(f"Invalid Mac release tag {tag}")
-    major, minor, patch, preview = match.groups()
-    return (
-        int(major),
-        int(minor),
-        int(patch),
-        preview is None,
-        int(preview or 0),
-    )
 
 
 def current_record():
@@ -65,6 +58,29 @@ def current_record():
     if record["tag"] != path.stem:
         raise ValueError("The benchmark filename and measured release differ")
     return record
+
+
+def current_release(measured=None):
+    """Select the latest downloadable artifact independently of the last timing study."""
+    measured = measured or current_record()
+    paths = list((PUBLIC / "releases").glob("v*.json"))
+    if not paths:
+        return measured
+    path = max(paths, key=lambda p: version(p.stem))
+    if version(path.stem) < version(measured["tag"]):
+        return measured
+    release = load(path)
+    if release["tag"] != path.stem:
+        raise ValueError("Release qualification filename and tag differ")
+    check_daily(PUBLIC, release)
+    if measured["tag"] == release["tag"] and any(
+        release[k] != measured[k]
+        for k in ("sha256", "source", "image", "bytes", "worker_sha256")
+    ):
+        raise ValueError(
+            "Qualification and measurement identify different signed artifacts"
+        )
+    return release
 
 
 def checked_record(record, reference):
@@ -117,7 +133,7 @@ def checked_record(record, reference):
     return pool
 
 
-def values(record):
+def values(record, release=None):
     """Derive every shipping KPI and comparison bar from its own case ledger."""
     docs = ROOT / "docs/evidence"
     reference = load(docs / "qualified-agents.json")
@@ -169,15 +185,15 @@ def values(record):
     )
     installers = []
     for path in sorted((PUBLIC / "benchmarks").glob("v*.json")):
-        release = record if path.stem == tag else load(path)
-        if release["revisions"] == record["revisions"]:
+        installer = record if path.stem == tag else load(path)
+        if installer["revisions"] == record["revisions"]:
             installers.append(
                 (
                     pool
                     if path.stem == tag
-                    else checked_record(release, reference),
-                    release["completed_at"][:10],
-                    release["tag"] + " · signed installer",
+                    else checked_record(installer, reference),
+                    installer["completed_at"][:10],
+                    installer["tag"] + " · signed installer",
                     "/benchmarks/" + path.name,
                 )
             )
@@ -226,6 +242,29 @@ def values(record):
             )
         )
     check_journal(ROOT, required)
+    release = release or record
+    data["measured_tag"] = tag
+    data["measured_title"] = data["title"]
+    data.update(
+        tag=release["tag"],
+        title=release["tag"][1:].replace("-preview.", " Preview "),
+        image=release["image"],
+        mib=round(release["bytes"] / (1 << 20)),
+    )
+    data["qualification_url"] = data["evidence"]
+    data["qualification_label"] = "Signed installer case records"
+    if release.get("protocol") == PROTOCOL:
+        ref = release["performance_reference"]
+        same = release["kernel_source_sha256"] == ref["kernel_source_sha256"]
+        data["qualification_url"] = "/releases/" + release["tag"] + ".json"
+        status = (
+            "Native kernel sources match"
+            if same
+            else "Native kernel sources differ from"
+        )
+        data["qualification_label"] = (
+            f"Usability verified · {status} {ref['tag']}"
+        )
     return data
 
 
@@ -415,13 +454,31 @@ def online(record):
     latest = max(releases, key=lambda r: version(r["tag_name"]))
     commit = json.loads(fetch(f"{REPO}/commits/{latest['tag_name']}"))
     check_asset(record, latest, commit["sha"])
+    if record.get("protocol") == PROTOCOL:
+        for inputs in (record, record["performance_reference"]):
+            tree = json.loads(
+                fetch(f"{REPO}/git/trees/{inputs['source']}?recursive=1")
+            )
+            if tree["truncated"]:
+                raise ValueError("The public kernel source tree is incomplete")
+            fingerprint = kernel_hash(
+                (obj["path"], f"{obj['mode']} {obj['type']} {obj['sha']}")
+                for obj in tree["tree"]
+                if obj["type"] != "tree"
+            )
+            if fingerprint != inputs["kernel_source_sha256"]:
+                raise ValueError(
+                    "Public kernel sources differ from the release receipt"
+                )
     committed = datetime.fromisoformat(
         commit["commit"]["committer"]["date"].replace("Z", "+00:00")
     )
     if datetime.fromisoformat(record["started_at"]) < committed - timedelta(
         minutes=5
     ):
-        raise ValueError("The benchmark predates the signed source revision")
+        raise ValueError(
+            "The qualification predates the signed source revision"
+        )
 
 
 def check_feed(record, image=None):
@@ -475,25 +532,45 @@ def main():
     parser.add_argument("--deployed", action="store_true")
     parser.add_argument("--tag")
     parser.add_argument("--image", type=Path)
+    parser.add_argument("--receipt", type=Path)
     args = parser.parse_args()
     try:
-        record = current_record()
+        measured = current_record()
+        record = current_release(measured)
         if args.tag and args.tag != record["tag"]:
-            raise ValueError(
-                "Run the reference benchmark for this release before publishing"
-            )
-        if args.image:
-            with args.image.open("rb") as stream:
+            raise ValueError("Qualify the signed release before publishing")
+        if args.receipt:
+            receipt = load(args.receipt)
+            if (
+                receipt["tag"] != record["tag"]
+                or receipt["installer_sha256"] != record["sha256"]
+            ):
+                raise ValueError(
+                    "Public receipt identifies a different installer"
+                )
+            for key, name in receipt_files(record).items():
                 if (
-                    args.image.name != record["image"]
-                    or hashlib.file_digest(stream, "sha256").hexdigest()
-                    != record["sha256"]
+                    record["tag"] == "v0.1.0-preview.2"
+                    and key == "recurrent_ledger_sha256"
+                    and key not in receipt
                 ):
+                    continue
+                if receipt.get(key) != sha256(PUBLIC / name):
                     raise ValueError(
-                        "The candidate image differs from the measured installer"
+                        "The public receipt checksum differs for " + name
                     )
+        if args.image:
+            if record.get("protocol") == PROTOCOL:
+                check_daily(PUBLIC, record, root=ROOT)
+            if (
+                args.image.name != record["image"]
+                or sha256(args.image) != record["sha256"]
+            ):
+                raise ValueError(
+                    "The candidate image differs from the qualified installer"
+                )
         feed = check_feed(record, args.image)
-        data = values(record)
+        data = values(measured, record)
         page = render(data)
         path = PUBLIC / "index.html"
         if args.write:
@@ -519,6 +596,12 @@ def main():
                         )
         if args.deployed:
             base = "https://evonwork.vercel.app"
+            if record.get("protocol") == PROTOCOL:
+                for name in receipt_files(record).values():
+                    if fetch(base + "/" + name) != (PUBLIC / name).read_bytes():
+                        raise ValueError(
+                            "Production release evidence differs: " + name
+                        )
             repeat_path = data["release_single_source"]
             if (
                 fetch(base + repeat_path)
@@ -546,10 +629,10 @@ def main():
             f"Mac runtime comparison · {data['comparison_rate']} correct CI jobs/min · {data['comparison_profile']} · cached nanoattention {data['nano77cache_rate']} · four clients"
         )
         print(
-            f"{data['tag']} recurrent repeat · {data['release_single_rate']} correct jobs/min · {data['release_single_passed']}/{data['peak_total']} · one client · {data['release_single_date']}"
+            f"{data['measured_tag']} recurrent repeat · {data['release_single_rate']} correct jobs/min · {data['release_single_passed']}/{data['peak_total']} · one client · {data['release_single_date']}"
         )
         print(
-            f"{data['tag']} CI comparison · {data['rate']} correct jobs/min · {data['passed']}/{data['total']} · {data['clients']} clients · {data['date']}"
+            f"{data['measured_tag']} CI comparison · {data['rate']} correct jobs/min · {data['passed']}/{data['total']} · {data['clients']} clients · {data['date']}"
         )
 
     except (

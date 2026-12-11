@@ -106,4 +106,4 @@ The native window supervises a single local console child. An unexpected exit tr
 
 The Sparkle SDK is verified against its pinned release SHA-256. Distribution builds sign the nested updater and ship its license. Give each release a unique, increasing build number in `scripts/desktop_updates.py`. Generate the signed feed from the final stapled disk image with `python scripts/desktop_updates.py dist/distribution/EvonWork-VERSION-arm64.dmg`. Use the existing release signing key in the macOS Keychain. Publish the feed at its configured HTTPS address only after the signed disk image is publicly available. The signed feed and enclosure are verified before installation. Preview 1 users must install an updater-enabled DMG once.
 
-The website release runbook in [the website README](../website/README.md) measures the actual installer, verifies its GitHub Release and checks the public deployment.
+The website release runbook in [the website README](../website/README.md) checks the signed installer’s usability, verifies its GitHub Release and checks the public deployment. Performance studies have a separate evidence workflow.

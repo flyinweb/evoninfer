@@ -61,7 +61,7 @@ Two single-client 16-ticket conversations requested low reasoning and a 512-toke
 
 ## Run the checks
 
-`make lint` invokes `make perf-lint` after Ruff and rustfmt. All GitHub contract jobs run that same command. The evidence check runs on Linux and Mac using the measured reference Mac records. A missing seed, changed serving or evaluator files, stale reference, unequal task digest or invalid clock returns a nonzero status. Valid measurements below a limit also return nonzero. A contributor can run the concurrent and extended checks separately with `make perf-agent-lint` and `make perf-workload-lint`.
+Run `make perf-lint` for performance studies. Daily release jobs run `make lint` and qualify the signed artifact with the [usability protocol](../website/README.md#evidence-and-publication). The evidence check runs on Linux and Mac using the measured reference Mac records. A missing seed, changed serving or evaluator files, stale reference, unequal task digest or invalid clock returns a nonzero status. Valid measurements below a limit also return nonzero. A contributor can run the concurrent and extended checks separately with `make perf-agent-lint` and `make perf-workload-lint`.
 
 On the 38-core M2 Max with 96 GiB, build the native engine, install the pinned Q4 and BF16 files and compile the matching Metal bundle. Use a clean checkout at nanoattention commit `6e5db4a76c35a301936b9e19d94f6aa572b13eef` and its published arm64 binary. The public BFCL simulator revision is `6ea57973c7a6097fd7c5915698c54c17c5b1b6c8`. The code workload uses the isolated macOS Python grader. [Build the M2 Max bundle](qwen4-m2max.md) · [BFCL setup](evaluation.md)
 
