@@ -372,7 +372,19 @@ for (const link of document.querySelectorAll(
       link.pathname === location.pathname
     ) {
       if (link.hash === '#agent-lab') panels.get(defaultWorkload).show();
-      else panels.get(link.hash.slice(1))?.show();
+      else {
+        const id = link.hash.slice(1);
+        const panel = document.getElementById(id);
+        const entry = panels.get(id);
+        if (entry && panel.getAttribute('role') === 'tabpanel') {
+          event.preventDefault();
+          pushPanel(id);
+          entry.scroll();
+          document
+            .getElementById(panel.getAttribute('aria-labelledby'))
+            .focus({ preventScroll: true });
+        } else entry?.show();
+      }
     }
   });
 }

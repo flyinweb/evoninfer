@@ -364,6 +364,7 @@ def test_mobile_site_touch_history_and_screenshot_size(
             expect(capture).to_be_focused()
             page.go_back()
             expect(page).to_have_url(website + "/#family-team")
+            expect(team).to_have_attribute("aria-selected", "true")
             team.focus()
             page.keyboard.press("ArrowLeft")
             expect(personal).to_be_focused()
