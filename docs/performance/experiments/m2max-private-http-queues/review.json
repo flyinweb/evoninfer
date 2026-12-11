@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T205942Z-8624fd5c": "00fe6eda8d78543ae591881c67138ff5ffbef3cf8416ce907b27261a876f0002"
+  },
+  "observation": "All four external warmups and 32/32 two-turn tickets passed. Both native output sequences matched across the arms for every ticket. Each service used one native PID, with zero archive misses. On seed 1217 serial and four private queues reached 51.69 and 47.01 correct jobs/min, with P95 6.24 and 7.58 s. Both arms had outside CPU contention. In the eligible opposite-order pair (28301), serial reached 51.06 and private queues 48.05 correct jobs/min, with P95 6.10 and 7.29 s. Each arm restored 22,659 root tokens. Maximum sampled Metal allocation was 60.62 GiB serial and 54.01 GiB with private queues.",
+  "limits": "This screen has eight tickets per seed and only one uncontended pair. Measured native intervals include waiting for the shared prefix lock and GPU. Four overlapping native intervals do not establish four simultaneous GPU computations. Metal payload allocation is distinct from total process footprint. No signed build or broad quality suite was measured.",
+  "lesson": "A faster API admission path did not improve complete jobs. Total HTTP queue time fell from 23.845 to 0.002 s on 1217 and from 24.358 to 0.002 s on 28301. In each candidate three new lanes also generated four synthetic warmup tokens from 64 unrelated input tokens during the first real requests. Their elapsed intervals overlapped the cold runbook and each other. The private queue screen rejects unconstrained four-lane serving as a default.",
+  "next": "Qualify a single successful model-owner warmup across the four private lanes. Preserve the native prefix capability and compare against both the serial service and the repeated per-lane warmups. Record every native warmup and the first request in each lane before pursuing more complex dispatch changes.",
+  "evidence": {
+    "docs/performance/experiments/m2max-private-http-queues/attempts/20261211T205942Z-8624fd5c/cases.json": "d5b06ebc54a96b880aa9a30db10b60b730697a58e1a697624a2a8aad4d7a8b67"
+  },
+  "claims": []
+}

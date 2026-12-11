@@ -61,6 +61,8 @@ On the layer-zero QKV projection (8,192 × 2,048), expanding the 9 MiB affine te
 
 ### Four concurrent Agent conversations
 
+Four independent HTTP conversations now have a research implementation with one weight owner and private Metal queues. All 32 tickets passed in the two-seed screen, with identical generated token sequences. In the uncontended eight-ticket pair, correct throughput fell from 51.06 to 48.05 jobs/min and P95 rose from 6.10 to 7.29 seconds. Every private lane restored the shared runbook when available. Three lanes generated a synthetic warmup inside their first real request. [Native clocks, HTTP traces and decision](experiments/m2max-private-http-queues/review.json)
+
 On four real 31-token agent suffixes, pooling the Q4 switched gate and up reduced layer-zero expert groups from 532 to 274. The four-lane projection was 2.25–2.29 times as fast on the GPU, including packing and scattering. Inside complete two-turn native tool jobs, 39 cross-queue handoffs per candidate preserved all 84 compared tool calls and final receipts across the two arms. Timed group wall fell from 16.596 to 16.387 seconds for 28 jobs per arm. Only one of four cohorts met the throughput and latency criteria. The serving profile retains its existing scheduling. [Reproduction and measured scope](experiments/m2max-cross-slot-experts/README.md)
 
 In an eight-seed crossover, choosing a tool-result draft format from the model’s own first token increased accepted hint tokens from 768 to 1,138. Both policies passed 64/64. The four-client rates were 36.51 and 36.76 correct jobs/min, with a slower development P95. Fifteen of sixteen arms encountered outside CPU contention. [Service trial and API request links](experiments/m2max-anchor-format-service/review.json)
