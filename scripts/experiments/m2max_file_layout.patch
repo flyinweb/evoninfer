@@ -1,0 +1,41 @@
+--- a/native/nanoattention/src/weights.zig
++++ b/native/nanoattention/src/weights.zig
+@@ -107,0 +108 @@
++    file_bytes: usize = 0,
+@@ -163 +164 @@
+-        if (self.align_target_shards and try self.addAligned(ctx, mapping, &header)) {
++        if (self.align_target_shards and try self.addAligned(ctx, mapping, &header, name)) {
+@@ -185 +186 @@
+-    fn addAligned(self: *Store, ctx: metal.Context, source: metal.Mapping, header: *st.Header) !bool {
++    fn addAligned(self: *Store, ctx: metal.Context, source: metal.Mapping, header: *st.Header, name: []const u8) !bool {
+@@ -203 +204,11 @@
+-        const buffer = try ctx.allocBytes(@max(size, 1));
++        var file: ?metal.Mapping = null;
++        errdefer if (file) |map| map.deinit();
++        if (std.c.getenv("EVON_M2_LAYOUT_FILES")) |value| {
++            const dir = std.mem.span(value);
++            if (!std.fs.path.isAbsolute(dir)) return error.InvalidAlignedCachePath;
++            const path = try std.fs.path.join(self.allocator, &.{ dir, name });
++            defer self.allocator.free(path);
++            file = try metal.Mapping.open(self.allocator, path);
++            if (file.?.bytes.len != size) return error.AlignedShardLengthMismatch;
++        }
++        const buffer = if (file) |map| try ctx.wrap(map) else try ctx.allocBytes(@max(size, 1));
+@@ -207 +218 @@
+-            @memcpy(bytes[e.aligned..][0..e.tensor.len], source.bytes[e.original..][0..e.tensor.len]);
++            if (file == null) @memcpy(bytes[e.aligned..][0..e.tensor.len], source.bytes[e.original..][0..e.tensor.len]);
+@@ -210 +221 @@
+-        if (self.audit_copy) {
++        if (self.audit_copy or file != null) {
+@@ -217 +228 @@
+-        try self.shards.append(self.allocator, .{ .mapping = null, .header = header.*, .buffer = buffer });
++        try self.shards.append(self.allocator, .{ .mapping = file, .header = header.*, .buffer = buffer });
+@@ -220 +231 @@
+-        self.copied_bytes += copied;
++        if (file != null) self.file_bytes += size else self.copied_bytes += copied;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -89,0 +90 @@
++    layout_file_bytes: usize = 0,
+@@ -685,0 +687 @@
++        .layout_file_bytes = primary.store.file_bytes,

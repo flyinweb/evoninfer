@@ -43,7 +43,9 @@ def inventory(target):
     return shards
 
 
-def probe(cmd, env, path, ids, source, mode, record, write):
+def probe(
+    cmd, env, path, ids, source, mode, record, write, *, cold_start=False
+):
     """Retain partial first-response diagnostics and every complete reference state."""
     started = time.monotonic()
     with NativeSession(
@@ -63,6 +65,8 @@ def probe(cmd, env, path, ids, source, mode, record, write):
                 ("suffix", 3237, ids[3237:], reference["initial"]),
                 ("following", len(ids), None, reference["following"]),
             ]
+            if cold_start:
+                phases = phases[1:]
             selected = None
             for seq, (phase, start, tokens, expected) in enumerate(phases, 1):
                 if tokens is None:
@@ -142,6 +146,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--files",
+        action="store_true",
+        help="Verify and measure read-only aligned shard mappings",
+    )
     args = parser.parse_args()
     source, _ = reviewed(args.source)
     build = Path(os.environ["EVON_LAYOUT_BUILD"]).resolve()
@@ -200,18 +209,70 @@ def main():
             EVON_M2_EIGHT_PATH="vector",
             EVON_M2_BOUNDED_SHORT="1",
         )
-        for index, mode in enumerate(("audit", "0", "1", "1", "0")):
+        modes = ("audit", "0", "1", "1", "0")
+        if args.files:
+            from experiments.aligned_shards import prepare
+
+            cache = Path(temp) / "weights"
+            env["EVON_M2_LAYOUT_FILES"] = str(cache)
+            report["prepared"] = prepare(target, cache, report["weights"])
+            write()
+            modes = ("0", "1", "1", "0")
+        for index, mode in enumerate(modes):
             record = dict(mode=mode, outside_before=sample(), requests=[])
             report["workers"].append(record)
             path = Path(temp) / str(index)
             path.mkdir()
             write()
             try:
-                probe(cmd, env, path, ids, source, mode, record, write)
+                probe(
+                    cmd,
+                    env,
+                    path,
+                    ids,
+                    source,
+                    mode,
+                    record,
+                    write,
+                    cold_start=args.files,
+                )
             finally:
                 record["outside_after"] = sample()
                 write()
             print("Completed shard layout", mode, flush=True)
+        if args.files:
+            # The native loader compares every logical byte on *every* open.
+            # Corrupt the disposable derived data after all timing has finished.
+            name = sorted(report["prepared"])[0]
+            damaged = cache / name
+            damaged.chmod(0o600)
+            with damaged.open("r+b") as stream:
+                original = stream.read(1)
+                stream.seek(0)
+                stream.write(bytes([original[0] ^ 1]))
+            result = subprocess.run(
+                cmd,
+                env={**env, "EVON_M2_SHARD_LAYOUT": "1"},
+                capture_output=True,
+                input=b'{"id":1,"tokens":[1],"reset":true,"max_tokens":0}\n',
+                timeout=150,
+            )
+            report["corruption_control"] = dict(
+                source=name,
+                exit_code=result.returncode,
+                produced_reply=bool(result.stdout.strip()),
+                rejected_byte_mismatch=b"AlignedShardMismatch" in result.stderr,
+                stderr_sha256=hashlib.sha256(result.stderr).hexdigest(),
+            )
+            write()
+            if (
+                result.returncode == 0
+                or result.stdout.strip()
+                or b"AlignedShardMismatch" not in result.stderr
+            ):
+                raise ValueError(
+                    "Native worker did not reject a changed logical weight byte"
+                )
 
 
 if __name__ == "__main__":

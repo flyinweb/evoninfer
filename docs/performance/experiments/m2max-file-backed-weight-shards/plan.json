@@ -1,0 +1,46 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-file-backed-qwen4-q4-shards",
+  "baseline": "Ordinary native binding with the canonical source, original extra aligned expert and dense buffers and the same AOT worker. The anonymous aligned study eliminated 18.12 GiB nominal duplication but increased physical footprint. Recreate the independent reference with a true cold 2048-row first request.",
+  "change": "Build an immutable per-shard file containing the same source tensor bytes in deterministic 16-byte-aligned order. Open it privately, compare every logical byte to the canonical source on every model start, and hand the verified mapping directly to Metal. Reuse the ordinary mapping for a fully aligned input. Never change the downloaded weights. Flip one real derived weight byte after all timings and require native rejection.",
+  "hypothesis": "File-backed clean pages may eliminate the old duplicated Metal buffers without charging the anonymous aligned copy to macOS physical footprint. Full validation, temporary disk space and cold file reads create costs that must be measured.",
+  "metric": "Per-shard SHA-256, bytes and preparation wall time including sync, then first response including verification and 2048 cold tokens, cold remainder and warm suffix times, Metal allocated bytes and process physical footprint. Keep zero-copy, verification, padding and legacy alignment counters. Compare complete FP32 vocabulary, chosen tokens, complete target and draft cartridges at four boundaries. Preserve the validation failure for one intentionally changed byte.",
+  "controls": "Use the same catalog-verified source target and DFlash2, reference hardware, 64 GiB cap, 16384 context, same archive and exact authenticated ticket. Run ordinary/file/file/ordinary in fresh independent processes, with a genuine 2048-token cold first call, followed by 1189, 31 and the next greedy token. Measure file preparation before the four worker starts. The temporary cache is private and deleted after the study. Report OS cache state as uncontrolled and preserve outside load.",
+  "decision_rule": "Require the two ordinary and two mapped workers to match the original independent references at all four phases and the mapped workers to compare every relocated byte with zero original alignment copies or archive misses. Require native rejection of a corrupt weight. Pursue a four-client service study when both mapped runs save 12 GiB or more in Metal allocation and at least 8 GiB in physical footprint, with measured cold native throughput at least 95 percent of control in both pairs. Never infer a release gain from these checks.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "driver": "scripts/measure_m2_shard_layout.py",
+    "patch": "scripts/experiments/m2max_shard_layout.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "source": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "loader": "native/nanoattention/src/mega/loader.zig",
+    "weights": "native/nanoattention/src/weights.zig",
+    "engine": "native/nanoattention/src/mega/exec.zig",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "file_patch": "scripts/experiments/m2max_file_layout.patch",
+    "preparer": "scripts/experiments/aligned_shards.py",
+    "anonymous": "docs/performance/experiments/m2max-aligned-weight-shards/attempts/20261211T005928Z-c8077837/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_shard_layout.py",
+    "--source",
+    "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "--output",
+    "{output}",
+    "--files"
+  ]
+}
