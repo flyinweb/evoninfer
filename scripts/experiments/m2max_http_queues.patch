@@ -63,6 +63,15 @@
              if (size > ids.len - matched.count) break;
              const block = ids[matched.count..][0..size];
              const digest = self.hash(matched.node, scope, block);
+@@ -350,7 +354,7 @@
+                         self.removeBranch(index);
+                         eng.reset();
+                         draft.reset();
+-                        return self.restore(eng, draft, ids, scope, first, boundary);
++                        return self.restoreWithGrid(eng, draft, ids, scope, grid, first, boundary);
+                     }
+                     self.disk_reads += 1;
+                     self.read_bytes += staging[i].data.len * @sizeOf(f32);
 --- a/native/nanoattention/src/mega/session.zig
 +++ b/native/nanoattention/src/mega/session.zig
 @@ -7,6 +7,7 @@
