@@ -36,8 +36,10 @@ perf-state-lint:
 	uv run --locked python scripts/check_m2_gate_state.py $(if $(STATE_EVIDENCE),"$(STATE_EVIDENCE)") $(if $(STATE_WORKER),--worker "$(STATE_WORKER)") $(if $(STATE_BUNDLE),--bundle "$(STATE_BUNDLE)")
 
 SHORT_STATE_EVIDENCE ?= docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json
+TOOL_STATE_EVIDENCE ?= docs/performance/experiments/m2max-bounded-tool-readback/attempts/20261211T000241Z-0584859c/cases.json
 perf-short-state-lint:
 	uv run --locked python scripts/check_m2_short_state.py "$(SHORT_STATE_EVIDENCE)" $(if $(SHORT_STATE_WORKER),--worker "$(SHORT_STATE_WORKER)") $(if $(SHORT_STATE_BUNDLE),--bundle "$(SHORT_STATE_BUNDLE)")
+	uv run --locked python scripts/check_m2_tool_trajectory.py "$(TOOL_STATE_EVIDENCE)" --state "$(SHORT_STATE_EVIDENCE)"
 
 perf-journal-lint:
 	$(PYTHON) scripts/perf_journal.py check
