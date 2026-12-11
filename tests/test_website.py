@@ -808,6 +808,22 @@ def test_mobile_comparison_figure_sources_and_crawlable_table(
             expect(row).to_contain_text("23.23")
             expect(row).to_contain_text("26/32 passed")
             expect(row.locator("meter")).to_have_attribute("value", "23.23")
+            batch = page.locator(".case-tickets").first
+            expect(batch.locator("summary")).to_have_text(
+                "Inspect the 24 verdicts for seed 1208"
+            )
+            batch.locator("summary").click()
+            expect(batch.get_by_role("table")).to_be_visible()
+            expect(batch.locator("tbody tr")).to_have_count(24)
+            expect(
+                page.get_by_role("link", name="Download the ticket CSV")
+            ).to_have_attribute(
+                "href", "/benchmarks/comparisons/cache-omlx-dec10.csv"
+            )
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+
             page.set_viewport_size({"width": 1000, "height": 800})
             expect(chart).to_be_hidden()
             image = page.locator("#evidence img")

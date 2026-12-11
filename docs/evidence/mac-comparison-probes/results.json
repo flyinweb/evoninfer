@@ -1,0 +1,27 @@
+{
+  "utc": "2026-12-11T16:13:19+00:00",
+  "chip": "Apple M2 Max",
+  "macos": "26.6.2",
+  "memory_bytes": 103079215104,
+  "macos_sdk": "26.2",
+  "target_config_sha256": "437067504388d4462cf21df0ca2f9efea7109512146956791e0e3feeab4f50db",
+  "probes": {
+    "foundation": {
+      "program": "foundation-model.swift",
+      "program_sha256": "02fa61f335f1a425e0f686355bfc3eb2a48074b3616c3f5ab485af0de20ba763",
+      "stdout": [
+        "availability=deviceNotEligible"
+      ]
+    },
+    "mlx": {
+      "program": "mlx-resolver.py",
+      "program_sha256": "5a2b17f2737a30a904b47d0ffe0463f63398999861b4d6f1762ec45ae500bbd0",
+      "stdout": [
+        "mlx-lm=0.32.2",
+        "config_sha256=437067504388d4462cf21df0ca2f9efea7109512146956791e0e3feeab4f50db",
+        "model_type=qwen4_moe",
+        "resolver=ValueError: Model type qwen4_moe not supported."
+      ]
+    }
+  }
+}

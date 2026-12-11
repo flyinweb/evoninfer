@@ -311,3 +311,77 @@ def test_comparison_tables_use_the_dated_cases(publication):
         assert "four clients on M2 Max" in page
         assert all(f"<td>{v}</td>" in page for v in reference)
         assert "data-study" not in page
+
+
+def test_upstream_product_screenshots_match_their_credited_sources():
+    import hashlib
+
+    folder = PUBLIC / "assets/comparisons"
+    sources = json.loads((folder / "sources.json").read_bytes())
+    used = set()
+    for path in (POSTS / "comparisons").glob("*.html"):
+        article = ET.parse(path)
+        for figure in article.findall("figure"):
+            image = figure.find(".//img")
+            if image is None or not image.get("src", "").startswith(
+                "/assets/comparisons/"
+            ):
+                continue
+            name = Path(image.attrib["src"]).stem
+            source = sources[name]
+            data = (folder / (name + ".webp")).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == source["sha256"]
+            assert (image.get("width"), image.get("height")) == (
+                str(source["width"]),
+                str(source["height"]),
+            )
+            assert source["source"] in {
+                a.get("href") for a in figure.findall("figcaption/a")
+            }
+            assert source["credit"] and len(source["original_sha256"]) == 64
+            used.add(name)
+    assert used == set(sources)
+
+
+def test_downloadable_cases_match_every_seed_and_verdict(publication):
+    import csv
+    import io
+
+    import site_casebook
+
+    posts, pages = publication
+    for key, (_, arms) in site_figures.study_data(ROOT).items():
+        path = site_casebook.csv_path(key)
+        rows = list(csv.DictReader(io.StringIO(pages[path])))
+        published_cases = [
+            (
+                r["runtime"],
+                int(r["seed"]),
+                int(r["ticket"]),
+                r["input_sha256"],
+                r["passed"] == "true",
+                float(r["ticket_wall_s"]),
+                r["grader_error"],
+            )
+            for r in rows
+        ]
+        assert published_cases == [
+            (
+                name,
+                run["seed"],
+                c["index"],
+                c["input_sha256"],
+                c["passed"],
+                c["wall_s"],
+                c["failure"] or "",
+            )
+            for name, data in arms
+            for run in data["seeds"]
+            for c in run["cases"]
+        ]
+        measured_pages = [
+            pages[p.url]
+            for p in posts
+            if any(n.get("data-cases") == key for n in p.body)
+        ]
+        assert measured_pages and all(path in text for text in measured_pages)

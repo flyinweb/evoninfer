@@ -10,4 +10,7 @@
 <h2>Grade the end-to-end task</h2>
 <p>Hold client count, task inputs and tool observations fixed. For each configuration record the first stream, correct receipts and all elapsed ticket times. Publish the model revision, quantizer, draft, server and date with the denominator. This article compares artifact selection. The linked trials contain the individual runtime results.</p>
 <p><a href="/blog/comparisons/llama-cpp-and-ollama-tool-contract/">Matched GGUF trial</a> · <a href="/blog/comparisons/evoninfer-and-omlx-tail-latency/">Matched MLX trial</a> · <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/model-setup.md">EvonWork model setup</a></p>
+<h2>Trace an apparent format difference to its actual cause</h2>
+<p>On the MLX comparison path the tuned EvonInfer source completed 32/32 tool tickets. In the separate GGUF trial llama.cpp completed 3/32 and Ollama completed 0/32. The GGUF ledger exposes 28 tool-or-ticket mismatches for llama.cpp and 32 for Ollama. Those are routing and output observations under specific loaders and templates.</p>
+<p>A format study must also pin the quantizer, draft, tokenizer, rendered prompt and decoding method. The published trials changed several of those together. Use the independent tables to inspect the failing turn before attributing a result to the weight representation. <a href="/blog/comparisons/evoninfer-and-cached-nanoattention/">MLX reference batches</a> · <a href="/blog/comparisons/llama-cpp-and-ollama-tool-contract/">GGUF reference batches</a></p>
 </article>

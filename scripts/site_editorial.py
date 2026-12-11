@@ -7,6 +7,7 @@ from datetime import date
 from html import escape
 from string import Template
 
+import site_casebook
 import site_metadata as meta
 from release_qualification import version
 from site_figures import chart_data, study_data
@@ -283,9 +284,8 @@ def home_sections(posts):
     )
 
 
-def study_tables(root):
+def study_tables(studies):
     """Render machine-readable numbers alongside the visible evidence figures."""
-    studies = study_data(root)
     tables = {}
     for key, (caption, rows) in studies.items():
         cells = "".join(
@@ -398,6 +398,9 @@ def article_content(post, tables, charts):
         if node.tag == "figure" and "data-study" in node.attrib:
             sections.append(tables[node.attrib["data-study"]])
             continue
+        if node.tag == "div" and node.get("data-cases"):
+            sections.append(tables["cases/" + node.attrib["data-cases"]])
+            continue
         if node.tag == "h2":
             label = text_of(node)
             anchor = re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")
@@ -441,7 +444,10 @@ def pages(root, posts):
     template = Template(
         (root / "website/editorial.html.in").read_text(encoding="utf-8")
     )
-    tables = study_tables(root)
+    studies = study_data(root)
+    tables = study_tables(studies)
+    for key, (caption, arms) in studies.items():
+        tables["cases/" + key] = site_casebook.casebook(key, caption, arms)
     charts = {
         f"/assets/figures/{key}.png": c for key, c in chart_data(root).items()
     }
@@ -564,6 +570,10 @@ def pages(root, posts):
     outputs["/sitemap.xml"] = sitemap(posts, outputs)
     outputs["/blog/feed.xml"] = rss(posts)
     outputs["/llms.txt"] = reading_index(posts)
+    for key, (caption, arms) in studies.items():
+        outputs[site_casebook.csv_path(key)] = site_casebook.case_csv(
+            caption, arms
+        )
     return outputs
 
 
