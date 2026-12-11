@@ -56,6 +56,7 @@ def main():
             "decode-vector",
             "direct-sparse",
             "split-gate16",
+            "split-projections",
             "bounded-short",
             "indexed",
             "packed",
@@ -136,6 +137,7 @@ def main():
         "decode-vector",
         "direct-sparse",
         "split-gate16",
+        "split-projections",
         "bounded-short",
     }:
         patches = [
@@ -143,14 +145,21 @@ def main():
             "m2max_eight_rows.patch",
             "m2max_hyper_vector.patch",
         ]
-        if args.variant in {"direct-sparse", "split-gate16", "bounded-short"}:
+        if args.variant in {
+            "direct-sparse",
+            "split-gate16",
+            "split-projections",
+            "bounded-short",
+        }:
             patches.append("m2max_qsa_direct.patch")
             with metal.open("a") as f:
                 f.write(
                     "\n" + (directory / "m2max_qsa_direct.metal").read_text()
                 )
-        if args.variant == "split-gate16":
+        if args.variant in {"split-gate16", "split-projections"}:
             patches.append("m2max_split_gate16.patch")
+            if args.variant == "split-projections":
+                patches.append("m2max_split_projections.patch")
         elif args.variant == "bounded-short":
             patches.append("m2max_bounded_short.patch")
         for patch in patches:
@@ -204,6 +213,7 @@ def main():
         "decode-profile",
         "decode-vector",
         "split-gate16",
+        "split-projections",
         "bounded-short",
     }:
         # Only the native session protocol changed. Reuse the measured Metal archive.

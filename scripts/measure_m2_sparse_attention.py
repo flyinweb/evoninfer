@@ -45,6 +45,7 @@ def observe(worker, start, ids, seq, **options):
         sparse_calls=response["sparse_calls"],
         direct=response["sparse_direct"],
         split_gate16_calls=response.get("split_gate16_calls", 0),
+        split_projection_calls=response.get("split_projection_calls", 0),
         bounded_prefills=response.get("bounded_prefills", 0),
         bounded_verifies=response.get("bounded_verifies", 0),
     )
@@ -66,8 +67,17 @@ def main():
         action="store_true",
         help="Use eight-row forwards for the complete short continuation",
     )
+    modes.add_argument(
+        "--projection-pairs",
+        type=Path,
+        help="Compare the gate-only worker with split grouped projections against the bounded state reference",
+    )
     args = parser.parse_args()
     widths = (8, 9, 12, 15, 16, 31) if (args.gate16 or args.bounded) else WIDTHS
+    bounded_record = None
+    if args.projection_pairs:
+        widths = (*range(8, 17), 31)
+        bounded_record, _ = reviewed(args.projection_pairs)
     reference, _ = reviewed(args.oracle)
     hardware_id = hardware.identity()
     if (
@@ -105,6 +115,13 @@ def main():
         workers=[],
     )
     save(args.output, report)
+    if bounded_record and any(
+        report[k] != bounded_record[k]
+        for k in ("hardware", "bundle_files", "ticket_sha256", "input_sha256")
+    ):
+        raise ValueError(
+            "Earlier bounded oracle differs on the archive, hardware or full input"
+        )
     with model_lease(target), tempfile.TemporaryDirectory() as home:
         path = Path(home)
         checkpoint = path / "prefix.kv"
@@ -131,6 +148,9 @@ def main():
 
         if args.bounded:
             switch = "EVON_M2_BOUNDED_SHORT"
+        elif args.projection_pairs:
+            switch = "EVON_M2_SPLIT_PROJECTIONS"
+            env["EVON_M2_SPLIT_GATE16"] = "1"
 
         def launch(changed):
             return NativeSession(
@@ -173,10 +193,14 @@ def main():
                         "Origin scores or persisted state diverged"
                     )
         for index, changed in enumerate((False, True, True, False)):
-            direct = changed and not (args.gate16 or args.bounded)
+            direct = changed and not (
+                args.gate16 or args.bounded or args.projection_pairs
+            )
             arm = dict(
                 direct=direct,
-                split_gate16=changed and args.gate16,
+                split_gate16=bool(args.projection_pairs)
+                or (changed and args.gate16),
+                split_projections=changed and bool(args.projection_pairs),
                 bounded=changed and args.bounded,
                 outside_before=sample(),
                 cases=[],
@@ -221,13 +245,28 @@ def main():
                             raise ValueError(
                                 "Unexpected number of bounded prefills"
                             )
+                        if args.projection_pairs:
+                            eligible = 9 <= width <= 16
+                            if (
+                                bool(row["split_gate16_calls"]) != eligible
+                                or bool(row["split_projection_calls"])
+                                != (changed and eligible)
+                                or row["bounded_prefills"] != 0
+                            ):
+                                raise ValueError(
+                                    "Wrong gate, projection or input path"
+                                )
                     entry["terminal_state"] = capture(worker, path, seq + 1)
                     follow = ids[PREFIX + width] if width < 31 else ids[-1]
                     entry["continuation"] = observe(
                         worker, PREFIX + width, [follow], seq + 2
                     )
                     entry["continuation_state"] = capture(worker, path, seq + 3)
-                    if args.bounded and not changed and 9 <= width <= 16:
+                    if (
+                        (args.bounded or args.projection_pairs)
+                        and not changed
+                        and 9 <= width <= 16
+                    ):
                         external = {}
                         entry["separate_requests"] = external
                         external["first"] = observe(
