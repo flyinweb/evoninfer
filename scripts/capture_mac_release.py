@@ -16,8 +16,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from console_layout import (
+    REPORTED_SETUP_WIDTH,
     check_settings,
     check_setup,
+    check_unchecked_setup,
     settings_surface,
     setup_geometry,
 )
@@ -251,6 +253,20 @@ def capture(image, tag, target, draft, dest):
                         layout["setup"] = setup_geometry(page)
                         check_setup(layout["setup"])
                         screen("setup")
+                        page.set_viewport_size(
+                            {"width": REPORTED_SETUP_WIDTH, "height": 850}
+                        )
+                        if draft_box.is_checked():
+                            draft_box.press("Space")
+                        expect(draft_box).not_to_be_checked()
+                        expect(
+                            page.get_by_role(
+                                "button", name="Review configuration"
+                            )
+                        ).to_be_enabled()
+                        layout["setup_unchecked"] = setup_geometry(page)
+                        check_unchecked_setup(layout["setup_unchecked"])
+                        page.set_viewport_size({"width": 1280, "height": 850})
                         activate(
                             page.locator('#sidebar [data-page="settings"]')
                         )

@@ -60,7 +60,12 @@ def test_vercel_upload_includes_signed_release_inputs(tmp_path):
 
 def test_signed_setup_capture_rejects_an_internal_overlap():
     import release_surfaces
-    from console_layout import check_settings, check_setup
+    from console_layout import (
+        REPORTED_SETUP_WIDTH,
+        check_settings,
+        check_setup,
+        check_unchecked_setup,
+    )
 
     assert not release_surfaces.layout_roles("v0.2.0")
     assert release_surfaces.layout_roles("v0.2.1") == ("setup", "settings")
@@ -78,6 +83,8 @@ def test_signed_setup_capture_rejects_an_internal_overlap():
         touch=False,
         downloadSelectHeight=21,
         weightSelectHeight=21,
+        textCenterInset=8,
+        textFieldInsetY=5,
     )
     check_setup(box)
     for change in (
@@ -93,9 +100,30 @@ def test_signed_setup_capture_rejects_an_internal_overlap():
     old_capture = box.copy()
     del old_capture["downloadSelectHeight"]
     del old_capture["weightSelectHeight"]
-    check_setup(old_capture, require_select_heights=False)
+    del old_capture["textCenterInset"]
+    del old_capture["textFieldInsetY"]
+    check_setup(old_capture, legacy_capture=True)
     with pytest.raises(ValueError, match="select heights"):
         check_setup(old_capture)
+    unchecked = dict(
+        box,
+        viewport=REPORTED_SETUP_WIDTH,
+        pageWidth=REPORTED_SETUP_WIDTH,
+        draftChecked=False,
+        draftEnabled=True,
+        textLines=1,
+    )
+    check_unchecked_setup(unchecked)
+    for key in ("textCenterInset", "textFieldInsetY"):
+        with pytest.raises(ValueError, match="same row"):
+            check_setup(box | {key: -17})
+    for mismatch in (
+        dict(textLines=3),
+        dict(draftChecked=True),
+        dict(draftEnabled=False),
+    ):
+        with pytest.raises(ValueError, match="single-line"):
+            check_unchecked_setup(unchecked | mismatch)
     with pytest.raises(ValueError, match="transparent"):
         check_settings(
             dict(transparentOuter=False, groupRadius=14, groupRows=4)

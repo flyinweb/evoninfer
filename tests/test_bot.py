@@ -270,11 +270,12 @@ def test_local_chat_stream_requires_text_or_a_tool_call(
         assert ('"Paris"' in response.text) == has_answer
         assert ("[DONE]" in response.text) == has_answer
         assert ("before answering" in response.text) != has_answer
-        assert gateway.calls[0]["outcome"] == (
-            "complete" if has_answer else "empty_reply"
-        )
     finally:
+        # The client can receive EOF before the request handler records its outcome.
         gateway.close()
+    assert gateway.calls[0]["outcome"] == (
+        "complete" if has_answer else "empty_reply"
+    )
 
 
 @pytest.mark.browser

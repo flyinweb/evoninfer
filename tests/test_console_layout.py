@@ -9,8 +9,10 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from console_layout import (  # noqa: E402
+    REPORTED_SETUP_WIDTH,
     check_settings,
     check_setup,
+    check_unchecked_setup,
     settings_surface,
     setup_geometry,
 )
@@ -47,7 +49,9 @@ def launch(pw, engine):
 
 
 @pytest.mark.parametrize("engine", ["webkit", "chromium"])
-@pytest.mark.parametrize("width", [1280, 1024, 800, 390, 320])
+@pytest.mark.parametrize(
+    "width", [1280, REPORTED_SETUP_WIDTH, 1024, 800, 390, 320]
+)
 def test_setup_checkbox_belongs_to_its_field(system, engine, width):
     system.store.set("local_endpoint", system.url)
     with sync_playwright() as pw:
@@ -81,6 +85,22 @@ def test_setup_checkbox_belongs_to_its_field(system, engine, width):
             check.focus()
             page.keyboard.press("Space")
             expect(check).to_be_checked(checked=state)
+            if width == REPORTED_SETUP_WIDTH:
+                if check.is_checked():
+                    check.press("Space")
+                expect(check).not_to_be_checked()
+                expect(
+                    page.get_by_role("button", name="Review configuration")
+                ).to_be_enabled()
+                check_unchecked_setup(setup_geometry(page))
+                capture(page, f"{engine}-setup-unchecked-{width}")
+                caption = label.locator("span")
+                caption.evaluate(
+                    "el => el.style.transform = 'translateY(40px)'"
+                )
+                with pytest.raises(ValueError, match="same row"):
+                    check_setup(setup_geometry(page))
+                caption.evaluate("el => el.style.removeProperty('transform')")
             page.get_by_label("Weight package").select_option("MLX Q3 text")
             expect(check).to_be_disabled()
             check_setup(setup_geometry(page))

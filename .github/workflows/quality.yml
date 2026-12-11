@@ -23,7 +23,7 @@ jobs:
       - name: Install browser engines for layout checks
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
         run: uv run playwright install --with-deps chromium webkit
-      - name: Check console controls at five window widths
+      - name: Check console controls at desktop and mobile widths
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
         env:
           EVON_VISUAL_EVIDENCE: .build/ui-evidence
