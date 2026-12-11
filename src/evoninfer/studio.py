@@ -227,6 +227,9 @@ class StudioHandler(Handler):
             if days not in {str(value) for value in PERIODS}:
                 raise ValueError("Choose a supported usage period")
             return conn.request("/nano/usage/" + days)
+        if method == "POST" and route == "/api/engine/start":
+            self.body(1024)
+            return self.server.setup.start_saved()
         if method == "POST" and route == "/api/engine/restart":
             return self.server.setup.restart(self.body(2048))
         if route == "/api/bot" and method == "GET":
@@ -373,7 +376,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.1.0",
+                version="0.2.0",
             )
         if method == "GET" and route == "/api/diagnostics":
             try:

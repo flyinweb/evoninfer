@@ -124,6 +124,7 @@ export function navigation(s) {
     </div>
     <div class="top-status">
       ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
+      ${!bot && s.page !== 'settings' && s.settings && s.ws.url === s.settings.local_endpoint ? html`<button type="button" class="btn engine-control" data-action="${s.d.online ? (s.d.restart_supported ? 'quick-restart' : 'engine-settings') : 'start-local'}" ${s.restarting ? 'disabled' : ''}>${icon('refresh')}${s.restarting ? 'Restarting…' : s.d.online ? (s.d.restart_supported ? 'Restart engine' : 'Engine settings') : 'Start engine'}</button>` : ''}
       <div class="badge ${s.d.online ? '' : 'off'}">
         <span class="dot"></span
         >${s.d.online ? 'Server online' : 'Server offline'}

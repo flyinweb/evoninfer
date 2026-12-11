@@ -28,7 +28,7 @@ const pages = {
   settings,
 };
 const s = {
-  ws: { datasets: [], runs: [], version: '0.1.0' },
+  ws: { datasets: [], runs: [], version: '0.2.0' },
   d: { online: false },
   traces: [],
   page: 'bot',
@@ -244,6 +244,41 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (action === 'engine-settings' || (action === 'quick-restart' && s.dirty)) {
+    s.pane = 'engine';
+    navigate('settings');
+    return;
+  }
+  if (action === 'start-local') {
+    el.disabled = true;
+    try {
+      const job = await api('engine/start', 'POST', {});
+      navigate('setup');
+      if (job.review_required)
+        notice('Review the local model and engine settings to start.');
+    } finally {
+      el.disabled = false;
+    }
+    return;
+  }
+  if (action === 'quick-restart') {
+    if (s.restarting) return;
+    s.restarting = true;
+    render();
+    try {
+      const receipt = await api('engine/restart', 'POST', {
+        revision: s.settings.revision,
+        runtime_id: s.d.runtime_id,
+      });
+      notice(
+        `Engine restarted · ${receipt.context.toLocaleString('en-US')} tokens.`,
+      );
+    } finally {
+      s.restarting = false;
+      await sync();
+    }
+    return;
+  }
   if (action === 'usage-period') {
     s.usageDays = Number(id);
     s.usage = null;

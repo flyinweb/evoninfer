@@ -50,6 +50,8 @@ Choose **Manage keys** on the server Mac. Issue a named application key for each
 
 ## Set a memory budget
 
+In **Server**, the toolbar shows **Restart engine** for a running local server and **Start engine** when it is offline. Starting reuses the last verified local model when all required files are available. First-time setup opens the model review.
+
 Open **Settings → Memory & cache**. Values are in MiB. **Save settings** stores the desired profile atomically. A second open window cannot overwrite a newer revision. Choose **Save and restart** to apply changes now, or **Restart engine** to restart the local engine with the saved profile. The control verifies the running context and keeps the model's ownership lock. An active inference request or an unavailable port produces an error and keeps the current engine available. After changing the context or connection, reopen EvonBot when prompted to use the new settings with your saved conversations.
 
 On a 96 GiB or larger Apple silicon Mac the automatic context is 65,536 tokens when the configured total and Metal budgets each allow at least 72 GiB. Other configurations default to 16,384. An explicitly saved window takes precedence. Work fits its output allowance to the actual tokenized prompt. An input that already fills the window needs a larger context or a shorter conversation.
