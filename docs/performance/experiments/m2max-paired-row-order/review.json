@@ -1,0 +1,16 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T154912Z-49417f64": "a24394281ba6f4318069997b896f3ecb30fcc502cab8ef0924a60b4756264fdb",
+    "20261211T155047Z-f75ab91d": "5c2ce6acd4ade68d5a0695957d331e32e8ca811c08c06db619a848ffff2622b1"
+  },
+  "observation": "All 16 full-vocabulary, greedy-token and target/draft state comparisons matched. Each paired worker dispatched the new pipeline 41 times on each long chunk. Both layouts launched 479,360 groups for 2,048 tokens and 284,620 for 1,189. Pairing adjacent rows changed native prefill throughput by +36.20% in the first order and -24.53% in the reverse order. Combined GPU time increased by 1.53% and 0.64%. Neither pair passed.",
+  "limits": "The first attempt stopped at the exclusive model lease before starting a worker. The completed attempt used one frozen agent request in four new processes. Long-prefill process disk reads ranged from 40,419,328 to 5,830,287,360 bytes. The slower native times coincided with multi-GiB reads. Neither the disk counters nor this one-client diagnostic attribute a four-client goodput or tail-latency change.",
+  "lesson": "Preserving the arithmetic and permuting adjacent prompt tiles preserved every checked state but did not reduce GPU execution time in either order. Fresh process wall time alone would have made the first paired run appear to qualify.",
+  "next": "Keep the reference group order. Test how the routed expert gate/up projection reads groupwise BF16 scale and bias, then screen full model state and service goodput before promotion.",
+  "evidence": {
+    "docs/performance/experiments/m2max-paired-row-order/attempts/20261211T154912Z-49417f64/cases.json": "b04064a213146eb31699f9b195cdecfc747a174c40379f51f438b7a5d2e521c5",
+    "docs/performance/experiments/m2max-paired-row-order/attempts/20261211T155047Z-f75ab91d/cases.json": "408dc8104efa9f364bb47121dbacbfd08ef1589aa752765f702d96b67ad6fc7d"
+  },
+  "claims": []
+}
