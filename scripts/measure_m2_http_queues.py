@@ -54,6 +54,9 @@ FIELDS = (
     "qwen4_m2max_archive_hits",
     "qwen4_m2max_archive_misses",
     "qwen4_m2max_embedded",
+    "speculative_batches",
+    "verify_rounds",
+    "verify_trace_dropped",
 )
 
 

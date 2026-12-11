@@ -1,0 +1,98 @@
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -170,7 +170,31 @@
+     should_stop: ?*const fn (ctx: *anyopaque) bool = null,
+ };
+ 
++pub const VerifyRound = struct {
++    rows: u32,
++    position: u32,
++    pipeline: bool,
++    ready: f64,
++    result: f64,
++};
++
++pub const VerifyTrace = struct {
++    rounds: [512]VerifyRound = undefined,
++    len: usize = 0,
++    dropped: usize = 0,
++
++    fn record(self: *VerifyTrace, rows: u32, pos: u32, pipeline: bool, start: f64, duration: f64) void {
++        if (self.len == self.rounds.len) {
++            self.dropped += 1;
++            return;
++        }
++        self.rounds[self.len] = .{ .rows = rows, .position = pos, .pipeline = pipeline, .ready = start, .result = start + duration };
++        self.len += 1;
++    }
++};
++
+ pub const DecodeOptions = struct {
++    verify_trace: ?*VerifyTrace = null,
+     stop_on_eos: bool = true,
+     commit_all: bool = false,
+     stream: ?StreamHook = null,
+@@ -2743,6 +2767,7 @@
+                     try gpu.finishWaitSplit(target.ctx, self.d2_spin, split_count, &v_gpu, &d_gpu);
+                 }
+                 const pipe_dt = (try io.now()) - t_pipe0;
++                if (opts.verify_trace) |trace| trace.record(verify_size, pos_before, true, t_pipe0, pipe_dt);
+                 if (opts.route_probe) observeRoutes(target, &route_stats, &previous_experts);
+ 
+                 var acc: u32 = 0;
+@@ -2844,6 +2869,7 @@
+                 dispatches += target.last.dispatches;
+                 verify_gpu_seconds += target.last.gpu_seconds;
+                 const verify_dt = (try io.now()) - tv0;
++                if (opts.verify_trace) |trace| trace.record(verify_size, pos_before, false, tv0, verify_dt);
+                 verify_seconds += verify_dt;
+                 if (opts.route_probe) observeRoutes(target, &route_stats, &previous_experts);
+ 
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -11,6 +11,9 @@
+ const Slots = @import("conversation_slots.zig").Slots;
+ const sample_mod = @import("sample.zig");
+ const Allocator = std.mem.Allocator;
++
++// One native session runs at a time on this thread, including response encoding.
++threadlocal var verify_trace: dflash2.VerifyTrace = .{};
+ 
+ extern "c" fn read(c_int, [*]u8, usize) isize;
+ extern "c" fn fm_model_allocated(*anyopaque) u64;
+@@ -104,6 +107,8 @@
+     supports_prefix_boundary: bool = true,
+     static_prefix_reused: usize = 0,
+     http_queue_lane: ?u8 = null,
++    verify_rounds: ?[]const dflash2.VerifyRound = null,
++    verify_trace_dropped: usize = 0,
+     prefix_storage_bytes: usize = 0,
+     prefix_disk_bytes: usize = 0,
+     prefix_disk_limit: usize = 0,
+@@ -506,6 +511,9 @@
+         try engine.ctx.finish();
+         try engine.ctx.beginProfile();
+     }
++    const tracing = if (std.c.getenv("EVON_VERIFY_READINESS")) |v| std.mem.eql(u8, std.mem.span(v), "1") else false;
++    verify_trace.len = 0;
++    verify_trace.dropped = 0;
+     const decode_start = try io.now();
+     var count: usize = 0;
+     var eos = false;
+@@ -596,6 +604,7 @@
+                     .lookup_prompt = history.items, .hint_width = request.hint_width,
+                     .hint_ids = request.hint_ids, .hint_after_start = request.hint_after_start,
+                     .moe_mode = request.moe_mode, .route_probe = request.route_probe,
++                    .verify_trace = if (tracing) &verify_trace else null,
+                 });
+                 count += res.count;
+                 eos = res.eos;
+@@ -686,6 +695,8 @@
+         prefixes.initialize(fm_model_admission_limit(engine.ctx.handle));
+         break :response .{
+         .http_queue_lane = queues.index,
++        .verify_rounds = if (tracing) verify_trace.rounds[0..verify_trace.len] else null,
++        .verify_trace_dropped = verify_trace.dropped,
+         .id = request.id,
+         .tokens = generated[0..count],
+         .eos = eos,

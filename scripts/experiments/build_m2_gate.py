@@ -48,6 +48,11 @@ def main():
         help="Serve private text sessions from inherited Unix socket pairs",
     )
     parser.add_argument(
+        "--verify-readiness",
+        action="store_true",
+        help="Observe actual speculative forward widths on the HTTP lanes",
+    )
+    parser.add_argument(
         "--queue-local",
         action="store_true",
         help="Give each private Metal queue its own outstanding commits and fences",
@@ -139,6 +144,8 @@ def main():
         parser.error(
             "The submission and route probes each require the ordinary prefill clock"
         )
+    if args.verify_readiness and not args.http_queues:
+        parser.error("--verify-readiness requires --http-queues")
     if args.http_queues and (not args.queue_local or args.cross_slot_experts):
         parser.error(
             "--http-queues requires private, queue-local execution without expert pooling"
@@ -335,6 +342,8 @@ def main():
                     patches.append("m2max_queue_local.patch")
                 if args.http_queues:
                     patches.append("m2max_http_queues.patch")
+                    if args.verify_readiness:
+                        patches.append("m2max_verify_readiness.patch")
                     shutil.copyfile(
                         directory / "m2max_http_queues.zig",
                         native / "src/mega/evon_http_queues.zig",
