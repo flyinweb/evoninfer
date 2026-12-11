@@ -150,6 +150,61 @@ def run_worker(cmd, env, directory, inputs, indices, reverse, proofs, record):
         )
 
 
+def assess_pooled_jobs(record, proofs):
+    """Grade the paired native transactions and report deltas in complete wall time."""
+    import math
+
+    totals = {
+        mode: dict(correct=0, elapsed_s=0.0, durations=[])
+        for mode in (False, True)
+    }
+    valid = True
+    for event in record["events"]:
+        if event["event"] != "observation":
+            continue
+        result = event["result"]
+        pooled, seq = event["parallel"], event["round"]
+        ref = proofs[record["tickets"][event["lane"]]]
+        decisions_match = all(
+            result[phase][key] == ref[phase][key]
+            for phase in ("initial", "following")
+            for key in ("position", "selected")
+        )
+        result["decisions_match"] = decisions_match
+        valid &= (
+            result["graded_job_matches"]
+            and decisions_match
+            and result["pooled_gates"] == (39 if pooled else 0)
+            and (pooled or result["matches_reference"])
+        )
+        if seq > 2:
+            totals[pooled]["correct"] += int(result["graded_job_matches"])
+            totals[pooled]["durations"].append(result["end"] - result["start"])
+    for group in record["groups"]:
+        if not group["warmup"]:
+            totals[group["parallel"]]["elapsed_s"] += group["elapsed_s"]
+    for arm in totals.values():
+        times = sorted(arm.pop("durations"))
+        arm["p95_s"] = times[math.ceil(len(times) * 0.95) - 1]
+        arm["correct_per_minute"] = 60 * arm["correct"] / arm["elapsed_s"]
+    control, pooled = totals[False], totals[True]
+    gain = (
+        pooled["correct_per_minute"] / control["correct_per_minute"] - 1
+        if control["correct"]
+        else None
+    )
+    return dict(
+        all_verdicts_match=valid,
+        control=control,
+        pooled=pooled,
+        throughput_gain=gain,
+        advances=valid
+        and gain is not None
+        and gain >= 0.05
+        and pooled["p95_s"] <= control["p95_s"],
+    )
+
+
 def main():
     """Restore independently authenticated live state before every native timing interval."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -166,7 +221,16 @@ def main():
     parser.add_argument("--origin", required=True, type=Path)
     parser.add_argument("--service", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--cross-slot-experts",
+        action="store_true",
+        help="Grant all private queues concurrently and alternate pooled expert work",
+    )
     args = parser.parse_args()
+    if args.cross_slot_experts and not (args.tool_jobs and args.queue_local):
+        parser.error(
+            "Cross-slot experts require both queue-local execution and graded tool jobs"
+        )
     origin, _ = reviewed(args.origin)
     service, _ = reviewed(args.service)
     build = Path(os.environ["EVON_LANES_BUILD"]).resolve()
@@ -331,6 +395,12 @@ def main():
                 args.output,
                 oracle,
             )
+        if args.cross_slot_experts:
+            env["EVON_M2_CROSS_SLOT_EXPERTS"] = "1"
+            report["control"] = "Independent concurrent queues"
+            report["candidate"] = (
+                "Concurrent queues with pooled switched gate and up"
+            )
         for indices, reverse in (
             ((1, 2, 3), False),
             ((1, 2, 3, 4), True),
@@ -346,6 +416,8 @@ def main():
                 run_worker(
                     cmd, env, home, inputs, indices, reverse, proofs, row
                 )
+                if args.cross_slot_experts:
+                    row["assessment"] = assess_pooled_jobs(row, proofs)
             finally:
                 row["outside_after"] = sample()
                 save(args.output, report)

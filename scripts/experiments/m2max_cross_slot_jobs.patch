@@ -1,0 +1,77 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -205,4 +205,5 @@
+     program: *const ir.Program,
+     ctx: metal.Context,
++    expert_endpoint: ?*@import("evon_expert_group.zig").Endpoint = null,
+     store: *const weights.Store,
+     knobs: Knobs,
+@@ -4523,4 +4524,13 @@
+                         qg.scale_offset % 2 == 0 and qg.bias_offset % 2 == 0 and qu.scale_offset % 2 == 0 and qu.bias_offset % 2 == 0 and
+                         e.x.width % 32 == 0;
++                    if (self.expert_endpoint) |endpoint| {
++                        if (self.position == 3237 and rows == 31 and row0 == 0) {
++                            if (!moe_al16 or use_hi_gu) return error.InvalidPooledWeightGeometry;
++                            try endpoint.project(self.ctx, &bufs, xp, e.gate_w, e.up_w);
++                            self.ctx.nano_dispatch_flags = null;
++                            self.force_barrier = true;
++                            return;
++                        }
++                    }
+                     try gpu.dispatchIndirect(self.ctx, if (moe_al16) "mk_mlx_moe_gate_up_q4_sk2_64_wb1_fp32_al16" else "mk_mlx_moe_gate_up_q4_sk2_64_wb1_fp32", &bufs, &xp, gb, 0, 32);
+                     self.ctx.nano_dispatch_flags = if (!self.cur_traced and self.tap == null) gpu.d2_concurrent else null;
+--- a/native/nanoattention/src/mega/evon_lane_probe.zig
++++ b/native/nanoattention/src/mega/evon_lane_probe.zig
+@@ -8,4 +8,5 @@
+ const io = @import("io.zig");
+ const loader = @import("loader.zig");
++const experts = @import("evon_expert_group.zig");
+ extern "c" fn usleep(c_uint) c_int;
+ extern "c" fn fm_model_allocated(*anyopaque) u64;
+@@ -26,8 +27,9 @@
+ const TurnResult = struct { tokens: Hex, count: usize, eos: bool, prefill_s: f64, decode_s: f64, batches: usize, hint_accepted: usize, dispatches: u64 };
+ const JobResult = struct { turns: [2]?TurnResult = .{ null, null } };
+-const Observation = struct { job: ?JobResult = null, gpu_seconds: f64, start: f64, end: f64, dispatches: u64, hits: u32, misses: u32, initial: Snapshot, following: Snapshot };
++const Observation = struct { pooled_gates: u32 = 0, job: ?JobResult = null, gpu_seconds: f64, start: f64, end: f64, dispatches: u64, hits: u32, misses: u32, initial: Snapshot, following: Snapshot };
+ const Shared = struct {
+     primary: *exec.Engine,
+     source: *df.Draft,
++    expert_group: ?*experts.Group = null,
+     target_dir: []const u8,
+     draft_dir: []const u8,
+@@ -179,4 +181,12 @@
+             try wait(&self.grant, epoch, shared);
+             self.phase = "prefill";
++            var endpoint: ?experts.Endpoint = null;
++            if (cfg.parallel[round - 1]) {
++                if (shared.expert_group) |g| {
++                    endpoint = .{ .group = g, .lane = @intCast(self.lane), .round = epoch };
++                }
++            }
++            if (endpoint) |*ep| engine.expert_endpoint = ep;
++            defer engine.expert_endpoint = null;
+             var row: u32 = 0;
+             const before = ctx.stats();
+@@ -192,4 +202,6 @@
+             }
+             self.result.end = try io.now();
++            self.result.pooled_gates = if (endpoint) |ep| ep.visits else 0;
++            engine.expert_endpoint = null;
+             self.result.gpu_seconds = ctx.stats().gpu_seconds - before.gpu_seconds;
+             self.result.hits = fm_qwen4_m2max_hits(ctx.handle);
+@@ -231,4 +243,8 @@
+     for (cfg.lanes) |lane| if (lane.tokens.len < 29 or lane.tokens.len > 34) return error.InvalidLaneInput;
+     var group: Shared = .{ .primary = primary, .source = draft, .config = cfg, .target_dir = target, .draft_dir = draft_dir };
++    var group_storage: ?experts.Group = if (std.c.getenv("EVON_M2_CROSS_SLOT_EXPERTS") != null)
++        try experts.Group.init(primary.ctx, cfg.lanes.len, &group.cancel) else null;
++    defer if (group_storage) |*g| g.deinit();
++    if (group_storage) |*g| group.expert_group = g;
+     var storage: [4]Lane = undefined;
+     const lanes = storage[0..cfg.lanes.len];
+@@ -261,5 +277,5 @@
+         for (lanes) |*lane| {
+             lane.grant.store(epoch, .release);
+-            if (!parallel) try wait(&lane.done, epoch, &group);
++            if (!parallel and group.expert_group == null) try wait(&lane.done, epoch, &group);
+         }
+         for (lanes) |*lane| try wait(&lane.done, epoch, &group);

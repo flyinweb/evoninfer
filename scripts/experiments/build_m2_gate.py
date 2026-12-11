@@ -58,6 +58,11 @@ def main():
         help="Read GPU and process counters around prefill in the wide-cold worker",
     )
     parser.add_argument(
+        "--cross-slot-experts",
+        action="store_true",
+        help="Integrate shared expert projections in the queue-local tool-job probe",
+    )
+    parser.add_argument(
         "--route-capture",
         action="store_true",
         help="Capture real routed rows with a private target-forward probe",
@@ -129,6 +134,8 @@ def main():
         parser.error(
             "The submission and route probes each require the ordinary prefill clock"
         )
+    if args.cross_slot_experts and not args.queue_local:
+        parser.error("--cross-slot-experts requires --queue-local")
     if args.queue_local and args.variant != "private-lanes":
         parser.error("--queue-local requires --variant private-lanes")
     if args.prefill_clock and args.variant != "wide-cold":
@@ -317,6 +324,16 @@ def main():
                 patches.append("m2max_private_lanes.patch")
                 if args.queue_local:
                     patches.append("m2max_queue_local.patch")
+                if args.cross_slot_experts:
+                    patches.append("m2max_cross_slot_jobs.patch")
+                    shutil.copyfile(
+                        directory / "m2max_expert_group.zig",
+                        native / "src/mega/evon_expert_group.zig",
+                    )
+                    with (native / "src/metal.m").open("a") as stream:
+                        stream.write(
+                            (directory / "m2max_expert_events.inc").read_text()
+                        )
                 shutil.copyfile(
                     directory / "m2max_private_lanes.zig",
                     native / "src/mega/evon_lane_probe.zig",
