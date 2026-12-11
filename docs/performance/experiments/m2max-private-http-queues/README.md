@@ -19,6 +19,8 @@ All six external warmups and 48 tickets passed in the second study. All arms pas
 
 Every generated turn matched its per-lane warmup control. Against the serial service one development reply had a different token sequence and passed the same grader. Development missed the throughput and P95 thresholds. The holdout result covers eight tickets from one seed. [Decision and limitations](../m2max-http-owner-warmup/review.json) · [All HTTP cases and native exchanges](../m2max-http-owner-warmup/attempts/20261211T210603Z-a2a712cf/cases.json)
 
+For development, 3.683 s of the 9.034 s trial elapsed between the first scored native send and the first decode start. The corresponding holdout interval was 3.704 s of 8.628 s. Decode intervals from at least two requests overlapped for 4.417 s and 3.766 s, respectively. To reproduce these durations, select the `owner-warm-http` frames with a request ID, then sweep the intervals from `decode_started` through `decode_started + decode_seconds`. These host timestamps include GPU waits. The next trace needs the verifier's actual proposal widths and readiness times to count opportunities for a shared forward pass.
+
 The preceding 32-ticket study isolated private queues with independent warmups. Total HTTP queue time dropped below three milliseconds in each private arm. Request intervals include time waiting for a shared prefix and for GPU completion. Their overlap measures actual outstanding requests. [First study and load exclusions](review.json) · [Per-case evidence](attempts/20261211T205942Z-8624fd5c/cases.json)
 
 ## Reproduction
