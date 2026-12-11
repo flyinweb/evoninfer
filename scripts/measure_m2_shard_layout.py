@@ -151,7 +151,14 @@ def main():
         action="store_true",
         help="Verify and measure read-only aligned shard mappings",
     )
+    parser.add_argument(
+        "--selective",
+        action="store_true",
+        help="Keep sparse n-gram and vision tables mapped from the canonical files",
+    )
     args = parser.parse_args()
+    if args.selective and args.files:
+        parser.error("Choose one weight source layout")
     source, _ = reviewed(args.source)
     build = Path(os.environ["EVON_LAYOUT_BUILD"]).resolve()
     bundle = build / "bundle"
@@ -210,6 +217,8 @@ def main():
             EVON_M2_BOUNDED_SHORT="1",
         )
         modes = ("audit", "0", "1", "1", "0")
+        if args.selective:
+            env["EVON_M2_SELECTIVE_SHARDS"] = "1"
         if args.files:
             from experiments.aligned_shards import prepare
 
@@ -234,7 +243,7 @@ def main():
                     mode,
                     record,
                     write,
-                    cold_start=args.files,
+                    cold_start=args.files or args.selective,
                 )
             finally:
                 record["outside_after"] = sample()

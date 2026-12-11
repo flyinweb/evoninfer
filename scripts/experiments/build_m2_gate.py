@@ -66,6 +66,7 @@ def main():
             "private-lanes",
             "shard-layout",
             "file-layout",
+            "selective-layout",
             "indexed",
             "packed",
             "half",
@@ -152,6 +153,7 @@ def main():
         "private-lanes",
         "shard-layout",
         "file-layout",
+        "selective-layout",
     }:
         patches = [
             "m2max_decode_profile.patch",
@@ -166,6 +168,7 @@ def main():
             "private-lanes",
             "shard-layout",
             "file-layout",
+            "selective-layout",
         }:
             patches.append("m2max_qsa_direct.patch")
             with metal.open("a") as f:
@@ -181,10 +184,21 @@ def main():
             "private-lanes",
             "shard-layout",
             "file-layout",
+            "selective-layout",
         }:
             patches.append("m2max_bounded_short.patch")
-            if args.variant in {"shard-layout", "file-layout"}:
+            if args.variant in {
+                "shard-layout",
+                "file-layout",
+                "selective-layout",
+            }:
                 patches.append("m2max_shard_layout.patch")
+                if args.variant == "selective-layout":
+                    patches.append("m2max_selective_shards.patch")
+                    shutil.copyfile(
+                        directory / "m2max_selective_shards.zig",
+                        native / "src/evon_selective_shards.zig",
+                    )
                 if args.variant == "file-layout":
                     patches.append("m2max_file_layout.patch")
             if args.variant == "private-lanes":
@@ -251,6 +265,7 @@ def main():
         "private-lanes",
         "shard-layout",
         "file-layout",
+        "selective-layout",
     }:
         # Only the native session protocol changed. Reuse the measured Metal archive.
         bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
