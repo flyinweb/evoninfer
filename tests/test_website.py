@@ -649,6 +649,10 @@ def test_mac_downloads_use_one_versioned_github_release():
     assert page.links.count(image) == 3
     assert f"{image}.sha256" in page.links
     assert f"{releases}/tag/{tag}" in page.links
+    hero = PAGE.split('class="hero"', 1)[1].split("</section>", 1)[0]
+    title = site_evidence.values(record)["title"]
+    note = f"""href="{releases}/tag/{tag}">What's new in {title}</a>"""
+    assert hero.count(note) == 2
     assert (
         f"https://github.com/flyinweb/evoninfer/blob/{tag}/docs/model-setup.md#review-storage-and-memory"
         in page.links

@@ -225,6 +225,9 @@
                   >See EvonBot work</a
                 >
               </div>
+              <p class="download-version">
+                <a href="https://github.com/flyinweb/evoninfer/releases/tag/{{ tag }}">What's new in {{ title }}</a>
+              </p>
             </div>
           </div>
           <div id="family-team" class="hero-scene" data-panel>
@@ -320,6 +323,9 @@
                   >See EvonBot work</a
                 >
               </div>
+              <p class="download-version">
+                <a href="https://github.com/flyinweb/evoninfer/releases/tag/{{ tag }}">What's new in {{ title }}</a>
+              </p>
             </div>
           </div>
         </div>
@@ -1441,12 +1447,14 @@
             <ol class="first-steps">
               <li>
                 <strong>Install the app.</strong> Open the signed,
-                Apple-notarized DMG and move EvonWork to Applications.
+                Apple-notarized DMG and move EvonWork to Applications. From
+                Preview 2 or later, choose EvonWork → Check for Updates…
               </li>
               <li>
                 <strong>Connect a model.</strong> In EvonInfer, choose Model
-                setup to download Qwen or select existing weights. Python, the
-                Metal engine and the EvonBot runtime are included.
+                setup to download Qwen or select existing weights. The wizard
+                resumes interrupted downloads and lets you choose up to eight
+                connections.
               </li>
               <li>
                 <strong>Give it a real task.</strong> In EvonBot, open a working

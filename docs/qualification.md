@@ -4,6 +4,10 @@ The benchmark tables below preserve their original run dates, workload and softw
 
 Release 0.1.0, measured on an Apple M2 Max with 38 GPU cores and 96 GiB unified memory running macOS 26.6.2. The four-client comparison uses clean stock nanoattention v0.3.75 and the integrated v0.3.75 native engine. Detailed records preserve the binary and checkpoint revisions, input hashes, individual grades and timing.
 
+## Preview 3 signed installer
+
+The signed Preview 3 DMG completed 30/32 four-client CI tickets in 169.02 s (10.65 correct jobs/min, P95 25.90 s). One response repeated a tool call after receiving its result. Another returned an incorrect receipt or status. In the separate one-client recurrent workload it completed 32/32 in 68.49 s (28.03 correct jobs/min). Both trials used the same stapled image and locked weights on the 38-core GPU, 96 GiB M2 Max. [Four-client cases](../website/public/benchmarks/v0.1.0-preview.3.json) · [Recurrent cases](../website/public/benchmarks/recurrent/v0.1.0-preview.3.json) · [Clean Mac installation check](https://github.com/flyinweb/evoninfer/actions/runs/48695192613)
+
 ## Signed installer repeat on the original two recurrent seeds
 
 The Preview 2 installer ran the same two 16-ticket conversations, under low reasoning effort with a 32-token history hint, on the 96 GiB M2 Max. Each seed used a fresh worker and cache, a separate two-turn JSON warmup and the unchanged runbook. The historical kernel experiment also performed numerical checks before warmup. Temperature and system load were not hardware-locked.

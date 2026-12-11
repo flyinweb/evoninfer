@@ -1,0 +1,20 @@
+{
+  "observation": "The exact signed Preview 3 installer completed 30/32 four-client CI tickets in 169.02 seconds on the reference M2 Max. Its pooled rate was 10.65 correct jobs per minute and P95 was 25.90 seconds. All 32 inputs matched the frozen fingerprints.",
+  "limits": "One qualification of this exact disk image on one reference Mac. A repeatability claim needs independent complete measurements.",
+  "lesson": "The four-client installer rate represents its default shipping configuration. The source throughput profile has its own paired protocol.",
+  "decision": "retain-observation",
+  "next": "Compare future installer builds on the same four seeds and retain all verdicts and elapsed time.",
+  "evidence": {
+    "docs/performance/experiments/preview-3-signed-ci/attempts/20261211T020300Z-2aff3b28/cases.json": "028d0d554c14f2bb6682e87cf9ad10e6f0dc667e6b7081e016fc30574025deef",
+    "website/public/benchmarks/v0.1.0-preview.3.json": "028d0d554c14f2bb6682e87cf9ad10e6f0dc667e6b7081e016fc30574025deef"
+  },
+  "claims": [
+    {
+      "profile": "v0.1.0-preview.3",
+      "file": "website/public/benchmarks/v0.1.0-preview.3.json"
+    }
+  ],
+  "attempts": {
+    "20261211T020300Z-2aff3b28": "43ff6861b40b53a293d48927f4938055bc3773c6a0f39d52abb776ef59707526"
+  }
+}
