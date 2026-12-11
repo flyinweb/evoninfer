@@ -1,6 +1,6 @@
 --- a/native/nanoattention/src/metal.m
 +++ b/native/nanoattention/src/metal.m
-@@ -15 +15,12 @@
+@@ -15,3 +15,14 @@
  #include <errno.h>
 +#include <libproc.h>
 +#include <sys/resource.h>
@@ -13,6 +13,9 @@
 +    *physical_bytes = usage.ri_phys_footprint;
 +    return 1;
 +}
+-
++
+ // Opt-in diagnostics only: FLINT_PROFILE=1. These timings/throughputs are NOT
 --- a/native/nanoattention/src/mega/session.zig
 +++ b/native/nanoattention/src/mega/session.zig
 @@ -14,2 +14,14 @@
