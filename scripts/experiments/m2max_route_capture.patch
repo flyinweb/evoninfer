@@ -1,0 +1,47 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -205,4 +205,5 @@
+     program: *const ir.Program,
+     ctx: metal.Context,
++    route_capture: ?*@import("evon_route_capture.zig").Capture = null,
+     store: *const weights.Store,
+     knobs: Knobs,
+@@ -4505,4 +4506,5 @@
+                     (xp.p.flags & (gpu.flag_round_bf16 | gpu.flag_round_out)) == 0 and
+                     ov.off % 4 == 0 and ov.stride % 4 == 0;
++                if (self.route_capture) |cap| try cap.before(self, e, xv, rv, row0, rows, wide_stream_ok);
+                 self.moe_prefill64_active = false;
+                 if (wide_stream_ok) {
+@@ -4715,4 +4717,5 @@
+                     }
+                 }
++                if (self.route_capture) |cap| try cap.after(self, ov, row0, rows);
+             },
+             .mlx_expert_down => |e| {
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -441,4 +441,14 @@
+     defer if (vis_stream) |*vs| vs.deinit();
+ 
++    const ExpertCapture = @import("evon_route_capture.zig").Capture;
++    const capture_path = if (request.max_tokens == 0 and engine.position == 3237 and prompt_tokens.len == 31)
++        std.c.getenv("EVON_M2_ROUTE_CAPTURE") else null;
++    var expert_capture: ?ExpertCapture = if (capture_path != null) try ExpertCapture.init(engine.ctx) else null;
++    defer if (expert_capture) |*cap| {
++        engine.route_capture = null;
++        engine.ctx.finish() catch {};
++        cap.buffer.deinit();
++    };
++    if (expert_capture) |*cap| engine.route_capture = cap;
+     var dispatches: u64 = 0;
+     var forwards: usize = 0;
+@@ -498,4 +508,9 @@
+     }
+     try finite(try engine.logits(row));
++    if (expert_capture) |*cap| {
++        try engine.ctx.finish();
++        try cap.write(a, std.mem.span(capture_path.?));
++        engine.route_capture = null;
++    }
+     const prefill_seconds = try io.now() - prefill_start;
+     const prefill_gpu_seconds = engine.ctx.stats().gpu_seconds - gpu_before;

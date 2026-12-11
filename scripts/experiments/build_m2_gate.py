@@ -58,6 +58,11 @@ def main():
         help="Read GPU and process counters around prefill in the wide-cold worker",
     )
     parser.add_argument(
+        "--route-capture",
+        action="store_true",
+        help="Capture real routed rows with a private target-forward probe",
+    )
+    parser.add_argument(
         "--early-submit",
         action="store_true",
         help="Compare command submission boundaries on the unchanged Metal archive",
@@ -113,15 +118,16 @@ def main():
         default="register",
     )
     args = parser.parse_args()
-    if args.early_submit and (
+    if (args.early_submit or args.route_capture) and (
         not args.prefill_clock
+        or (args.early_submit and args.route_capture)
         or args.weight_advice
         or args.row_pairs
         or args.expert_affine_pairs
         or args.short_experts
     ):
         parser.error(
-            "--early-submit requires an otherwise unmodified prefill clock"
+            "The submission and route probes each require the ordinary prefill clock"
         )
     if args.queue_local and args.variant != "private-lanes":
         parser.error("--queue-local requires --variant private-lanes")
@@ -263,6 +269,12 @@ def main():
                 patches.append("m2max_wide_cold.patch")
                 if args.prefill_clock:
                     patches.append("m2max_prefix_clock.patch")
+                if args.route_capture:
+                    patches.append("m2max_route_capture.patch")
+                    shutil.copyfile(
+                        directory / "m2max_route_capture.zig",
+                        native / "src/mega/evon_route_capture.zig",
+                    )
                 if args.early_submit:
                     patches.append("m2max_early_submit.patch")
                 if args.expert_affine_pairs:
