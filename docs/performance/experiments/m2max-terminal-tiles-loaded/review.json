@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T235016Z-e58d1bc9": "90b7262369f899fe8203cce92e4c5786dd272dd6ed1cceca2668b4dcb489f5f9"
+  },
+  "observation": "All 16 fresh process warmups and all 128 scored tickets passed with identical per-ticket input fingerprints. Development rose from 39.125 to 40.799 correct jobs/min (+4.28%) and holdout from 38.959 to 40.629 (+4.29%). All eight seeds pooled rose from 39.042 to 40.714 (+4.28%), with P95 falling from 8.671 to 8.348 s. Six pairs favored the candidate. Both arms emitted exactly 2112 tool-call and 1574 tool-result tokens. The verified first-turn hints accepted 2048 IDs versus 1984, and their total draft GPU time fell from 1.385 to 0.688 s. On the tool result, speculative batches fell from 244 to 213 and observed native decode time fell from 17.476 to 16.569 s.",
+  "limits": "All eight control and five of eight candidate arms encountered sustained outside CPU work. The loaded wall times include that imbalance. The candidate completed 64/64 but is 5.84 percent below the historical 43.237 correct jobs/min. This study neither establishes an independent quiet repeat nor tests the broad quality suite.",
+  "lesson": "A genuine model-verified end marker and a final verifiable block eliminated measurable draft work on the same returned token counts. This single change accounted for just 4.04 s of the 98.36 s control wall time in the loaded sample.",
+  "next": "Keep this opt-in and run the predeclared quiet crossover. Prioritize reducing the time spent processing cold real prompts and the work of singleton requests. Retain broad quality and tail latency gates before a default change.",
+  "evidence": {
+    "docs/performance/experiments/m2max-terminal-tiles-loaded/attempts/20261210T235016Z-e58d1bc9/cases.json": "27d7d22fbff0105c1891d594f682fff5e07168980bbccf39317cf6fa756a206c"
+  },
+  "claims": []
+}

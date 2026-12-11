@@ -1,0 +1,51 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-bounded-verified-tool-trajectory",
+  "baseline": "Two ordinary API replays of each phase on the original archived vector worker reproduced 34 tool-call and 21 tool-result IDs while every one of the 248320 final FP32 scores changed. The exact ordinary control is pinned by its reviewed ledger.",
+  "change": "On the same frozen native frames use the hardware-specific worker that splits whole 9 to 16 row input continuations and caps 9 to 16 row greedy target verification at eight. Keep separate native counters on every graded source and repeated native frame.",
+  "hypothesis": "If the real request selects the new bounded native verify path, avoiding variable-width execution could remove the ordinary run-to-run score drift. An unused verify branch or remaining variability cannot support that explanation.",
+  "metric": "Both source grades, ordered native frame and output fingerprints, source and replay bounded prefill and verify counts, all-vocabulary maximum absolute differences and argmax on independent score replays, and first divergent native output position. Record encoder phase timings solely for localization.",
+  "controls": "One frozen production-rendered ticket and its correct tool result; one source worker captures actual request frames and grades both responses before replay. Original 4-bit MLX target, DFlash2 and strict archive; same patched worker on and off. Exclude prefill by hardware profiler start and terminate immediately after the selected decode. Instrument tool-call then result, and repeat in reverse. The zero-output control measures cleanup-only dispatches.",
+  "decision_rule": "Reject a changed native input, worker or archive. Require positive new counters to attribute any change to input or generation respectively. Require both original tool grades and all exact trajectory and score replays before considering this trajectory numerically reproducible. Do not infer throughput or broad correctness.",
+  "inputs": {
+    "worker": "${EVON_DECODE_PROFILE_BUILD}/native/bin/nano",
+    "fusion": "${EVON_DECODE_PROFILE_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_DECODE_PROFILE_BUILD}/bundle/pipelines.metallib",
+    "driver": "scripts/profile_m2_tool_decode.py",
+    "patch": "scripts/experiments/m2max_decode_profile.patch",
+    "build": "scripts/experiments/build_m2_gate.py",
+    "counter": "native/nanoattention/src/metal.m",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "frontend": "src/evoninfer/engine/backend.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "weights": "src/evoninfer/data/setup-files.json",
+    "prior": "docs/performance/experiments/m2max-batch-opportunities/review.json",
+    "vector_patch": "scripts/experiments/m2max_hyper_vector.patch",
+    "selector_patch": "scripts/experiments/m2max_eight_rows.patch",
+    "previous": "docs/performance/experiments/m2max-tool-decode-profile/attempts/20261210T231527Z-70478e60/cases.json",
+    "vector_reference": "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "previous_vector": "docs/performance/experiments/m2max-vector-tool-decode/attempts/20261210T232039Z-7cfcb1cc/cases.json",
+    "short_patch": "scripts/experiments/m2max_bounded_short.patch",
+    "previous_audit": "docs/performance/experiments/m2max-tool-readback-audit/attempts/20261210T234135Z-79df5d63/cases.json"
+  },
+  "retain_inputs": [
+    "worker"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/profile_m2_tool_decode.py",
+    "--bounded-short",
+    "--audit-readback",
+    "--vector-reference",
+    "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json",
+    "--match-frames",
+    "docs/performance/experiments/m2max-tool-decode-profile/attempts/20261210T231527Z-70478e60/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
