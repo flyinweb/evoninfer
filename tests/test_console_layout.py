@@ -77,11 +77,24 @@ def test_setup_checkbox_belongs_to_its_field(system, engine, width):
                 "Include DFlash2 draft weights", exact=True
             ).click()
             expect(check).to_be_checked(checked=not state)
+            check_setup(setup_geometry(page))
             check.focus()
             page.keyboard.press("Space")
             expect(check).to_be_checked(checked=state)
             page.get_by_label("Weight package").select_option("MLX Q3 text")
             expect(check).to_be_disabled()
+            check_setup(setup_geometry(page))
+            if width == 1280:
+                # Make the real label wrap in its desktop grid cell. The adjacent
+                # selector must keep its native height even when the row grows.
+                assert label.locator("span").evaluate("""text => {
+                    text.append(" for speculative decoding on this Mac. The model download "
+                        + "stores both the target and the draft weights in the selected folder.");
+                    const lines = document.createRange();
+                    lines.selectNodeContents(text);
+                    return lines.getClientRects().length >= 3;
+                }""")
+                check_setup(setup_geometry(page))
         finally:
             browser.close()
 
