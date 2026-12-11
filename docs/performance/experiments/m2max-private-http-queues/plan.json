@@ -1,0 +1,30 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-agent-private-metal-queues",
+  "baseline": "Use the normal one-process HTTP service, its serial admission, eight resident slot limit, verified argument proposals and strict Qwen4-35B-A3B Q4 plus DFlash2 Metal archive. Run the control and candidate from the same built worker, with the additional HTTP queue path disabled in the control.",
+  "change": "Give independent HTTP conversations four bounded execution lanes in one native process. Each lane has a private Metal queue, scratch and mutable target and draft state. Keep one immutable weight owner and one scope-checked prefix cache. Compute missing shared prefix blocks on the full-width owner and restore them before allowing independent suffixes and decode to overlap. Do not batch expert handoffs.",
+  "hypothesis": "Several HTTP tickets are ready during the serial service's prefill and decode. Independent queues can overlap them without a handoff at every transformer layer. Private arena costs, prefix synchronization or GPU contention could cancel the native warm-job gain.",
+  "metric": "Measure end-to-end correct tickets per minute and ticket P95, including cold runbook construction and all tool continuations. Preserve both HTTP turns, their verdicts, prompt fingerprints, queue time, actual native request intervals, prefix reuse, maximum simultaneous lanes, archive misses, worker PIDs, memory pressure and outside load. Count every initialization and failed warmup.",
+  "controls": "Use the reference 38-core 96 GiB M2 Max, frozen weights, tokenizer, 2048-token first prefix, 16384 context, private empty service homes, eight tickets, four clients and 160 runbook lines per arm. Keep the existing single 42 warmup. Perform seed 1217 control then candidate and seed 28301 candidate then control. Bind both cohorts to the frozen ticket fingerprints and same grader. No seed or ticket content is available to the scheduler.",
+  "decision_rule": "Advance only if both fresh pairs yield at least 5 percent more correct jobs per minute, all four warmups and all 32 tickets pass, neither P95 regresses, native intervals actually overlap across distinct lanes in one worker, shared prefixes are reused, no archive misses occur, and both pairs have normal memory pressure and pass outside-load checks. Preserve failures and partial trials. This screen cannot establish the 40 percent target. A passing candidate still requires eight seeds, an independent complete crossover, the frozen baseline and broad workload qualification.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "queue_patch": "scripts/experiments/m2max_http_queues.patch",
+    "queues": "scripts/experiments/m2max_http_queues.zig",
+    "adapter": "scripts/experiments/private_http_queues.py",
+    "driver": "scripts/measure_m2_http_queues.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "service": "scripts/measure_m2_agent.py",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "native_reference": "docs/performance/experiments/m2max-cross-slot-experts/attempts/20261211T202314Z-5d0c3c45/cases.json"
+  },
+  "retain_inputs": ["worker", "archive"],
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_http_queues.py", "--output", "{output}"]
+}
