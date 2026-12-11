@@ -146,6 +146,7 @@ def validate(arm):
 
 
 def main():
+    """Grade the two development seeds in opposite draft precision orders."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
