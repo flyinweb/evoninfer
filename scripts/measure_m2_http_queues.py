@@ -20,6 +20,7 @@ from experiments.host_load import wait_idle
 from measure_m2_shard_layout import verify_models
 from perf_journal import save
 from profile_m2_tool_decode import token_hash
+from public_diagnostics import public_native_diagnostic
 from score_agent_trials import pool_trials
 
 from evoninfer import config, hardware, memory, telemetry
@@ -232,9 +233,7 @@ def run_arm(arm, build, frozen, checkpoint):
             log = home / "service.log"
             if log.is_file():
                 arm["diagnostics"] = [
-                    line.split(", preset=")[0]
-                    if line.startswith("nano:")
-                    else line[:300]
+                    public_native_diagnostic(line)[:300]
                     for line in log.read_text(errors="replace").splitlines()
                     if line.startswith(
                         ("nano:", "Session failed:", "HTTP lane ", "error:")

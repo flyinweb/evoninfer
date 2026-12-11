@@ -7,6 +7,8 @@ import subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
+from public_diagnostics import private_material
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -55,11 +57,7 @@ def main():
             ".toml",
         ):
             raw = path.read_text(errors="replace")
-            private_home = r"/(?:Users|home)/" + "[A-Za-z0-9_.-]+/"
-            secret = re.compile(
-                r"-----BEGIN (?:OPENSSH |RSA |EC )?" + "PRIVATE KEY-----"
-            )
-            if re.search(private_home, raw) or secret.search(raw):
+            if private_material(raw):
                 errors.append(
                     f"Review private path or credential marker: {rel}"
                 )

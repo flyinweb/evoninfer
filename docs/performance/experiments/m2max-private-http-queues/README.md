@@ -23,6 +23,8 @@ For development, 3.683 s of the 9.034 s trial elapsed between the first scored n
 
 The preceding 32-ticket study isolated private queues with independent warmups. Total HTTP queue time dropped below three milliseconds in each private arm. Request intervals include time waiting for a shared prefix and for GPU completion. Their overlap measures actual outstanding requests. [First study and load exclusions](review.json) · [Per-case evidence](attempts/20261211T205942Z-8624fd5c/cases.json)
 
+The public copy of that first ledger replaces two native startup preset filenames with `<local preset>`. The original case file and receipt remain in the reference Mac's content-addressed store. The review lists their SHA-256 digests. The journal verifies the transformation against the original Git revision and rejects changes to case data. [Publication record](review.json)
+
 ## Reproduction
 
 Use the implementation commit in the selected receipt. Both studies used the same native executable and strict Metal bundle. On the reference Mac, the receipt lists the content-addressed copies of the worker and Metal archive. The input hashes also identify the fusion library, preset and weight catalog. [First receipt](attempts/20261211T205942Z-8624fd5c/receipt.json) · [Owner-warmup receipt](../m2max-http-owner-warmup/attempts/20261211T210603Z-a2a712cf/receipt.json)

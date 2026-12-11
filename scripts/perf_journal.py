@@ -14,6 +14,8 @@ from pathlib import Path
 from string import Template
 from uuid import uuid4
 
+from public_diagnostics import private_material, public_native_diagnostic
+
 ROOT = Path(__file__).resolve().parents[1]
 STUDIES = Path("docs/performance/experiments")
 FIELDS = (
@@ -54,10 +56,15 @@ def load(path):
     return json.loads(path.read_text())
 
 
+def json_bytes(value):
+    """Encode receipts and case ledgers in their recorded byte format."""
+    return (json.dumps(value, indent=2, allow_nan=False) + "\n").encode()
+
+
 def save(path, value):
     """Replace one self-contained receipt atomically."""
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    tmp.write_bytes(json_bytes(value))
     tmp.replace(path)
 
 
@@ -141,6 +148,8 @@ def read_receipt(attempt, plan, plan_sha):
         raise ValueError(
             "The attempt's case file no longer matches its receipt"
         )
+    if raw.is_file() and private_material(raw.read_text()):
+        raise ValueError(f"Private material in public case ledger: {raw.name}")
     patch = attempt / "source.patch"
     if record.get("patch_sha256") != (sha(patch) if patch.exists() else None):
         raise ValueError(
@@ -177,8 +186,10 @@ def read_receipt(attempt, plan, plan_sha):
             38,
             96 << 30,
         )
-        if not record["untracked_source_sha256"] and (
-            not needs_reference or reference
+        if (
+            not record["untracked_source_sha256"]
+            and "original_case_sha256" not in record
+            and (not needs_reference or reference)
         ):
             return "complete", record["case_sha256"]
     return record["status"], None
@@ -254,6 +265,48 @@ def check(root, required=()):
     return claims
 
 
+def public_preset_copy(root, git, base, receipt, old_record):
+    """Prove that only private startup paths changed since the measured receipt."""
+    raw = receipt.with_name("cases.json")
+    if not (root / raw).is_file() or not (root / receipt).is_file():
+        return False
+    previous = subprocess.run(
+        [*git, "show", f"{base}:{raw.as_posix()}"], capture_output=True
+    )
+    measured = old_record["case_sha256"]
+    if (
+        previous.returncode
+        or hashlib.sha256(previous.stdout).hexdigest() != measured
+    ):
+        return False
+    data = json.loads(previous.stdout)
+    if not isinstance(data, dict) or not isinstance(data.get("arms"), list):
+        return False
+    changed = False
+    for arm in data["arms"]:
+        if not isinstance(arm, dict) or not isinstance(
+            arm.get("diagnostics"), list
+        ):
+            continue
+        for i, line in enumerate(arm["diagnostics"]):
+            if isinstance(line, str) and private_material(line):
+                public = public_native_diagnostic(line)
+                if public != line:
+                    arm["diagnostics"][i] = public
+                    changed = True
+    public_sha = hashlib.sha256(json_bytes(data)).hexdigest()
+    expected_receipt = {
+        **old_record,
+        "original_case_sha256": measured,
+        "case_sha256": public_sha,
+    }
+    return (
+        changed
+        and sha(root / raw) == public_sha
+        and (root / receipt).read_bytes() == json_bytes(expected_receipt)
+    )
+
+
 def check_history(root, base):
     """Prevent a later patch from replacing or removing a finished attempt."""
     if not re.fullmatch("[0-9a-f]{40}", base):
@@ -283,10 +336,14 @@ def check_history(root, base):
         old = subprocess.run(
             [*git, "show", f"{base}:{receipt.as_posix()}"], capture_output=True
         )
-        if old.returncode == 0 and json.loads(old.stdout)["status"] in {
-            "complete",
-            "failed",
-        }:
+        if old.returncode == 0 and (record := json.loads(old.stdout))[
+            "status"
+        ] in {"complete", "failed"}:
+            if path.name in {
+                "cases.json",
+                "receipt.json",
+            } and public_preset_copy(root, git, base, receipt, record):
+                continue
             raise ValueError(
                 f"Preserve the finished attempt at {receipt.parent}. Add a new attempt or update its review."
             )

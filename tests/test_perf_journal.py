@@ -160,6 +160,50 @@ def test_editing_plan_after_running_invalidates_attempt(lab):
         journal.check(root)
 
 
+def test_public_copy_can_only_remove_private_preset_filenames(lab):
+    root, study = lab
+    assert journal.run(root, study) == 0
+    cases = next(study.glob("attempts/*/cases.json"))
+    receipt = cases.with_name("receipt.json")
+    raw_line = (
+        "nano: test, preset="
+        + "/Users"
+        + "/fixture/preset.json, 8 ops, 4 states"
+    )
+    data = {"arms": [{"diagnostics": [raw_line], "passed": 8}]}
+    journal.save(cases, data)
+    measured = journal.sha(cases)
+    original = {**journal.load(receipt), "case_sha256": measured}
+    journal.save(receipt, original)
+    review(root, study, cases)
+    git(root, "add", ".")
+    git(root, "commit", "--quiet", "-m", "Keep the original measurement")
+    base = git(root, "rev-parse", "HEAD")
+    with pytest.raises(ValueError, match="Private material"):
+        journal.check(root)
+
+    data["arms"][0]["diagnostics"] = [
+        "nano: test, preset=<local preset>, 8 ops, 4 states"
+    ]
+    journal.save(cases, data)
+    corrected = {
+        **original,
+        "original_case_sha256": measured,
+        "case_sha256": journal.sha(cases),
+    }
+    journal.save(receipt, corrected)
+    journal.check_history(root, base)
+    claim = review(root, study, cases)
+    with pytest.raises(ValueError, match="successful attempt"):
+        journal.check(root, [claim])
+
+    data["arms"][0]["passed"] = 9
+    journal.save(cases, data)
+    journal.save(receipt, {**corrected, "case_sha256": journal.sha(cases)})
+    with pytest.raises(ValueError, match="Preserve the finished attempt"):
+        journal.check_history(root, base)
+
+
 def test_retained_binary_survives_mutable_build_input(lab):
     root, study = lab
     store = root / "objects"
