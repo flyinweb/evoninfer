@@ -44,7 +44,17 @@ def inventory(target):
 
 
 def probe(
-    cmd, env, path, ids, source, mode, record, write, *, cold_start=False
+    cmd,
+    env,
+    path,
+    ids,
+    source,
+    mode,
+    record,
+    write,
+    *,
+    cold_start=False,
+    on_scores=None,
 ):
     """Retain partial first-response diagnostics and every complete reference state."""
     started = time.monotonic()
@@ -93,6 +103,7 @@ def probe(
                 row = dict(
                     phase=phase,
                     rows=len(tokens),
+                    input_sha256=token_hash(tokens),
                     wall_s=time.monotonic() - before,
                     physical_bytes=memory.footprint(worker.process.pid),
                     pressure=memory.pressure(),
@@ -106,6 +117,8 @@ def probe(
                         or k
                         in (
                             "metal_allocated_bytes",
+                            "kv_allocated_bytes",
+                            "prefill_forwards",
                             "qwen4_m2max_archive_hits",
                             "qwen4_m2max_archive_misses",
                             "qwen4_m2max_embedded",
@@ -116,6 +129,8 @@ def probe(
                 values = score(reply, start, start + len(tokens))
                 selected = values["selected"]
                 row.update(values)
+                if on_scores is not None:
+                    on_scores(row, reply["prefill_logits"])
                 if expected:
                     actual = dict(
                         scores=values["scores_sha256"],
