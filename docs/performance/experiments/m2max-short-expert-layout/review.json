@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T182929Z-584448f2": "b50be5db660eebc02e3b2d8ca3b65fc50a3c6475162e1b5db1c7468837f0c8b6",
+    "20261211T183022Z-2f97f53d": "d270ca970b3fd078d4c8b5f838142ea1bef0bf24a0c198816e09edc1f4a9c381"
+  },
+  "observation": "Four fresh workers completed all 16 external state checks and 88 restored short calls, including eight warmups. All full 248320-score hashes, greedy IDs and both physical KV snapshots matched. Each candidate used twelve packed indirect launches on short calls, zero on cold and following-row calls, and held 1152 MiB for four immutable gate/up pairs. Across the two opposite orders pooled GPU time fell 0.70% and 0.80%; native time fell 0.71% and 0.78%. Eight-row GPU medians fell 1.75% and 4.86%; the 31-row medians changed -0.34% and +0.16%. Both pairs missed the preregistered 1% pooled reductions. The first journal attempt stopped before warmup because the production tokenizer path looked for a different binary. The corrected driver names the measured binary explicitly.",
+  "limits": "This is a native replay of the same graded input with whole-state comparisons; it has no fresh service throughput or P95 measurement. Outside CPU was sampled at worker boundaries on a shared laptop. The timing ratio covers 20 restores per worker across two actual widths; it excludes the extra cost of model-load packing. Prior to the journal an initial build exited because lake was absent from PATH. The verified build used Zig 0.17.0 and Lean 4.35.0 and checked 155 Metal pipelines.",
+  "lesson": "A bit-identical arrangement that is faster on one projection can be too small across the model after paying 1152 MiB for four layers. The separate 31-row and eight-row measurements expose this distinction.",
+  "next": "Keep the standard expert layout. Prioritize reducing target verification work shared across independent real client requests and the initial long prefill. Screen the full phase budget before allocating another resident weight copy. A further 40 percent claim requires the two whole-service crossovers and broad independent grading.",
+  "evidence": {
+    "docs/performance/experiments/m2max-short-expert-layout/attempts/20261211T183022Z-2f97f53d/cases.json": "cf64ffada2f29467229c6e9a9102ebd8e68c6171c5c5bbcf422213677c912c36"
+  },
+  "claims": []
+}
