@@ -19,8 +19,8 @@ CHECKSUM = "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
 FEED = "https://evonwork.vercel.app/updates/macos-arm64.xml"
 ACCOUNT = "evonwork-updates"
 PUBLIC = "sjNI2vWM6UUHFN2N3YTiENgDGp7yF9C+jhPMiEavQlA="
-RELEASE = "0.1.0-preview.2"
-BUILD = 2
+RELEASE = "0.1.0-preview.3"
+BUILD = 3
 NAMESPACE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 
 
