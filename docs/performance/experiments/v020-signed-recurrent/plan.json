@@ -1,0 +1,40 @@
+{
+  "origin": "prospective",
+  "workload": "recurrent-single-v1",
+  "baseline": "Compare with the published Preview 3 signed recurrent ledger and the historical one-client Q4/DFlash2 record.",
+  "change": "Qualify the signed and stapled EvonWork 0.2.0 stable disk image with the new engine controls, Work and Server navigation and per-key usage.",
+  "hypothesis": "The packaged engine continues to complete the frozen workload after the client update. Measure the actual throughput and correctness of the shipped bytes.",
+  "metric": "Pool correct tickets over elapsed time for seeds 2609 and 2610. Report the 32 verdicts and each 16-ticket time separately.",
+  "controls": "Use one client, 16 tickets per seed, low reasoning, an eight-slot engine, 32-token history hints, compact responses, one warmup and the frozen recurrent runbook. Preserve request and response fingerprints. Use the locked MLX Q4 target and DFlash2 draft on the 38-core GPU, 96 GiB M2 Max. Mount the image read-only and verify its release identity.",
+  "decision_rule": "Publish the entire installer ledger. Only a fully correct 32/32 run with matching inputs may enter the reference peak selection. One observation does not establish repeatability.",
+  "inputs": {
+    "signed_image": "${EVON_RELEASE_IMAGE}",
+    "previous_installer": "website/public/benchmarks/recurrent/v0.1.0-preview.3.json",
+    "grader": "scripts/measure_release_site.py",
+    "case_reference": "docs/evidence/qualified-agents.json",
+    "model_lock": "src/evoninfer/data/setup-files.json",
+    "runbook": "scripts/fixtures/recurrent-runbook.txt",
+    "case_grader": "scripts/recurrent_agent.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "python",
+    "scripts/measure_release_site.py",
+    "--image",
+    "${EVON_RELEASE_IMAGE}",
+    "--tag",
+    "v0.2.0",
+    "--source",
+    "${EVON_RELEASE_SOURCE}",
+    "--target",
+    "${EVON_RELEASE_TARGET}",
+    "--draft",
+    "${EVON_RELEASE_DRAFT}",
+    "--workload",
+    "recurrent",
+    "--output",
+    "{output}"
+  ]
+}

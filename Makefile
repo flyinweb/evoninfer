@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: perf-state-lint perf-short-state-lint perf-uplift-lint site-figures site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
+.PHONY: release-lint perf-state-lint perf-short-state-lint perf-uplift-lint site-figures site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -61,6 +61,9 @@ site-figures:
 
 site-render:
 	uv run --locked python scripts/site_evidence.py --write
+
+release-lint: site-lint
+	uv run --locked python scripts/release_surfaces.py
 
 site-lint:
 	uv run --locked python scripts/site_evidence.py

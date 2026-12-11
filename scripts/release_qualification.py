@@ -86,12 +86,15 @@ def ledger_files(tag):
 
 def receipt_files(release):
     """Identify immutable files the release publisher and verifier must agree on."""
-    if release.get("protocol") != PROTOCOL:
-        return ledger_files(release["tag"])
-    return {
-        **ledger_files(release["performance_reference"]["tag"]),
-        "qualification_sha256": f"releases/{release['tag']}.json",
-    }
+    tag = release["tag"]
+    if release.get("protocol") == PROTOCOL:
+        files = ledger_files(release["performance_reference"]["tag"])
+        files["qualification_sha256"] = f"releases/{tag}.json"
+    else:
+        files = ledger_files(tag)
+    if version(tag) >= version("v0.2.0"):
+        files["capture_sha256"] = f"assets/releases/{tag}/capture.json"
+    return files
 
 
 def prior_measurement(public, tag, available_at):

@@ -1,0 +1,141 @@
+diff --git a/scripts/publish_mac_site.py b/scripts/publish_mac_site.py
+index 30ecceb..7f30195 100644
+--- a/scripts/publish_mac_site.py
++++ b/scripts/publish_mac_site.py
+@@ -9,6 +9,7 @@ import time
+ from datetime import datetime, timezone
+ from pathlib import Path
+ 
++import release_surfaces
+ from release_qualification import receipt_files, sha256, version
+ from site_editorial import posts_from, published_dates
+ from site_evidence import (
+@@ -60,6 +61,7 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
+         ".github",
+         "AGENTS.md",
+         "CHANGELOG.md",
++        "README.md",
+         "Makefile",
+     ):
+         raise ValueError(
+@@ -67,6 +69,8 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
+         )
+     record = current_release()
+     commit = output("git", "rev-parse", "HEAD")
++    if website_only and release_surfaces.enabled(record["tag"]):
++        release_surfaces.client_synced(record["source"], commit)
+     gh_api("commits/" + commit)
+     release_id = output(
+         "gh",
+@@ -81,6 +85,15 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
+         ".databaseId",
+     )
+     draft = gh_api("releases/" + release_id)
++    if release_surfaces.enabled(tag):
++        repo = json.loads(output("gh", "api", f"repos/{REPO}"))
++        release_surfaces.github(
++            record,
++            repo,
++            draft,
++            lambda path, ref: gh_api("contents/" + path + "?ref=" + ref),
++            draft=bool(draft["draft"]),
++        )
+     check_asset(
+         record,
+         draft,
+@@ -147,6 +160,8 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
+         args = ["gh", "release", "edit", tag, "--repo", REPO, "--draft=false"]
+         if not version(tag)[3]:
+             args += ["--prerelease", "--latest=false"]
++        else:
++            args += ["--prerelease=false", "--latest"]
+         output(*args)
+     else:
+         # A retry must publish the same website revision named in the public receipt.
+diff --git a/scripts/release_qualification.py b/scripts/release_qualification.py
+index c6f327e..6989b35 100644
+--- a/scripts/release_qualification.py
++++ b/scripts/release_qualification.py
+@@ -86,12 +86,15 @@ def ledger_files(tag):
+ 
+ def receipt_files(release):
+     """Identify immutable files the release publisher and verifier must agree on."""
+-    if release.get("protocol") != PROTOCOL:
+-        return ledger_files(release["tag"])
+-    return {
+-        **ledger_files(release["performance_reference"]["tag"]),
+-        "qualification_sha256": f"releases/{release['tag']}.json",
+-    }
++    tag = release["tag"]
++    if release.get("protocol") == PROTOCOL:
++        files = ledger_files(release["performance_reference"]["tag"])
++        files["qualification_sha256"] = f"releases/{tag}.json"
++    else:
++        files = ledger_files(tag)
++    if version(tag) >= version("v0.2.0"):
++        files["capture_sha256"] = f"assets/releases/{tag}/capture.json"
++    return files
+ 
+ 
+ def prior_measurement(public, tag, available_at):
+diff --git a/scripts/site_evidence.py b/scripts/site_evidence.py
+index 04ecdcb..a54d399 100644
+--- a/scripts/site_evidence.py
++++ b/scripts/site_evidence.py
+@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
+ from http.client import IncompleteRead
+ from pathlib import Path
+ 
++import release_surfaces
+ import site_editorial
+ import site_metadata
+ from desktop_updates import BUILD, NAMESPACE, RELEASE
+@@ -606,6 +607,9 @@ def main():
+         check_charts(ROOT)
+         editorial = site_editorial.pages(ROOT, posts)
+         page = render(data, posts)
++        release_surfaces.local(
++            ROOT, record, page, editorial[f"/blog/releases/{record['tag']}/"]
++        )
+         site_metadata.audit(PUBLIC, page, editorial, posts, record["tag"])
+         site_editorial.sync(ROOT, posts, editorial, write=args.write)
+         path = PUBLIC / "index.html"
+@@ -631,12 +635,38 @@ def main():
+                             "The public timing or quality record differs from the runtime comparison"
+                         )
+         if args.deployed:
++            if release_surfaces.enabled(record["tag"]):
++                api = "https://api.github.com/repos/" + release_surfaces.REPO
++                repo = json.loads(fetch(api))
++                release = json.loads(
++                    fetch(api + "/releases/tags/" + record["tag"])
++                )
++                release_surfaces.github(
++                    record,
++                    repo,
++                    release,
++                    lambda path, ref: json.loads(
++                        fetch(api + "/contents/" + path + "?ref=" + ref)
++                    ),
++                )
++                if (
++                    version(record["tag"])[3]
++                    and json.loads(fetch(api + "/releases/latest"))["tag_name"]
++                    != record["tag"]
++                ):
++                    raise ValueError(
++                        "GitHub Latest does not point to the signed stable Mac release"
++                    )
+             base = site_editorial.ORIGIN
+ 
+             expected = {
+                 route: body.encode() for route, body in editorial.items()
+             }
+             assets = {"/editorial.css", "/robots.txt", site_metadata.SOCIAL}
++            if release_surfaces.enabled(record["tag"]):
++                assets.add(
++                    "/assets/releases/" + record["tag"] + "/capture.json"
++                )
+             assets.update(
+                 img.get("src")
+                 for post in posts

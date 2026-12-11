@@ -17,6 +17,28 @@
     <canvas id="studio-scene" aria-hidden="true"></canvas>
     <a class="skip" href="#main">Skip to content</a>
     <header id="topbar"></header>
+    <section
+      id="workspace-guide"
+      aria-labelledby="workspace-guide-title"
+      hidden
+    >
+      <h2 id="workspace-guide-title">Welcome to EvonWork</h2>
+      <div class="workspace-choices">
+        <button type="button" data-action="guide-mode" data-id="bot">
+          <strong>Work</strong><span>Chat and work with files</span>
+        </button>
+        <button type="button" data-action="guide-mode" data-id="server">
+          <strong>Server</strong><span>Manage models, API keys and traces</span>
+        </button>
+      </div>
+      <button
+        class="guide-skip"
+        type="button"
+        data-action="dismiss-workspace-guide"
+      >
+        Skip
+      </button>
+    </section>
     <div class="shell">
       <aside id="sidebar" aria-label="Workspace navigation"></aside>
       <div class="mainwrap">

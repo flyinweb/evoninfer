@@ -1,5 +1,18 @@
 # Operating EvonInfer
 
+## Move between Work and Server
+
+The two controls in the upper left stay in place throughout EvonWork.
+Choose **Work** to chat with EvonBot and work with files. Choose **Server**
+to run a model, manage keys or inspect requests. Returning to Work restores
+the open conversation and its draft. Returning to Server opens the last
+section you visited in that window.
+
+The first-visit guide lets you open either workspace or choose **Skip**.
+On Mac, press **⌘1** for Work or **⌘2** for Server. Replay the introduction
+from **Help → Work and Server Guide**. In the browser, use the guide button
+in Work or **Server → Quick start → Workspace guide**.
+
 ## Choose a local model configuration
 
 Open **Model setup**, choose an action and review the pinned files before confirming. A running service can be tested in place. [Setup, storage choices and recovery](model-setup.md)
@@ -49,6 +62,8 @@ Choose **Today**, **7 days**, or **30 days** for completed requests, errors, inp
 Choose **Manage keys** on the server Mac. Issue a named application key for each person or device you want to distinguish, such as `Family laptop` and `Home tablet`. Calls made with a shared key appear together. Revoked keys retain their historical totals for the selected period. An owner can also read the same JSON at `GET /evoninfer/usage/7` with the owner bearer credential.
 
 ## Set a memory budget
+
+In **Server**, the toolbar shows **Restart engine** for a running local server and **Start engine** when it is offline. Starting reuses the last verified local model when all required files are available. First-time setup opens the model review.
 
 Open **Settings → Memory & cache**. Values are in MiB. **Save settings** stores the desired profile atomically. A second open window cannot overwrite a newer revision. Choose **Save and restart** to apply changes now, or **Restart engine** to restart the local engine with the saved profile. The control verifies the running context and keeps the model's ownership lock. An active inference request or an unavailable port produces an error and keeps the current engine available. After changing the context or connection, reopen EvonBot when prompted to use the new settings with your saved conversations.
 

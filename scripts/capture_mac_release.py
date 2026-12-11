@@ -1,0 +1,244 @@
+"""Capture the signed Work and Server interfaces and exercise their live controls."""
+
+import argparse
+import hashlib
+import json
+import os
+import plistlib
+import re
+import secrets
+import subprocess
+import tempfile
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from measure_release_site import mounted, serving, utc
+from playwright.sync_api import sync_playwright
+from release_qualification import sha256
+from verify_bot import check_conversation
+
+from evoninfer import keys, preferences
+from evoninfer.connection import Connection
+from evoninfer.store import Store
+
+
+@contextmanager
+def console(engine, home, connection):
+    """Launch the sealed app's console sidecar with a disposable local workspace."""
+    url, key = connection.credentials()
+    env = dict(
+        os.environ,
+        HOME=str(home),
+        EVONINFER_HOME=str(home / ".evoninfer"),
+        EVONINFER_API_KEY=key,
+        HF_HUB_OFFLINE="1",
+    )
+    with (home / "console.log").open("w") as log:
+        proc = subprocess.Popen(
+            [
+                engine.parent / "evoninfer-client-host",
+                "console",
+                "--port",
+                "0",
+                "--api-url",
+                url,
+                "--desktop",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=log,
+            text=True,
+            env=env,
+        )
+        try:
+            yield json.loads(proc.stdout.readline())["launch_url"]
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+def capture(image, tag, target, draft, dest):
+    """Write screenshots only after a live file read, owner restart and key usage."""
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        tempfile.TemporaryDirectory() as vol,
+    ):
+        home = Path(tmp)
+        folder = home / "Release notes"
+        folder.mkdir()
+        receipt = "EV-" + secrets.token_hex(4).upper()
+        (folder / "release.txt").write_text(
+            "Verification receipt: " + receipt + "\n"
+        )
+        with mounted(image, Path(vol)) as engine:
+            info = plistlib.loads(
+                (engine.parents[1] / "Info.plist").read_bytes()
+            )
+            if "v" + info["CFBundleShortVersionString"] != tag:
+                raise ValueError("Mounted UI has the wrong version")
+            with serving(engine, target, draft, home) as connection:
+                url, _ = connection.credentials()
+                store = Store(home / ".evoninfer/workspace.sqlite3")
+                profile = preferences.read(store)
+                profile["profile"]["port"] = urlsplit(url).port
+                preferences.save(store, profile)
+                store.set("local_endpoint", url)
+                # Each name shown in Usage represents an actual authenticated call.
+                for name in ("Home desk", "Build runner"):
+                    key = keys.issue(store, name)["key"]
+                    Connection(url, key).request(
+                        "/v1/chat/completions",
+                        "POST",
+                        {
+                            "model": "qwen4-35b-a3b",
+                            "messages": [
+                                {
+                                    "role": "user",
+                                    "content": "Reply with only the number 42.",
+                                }
+                            ],
+                            "temperature": 0,
+                            "reasoning_effort": "off",
+                            "max_tokens": 64,
+                        },
+                        timeout=180,
+                    )
+
+                with (
+                    console(engine, home, connection) as ticket,
+                    sync_playwright() as pw,
+                ):
+                    browser = pw.webkit.launch()
+                    page = browser.new_page(
+                        viewport={"width": 1440, "height": 950},
+                        locale="en-US",
+                        color_scheme="dark",
+                        reduced_motion="reduce",
+                    )
+                    page.set_default_timeout(45000)
+                    page.goto(ticket)
+                    page.get_by_label("Working folder", exact=True).fill(
+                        str(folder)
+                    )
+                    page.get_by_role(
+                        "button", name="Open workspace", exact=True
+                    ).click()
+                    agent = page.frame_locator("#bot-client").frame_locator(
+                        "iframe"
+                    )
+                    agent.get_by_role(
+                        "button", name="Continue", exact=True
+                    ).click()
+                    check_conversation(
+                        agent,
+                        agent.locator("[contenteditable=true]").first,
+                        "tools",
+                        receipt,
+                    )
+                    output = home / "images"
+                    output.mkdir()
+
+                    def screen(role):
+                        page.evaluate("document.fonts.ready")
+                        page.screenshot(
+                            path=output / (role + ".png"), animations="disabled"
+                        )
+
+                    screen("work")
+                    page.get_by_role(
+                        "button", name="Server", exact=True
+                    ).click()
+                    page.locator('[data-page="overview"]').first.click()
+                    page.get_by_role(
+                        "heading", name="Workspace overview"
+                    ).wait_for()
+                    before = connection.request("/nano/diagnostics")[
+                        "runtime_id"
+                    ]
+                    restart = page.get_by_role(
+                        "button", name="Restart engine", exact=True
+                    )
+                    restart.click()
+                    deadline = time.monotonic() + 90
+                    after = before
+                    while after == before and time.monotonic() < deadline:
+                        try:
+                            after = connection.request("/nano/diagnostics")[
+                                "runtime_id"
+                            ]
+                        except ConnectionError:
+                            pass  # The loopback listener is briefly unavailable.
+                        if after == before:
+                            time.sleep(0.2)
+                    if before == after:
+                        raise ValueError(
+                            "Clicking Restart engine left the old runtime active"
+                        )
+                    restart.wait_for()
+                    screen("server")
+                    page.locator('[data-page="usage"]').first.click()
+                    activity = connection.request("/nano/usage/1")["keys"]
+                    for name in ("Home desk", "Build runner"):
+                        row = next(
+                            item for item in activity if item["name"] == name
+                        )
+                        if row["requests"] < 1:
+                            raise ValueError(f"No recorded request for {name}")
+                        page.get_by_role(
+                            "rowheader", name=re.compile(re.escape(name))
+                        ).wait_for()
+                    screen("usage")
+                    page.set_viewport_size({"width": 390, "height": 844})
+                    page.get_by_role(
+                        "heading", name="Usage by key"
+                    ).scroll_into_view_if_needed()
+                    screen("usage-mobile")
+                    browser.close()
+        dest.mkdir(exist_ok=True, parents=True)
+        images = {}
+        for path in sorted(output.glob("*.png")):
+            raw = path.read_bytes()
+            mobile = path.stem == "usage-mobile"
+            images[path.stem] = dict(
+                sha256=hashlib.sha256(raw).hexdigest(),
+                width=390 if mobile else 1440,
+                height=844 if mobile else 950,
+            )
+            (dest / path.name).write_bytes(raw)
+        manifest = dict(
+            tag=tag,
+            source=info["EvonSourceCommit"],
+            dmg_sha256=sha256(image),
+            captured_at=utc(),
+            renderer="WebKit, signed client sidecar, 1440 by 950 CSS pixels",
+            checks=dict(
+                before_restart=before,
+                after_restart=after,
+                workspace_file_verified=True,
+                usage_keys_seen=2,
+            ),
+            images=images,
+        )
+        (dest / "capture.json").write_text(
+            json.dumps(manifest, indent=2) + "\n"
+        )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", required=True)
+    for flag in ("image", "target", "draft", "output"):
+        parser.add_argument("--" + flag, type=Path, required=True)
+    args = parser.parse_args()
+    capture(
+        args.image.resolve(),
+        args.tag,
+        args.target.resolve(),
+        args.draft.resolve(),
+        args.output,
+    )

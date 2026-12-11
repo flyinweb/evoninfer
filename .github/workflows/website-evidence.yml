@@ -27,7 +27,7 @@ jobs:
         run: |
           git cat-file -e "$BASE^{commit}" || git fetch --no-tags --depth=1 origin "$BASE"
           python3 scripts/perf_journal.py check --base "$BASE"
-      - run: make site-lint
+      - run: make release-lint
   published-website:
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     runs-on: ubuntu-24.04
