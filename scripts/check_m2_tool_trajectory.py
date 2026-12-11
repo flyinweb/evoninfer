@@ -43,6 +43,7 @@ def check(cases, state, original):
         or cases["frames"] != original["frames"]
         or cases["exact_frame_sha256"] != original["exact_frame_sha256"]
         or cases["terminals"] != [1, 2]
+        or len(cases["runs"]) != 9
     ):
         raise ValueError(
             "The model, graded transaction or exact native frames changed"

@@ -74,12 +74,14 @@ def measured_server(command, env, log):
 
 def bind_frames(arm):
     """Require every measured request to be present and the exact archive to be active."""
-    measured = {
-        r["id"]
-        for c in arm["trial"]["cases"]
-        for r in c["requests"]
-        if r.get("traced")
-    }
+    completed = [
+        r for c in arm["trial"]["cases"] for r in c["requests"] if "usage" in r
+    ]
+    measured = {r["id"] for r in completed}
+    if len(measured) != len(completed) or any(
+        not r.get("traced") or not r["id"] for r in completed
+    ):
+        raise ValueError("A completed API call lacks a distinct trace")
     frames = [r for r in arm["frames"] if r["request_id"] in measured]
     if not measured or measured != {r["request_id"] for r in frames}:
         raise ValueError("Missing native counters for a measured API request")

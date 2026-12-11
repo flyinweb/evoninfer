@@ -54,3 +54,16 @@ def test_repeated_greedy_ids_do_not_establish_score_parity(proof):
     source["score_difference"]["prefill"]["changed_scores"] = 1
     with pytest.raises(ValueError, match="prefill vocabulary"):
         gate.check(*proof)
+
+
+def test_every_completed_service_call_requires_a_distinct_native_trace():
+    from measure_m2_bounded_service import bind_frames
+
+    cases = load("m2max-bounded-verify-agent", "20261211T001009Z-e30ddb65")
+    arm = cases["arms"][0]
+    original = arm["measured_frame_totals"].copy()
+    bind_frames(arm)
+    assert original == arm["measured_frame_totals"]
+    arm["trial"]["cases"][0]["requests"][0]["traced"] = False
+    with pytest.raises(ValueError, match="distinct trace"):
+        bind_frames(arm)
