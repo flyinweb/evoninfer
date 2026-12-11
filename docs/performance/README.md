@@ -61,6 +61,8 @@ On the layer-zero QKV projection (8,192 × 2,048), expanding the 9 MiB affine te
 
 ### Four concurrent Agent conversations
 
+On four real 31-token agent suffixes, pooling the Q4 switched gate and up reduced layer-zero expert groups from 532 to 274. The four-lane projection was 2.25–2.29 times as fast on the GPU, including packing and scattering. Inside complete two-turn native tool jobs, 39 cross-queue handoffs per candidate preserved all 84 compared tool calls and final receipts across the two arms. Timed group wall fell from 16.596 to 16.387 seconds for 28 jobs per arm. Only one of four cohorts met the throughput and latency criteria. The serving profile retains its existing scheduling. [Reproduction and measured scope](experiments/m2max-cross-slot-experts/README.md)
+
 In an eight-seed crossover, choosing a tool-result draft format from the model’s own first token increased accepted hint tokens from 768 to 1,138. Both policies passed 64/64. The four-client rates were 36.51 and 36.76 correct jobs/min, with a slower development P95. Fifteen of sixteen arms encountered outside CPU contention. [Service trial and API request links](experiments/m2max-anchor-format-service/review.json)
 
 Four independent sessions shared one 8,192 × 2,048 QKV projection with exact FP32 output. Packing their short inputs improved isolated projection throughput by 32–89% on the wide Metal tile. With actual per-session gates, convolution history and Gated DeltaNet state included, the two improvements were 16.62% and 8.20%. Changing one input affected only its own conversation through the following turn. [Projection comparison](experiments/m2max-four-slot-projection/review.json) · [Two-turn state checks](experiments/m2max-four-slot-state/review.json)

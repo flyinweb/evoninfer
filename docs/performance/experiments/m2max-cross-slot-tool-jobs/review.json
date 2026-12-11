@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T203234Z-4be0c8f8": "586b38dff66a89e5590a2f9985c48ebade1049f1545ffdff99f974148326299d"
+  },
+  "observation": "The ordinary grader and independent serial replay agreed on both completions of all five source tickets. Across four fresh processes, 84 complete native transactions and all 168 generated completions, including warmups, matched their graded references. All 42 control transactions reproduced both full-state boundaries exactly. All 42 grouped transactions preserved both next-token selections and positions, but none reproduced both full-state hashes. Each candidate performed exactly 39 pooled projections, totaling 1638. Controls performed zero. No Metal archive lookup missed. On the timed groups, gains were +1.54%, +5.65%, -2.79% and +0.92%. Individual native P95 changed from 1.748 to 1.768 s, 2.457 to 2.305 s, 2.398 to 2.446 s and 1.920 to 1.752 s. The 28 timed jobs per arm took 16.596 s versus 16.387 s across the disjoint group intervals, a pooled gain of 1.27%. Only one group passed both timing gates.",
+  "limits": "Five distinct warm development transactions are repeated within process. The prefix restore, external HTTP admission, cold prefix, cartridge serialization and independent grading are outside the measured native transaction interval. Each P95 contains six or eight timed observations. The point estimates do not establish repeatable service throughput or holdout quality. GPU event handoff, per-lane down routing and shared-weight scheduling are charged together. Their individual contributions were not separately timed.",
+  "lesson": "A faster isolated gate/up did not transfer to the complete targeted prefill. Across 28 measured lane observations per arm, mean first-turn prefill rose from 222.6 to 302.5 ms. Both arms already overlapped private Metal queues. The complete transaction includes the untouched second prefill and both decodes, whose timings also varied. The similar final throughput cannot be attributed solely to the expert weight layout. Preserve the independent queue path as the control.",
+  "next": "At the target-forward boundary, record the actual arrival and width of each speculative verifier on independent lanes. Use those records to choose compatible ready work once per forward. Compare single-queue layer scheduling or a combined gate/down projection against this measured 39-event-boundary design. Require native P95, both generated turns and the real service crossover before promotion.",
+  "evidence": {
+    "docs/performance/experiments/m2max-cross-slot-tool-jobs/attempts/20261211T203234Z-4be0c8f8/cases.json": "a45f2ff225b40e6e47c9a7d56183502432936b7e0de0be14742b177c897abb3b"
+  },
+  "claims": []
+}
