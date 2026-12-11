@@ -8,7 +8,7 @@ The footer links to the [GitHub issue forms](https://github.com/flyinweb/evoninf
 
 For the EvonWork Discord community, use one forum post per report in `#feedback`. Apply a topic tag such as Bug, Performance or Idea. Use Needs info while gathering reproduction steps. Once a GitHub issue exists, link it in the post, add a link to the public thread in the issue and mark the post Tracked. Add Fixed and the release version after verifying a fix.
 
-The public invite opens the EvonWork `#feedback` forum. It has unlimited uses and no expiry. When rotating it, verify that the new invite opens the same forum while signed out and update [the Discord page](public/discord/index.html). The footer and the GitHub issue chooser both use that page.
+The public invite opens the EvonWork `#feedback` forum. It has unlimited uses and no expiry. When rotating it, verify that the new invite opens the same forum while signed out and update [the Discord page template](discord.html.in). The footer and the GitHub issue chooser both use that page.
 
 ## Publish an article or release note
 
@@ -23,6 +23,14 @@ Write one English HTML fragment in `website/posts/<category>/<slug>.html`. The f
 Prepare the release article with the installer qualification and use the intended GitHub publication date in UTC. If the draft moves to a different UTC day, update its date and render again before promotion. The web changelog and the marked release history in the repository's `CHANGELOG.md` both come from the article's change list. The [Preview 3 source](posts/releases/v0.1.0-preview.3.html) is a complete example.
 
 Run `make site-render site-lint` and commit the sources and generated files together. Review the homepage, article and changelog in the local preview. Lint checks every qualified tag, verifies the archived study tables and detects stale or orphan pages. Production also compares the version history with GitHub. The publication command reads back the public pages, stylesheet, sitemap and release evidence.
+
+### Evidence figures and discovery
+
+Give each article one primary `figure class="evidence"` with a local image, its intrinsic width and height, descriptive alt text and a visible source link in the caption. Use the matching tagged client capture or the actual study data. For workflows described by another project, cite its own documentation and show the verification a Mac operator can perform. A local model-load failure receives its own evidence label. Retain explicit build, client count, weights and denominator wherever a performance figure appears.
+
+Run `make site-figures` after changing chart inputs. It renders measured charts and sources the workflow diagrams from the articles’ HTML tables. Commit the PNGs and reviewed image digests. Production validates each image against its input fingerprint and checksum using the Python standard library. The Mac application and Vercel build have no plotting dependency.
+
+The article figure, archive thumbnail, social card and structured image record all use the same asset. Every article has a permanent URL, a byline, a publication day, section anchors and linked sources. Set `published` explicitly when backfilling an older release and set `modified` for a later substantive revision. The image sitemap, blog RSS feed and plain-text reading index at `/llms.txt` follow the same records. The public site works with JavaScript disabled. Search Console and Bing Webmaster Tools can be used to observe indexing and citations after publication. [Google’s guidance for AI search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) · [Google article markup](https://developers.google.com/search/docs/appearance/structured-data/article) · [Bing AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview)
 
 ## Phone navigation
 

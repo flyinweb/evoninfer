@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10131c" />
+    <title>Discord feedback · EvonWork</title>
+    <meta
+      name="description"
+      content="Find the EvonWork community invite, prepare a feedback post, or report an issue on GitHub."
+    />
+    <link rel="canonical" href="https://evonwork.vercel.app/discord/" />
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="EvonWork"/>
+    <meta property="og:title" content="Discord feedback · EvonWork"/>
+    <meta property="og:description" content="Find the EvonWork community invite, prepare a feedback post, or report an issue on GitHub."/>
+    <meta property="og:url" content="https://evonwork.vercel.app/discord/"/>
+    <meta name="robots" content="max-image-preview:large"/>
+    <link rel="alternate" type="application/rss+xml" title="EvonWork Blog" href="/blog/feed.xml"/>
+    <!-- contact metadata -->
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <script src="/discord/report.js" defer></script>
+  </head>
+  <body>
+    <header class="header">
+      <div class="shell nav-inner">
+        <a href="/" class="brand"
+          ><img
+            src="/assets/evonwork.svg"
+            alt=""
+            width="31"
+            height="31"
+          />EvonWork</a
+        >
+      </div>
+    </header>
+    <main class="shell community-main">
+      <a class="community-back" href="/#feedback">← Feedback channels</a>
+      <h1>Discord feedback</h1>
+      <p class="community-intro">
+        Open a post in EvonWork’s <strong>#feedback</strong> forum. Choose Bug,
+        Performance, Idea or Help so people can find your question and follow
+        the answer.
+      </p>
+      <div class="actions community-actions">
+        <a class="button primary" href="https://discord.gg/Bcnvwft3WH"
+          >Join #feedback on Discord</a
+        >
+        <a
+          class="button quiet"
+          href="https://github.com/flyinweb/evoninfer/issues/new/choose"
+          >Open GitHub Issues</a
+        >
+      </div>
+      <section class="report-draft" aria-labelledby="report-heading">
+        <h2 id="report-heading">Prepare a report</h2>
+        <p>
+          Describe one problem or idea. Edit the draft here, then copy it into
+          the channel you choose. Your draft stays in this tab.
+        </p>
+        <label for="feedback-draft">Your draft</label>
+        <textarea
+          id="feedback-draft"
+          rows="9"
+          autocomplete="off"
+          spellcheck="false"
+        >
+Summary:
+
+What I did:
+What I expected:
+What happened:
+
+EvonWork version:
+Mac chip, memory and macOS:</textarea>
+        <div class="report-actions">
+          <button class="copy" type="button" id="copy-feedback" hidden>
+            Copy draft
+          </button>
+          <span id="copy-result" role="status"></span>
+        </div>
+        <p>
+          Include only details you want to share publicly. For security
+          vulnerabilities, use the
+          <a
+            href="https://github.com/flyinweb/evoninfer/security/advisories/new"
+            >private reporting channel</a
+          >.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

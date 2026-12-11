@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: perf-state-lint perf-short-state-lint perf-uplift-lint site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
+.PHONY: perf-state-lint perf-short-state-lint perf-uplift-lint site-figures site-render site-lint setup fusion native native-test test lint studio desktop desktop-toolbar-test engine-package reports verify perf-lint perf-measure perf-journal-lint perf-agent-lint perf-workload-lint perf-measure-workloads
 setup:
 	uv sync --locked --extra inference
 
@@ -55,6 +55,9 @@ perf-measure-workloads:
 
 perf-measure:
 	uv run --locked --extra inference python scripts/compare_local.py --performance-gate --stock-checkout "$(STOCK_CHECKOUT)" --stock-binary "$(STOCK_BINARY)" $(if $(M2MAX_BUNDLE),--qwen4-m2max-bundle "$(M2MAX_BUNDLE)") --output "$(PERF_OUTPUT)"
+
+site-figures:
+	uv run --no-project --python 3.12 --with matplotlib==3.10.8 python scripts/render_site_figures.py
 
 site-render:
 	uv run --locked python scripts/site_evidence.py --write

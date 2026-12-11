@@ -1,5 +1,6 @@
 """Public reading routes, evidence tables and release history acceptance."""
 
+import json
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -13,6 +14,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import site_editorial as editorial  # noqa: E402
+import site_figures  # noqa: E402
+import site_metadata  # noqa: E402
 
 POSTS = ROOT / "website/posts"
 PUBLIC = ROOT / "website/public"
@@ -75,12 +78,125 @@ def test_permalinks_sources_and_sitemap(publication):
                 )
 
     sitemap = ET.fromstring(pages["/sitemap.xml"])
-    locations = [node.text for node in sitemap.iterfind(".//{*}loc")]
+    locations = [node.text for node in sitemap.iterfind("{*}url/{*}loc")]
     assert len(set(locations)) == len(locations)
     assert {editorial.ORIGIN + route for route in site} <= set(locations)
+    assert {
+        p.relative_to(PUBLIC).parent.as_posix()
+        for p in PUBLIC.rglob("index.html")
+    } == {route.strip("/") or "." for route in site}
     for post in posts:
         assert post.url in pages["/blog/"]
         assert post.url in pages[f"/blog/{post.category}/"]
+
+
+def test_source_figures_publication_dates_and_discovery(publication):
+    posts, pages = publication
+    images = "{http://www.google.com/schemas/sitemap-image/1.1}"
+    sitemap = ET.fromstring(pages["/sitemap.xml"])
+    rows = {entry.findtext("{*}loc"): entry for entry in sitemap}
+    rss = ET.fromstring(pages["/blog/feed.xml"])
+    entries = {
+        item.findtext("link"): item for item in rss.findall("channel/item")
+    }
+    assert len(entries) == len(posts)
+    for p in posts:
+        url = editorial.ORIGIN + p.url
+        assert url in pages["/llms.txt"]
+        assert (
+            entries[url].findtext("{http://purl.org/dc/elements/1.1/}date")
+            == p.published.isoformat()
+        )
+        assert rows[url].findtext("{*}lastmod") == p.modified.isoformat()
+        assert rows[url].findtext(
+            f"{images}image/{images}loc"
+        ) == editorial.ORIGIN + p.figure.get("src")
+        page = site_metadata.PageHead()
+        page.feed(pages[p.url])
+        nodes = {n["@type"]: n for n in page.graphs[0]["@graph"]}
+        assert nodes["BlogPosting"]["datePublished"] == p.published.isoformat()
+        assert nodes["ImageObject"]["contentUrl"] == page.meta["og:image"]
+        assert nodes["BreadcrumbList"]["itemListElement"][-1]["item"] == url
+        assert 'id="evidence"' in pages[p.url]
+    preview = next(p for p in posts if p.slug == "v0.1.0-preview.1")
+    assert preview.date < preview.published
+
+
+def test_comparison_index_lists_the_visible_articles_in_reading_order(
+    publication,
+):
+    posts, pages = publication
+    comparisons = {p.url for p in posts if p.category == "comparisons"}
+    route = "/blog/comparisons/"
+    head = site_metadata.PageHead()
+    head.feed(pages[route])
+    listing = next(
+        n for n in head.graphs[0]["@graph"] if n["@type"] == "ItemList"
+    )
+    links = Links()
+    links.feed(pages[route])
+    visible = [r for r in links.references if r in comparisons]
+    assert len(set(visible)) == len(comparisons)
+    assert [r["url"] for r in listing["itemListElement"]] == [
+        editorial.ORIGIN + r for r in visible
+    ]
+
+
+def test_gate_rejects_missing_evidence_and_bad_search_metadata(
+    publication, tmp_path
+):
+    posts, pages = publication
+    directory = tmp_path / "posts"
+    shutil.copytree(POSTS, directory)
+    path = next(directory.glob("best-practices/*.html"))
+    path.write_text(
+        path.read_text().replace('class="evidence"', 'class="other"')
+    )
+    with pytest.raises(ValueError, match="primary evidence figure"):
+        editorial.posts_from(directory)
+    home = (PUBLIC / "index.html").read_text()
+    tag = editorial.releases_in(posts)[0].slug
+    with pytest.raises(ValueError, match="structured data"):
+        site_metadata.audit(
+            PUBLIC,
+            home.replace("application/ld+json", "text/plain"),
+            pages,
+            posts,
+            tag,
+        )
+    with pytest.raises(ValueError, match="metadata"):
+        site_metadata.audit(
+            PUBLIC,
+            home.replace("max-image-preview:large", "noindex"),
+            pages,
+            posts,
+            tag,
+        )
+
+
+def test_chart_fingerprint_detects_stale_measurements(monkeypatch):
+    original = site_figures.chart_data(ROOT)
+    chart = original["native-dec11"]
+    from dataclasses import replace
+
+    original["native-dec11"] = replace(
+        chart, rows=(("Different trial", 99, "1/1"),)
+    )
+    monkeypatch.setattr(site_figures, "chart_data", lambda root: original)
+    with pytest.raises(ValueError, match="Stale chart data"):
+        site_figures.check_charts(ROOT)
+
+
+def test_json_ld_round_trips_publisher_text():
+    text = 'Quoted "title" with </script> & <tags>'
+    markup = site_metadata.jsonld([{"name": text}])
+    assert markup.count("</script>") == 1
+    assert (
+        json.loads(markup.split(">", 1)[1].rsplit("<", 1)[0])["@graph"][0][
+            "name"
+        ]
+        == text
+    )
 
 
 def test_each_release_reaches_home_changelog_and_tag(publication):

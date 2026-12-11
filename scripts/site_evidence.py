@@ -17,6 +17,7 @@ from http.client import IncompleteRead
 from pathlib import Path
 
 import site_editorial
+import site_metadata
 from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
 from perf_journal import check as check_journal
@@ -36,6 +37,7 @@ from site_comparison import (
     measured_profiles,
     source_url,
 )
+from site_figures import check_charts
 from site_history import historical_values
 from site_peak import peak_values
 
@@ -382,6 +384,11 @@ def render(data, posts=None):
         raise ValueError(
             "Every plotted rate must match its workload, measured configuration and case record"
         )
+    if template.count("<!-- product graph -->") != 1:
+        raise ValueError("Homepage needs its structured product metadata")
+    template = template.replace(
+        "<!-- product graph -->", site_metadata.home_graph(data)
+    )
     marker = "<!-- editorial sections -->"
     if template.count(marker) != 1:
         raise ValueError("Homepage needs its blog and changelog sections")
@@ -596,9 +603,11 @@ def main():
                 for path in (PUBLIC / lane).glob("v*.json")
             },
         )
+        check_charts(ROOT)
         editorial = site_editorial.pages(ROOT, posts)
-        site_editorial.sync(ROOT, posts, editorial, write=args.write)
         page = render(data, posts)
+        site_metadata.audit(PUBLIC, page, editorial, posts, record["tag"])
+        site_editorial.sync(ROOT, posts, editorial, write=args.write)
         path = PUBLIC / "index.html"
         if args.write:
             path.write_text(page, encoding="utf-8")
@@ -627,7 +636,19 @@ def main():
             expected = {
                 route: body.encode() for route, body in editorial.items()
             }
-            expected["/editorial.css"] = (PUBLIC / "editorial.css").read_bytes()
+            assets = {"/editorial.css", "/robots.txt", site_metadata.SOCIAL}
+            assets.update(
+                img.get("src")
+                for post in posts
+                for node in post.body
+                for img in node.iter("img")
+            )
+            expected.update(
+                {
+                    asset: (PUBLIC / asset.lstrip("/")).read_bytes()
+                    for asset in assets
+                }
+            )
 
             def deployed_page(route):
                 if fetch(base + route) != expected[route]:
