@@ -15,6 +15,29 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
 
 
+def test_vercel_upload_includes_signed_release_inputs(tmp_path):
+    import subprocess
+
+    # Vercel applies the website ignore file to the full checkout in production.
+    subprocess.run(["git", "init", "-q", tmp_path], check=True)
+    (tmp_path / ".gitignore").write_bytes(
+        (ROOT / "website/.vercelignore").read_bytes()
+    )
+    tag = gate.current_release()["tag"]
+    required = [
+        "README.md",
+        "scripts/site_evidence.py",
+        "scripts/release_surfaces.py",
+        f"website/public/assets/releases/{tag}/capture.json",
+    ]
+    result = subprocess.run(
+        ["git", "-C", tmp_path, "check-ignore", "--no-index", "--", *required],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1, result.stdout or result.stderr
+
+
 def test_shipping_gallery_rejects_wrong_dmg_and_stale_readme(tmp_path):
     import shutil
 
