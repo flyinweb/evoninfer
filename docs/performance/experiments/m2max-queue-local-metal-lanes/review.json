@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261211T003842Z-3731f672": "3080aa5e44ba425a411289c2afc64896bbfe0a23f8f26ad853b279310b525386"
+  },
+  "observation": "The original two-thread GPU blit rejected the second outstanding commit. With queue-local state both independent blits committed, retired their own commands, copied their distinct words and preserved one outstanding buffer on the survivor after its sibling closed. Four independent full Qwen+DFlash2 workers completed 84 conversation-prefills across all warmup and timed rounds. All 84 matched their ordinary serial reference for the entire FP32 vocabulary, greedy choice, full target cartridge and physical draft, both at the suffix and after a real following token. Three lanes improved aggregate wall throughput 16.87% and 25.68% in opposite orders (sum of timed serial/parallel spans 0.654/0.559 s and 0.704/0.560 s). Four lanes changed -8.71% and +4.91% (0.915/1.002 s and 0.755/0.720 s). Four additional lanes raised observed Metal allocation from 54058909696 to 56003297280 bytes, with 947 shared read-only target views and 123 checked private buffers per lane.",
+  "limits": "Only short 31-row native prefills from five measured development inputs were exercised. Every first mode warmup took 9.79 to 11.04 seconds and was excluded in both orders. Cold requests, actual output generation, full service accounting, held-out queues and tail latency are outside this comparison. Separate OS activity and two timed samples per mode restrict inference about latency variance.",
+  "lesson": "A single model owner can execute numerically independent full-model short forwards concurrently on this Mac. Three queues delivered a consistent prefill gain in this sample. Four gave mixed throughput despite numerical agreement, so more queues alone cannot justify a default.",
+  "next": "Replay entire two-turn graded tool transactions through private target and draft engines with the same shared roots. Gate each tool result on its preceding model-selected call. Compare both completions and final model states, report end-to-end native times, then determine whether three active lanes warrant an API scheduler.",
+  "evidence": {
+    "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json": "aae8b33c3890906ac4bfaa127b79bd854ac32e767bba0ea12f8842ee86af27ca"
+  },
+  "claims": []
+}

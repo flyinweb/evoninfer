@@ -119,6 +119,18 @@ def run_worker(cmd, env, directory, inputs, indices, reverse, proofs, record):
                 normalize(row[k]) == proofs[i][k]
                 for k in ("initial", "following")
             )
+            if "outputs" in proofs[i]:
+                turns = row["job"]["turns"]
+                row["graded_job_matches"] = all(
+                    t
+                    and t["eos"]
+                    and t["batches"] > 0
+                    and normalize(t)["tokens"] == signature
+                    for t, signature in zip(
+                        turns, proofs[i]["outputs"], strict=True
+                    )
+                )
+                row["matches_reference"] &= row["graded_job_matches"]
             if (
                 row["hits"] <= 0
                 or row["misses"]
@@ -145,6 +157,11 @@ def main():
         "--queue-local",
         action="store_true",
         help="Verify the two-context Metal ABI before measuring the complete worker",
+    )
+    parser.add_argument(
+        "--tool-jobs",
+        action="store_true",
+        help="Run both graded turns through the private target and draft",
     )
     parser.add_argument("--origin", required=True, type=Path)
     parser.add_argument("--service", required=True, type=Path)
@@ -298,6 +315,22 @@ def main():
                     )
                 )
                 save(args.output, report)
+        if args.tool_jobs:
+            from experiments.metal_lane_jobs import prepare
+
+            prepare(
+                cmd,
+                env,
+                home,
+                build,
+                target,
+                draft,
+                inputs,
+                proofs,
+                report,
+                args.output,
+                oracle,
+            )
         for indices, reverse in (
             ((1, 2, 3), False),
             ((1, 2, 3, 4), True),

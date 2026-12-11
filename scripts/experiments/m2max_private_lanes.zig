@@ -17,11 +17,15 @@ extern "c" fn fm_qwen4_m2max_literals(*anyopaque) bool;
 
 const allocator = std.heap.c_allocator;
 const Counter = std.atomic.Value(u32);
-const Input = struct { tokens: []const u32, follow: u32 };
+const ToolTurn = struct { tokens: []const u32, hint_ids: []const u32, hint_width: u32, hint_after_start: bool, limit: u32 };
+const ToolJob = struct { turns: [2]ToolTurn, first_call: []const u8 };
+const Input = struct { tokens: []const u32, follow: u32, job: ?ToolJob = null };
 const Config = struct { lanes: []const Input, checkpoint: []const u8, scratch: []const u8, parallel: []const bool };
 const Hex = [64]u8;
 const Snapshot = struct { scores: Hex, selected: u32, target: Hex, draft: Hex, position: u32 };
-const Observation = struct { start: f64, end: f64, dispatches: u64, hits: u32, misses: u32, initial: Snapshot, following: Snapshot };
+const TurnResult = struct { tokens: Hex, count: usize, eos: bool, prefill_s: f64, decode_s: f64, batches: usize, hint_accepted: usize, dispatches: u64 };
+const JobResult = struct { turns: [2]?TurnResult = .{ null, null } };
+const Observation = struct { job: ?JobResult = null, gpu_seconds: f64, start: f64, end: f64, dispatches: u64, hits: u32, misses: u32, initial: Snapshot, following: Snapshot };
 const Shared = struct {
     primary: *exec.Engine,
     source: *df.Draft,
@@ -67,6 +71,38 @@ fn snapshot(engine: *exec.Engine, draft: *df.Draft, a: std.mem.Allocator, row: u
     _ = try kv.save(engine, a, path, .f32, "{}");
     try draft.saveCartridge(a, draft_path);
     return .{ .scores = score_hash, .selected = selected, .target = try fileHash(a, path), .draft = try fileHash(a, draft_path), .position = engine.position };
+}
+
+/// Run the actual greedy Qwen+DFlash2 transaction. Submit the supplied tool observation
+/// only when the model emitted the exact call that generated it. Both durations include
+/// native completion, while cartridge serialization and full-score hashing are outside.
+fn toolJob(engine: *exec.Engine, draft: *df.Draft, job: ToolJob, row: *u32, out: *JobResult) !u64 {
+    var total_dispatches: u64 = 0;
+    var generated: [256]u32 = undefined;
+    for (job.turns, 0..) |turn, index| {
+        if (turn.limit == 0 or turn.limit > generated.len or turn.tokens.len > 64 or turn.tokens.len == 0 or turn.hint_width == 0 or turn.hint_width > 32)
+            return error.InvalidToolFrame;
+        const start = try io.now();
+        const pf = try draft.prefill(engine, turn.tokens);
+        const scores = try engine.logits(pf.last_row);
+        for (scores) |v| if (!std.math.isFinite(v)) return error.NonFiniteScore;
+        const first = try engine.next(pf.last_row);
+        const middle = try io.now();
+        const gen = try draft.decodeGreedy(engine, first, generated[0..turn.limit], .{
+            .commit_all = true,
+            .stop_on_eos = true,
+            .hint_ids = turn.hint_ids,
+            .hint_width = turn.hint_width,
+            .hint_after_start = turn.hint_after_start,
+        });
+        const end = try io.now();
+        const signature = hash(std.mem.sliceAsBytes(generated[0..gen.count]));
+        out.turns[index] = .{ .tokens = signature, .count = gen.count, .eos = gen.eos, .prefill_s = middle - start, .decode_s = end - middle, .batches = gen.batches, .hint_accepted = gen.hint_accepted, .dispatches = pf.dispatches + gen.dispatches };
+        row.* = gen.last_row;
+        total_dispatches += pf.dispatches + gen.dispatches;
+        if (index == 0 and !std.mem.eql(u8, &signature, job.first_call)) break;
+    }
+    return total_dispatches;
 }
 
 const Lane = struct {
@@ -142,18 +178,28 @@ const Lane = struct {
             self.ready.store(epoch, .release);
             try wait(&self.grant, epoch, shared);
             self.phase = "prefill";
+            var row: u32 = 0;
+            const before = ctx.stats();
+            self.result.job = null;
             self.result.start = try io.now();
-            const forward = try draft.prefill(&engine, input.tokens);
+            if (input.job) |request| {
+                self.result.job = .{};
+                self.result.dispatches = try toolJob(&engine, draft, request, &row, &self.result.job.?);
+            } else {
+                const forward = try draft.prefill(&engine, input.tokens);
+                self.result.dispatches = forward.dispatches;
+                row = forward.last_row;
+            }
             self.result.end = try io.now();
-            self.result.dispatches = forward.dispatches;
+            self.result.gpu_seconds = ctx.stats().gpu_seconds - before.gpu_seconds;
             self.result.hits = fm_qwen4_m2max_hits(ctx.handle);
             self.result.misses = fm_qwen4_m2max_misses(ctx.handle);
             self.done.store(epoch, .release);
             try wait(&shared.audit, epoch, shared);
             self.phase = "initial-state";
-            self.result.initial = try snapshot(&engine, draft, a, forward.last_row, path, draft_path);
+            self.result.initial = try snapshot(&engine, draft, a, row, path, draft_path);
             self.phase = "following";
-            const follow = try draft.prefill(&engine, &.{input.follow});
+            const follow = try draft.prefill(&engine, &.{if (input.job != null) self.result.initial.selected else input.follow});
             self.result.following = try snapshot(&engine, draft, a, follow.last_row, path, draft_path);
             self.audited.store(epoch, .release);
         }

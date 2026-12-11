@@ -49,12 +49,13 @@ def active_archive(reply):
     return status
 
 
-def capture_frames(cmd):
+def capture_frames(cmd, *, seed=1208, index=0, install_proposal=True):
     """Use the ordinary tool parser, transaction and grader to obtain native frames."""
     messages, tools, ticket, status, receipt, fingerprint = (
-        benchmark.ticket_case(1208, 0, 160)
+        benchmark.ticket_case(seed, index, 160)
     )
-    verified_argument.install()
+    if install_proposal:
+        verified_argument.install()
     pool = create(16384, 4096, "off", 1)
     request = backend.LoggedSession.request
     frames, generated, terminals, native = [], [], [], []
@@ -84,7 +85,7 @@ def capture_frames(cmd):
             pool.prepare(
                 dict(
                     model=config.MODEL,
-                    user="bench-1208",
+                    user=f"bench-{seed}",
                     messages=messages,
                     tools=tools,
                     temperature=0,
