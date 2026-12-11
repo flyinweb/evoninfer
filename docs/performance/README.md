@@ -14,6 +14,8 @@ For a predeclared study with `--retry-contended-pairs`, monitoring covers the ti
 
 Use `--record-contended` to finish every ticket for quality diagnosis on a shared Mac. Its timing is ineligible for promotion. In one such run both profiles passed 64/64. The resident verifier accepted 64/64 full tool-call proposals and 20/64 tool-result proposals. Its goodput changed by +33.84% on development and −6.56% on holdout. Thirteen of sixteen timed arms encountered sustained outside CPU activity. [Loaded service cases and decision](experiments/m2max-stable-resident-loaded/review.json)
 
+On a separate loaded crossover, verifying the actual end-of-turn token and changing the last proposal block raised correct throughput by 4.28% on development and 4.29% on holdout. Both policies passed 64/64. Thirteen of sixteen arms encountered sustained outside work. [Case ledger and interpretation](experiments/m2max-terminal-tiles-loaded/review.json)
+
 Four additional workers recorded the exact matching prefix on 64 proposals across two seeds. All 16 rejected tool-result suggestions differed at the first token. Saving and restoring the live state took a total of 0.180 s in 51.115 s of API wall time. [Per-request mismatch and checkpoint timers](experiments/m2max-resident-miss-boundary/review.json)
 
 | M2 Max source experiment | Measured outcome | Engineering decision |
@@ -56,6 +58,8 @@ On a 3,237-token shared system prefix, keeping just the final checkpoint saved 7
 Direct four-float loads from the sparse attention cache matched the ordinary path on the 1-, 4- and 8-token continuations and the 31-token bypass. At exactly 16 tokens, repeating the unchanged worker from the same 3,237-token checkpoint produced different scores on every run. This happened before generating a token. Direct loads changed pooled whole-forward throughput by −39.48% and +8.27% in the two pairs. The source default still uses staged reads. [Full-model attention and state ledger](experiments/m2max-direct-sparse-attention/review.json)
 
 On identical 16-token inputs from that checkpoint, two ordinary workers selected four different greedy next-token IDs. Splitting all 79 hyperconnection down-gates into two smaller tiles preserved the bypass cases but left all four tested widths from 9 to 16 unstable. A separate graded two-turn API replay matched output IDs in all twelve fresh nonempty controls and profiles, even as the underlying scores varied. [Gate isolation](experiments/m2max-split-gate16/review.json) · [Verified decode trajectories](experiments/m2max-tool-readback-audit/review.json)
+
+Splitting the entire affected continuation into eight tokens and the remainder matched the independently issued two-request reference. On 9, 12, 15 and 16 tokens, all eight replays agreed on every score, target tensor and draft state, including after the following token. The native prefill cost increased at those widths. [Bounded-row study](experiments/m2max-bounded-short-state/review.json)
 
 Run `make perf-short-state-lint` to check the short-continuation regression on any contributor machine. The check reads two independent workers, verifies their complete FP32 vocabularies and next tokens, and compares all 102 target tensors and the physical DFlash2 cache through one further input. A bounded-row candidate must also match two separate ordinary requests. Set `SHORT_STATE_EVIDENCE`, `SHORT_STATE_WORKER` and `SHORT_STATE_BUNDLE` to check a reviewed replacement against a particular binary and Metal archive. [Acceptance check](../../scripts/check_m2_short_state.py)
 

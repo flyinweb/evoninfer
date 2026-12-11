@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261210T235900Z-6244c2f5": "2920d5fb0ff259376961527dd21e157fc89e4b89c90444d0504f10e6583a8634"
+  },
+  "observation": "At each tested affected width (9, 12, 15 and 16) all eight bounded repeats returned the same 248320 FP32 words. Two separately issued ordinary 8-plus-remainder reference sequences reproduced every score, next token, all 102 target tensors and the physical DFlash2 cache at the boundary and after one additional token. Every eligible bounded call registered exactly one split. The untouched 8- and 31-row bypasses matched across all four workers. The two original single-call repetitions at 16 rows selected IDs 430, 799 and 1066, whereas all bounded forwards and both ordinary split references selected 430.",
+  "limits": "One real 3237-token Qwen checkpoint with four affected widths, no generated tokens, and one subsequent true token. These checks establish same-path repeatability and agreement with the independent two-request oracle. They do not identify the original operator defect, establish task quality or qualify the additional greedy-verification change. Two serial forwards also have a cost: timed native prefill summed across the four affected widths was slower in both worker pairs.",
+  "lesson": "Keeping the whole forward at stable row shapes restores numerical state at meaningful Agent continuation boundaries. Splitting only the 79 hyperconnection gates did not. Keep the complete forward as a correctness reference while investigating faster native operators.",
+  "next": "Check the real graded tool-call and result frames with the same binary, archive and separate input and target-verify counters. Test all other intermediate widths and broad task quality before considering a production switch.",
+  "evidence": {
+    "docs/performance/experiments/m2max-bounded-short-state/attempts/20261210T235900Z-6244c2f5/cases.json": "3b9024148133280c66717536a3ac62e52d10b7bb833ed7df62fcd0c259d16294"
+  },
+  "claims": []
+}
