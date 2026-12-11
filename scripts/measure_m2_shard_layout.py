@@ -1,0 +1,218 @@
+"""Measure weight alignment, startup and full Qwen/DFlash state on the reference Mac."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+from functools import partial
+from pathlib import Path
+
+from check_m2_uplift import reviewed
+from desktop_download import digest
+from experiments.host_load import sample
+from measure_m2_prefill import native_input
+from perf_journal import save
+from profile_m2_agent_kernels import score
+from profile_m2_tool_decode import token_hash
+
+from evoninfer import config, hardware, memory, model_files
+from evoninfer.instance import model_lease
+from evoninfer.vendor.coding_multiturn import NativeSession
+from evoninfer.vendor.qwen4_adapter import native_command
+
+
+def inventory(target):
+    """Count the exact tensor bytes eligible for one replacement Metal buffer per shard."""
+    shards = {}
+    for p in sorted(target.glob("*.safetensors")):
+        with p.open("rb") as f:
+            start = 8 + int.from_bytes(f.read(8), "little")
+            tensors = json.loads(f.read(start - 8))
+        entries = [
+            v["data_offsets"] for k, v in tensors.items() if k != "__metadata__"
+        ]
+        shards[p.name] = dict(
+            tensors=len(entries),
+            misaligned=sum((start + lo) % 16 != 0 for lo, _ in entries),
+            logical_bytes=sum(hi - lo for lo, hi in entries),
+        )
+    return shards
+
+
+def probe(cmd, env, path, ids, source, mode, record, write):
+    """Retain partial first-response diagnostics and every complete reference state."""
+    started = time.monotonic()
+    with NativeSession(
+        cmd,
+        timeout=240,
+        popen=partial(
+            subprocess.Popen, env={**env, "EVON_M2_SHARD_LAYOUT": mode}
+        ),
+    ) as worker:
+        try:
+            since = started
+            reference = source["cases"][0]
+            phases = [
+                ("first_response", 0, ids[:64], None),
+                ("cold", 0, ids[:2048], source["origin"][0]),
+                ("cold_remainder", 2048, ids[2048:3237], source["origin"][1]),
+                ("suffix", 3237, ids[3237:], reference["initial"]),
+                ("following", len(ids), None, reference["following"]),
+            ]
+            selected = None
+            for seq, (phase, start, tokens, expected) in enumerate(phases, 1):
+                if tokens is None:
+                    tokens = [selected]
+                snap = path / (
+                    "root.kv" if phase == "cold_remainder" else "last.kv"
+                )
+                options = {"reset": True} if start == 0 else {}
+                if phase == "suffix":
+                    options["kv_in"] = str(path / "root.kv")
+                if expected:
+                    options.update(kv_out=str(snap), kv_dtype="f32")
+                before = time.monotonic() if seq > 1 else since
+                reply = worker.request(
+                    dict(
+                        id=seq,
+                        tokens=tokens,
+                        max_tokens=0,
+                        verify_cap=1,
+                        return_logits=True,
+                        **options,
+                    )
+                )
+                row = dict(
+                    phase=phase,
+                    rows=len(tokens),
+                    wall_s=time.monotonic() - before,
+                    physical_bytes=memory.footprint(worker.process.pid),
+                    pressure=memory.pressure(),
+                )
+                record["requests"].append(row)
+                row.update(
+                    {
+                        k: v
+                        for k, v in reply.items()
+                        if k.startswith(("layout_", "alignment_"))
+                        or k
+                        in (
+                            "metal_allocated_bytes",
+                            "qwen4_m2max_archive_hits",
+                            "qwen4_m2max_archive_misses",
+                            "qwen4_m2max_embedded",
+                        )
+                    }
+                )
+                write()
+                values = score(reply, start, start + len(tokens))
+                selected = values["selected"]
+                row.update(values)
+                if expected:
+                    actual = dict(
+                        scores=values["scores_sha256"],
+                        selected=selected,
+                        target=digest(snap),
+                        draft=digest(Path(str(snap) + ".df2")),
+                        position=start + len(tokens),
+                    )
+                    row.update(
+                        actual=actual, matches_reference=actual == expected
+                    )
+                write()
+        except Exception as error:
+            record["error"] = type(error).__name__ + ": " + str(error)[:180]
+            if worker.process.poll() is not None:
+                worker.stderr.seek(0)
+                log = worker.stderr.read()
+                record["stderr_sha256"] = hashlib.sha256(log).hexdigest()
+                record["native_errors"] = re.findall(
+                    r"error: ([A-Za-z0-9_]+)", log.decode(errors="replace")
+                )
+            write()
+            raise
+
+
+def main():
+    """Use an untimed byte audit and opposite process orders with identical weights."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    source, _ = reviewed(args.source)
+    build = Path(os.environ["EVON_LAYOUT_BUILD"]).resolve()
+    bundle = build / "bundle"
+    binary = build / "native/bin/nano"
+    target, draft = config.model_path("target"), config.model_path("draft")
+    files = {p.name: digest(p) for p in bundle.iterdir() if p.is_file()}
+    report = dict(
+        hardware=hardware.identity(),
+        worker_sha256=digest(binary),
+        bundle_files=files,
+        weights=inventory(target),
+        reference_sha256=digest(args.source),
+        workers=[],
+    )
+    source_case = source["cases"][0]
+    ids, fingerprint = native_input(1208, source_case["index"])
+    if (
+        files != source["bundle_files"]
+        or report["hardware"] != source["hardware"]
+        or len(ids) != 3268
+        or fingerprint != source_case["input_sha256"]
+        or token_hash(ids[3237:]) != source_case["suffix_sha256"]
+    ):
+        raise ValueError("Frozen case, hardware or archive changed")
+    report.update(input_sha256=fingerprint, tokens_sha256=token_hash(ids))
+
+    def write():
+        save(args.output, report)
+
+    write()
+    cmd = native_command(
+        binary, target, 16384, knobs=config.DATA / "qwen4.json", draft=draft
+    )
+    with model_lease(target), tempfile.TemporaryDirectory() as temp:
+        for base, label in ((target, "MLX Q4"), (draft, "DFlash2")):
+            for entry in model_files.catalog()[label]["files"]:
+                model_files.verify_file(
+                    base / entry["path"], entry, lambda: None
+                )
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(
+                ("NANO_", "NANOATTENTION_", "EVONINFER_", "FLINT_", "EVON_M2_")
+            )
+        }
+        env.update(
+            EVONINFER_HOME=temp,
+            EVONINFER_ENGINE_OWNER_PID=str(os.getpid()),
+            EVONINFER_QWEN4_M2MAX_BUNDLE=str(bundle),
+            EVONINFER_METAL_LIMIT_MIB="65536",
+            NANO_FUSED_RUNTIME="1",
+            NANO_DFLASH_DCUT="0",
+            NANO_SESSION_SLOTS="1",
+            EVON_M2_EIGHT_PATH="vector",
+            EVON_M2_BOUNDED_SHORT="1",
+        )
+        for index, mode in enumerate(("audit", "0", "1", "1", "0")):
+            record = dict(mode=mode, outside_before=sample(), requests=[])
+            report["workers"].append(record)
+            path = Path(temp) / str(index)
+            path.mkdir()
+            write()
+            try:
+                probe(cmd, env, path, ids, source, mode, record, write)
+            finally:
+                record["outside_after"] = sample()
+                write()
+            print("Completed shard layout", mode, flush=True)
+
+
+if __name__ == "__main__":
+    main()

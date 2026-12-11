@@ -1,0 +1,113 @@
+--- a/native/nanoattention/src/weights.zig
++++ b/native/nanoattention/src/weights.zig
+@@ -89 +89 @@
+-    mapping: metal.Mapping,
++    mapping: ?metal.Mapping,
+@@ -95 +95 @@
+-        self.mapping.deinit();
++        if (self.mapping) |map| map.deinit();
+@@ -102,0 +103,7 @@
++    align_target_shards: bool = false,
++    audit_copy: bool = false,
++    aligned_shards: usize = 0,
++    aligned_tensors: usize = 0,
++    copied_bytes: usize = 0,
++    verified_bytes: usize = 0,
++    padding_bytes: usize = 0,
+@@ -106 +113,5 @@
+-        var self: Store = .{ .allocator = allocator, .group_size = group_size };
++        return initLayout(allocator, ctx, directory, group_size, false, false);
++    }
++
++    pub fn initLayout(allocator: std.mem.Allocator, ctx: metal.Context, directory: []const u8, group_size: u32, align_shards: bool, audit: bool) !Store {
++        var self: Store = .{ .allocator = allocator, .group_size = group_size, .align_target_shards = align_shards, .audit_copy = audit };
+@@ -151,0 +163,5 @@
++        if (self.align_target_shards and try self.addAligned(ctx, mapping, &header)) {
++            self.bytes += mapping.bytes.len;
++            mapping.deinit();
++            return;
++        }
+@@ -156,0 +173,52 @@
++    const Placement = struct {
++        tensor: *st.Tensor,
++        original: usize,
++        aligned: usize = 0,
++
++        fn before(_: void, a: Placement, b: Placement) bool {
++            return a.original < b.original;
++        }
++    };
++
++    /// Rebind each tensor once inside its original shard. The canonical file
++    /// remains read-only. Its mapping can close because Header owns its metadata.
++    fn addAligned(self: *Store, ctx: metal.Context, source: metal.Mapping, header: *st.Header) !bool {
++        var entries: std.ArrayList(Placement) = .empty;
++        defer entries.deinit(self.allocator);
++        var iter = header.tensors.valueIterator();
++        var misaligned = false;
++        while (iter.next()) |tensor| {
++            misaligned = misaligned or tensor.offset % 16 != 0;
++            try entries.append(self.allocator, .{ .tensor = tensor, .original = tensor.offset });
++        }
++        if (!misaligned) return false;
++        std.mem.sort(Placement, entries.items, {}, Placement.before);
++        var size: usize = 0;
++        var copied: usize = 0;
++        for (entries.items) |*e| {
++            e.aligned = (try std.math.add(usize, size, 15)) & ~@as(usize, 15);
++            size = try std.math.add(usize, e.aligned, e.tensor.len);
++            copied += e.tensor.len;
++        }
++        const buffer = try ctx.allocBytes(@max(size, 1));
++        errdefer buffer.deinit();
++        const bytes = buffer.structs(u8);
++        for (entries.items) |e| {
++            @memcpy(bytes[e.aligned..][0..e.tensor.len], source.bytes[e.original..][0..e.tensor.len]);
++            e.tensor.offset = e.aligned;
++        }
++        if (self.audit_copy) {
++            for (entries.items) |e| {
++                if (!std.mem.eql(u8, source.bytes[e.original..][0..e.tensor.len], bytes[e.tensor.offset..][0..e.tensor.len]))
++                    return error.AlignedShardMismatch;
++            }
++            self.verified_bytes += copied;
++        }
++        try self.shards.append(self.allocator, .{ .mapping = null, .header = header.*, .buffer = buffer });
++        self.aligned_shards += 1;
++        self.aligned_tensors += entries.items.len;
++        self.copied_bytes += copied;
++        self.padding_bytes += size - copied;
++        return true;
++    }
++
+--- a/native/nanoattention/src/mega/loader.zig
++++ b/native/nanoattention/src/mega/loader.zig
+@@ -61 +61,5 @@
+-    store.* = try weights.Store.init(a, ctx, directory, try exec.quantGroup(a, config));
++    const layout = if (std.c.getenv("EVON_M2_SHARD_LAYOUT")) |raw| std.mem.span(raw) else "";
++    if (layout.len != 0 and (!targeted or (!std.mem.eql(u8, layout, "0") and !std.mem.eql(u8, layout, "1") and !std.mem.eql(u8, layout, "audit"))))
++        return error.InvalidShardLayout;
++    const align_target = std.mem.eql(u8, layout, "1") or std.mem.eql(u8, layout, "audit");
++    store.* = try weights.Store.initLayout(a, ctx, directory, try exec.quantGroup(a, config), align_target, std.mem.eql(u8, layout, "audit"));
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -84,0 +85,7 @@
++    layout_shards: usize = 0,
++    layout_tensors: usize = 0,
++    layout_copied_bytes: usize = 0,
++    layout_verified_bytes: usize = 0,
++    layout_padding_bytes: usize = 0,
++    alignment_moe_bytes: usize = 0,
++    alignment_linear_bytes: usize = 0,
+@@ -673,0 +681,11 @@
++        .layout_shards = primary.store.aligned_shards,
++        .layout_tensors = primary.store.aligned_tensors,
++        .layout_copied_bytes = primary.store.copied_bytes,
++        .layout_verified_bytes = primary.store.verified_bytes,
++        .layout_padding_bytes = primary.store.padding_bytes,
++        .alignment_moe_bytes = blk: {
++            var sum: usize = 0;
++            for (primary.aligned_moe_bufs) |buf| sum += buf.len;
++            break :blk sum;
++        },
++        .alignment_linear_bytes = if (primary.aligned_q4_buf) |buf| buf.len else 0,

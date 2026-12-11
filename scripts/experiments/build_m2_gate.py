@@ -64,6 +64,7 @@ def main():
             "split-projections",
             "bounded-short",
             "private-lanes",
+            "shard-layout",
             "indexed",
             "packed",
             "half",
@@ -148,6 +149,7 @@ def main():
         "split-projections",
         "bounded-short",
         "private-lanes",
+        "shard-layout",
     }:
         patches = [
             "m2max_decode_profile.patch",
@@ -160,6 +162,7 @@ def main():
             "split-projections",
             "bounded-short",
             "private-lanes",
+            "shard-layout",
         }:
             patches.append("m2max_qsa_direct.patch")
             with metal.open("a") as f:
@@ -170,8 +173,10 @@ def main():
             patches.append("m2max_split_gate16.patch")
             if args.variant == "split-projections":
                 patches.append("m2max_split_projections.patch")
-        elif args.variant in {"bounded-short", "private-lanes"}:
+        elif args.variant in {"bounded-short", "private-lanes", "shard-layout"}:
             patches.append("m2max_bounded_short.patch")
+            if args.variant == "shard-layout":
+                patches.append("m2max_shard_layout.patch")
             if args.variant == "private-lanes":
                 patches.append("m2max_private_lanes.patch")
                 if args.queue_local:
@@ -234,6 +239,7 @@ def main():
         "split-projections",
         "bounded-short",
         "private-lanes",
+        "shard-layout",
     }:
         # Only the native session protocol changed. Reuse the measured Metal archive.
         bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
