@@ -23,7 +23,7 @@
     "grader": "src/evoninfer/benchmark.py",
     "service": "scripts/measure_m2_agent.py",
     "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
-    "native_reference": "docs/performance/experiments/m2max-cross-slot-experts/attempts/20261211T202314Z-5d0c3c45/cases.json"
+    "native_reference": "docs/performance/experiments/m2max-cross-slot-tool-jobs/attempts/20261211T203234Z-4be0c8f8/cases.json"
   },
   "retain_inputs": ["worker", "archive"],
   "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_http_queues.py", "--output", "{output}"]

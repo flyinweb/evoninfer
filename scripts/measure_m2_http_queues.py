@@ -1,0 +1,346 @@
+"""Compare four live HTTP clients on one serial or four private native queues."""
+
+import argparse
+import json
+import os
+import secrets
+import sys
+import tempfile
+import threading
+from functools import partial
+from pathlib import Path
+
+import compare_local
+import measure_m2_agent as agent
+import performance_lint as gate
+from check_m2_uplift import reviewed
+from desktop_download import digest
+from experiments import verified_argument
+from experiments.host_load import wait_idle
+from measure_m2_shard_layout import verify_models
+from perf_journal import save
+from profile_m2_tool_decode import token_hash
+from score_agent_trials import pool_trials
+
+from evoninfer import config, hardware, memory, telemetry
+from evoninfer.engine.backend import LoggedSession
+from evoninfer.store import Store
+
+CONTROL = "serial-http"
+CANDIDATE = "private-http"
+STUDY = gate.ROOT / "docs/performance/experiments/m2max-private-http-queues"
+SEQUENCE = (
+    (1217, CONTROL),
+    (1217, CANDIDATE),
+    (28301, CANDIDATE),
+    (28301, CONTROL),
+)
+FIELDS = (
+    "http_queue_lane",
+    "prefill_started",
+    "prefill_seconds",
+    "prefill_forwards",
+    "decode_started",
+    "decode_seconds",
+    "static_prefix_reused",
+    "prefill_tokens",
+    "cache_before",
+    "cache_after",
+    "prefix_budget_skips",
+    "prefix_storage_bytes",
+    "metal_allocated_bytes",
+    "qwen4_m2max_archive_hits",
+    "qwen4_m2max_archive_misses",
+    "qwen4_m2max_embedded",
+)
+
+
+def instrument():
+    """Capture request-scoped results at the same JSONL boundary in both arms."""
+    verified_argument.install()
+    original = LoggedSession.request
+    target = Path(os.environ["EVONINFER_HOME"]) / "native-frames.jsonl"
+    writer = threading.Lock()
+
+    def request(self, payload, *, on_token=None):
+        active = telemetry.ACTIVE.get()
+        frame = dict(
+            request_id=active.data["id"] if active else None,
+            worker_pid=self.process.pid,
+            slot=payload.get("slot"),
+            native_id=payload["id"],
+            sent=telemetry.clock(),
+            input_tokens=len(payload["tokens"]),
+            input_sha256=token_hash(payload["tokens"]),
+            max_tokens=payload["max_tokens"],
+            reset=bool(payload.get("reset")),
+            static_prefix=payload.get("static_prefix", 0),
+            prefix_boundary=payload.get("prefix_boundary", 0),
+        )
+        try:
+            result = original(self, payload, on_token=on_token)
+            frame.update({k: result.get(k) for k in FIELDS})
+            frame.update(
+                output_sha256=token_hash(result["tokens"]),
+                output_tokens=len(result["tokens"]),
+            )
+            return result
+        except Exception as error:
+            frame["error"] = type(error).__name__
+            raise
+        finally:
+            frame.update(received=telemetry.clock(), pressure=memory.pressure())
+            with writer, target.open("a") as stream:
+                print(json.dumps(frame, allow_nan=False), file=stream)
+
+    LoggedSession.request = request
+
+
+def server(command, env, log):
+    """Launch a fresh private service with only the requested experimental policy."""
+    if command[2] != "--serve" or command[3] not in (CONTROL, CANDIDATE):
+        raise ValueError("Unexpected HTTP queue profile")
+    clean = {k: v for k, v in env.items() if not k.startswith("EVON_M2_")}
+    clean.update(
+        EVON_M2_EIGHT_PATH="vector",
+        EVON_M2_BOUNDED_SHORT="1",
+        EVON_M2_SHARD_LAYOUT="0",
+    )
+    return compare_local.server(
+        [
+            sys.executable,
+            str(Path(__file__).resolve()),
+            *command[2:],
+            "--context",
+            "16384",
+        ],
+        clean,
+        log,
+    )
+
+
+def overlap(frames):
+    """Use actual native phase clocks. Finish an interval before an equal start."""
+    boundaries = []
+    for f in frames:
+        if not f.get("prefill_forwards") and not f.get("output_tokens"):
+            continue
+        start = f["prefill_started"]
+        end = f["decode_started"] + f["decode_seconds"]
+        if not (0 < start <= end):
+            raise ValueError("Invalid native request interval")
+        if start < end:
+            lane = f.get("http_queue_lane")
+            boundaries.extend(((start, 1, lane), (end, -1, lane)))
+    busy = set()
+    peak = 0
+    shared_wall = 0.0
+    last = 0.0
+    for at, change, lane in sorted(boundaries, key=lambda b: b[:2]):
+        if len(busy) >= 2:
+            shared_wall += at - last
+        if change > 0:
+            if lane in busy:
+                raise ValueError("Two native requests mutated the same lane")
+            busy.add(lane)
+        else:
+            busy.remove(lane)
+        peak = max(peak, len(busy))
+        last = at
+    return dict(max_simultaneous_lanes=peak, overlapping_native_s=shared_wall)
+
+
+def bind(arm, frozen):
+    """Validate frozen ticket identities and join both HTTP turns to their native intervals."""
+    trial = arm["trial"]
+    pool_trials(
+        [trial],
+        {"trials": [r for r in frozen["trials"] if r["seed"] == arm["seed"]]},
+    )
+    ids = {
+        r["id"]
+        for case in trial["cases"]
+        for r in case["requests"]
+        if r.get("traced")
+    }
+    traces = {row["id"]: row for row in arm["traces"]}
+    frames = [f for f in arm["frames"] if f["request_id"]]
+    if (
+        not ids
+        or set(traces) != ids
+        or {f["request_id"] for f in frames} != ids
+        or len({f["worker_pid"] for f in arm["frames"]}) != 1
+    ):
+        raise ValueError("Missing HTTP evidence or repeated weight owner")
+    if any("error" in f for f in frames):
+        raise ValueError("A native request failed")
+    timed = [f for f in frames if f["prefill_forwards"] or f["output_tokens"]]
+    if any(
+        (f["http_queue_lane"] is not None) != (arm["profile"] == CANDIDATE)
+        for f in timed
+    ):
+        raise ValueError("Service did not use the recorded queue profile")
+    return dict(
+        **overlap(timed),
+        http_turns=len(ids),
+        total_queue_s=sum(t["queue_ms"] for t in traces.values()) / 1000,
+        root_tokens_reused=sum(f["static_prefix_reused"] for f in timed),
+        max_metal_bytes=max(f["metal_allocated_bytes"] for f in timed),
+        strict_archive=all(
+            f["qwen4_m2max_embedded"]
+            and f["qwen4_m2max_archive_hits"]
+            and f["qwen4_m2max_archive_misses"] == 0
+            for f in timed
+        ),
+        normal_pressure=all(f["pressure"] == 1 for f in arm["frames"]),
+    )
+
+
+def run_arm(arm, build, frozen, checkpoint):
+    """Retain every native frame and graded turn, including on failure."""
+    with tempfile.TemporaryDirectory() as directory:
+        home = Path(directory)
+        try:
+            agent.run_seed(
+                arm["profile"],
+                arm["seed"],
+                home,
+                build,
+                build / "bundle",
+                secrets.token_urlsafe(32),
+                arm,
+                checkpoint,
+                timed_cpu=True,
+                record_contended=True,
+            )
+        finally:
+            path = home / "native-frames.jsonl"
+            arm["frames"] = (
+                [json.loads(s) for s in path.read_text().splitlines()]
+                if path.is_file()
+                else []
+            )
+            db = home / "workspace.sqlite3"
+            arm["traces"] = Store(db).rows("traces") if db.is_file() else []
+            log = home / "service.log"
+            if log.is_file():
+                arm["diagnostics"] = [
+                    line[:300]
+                    for line in log.read_text(errors="replace").splitlines()
+                    if line.startswith(
+                        ("nano:", "Session failed:", "HTTP lane ", "error:")
+                    )
+                ]
+            checkpoint()
+    arm["timing"] = bind(arm, frozen)
+
+
+def pair(control, candidate):
+    """Apply the prospective advance rule to a matched pair."""
+    before, after = control["trial"], candidate["trial"]
+    gain = after["correct_per_minute"] / before["correct_per_minute"] - 1
+    verified = all(
+        a["warmup_passed"]
+        and a["trial"]["passed"] == 8
+        and a["timing"]["http_turns"] == 16
+        and a["timing"]["normal_pressure"]
+        and a["timing"]["strict_archive"]
+        and not a["outside_cpu"]["contended"]
+        for a in (control, candidate)
+    )
+    return dict(
+        seed=control["seed"],
+        correct_gain=gain,
+        control_p95_s=before["p95_job_s"],
+        candidate_p95_s=after["p95_job_s"],
+        advance=bool(
+            verified
+            and gain >= 0.05
+            and after["p95_job_s"] <= before["p95_job_s"]
+            and candidate["timing"]["max_simultaneous_lanes"] >= 2
+            and candidate["timing"]["root_tokens_reused"] > 0
+        ),
+    )
+
+
+def main():
+    """Measure the four preregistered arms on the authenticated local machine."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    build = Path(os.environ["EVON_LAYOUT_BUILD"])
+    plan = json.loads((STUDY / "plan.json").read_bytes())
+    reference, receipt = reviewed(
+        gate.ROOT / plan["inputs"]["native_reference"]
+    )
+    frozen = json.loads(agent.CONTROL.read_bytes())
+    host = hardware.identity()
+    archive = {
+        p.name: digest(p) for p in (build / "bundle").iterdir() if p.is_file()
+    }
+    fusion = digest(build / "fusion/release/libnano_inferd_core.dylib")
+    if (
+        host != reference["hardware"]
+        or host != frozen["hardware"]
+        or archive != reference["bundle_files"]
+        or fusion != receipt["inputs_sha256"]["fusion"]
+    ):
+        raise ValueError(
+            "Reference device, fusion library or Metal archive mismatch"
+        )
+    report = dict(
+        hardware=host,
+        bundle_files=archive,
+        fusion_sha256=fusion,
+        worker_sha256=digest(build / "native/bin/nano"),
+        source_sha256=gate.source_digest(),
+        arms=[],
+        pairs=[],
+        advance=False,
+    )
+    checkpoint = partial(save, args.output, report)
+    checkpoint()
+    verify_models(config.model_path("target"), config.model_path("draft"))
+    agent.server = server
+    for seed, profile in SEQUENCE:
+        wait_idle()
+        arm = dict(
+            seed=seed, profile=profile, outside_cpu={}, warmup_passed=None
+        )
+        report["arms"].append(arm)
+        checkpoint()
+        try:
+            run_arm(arm, build, frozen, checkpoint)
+        except (OSError, ValueError, RuntimeError) as error:
+            arm["error"] = f"{type(error).__name__}: {error}"[:350]
+            checkpoint()
+            if memory.pressure() == 4:
+                raise
+        checkpoint()
+    for seed in (1217, 28301):
+        by_profile = {
+            a["profile"]: a for a in report["arms"] if a["seed"] == seed
+        }
+        if any("error" in arm for arm in by_profile.values()):
+            report["pairs"].append(
+                dict(seed=seed, advance=False, incomplete=True)
+            )
+        else:
+            report["pairs"].append(
+                pair(by_profile[CONTROL], by_profile[CANDIDATE])
+            )
+    report["advance"] = all(p["advance"] for p in report["pairs"])
+    checkpoint()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--serve"]:
+        from evoninfer.cli import main as cli
+
+        instrument()
+        if sys.argv[2] == CANDIDATE:
+            from experiments.private_http_queues import install
+
+            install()
+        raise SystemExit(cli(sys.argv[3:]))
+    main()

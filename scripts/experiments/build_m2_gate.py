@@ -140,7 +140,9 @@ def main():
             "The submission and route probes each require the ordinary prefill clock"
         )
     if args.http_queues and (not args.queue_local or args.cross_slot_experts):
-        parser.error("--http-queues requires private, queue-local execution without expert pooling")
+        parser.error(
+            "--http-queues requires private, queue-local execution without expert pooling"
+        )
     if args.cross_slot_experts and not args.queue_local:
         parser.error("--cross-slot-experts requires --queue-local")
     if args.queue_local and args.variant != "private-lanes":
