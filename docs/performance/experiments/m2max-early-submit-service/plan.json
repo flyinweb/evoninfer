@@ -1,0 +1,48 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-agent-metal-command-submission",
+  "baseline": "Four concurrent real API clients on the 38-core, 96 GiB M2 Max. Use the existing prefix-clock serving profile with its verified-argument policy, bounded-row verifier, default 64-row shared tile and two early command-buffer submissions for forwards of at most 16 rows. Run both settings from one binary. Also bind the reviewed reference worker and unchanged Metal archive.",
+  "change": "Allow the existing submissions after 24 and 120 dispatches on larger Qwen target forwards as well. Retain order on one Metal queue, dependencies, model computations, slot ownership, prompt serialization, grading and all DFlash2 settings. Use a disabled-by-default native experiment switch and count actual additional submissions separately in prefill and decode.",
+  "hypothesis": "On the ordinary warm short suffix and the initial long runbook, the GPU currently waits for the host to finish encoding the complete forward. Starting GPU execution after the existing boundaries may overlap encoding with both phases. Extra Metal submissions may instead increase queue overhead or affect numerical behavior.",
+  "metric": "Compare correct tickets per minute and ticket P95 in each matched service pair. Keep the actual API requests, per-ticket tool and receipt verdicts, native input and output fingerprints, phase wall and GPU clocks, actual new submission counts, first-request time and external load. Compare output trajectories independently of the grader.",
+  "controls": "Frozen Q4 target, DFlash2, tokenizer and Metal library. Four fresh services, private homes, ordinary recorded 42 warmup per arm. Eight tickets and four clients per arm, 160 runbook lines. Order is 1217 control then candidate and 28301 candidate then control. Bind all 32 tickets and 64 traced calls to the frozen reference. Validate request IDs, grading and worker identity. Keep every failed warmup or grade. Never substitute modeled overlap for wall time.",
+  "decision_rule": "Advance only if all four warmups and all 32 tickets pass, each of the two paired correct-throughput gains is at least 5%, neither P95 regresses, the control uses zero new submissions, both candidates use them on real measured requests, memory pressure is normal and both matched pairs pass the existing outside-load rule. Report changed outputs and any contention. A pass qualifies only for a full clean eight-seed crossover with independent repeat and broad grading. No public 40% claim from this diagnostic.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "reference_worker": "${EVON_SUBMIT_REFERENCE}/native/bin/nano",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "frontend": "scripts/measure_m2_service_prefix.py",
+    "driver": "scripts/measure_m2_submit.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "native_change": "scripts/experiments/m2max_early_submit.patch",
+    "scheduler": "native/nanoattention/src/mega/exec.zig",
+    "native_clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "grader": "src/evoninfer/benchmark.py",
+    "service": "scripts/measure_m2_agent.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "reference": "docs/performance/experiments/m2max-service-prefix-residency/attempts/20261211T133221Z-f5146c3e/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_submit.py",
+    "--source",
+    "docs/performance/experiments/m2max-service-prefix-residency/attempts/20261211T133221Z-f5146c3e/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
