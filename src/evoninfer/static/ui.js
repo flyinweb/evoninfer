@@ -56,6 +56,7 @@ const paths = {
   upload: 'M12 16V3m-5 5 5-5 5 5 M4 16v4h16v-4',
   download: 'M12 3v13m-5-5 5 5 5-5 M4 17v4h16v-4',
   close: 'M5 5l14 14m0-14L5 19',
+  start: 'M7 4.5 19 12 7 19.5z',
   refresh: 'M20 10a8 8 0 10-1 7m1-13v6h-6',
   clock: 'M12 3a9 9 0 100 18 9 9 0 000-18z M12 7v5l3 2',
   menu: 'M3 6h18M3 12h18M3 18h18',

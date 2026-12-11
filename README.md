@@ -5,19 +5,19 @@
 EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for conversations, tools and files. **Server** runs EvonInfer for local Qwen inference, shared API access, evaluations and request traces. Both workspaces are also available in the browser.
 
 <!-- current Mac release -->
-## EvonWork 0.2.0 for Mac
+## EvonWork 0.2.1 for Mac
 
-[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.2.0/EvonWork-0.2.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.2.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
+[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.2.1/EvonWork-0.2.1-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.2.1/) · [Changelog](https://evonwork.vercel.app/changelog/)
 
 Use the controls beside the Mac window buttons to switch between Work and Server. Work keeps the active conversation and its draft. Server opens the last section you visited in that window. The first-visit guide introduces both destinations.
 
-![Work showing a completed EvonBot file read](website/public/assets/releases/v0.2.0/work.png)
+![Work showing a completed EvonBot file read](website/public/assets/releases/v0.2.1/work.png)
 
 | Server controls after an engine restart | Usage by API key |
 | --- | --- |
-| ![Server overview and restart control](website/public/assets/releases/v0.2.0/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.2.0/usage.png) |
+| ![Server overview and restart control](website/public/assets/releases/v0.2.1/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.2.1/usage.png) |
 
-These captures come from the WebKit console bundled in the signed disk image. [Capture and functional checks](website/public/assets/releases/v0.2.0/capture.json)
+These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.2.1/setup.png) and [Settings](website/public/assets/releases/v0.2.1/settings.png) show the signed Mac layout at 1280 CSS pixels. [Capture and functional checks](website/public/assets/releases/v0.2.1/capture.json)
 <!-- end current Mac release -->
 
 ## Quick start
@@ -38,7 +38,7 @@ Existing installations can keep using the `nanoagent` command and their existing
 
 ## Mac requirements
 
-| What you want to run | EvonWork 0.2.0 |
+| What you want to run | EvonWork 0.2.1 |
 | --- | --- |
 | Playground and EvonWork connected to another inference server | The signed download requires Apple silicon and macOS 15 or later. In remote-server mode the client loads no local model weights. |
 | Bundled EvonBot runtime | The upstream Apple silicon wheel targets macOS 14+. The integration is exercised on the reference M2 Max and can use a separately hosted inference endpoint. |
@@ -63,7 +63,7 @@ If you already run a compatible server, open **Connection**, enter its `/v1` bas
 
 ## Serve a model on this Mac
 
-**Packaged arm64 engine.** Build the archive with `make engine-package` on Apple silicon. Extract `evoninfer-engine-0.1.0-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/) and run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
+**Packaged arm64 engine.** Build the archive with `make engine-package` on Apple silicon. Extract `evoninfer-engine-0.2.1-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/) and run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
 
 ```sh
 ./evoninfer models fetch

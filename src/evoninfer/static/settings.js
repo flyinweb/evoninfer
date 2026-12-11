@@ -266,7 +266,7 @@ export function settings(s) {
             >
               Save settings
             </button>
-            ${local && s.d.online && s.d.restart_supported ? html`<button class="btn primary" id="restart-engine" type="submit" value="restart" ${s.restarting ? 'disabled' : ''}>${s.dirty ? 'Save and restart' : 'Restart engine'}</button>` : local && !s.d.online ? btn('Start engine', 'start-local', 'refresh') : ''}
+            ${local && s.d.online && s.d.restart_supported ? html`<button class="btn primary" id="restart-engine" type="submit" value="restart" ${s.restarting ? 'disabled' : ''}>${s.dirty ? 'Save and restart' : 'Restart engine'}</button>` : local && !s.d.online ? btn('Start engine', 'start-local', 'start') : ''}
           </div>
         </div>
         ${local && s.d.online && !s.d.restart_supported ? html`<p class="settings-hint">This running server needs an engine update for in-app restart.</p>` : ''}

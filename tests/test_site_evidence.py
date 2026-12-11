@@ -47,6 +47,7 @@ def test_vercel_upload_includes_signed_release_inputs(tmp_path):
         "README.md",
         "scripts/site_evidence.py",
         "scripts/release_surfaces.py",
+        "scripts/console_layout.py",
         f"website/public/assets/releases/{tag}/capture.json",
     ]
     result = subprocess.run(
@@ -55,6 +56,39 @@ def test_vercel_upload_includes_signed_release_inputs(tmp_path):
         text=True,
     )
     assert result.returncode == 1, result.stdout or result.stderr
+
+
+def test_signed_setup_capture_rejects_an_internal_overlap():
+    import release_surfaces
+    from console_layout import check_settings, check_setup
+
+    assert not release_surfaces.layout_roles("v0.2.0")
+    assert release_surfaces.layout_roles("v0.2.1") == ("setup", "settings")
+    box = dict(
+        checkboxWidth=16,
+        textWidth=170,
+        textGap=8,
+        textEnd=735,
+        fieldEnd=766,
+        formEnd=766,
+        hitHeight=32,
+        panelGap=18,
+        viewport=1280,
+        pageWidth=1280,
+        touch=False,
+    )
+    check_setup(box)
+    for change in (
+        dict(checkboxWidth=318),
+        dict(textEnd=834),
+        dict(panelGap=-12),
+    ):
+        with pytest.raises(ValueError, match="bounds"):
+            check_setup(box | change)
+    with pytest.raises(ValueError, match="transparent"):
+        check_settings(
+            dict(transparentOuter=False, groupRadius=14, groupRows=4)
+        )
 
 
 def test_shipping_gallery_rejects_wrong_dmg_and_stale_readme(tmp_path):

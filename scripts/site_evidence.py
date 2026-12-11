@@ -667,7 +667,16 @@ def main():
                 gallery = "/assets/releases/" + record["tag"] + "/"
                 assets.update(
                     gallery + name
-                    for name in ("capture.json", "usage-mobile.png")
+                    for name in (
+                        "capture.json",
+                        "usage-mobile.png",
+                        *(
+                            role + ".png"
+                            for role in release_surfaces.layout_roles(
+                                record["tag"]
+                            )
+                        ),
+                    )
                 )
             assets.update(
                 img.get("src")

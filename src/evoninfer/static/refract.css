@@ -116,7 +116,7 @@ body {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
 }
 .mode-switch button {
   border: 0;
@@ -126,7 +126,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 72px;
+  min-width: 82px;
   height: var(--workspace-bar-height);
   background: transparent;
   color: var(--muted);
@@ -183,6 +183,38 @@ html[data-native-toolbar] body[data-mode='bot'] {
 }
 .mode-switch button:hover {
   color: var(--ink);
+}
+.engine-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.engine-control .ico {
+  width: 14px;
+  height: 14px;
+}
+.engine-control[data-action='start-local'] {
+  color: var(--accent);
+}
+.engine-control:hover:not(:disabled),
+.engine-control:focus-visible {
+  background: var(--tint);
+}
+@media (pointer: coarse) {
+  .engine-control {
+    min-block-size: 44px;
+  }
 }
 .engine-short {
   display: none;
@@ -279,6 +311,12 @@ html[data-native-toolbar] body[data-mode='bot'] {
   }
 }
 @media (max-width: 600px) {
+  .mode-switch {
+    gap: 4px;
+  }
+  .mode-switch button {
+    min-width: 64px;
+  }
   #workspace-guide {
     display: grid;
     grid-template-columns: 1fr auto;

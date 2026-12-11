@@ -14,3 +14,20 @@ Complete this checklist for the exact revision and hardware named in the technic
 - [ ] Verify the exact commit selected for a tagged release in [GitHub Actions](https://github.com/flyinweb/evoninfer/actions/workflows/quality.yml).
 - [ ] Developer ID sign, notarize, staple and validate on a clean second Mac before public distribution.
 - [ ] Publish the tagged source and signed artifacts only after maintainer authorization.
+
+## Interface acceptance
+
+In the 0.2.0 setup wizard, the page fitted a 1280-pixel window while a checkbox occupied 319 CSS pixels and its label extended 68 pixels past the field. The page-level overflow check passed. In a delayed estimate, a user could type 32768 into the next field and see it revert to 65536 as focus moved back to the checkbox. These failures require checks on individual controls in the middle of an interaction.
+
+For a reported visual defect, reproduce it in the same workspace, engine state and window width. Record the old measurement or capture, apply the fix, then exercise the actual control with a pointer and keyboard. Review the signed build at normal viewing size.
+
+| Surface | Acceptance |
+| --- | --- |
+| Model setup | The DFlash2 checkbox keeps its native width. Its text starts beside it, stays inside the field and clears the resource panel. Selecting Q3 disables the control. A delayed resource estimate preserves focus and typed values in the next field. |
+| Work and Server | The native title bar reserves space after the traffic lights and between the two choices. The whole tab responds to clicks and keyboard selection. |
+| Server commands | Offline, restartable and externally managed engines expose the corresponding action and accessible name. The desktop toolbar stays compact. |
+| Settings | The window material shows around the rounded setting groups in both color schemes. |
+
+`make ui-web-lint` runs WebKit and Chromium at 320, 390, 800, 1024 and 1280 CSS pixels. Install the browsers once with `uv run playwright install chromium webkit`. Set `EVON_VISUAL_EVIDENCE` to a directory to retain the screenshots. On macOS, `make ui-lint` also opens a real AppKit window and exercises its title bar at two widths. Required pull request checks run both parts.
+
+The release gallery records the signed image digest, measured Model setup geometry and Settings appearance. Opening the screenshots catches aesthetic issues that fit inside otherwise valid bounds. Daily interface fixes use the signed usability qualification described in [the release rules](../AGENTS.md).

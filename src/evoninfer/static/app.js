@@ -28,8 +28,10 @@ const pages = {
   settings,
 };
 const s = {
-  ws: { datasets: [], runs: [], version: '0.2.0' },
+  ws: { datasets: [], runs: [], version: '0.2.1' },
   d: { online: false },
+  starting: false,
+  restarting: false,
   traces: [],
   page: 'bot',
   serverPage: Object.hasOwn(pages, sessionStorage.getItem('evon-server-page'))
@@ -279,14 +281,18 @@ async function act(action, id, el) {
     return;
   }
   if (action === 'start-local') {
+    if (s.starting) return;
+    s.starting = true;
     el.disabled = true;
+    render();
     try {
       const job = await api('engine/start', 'POST', {});
       navigate('setup');
       if (job.review_required)
         notice('Review the local model and engine settings to start.');
     } finally {
-      el.disabled = false;
+      s.starting = false;
+      render();
     }
     return;
   }

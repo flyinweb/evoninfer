@@ -20,6 +20,25 @@ jobs:
       - run: cargo build --locked --release --manifest-path native/fusion/Cargo.toml --target-dir .build/fusion
       - run: cargo test --locked --manifest-path native/fusion/Cargo.toml --target-dir .build/fusion
       - run: make lint test verify
+      - name: Install browser engines for layout checks
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: uv run playwright install --with-deps chromium webkit
+      - name: Check console controls at five window widths
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        env:
+          EVON_VISUAL_EVIDENCE: .build/ui-evidence
+        run: make ui-web-lint
+      - name: Retain rendered console screenshots
+        if: always() && matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: console-layout
+          path: .build/ui-evidence
+          include-hidden-files: true
+          if-no-files-found: warn
+      - name: Check native title bar spacing and keyboard actions
+        if: matrix.os == 'macos-15' && matrix.python == '3.11'
+        run: make desktop-toolbar-test
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -28,7 +47,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: uv sync --locked
       - run: uv run playwright install --with-deps chromium webkit
-      - run: uv run pytest -m browser
+      - run: uv run pytest -m browser --ignore=tests/test_console_layout.py
       - run: npm ci --prefix desktop
       - run: desktop/node_modules/.bin/prettier --check 'src/evoninfer/static/*.{css,html,js}'
   desktop:
