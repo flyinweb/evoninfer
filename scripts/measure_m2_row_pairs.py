@@ -1,4 +1,4 @@
-"""Measure a Q4 tile-order change against the same arithmetic on the reference Mac."""
+"""Compare a Q4 prefill candidate with the original kernel on the reference Mac."""
 
 import argparse
 import json
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / "docs/performance/experiments/m2max-paired-row-order"
 
 
-def summarize(worker):
+def summarize(worker, expert_affine=False):
     """Count only the two declared long requests in the throughput denominator."""
     requests = worker["requests"]
     paired = worker["order"] == "paired"
@@ -51,7 +51,11 @@ def summarize(worker):
         dispatch_verified=all(
             r["wide_cold_calls"] == 0
             and (r["sampled_q4_groups"] > 0) == (i < 2)
-            and (r["row_pair_calls"] > 0) == (paired and i < 2)
+            and (
+                r["affine_pair_calls"] == (39 if paired and i < 2 else 0)
+                if expert_affine
+                else (r["row_pair_calls"] > 0) == (paired and i < 2)
+            )
             for i, r in enumerate(requests)
         ),
     )
@@ -91,10 +95,22 @@ def main():
     """Run ordinary, paired, paired and ordinary dispatch on one frozen agent input."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--expert-affine-pairs",
+        action="store_true",
+        help="Compare a pair of original BF16 scale and bias groups per load",
+    )
     args = parser.parse_args()
+    study = STUDY
+    pipeline = "mk_evon_m2_q4_multi_row_pairs"
+    switch = "EVON_M2_ROW_PAIRS"
+    if args.expert_affine_pairs:
+        study = STUDY.with_name("m2max-expert-affine-pairs")
+        pipeline = "mk_evon_m2_expert_affine_pairs"
+        switch = "EVON_M2_EXPERT_AFFINE_PAIRS"
     reference = (
         ROOT
-        / json.loads((STUDY / "plan.json").read_bytes())["inputs"]["reference"]
+        / json.loads((study / "plan.json").read_bytes())["inputs"]["reference"]
     )
     source, _ = reviewed(reference)
     case = source["cases"][0]
@@ -110,8 +126,7 @@ def main():
         and token_hash(ids[3237:]) == case["suffix_sha256"]
         and files["coefficients.metal"]
         == source["bundle_files"]["coefficients.metal"]
-        and "mk_evon_m2_q4_multi_row_pairs"
-        in (bundle / "kernels.txt").read_text().splitlines()
+        and pipeline in (bundle / "kernels.txt").read_text().splitlines()
     ):
         raise ValueError(
             "The reference model, hardware, input or compiled kernel differs"
@@ -119,6 +134,7 @@ def main():
     target, draft = config.model_path("target"), config.model_path("draft")
     report = dict(
         hardware=identity,
+        candidate_pipeline=pipeline,
         case_input_sha256=fingerprint,
         tokens_sha256=token_hash(ids),
         reference_sha256=digest(reference),
@@ -153,7 +169,7 @@ def main():
             try:
                 probe(
                     cmd,
-                    {**env, "EVON_M2_ROW_PAIRS": str(int(order == "paired"))},
+                    {**env, switch: str(int(order == "paired"))},
                     folder,
                     ids,
                     source,
@@ -162,7 +178,7 @@ def main():
                     persist,
                     cold_start=True,
                 )
-                worker["summary"] = summarize(worker)
+                worker["summary"] = summarize(worker, args.expert_affine_pairs)
                 print(
                     f"Worker {position} {order}: {worker['summary']}",
                     flush=True,

@@ -1,0 +1,60 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -211,6 +211,8 @@
+     eight_path_calls: u64 = 0,
+     sparse_direct: bool = false,
+     sparse_calls: u64 = 0,
++    expert_affine_pairs: bool = false,
++    affine_pair_calls: u64 = 0,
+     wide_cold: bool = false,
+     wide_cold_calls: u64 = 0,
+     sampled_q4_groups: u64 = 0,
+@@ -1492,6 +1494,10 @@
+             .store = store,
+             .knobs = knobs,
+             .eight_path = eightPath(ctx),
++            .expert_affine_pairs = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const option = std.c.getenv("EVON_M2_EXPERT_AFFINE_PAIRS") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(option), "1");
++            },
+             .wide_cold = fm_qwen4_m2max_literals(ctx.handle) and blk: {
+                 const option = std.c.getenv("EVON_M2_WIDE_COLD") orelse break :blk false;
+                 break :blk std.mem.eql(u8, std.mem.span(option), "1");
+@@ -4565,7 +4571,10 @@
+                             xp.p.flags = p.flags;
+                             const dispatch_tiles = @min(n_pairs, n_pairs / 64 + e.experts);
+                             const n_tiles16 = (inter + 15) / 16;
+-                            try gpu.dispatch(self.ctx, "mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32", &.{ gw.buffer, uw.buffer, x_sorted, gb, self.arena }, &xp, dispatch_tiles * n_tiles16 * 128, 128);
++                            const paired = self.expert_affine_pairs and e.x.width == 2048 and inter == 512 and e.experts == 256 and e.top_k == 8 and
++                                ((qg.scale_offset | qg.bias_offset | qu.scale_offset | qu.bias_offset) & 3) == 0;
++                            if (paired) self.affine_pair_calls += 1;
++                            try gpu.dispatch(self.ctx, if (paired) "mk_evon_m2_expert_affine_pairs" else "mk_mlx_moe_gate_up_q4_prefill_sorted64_f16f32", &.{ gw.buffer, uw.buffer, x_sorted, gb, self.arena }, &xp, dispatch_tiles * n_tiles16 * 128, 128);
+                             self.moe_prefill64_active = true;
+                         } else {
+                             try gpu.dispatch(self.ctx, "mk_mlx_moe_group_prefill32", &.{ self.arena, gb }, &gp, 256, 256);
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -144,6 +144,7 @@
+     qwen4_m2max_embedded: u32 = 0,
+     eight_path_calls: u64 = 0,
+     sparse_calls: u64 = 0,
++    affine_pair_calls: u64 = 0,
+     wide_cold_calls: u64 = 0,
+     sampled_q4_groups: u64 = 0,
+     bounded_prefills: u64 = 0,
+@@ -355,6 +356,7 @@
+     const engine = selected.engine;
+     const eight_before = engine.eight_path_calls;
+     const sparse_before = engine.sparse_calls;
++    const affine_before = engine.affine_pair_calls;
+     const wide_before = engine.wide_cold_calls;
+     const groups_before = engine.sampled_q4_groups;
+     const prefill_before = engine.bounded_prefills;
+@@ -739,6 +741,7 @@
+         .expert_routes = routes,
+         .eight_path_calls = engine.eight_path_calls - eight_before,
+         .sparse_calls = engine.sparse_calls - sparse_before,
++        .affine_pair_calls = engine.affine_pair_calls - affine_before,
+         .wide_cold_calls = engine.wide_cold_calls - wide_before,
+         .sampled_q4_groups = engine.sampled_q4_groups - groups_before,
+         .bounded_prefills = engine.bounded_prefills - prefill_before,

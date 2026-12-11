@@ -151,6 +151,7 @@ def probe(
                             "prefill_forwards",
                             "wide_cold_calls",
                             "row_pair_calls",
+                            "affine_pair_calls",
                             "sampled_q4_groups",
                             "qwen4_m2max_archive_hits",
                             "qwen4_m2max_archive_misses",

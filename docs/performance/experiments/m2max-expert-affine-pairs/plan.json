@@ -1,0 +1,43 @@
+{
+  "origin": "prospective",
+  "workload": "m2-max-qwen4-expert-q4-paired-bf16-affine-reads",
+  "baseline": "Run the sorted64 fused expert gate and up projector from the instrumented control. It reads one BF16 scale and bias per quantization group and broadcasts each separately. Both arms use the same binary and strict embedded Metal archive.",
+  "change": "On this 38-core M2 Max, read two contiguous BF16 scale and bias groups per aligned 32-bit load into each owner lane, shuffle once for each pair, and select its lower or upper word. Leave the prepacked weights, dot arithmetic, group count, short path and KV layout intact. Select the new pipeline only for sorted long Q4 group-64 expert input with 2048 features, 512 expert width, 8 active out of 256 experts and four-byte aligned metadata.",
+  "hypothesis": "The routed gate and up kernel used about one fifth of the measured cold encoder time. Reducing its lane broadcasts and metadata load instructions may save GPU time. Existing packed metadata locality or added register lifetimes may erase the saving.",
+  "metric": "Compute 3237 tokens divided by summed native prefill seconds for chunks 2048 and 1189. Measure their total GPU seconds, disk reads, host pressure and dispatch counter. Compare complete 248320-word FP32 logits, greedy token and both recurrent states at every boundary.",
+  "controls": "Use the 38-core, 96 GiB M2 Max with the verified Q4/DFlash2 snapshots and the external 3268-token seed 1208 ticket. Hold the worker, embedded archive, 16384 context and runtime settings fixed. Run four fresh workers in ordinary, paired, paired, ordinary order, one at a time. Follow both long chunks with a 31-token restored suffix and one greedy continuation. Preserve every failure and partial result.",
+  "decision_rule": "Advance only if all 16 comparisons match the independent reference, all requests report normal pressure, exactly 39 new expert dispatches occur in each candidate long call and zero in its suffix and continuation or any control, shared Q4 group counts match, and in each opposite pair order native throughput improves by at least 5 percent without higher combined GPU seconds. This isolated diagnostic cannot certify four-client throughput.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "measure": "scripts/measure_m2_row_pairs.py",
+    "probe": "scripts/measure_m2_shard_layout.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "dispatch": "scripts/experiments/m2max_expert_affine_pairs.patch",
+    "clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "core": "native/nanoattention/src/mega/qwen4.metal",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "reference": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json",
+    "reader": "scripts/experiments/m2max_affine_pairs.py"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_row_pairs.py",
+    "--expert-affine-pairs",
+    "--output",
+    "{output}"
+  ]
+}

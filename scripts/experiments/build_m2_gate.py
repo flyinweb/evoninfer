@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from m2max_affine_pairs import CANDIDATE, specialize_affine_pairs
 from m2max_tile_source import specialize
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +63,11 @@ def main():
         help="Enable the experimental Qwen shared-weight read-ahead switch",
     )
     parser.add_argument(
+        "--expert-affine-pairs",
+        action="store_true",
+        help="Compare paired BF16 metadata loads in the sorted expert gate and up projections",
+    )
+    parser.add_argument(
         "--row-pairs",
         action="store_true",
         help="Compare ordinary and paired 64-row dispatch using one timed worker",
@@ -103,6 +109,12 @@ def main():
         parser.error("--prefill-clock requires --variant wide-cold")
     if args.weight_advice and not args.prefill_clock:
         parser.error("--weight-advice requires --prefill-clock")
+    if args.expert_affine_pairs and (
+        not args.prefill_clock or args.weight_advice or args.row_pairs
+    ):
+        parser.error(
+            "--expert-affine-pairs requires an otherwise unmodified prefill clock"
+        )
     if args.row_pairs and (not args.prefill_clock or args.weight_advice):
         parser.error(
             "--row-pairs requires --prefill-clock without --weight-advice"
@@ -224,6 +236,9 @@ def main():
                 patches.append("m2max_wide_cold.patch")
                 if args.prefill_clock:
                     patches.append("m2max_prefix_clock.patch")
+                if args.expert_affine_pairs:
+                    patches.append("m2max_expert_affine_pairs.patch")
+                    metal.write_text(specialize_affine_pairs(metal.read_text()))
                 if args.row_pairs:
                     patches.append("m2max_row_pair_order.patch")
                 if args.weight_advice:
@@ -304,7 +319,7 @@ def main():
         cwd=native,
         check=True,
     )
-    if args.prefill_clock and not args.row_pairs:
+    if args.prefill_clock and not (args.row_pairs or args.expert_affine_pairs):
         # Only the measurement boundaries changed. Keep the exact reviewed archive.
         (stage / "bundle").symlink_to(
             (reference / "bundle").resolve(strict=True),
@@ -338,6 +353,8 @@ def main():
             extra = (directory / "m2max_draft_pipelines.txt").read_text()
         elif args.variant == "wide-cold":
             extra = "mk_evon_m2_q4_shared_128x32\n"
+            if args.expert_affine_pairs:
+                extra += CANDIDATE + "\n"
             if args.row_pairs:
                 extra += "mk_evon_m2_q4_multi_row_pairs\n"
         capture.write_text(
