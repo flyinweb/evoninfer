@@ -1,0 +1,20 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T220359Z-a5df4bf1": "ca9b5b4fd762059d57089e4e15b0180810136b730b8a79accf723d57a1f05b99"
+  },
+  "observation": "All eight warmups and 64/64 real HTTP tickets passed with one model owner, identical root reuse, normal pressure, zero missing archive pipelines and no measured outside contention. All 16 eligible tool endings used the new two-row forward and accepted the model EOS. Both native turns matched marker-only on every ticket. On development the candidate delivered 53.137 correct jobs/min (serial 50.933, owner-warm 52.766, marker-only 52.190). On holdout it delivered 55.313 (serial 52.364, owner-warm 54.530, marker-only 54.266). P95 versus fresh serial rose from 6.100 to 6.376 seconds on development and 6.028 to 6.349 on holdout.",
+  "limits": "Two seeds with eight distinct tickets per cohort. Gains against owner-warm were 0.70 and 1.44 percent, below the registered 5 percent pilot gate. Gains against the frozen source seeds were 25.93 and 32.69 percent. The untimed native oracle did not start because prompt preparation looked for a worker in the default build. Its diagnostic and all already completed HTTP turns are retained. The timed screen cannot establish rejection or continuation correctness or a public throughput claim.",
+  "lesson": "Shrinking the second verifier from four to eight rows down to two removed work but kept one target dispatch and the dependency on its result per tool call. The end-to-end P95 and four-client throughput missed acceptance. Continue to use the ordinary service.",
+  "next": "Rerun the missing independent oracle with the tokenizer preparation and native process bound to the retained worker and library. Preserve this original attempt. If trying a complete proposal in one ordinary target forward, test early and late rejection plus the following live turn before measuring real HTTP services.",
+  "evidence": {
+    "docs/performance/experiments/m2max-http-terminal-pair/attempts/20261211T220359Z-a5df4bf1/cases.json": "efb683190b3dfdd67deea8a73dff60c3c6936039512d818abc3fc1d332fd6334"
+  },
+  "claims": [],
+  "publication": {
+    "change": "Replaced only the checkout path in the oracle startup error with <checkout>. Both unmodified files are retained by SHA-256 in the local performance object store. All measured HTTP records and the failed oracle disposition are identical.",
+    "original_case_sha256": "8c9bbdc39316e2a8a6068cc8dad45dec970ac512b276a6ef1c57f7a26016d3b1",
+    "original_receipt_sha256": "edfea0daa1fc23992c4ae24cb15c745f748406202b2caaad6825cb5d552cd082",
+    "public_case_sha256": "efb683190b3dfdd67deea8a73dff60c3c6936039512d818abc3fc1d332fd6334"
+  }
+}
