@@ -33,9 +33,11 @@ ORDER = (
 )
 
 
-def native_input():
-    """Use the exact production serialization of the first frozen CI ticket."""
-    messages, tools, _, _, _, fingerprint = benchmark.ticket_case(1208, 0, 160)
+def native_input(seed=1208, index=0):
+    """Use the exact production serialization of a frozen CI ticket."""
+    messages, tools, _, _, _, fingerprint = benchmark.ticket_case(
+        seed, index, 160
+    )
     pool = create(16384, 4096, "off", 8)
     try:
         _, plan = pool.prepare(

@@ -58,6 +58,7 @@ def main():
             "split-gate16",
             "split-projections",
             "bounded-short",
+            "private-lanes",
             "indexed",
             "packed",
             "half",
@@ -139,6 +140,7 @@ def main():
         "split-gate16",
         "split-projections",
         "bounded-short",
+        "private-lanes",
     }:
         patches = [
             "m2max_decode_profile.patch",
@@ -150,6 +152,7 @@ def main():
             "split-gate16",
             "split-projections",
             "bounded-short",
+            "private-lanes",
         }:
             patches.append("m2max_qsa_direct.patch")
             with metal.open("a") as f:
@@ -160,8 +163,14 @@ def main():
             patches.append("m2max_split_gate16.patch")
             if args.variant == "split-projections":
                 patches.append("m2max_split_projections.patch")
-        elif args.variant == "bounded-short":
+        elif args.variant in {"bounded-short", "private-lanes"}:
             patches.append("m2max_bounded_short.patch")
+            if args.variant == "private-lanes":
+                patches.append("m2max_private_lanes.patch")
+                shutil.copyfile(
+                    directory / "m2max_private_lanes.zig",
+                    native / "src/mega/evon_lane_probe.zig",
+                )
         for patch in patches:
             subprocess.run(
                 ["patch", "-p1", "-i", str(directory / patch)],
@@ -215,6 +224,7 @@ def main():
         "split-gate16",
         "split-projections",
         "bounded-short",
+        "private-lanes",
     }:
         # Only the native session protocol changed. Reuse the measured Metal archive.
         bundle = Path(os.environ["EVON_BASE_BUNDLE"]).resolve(strict=True)
