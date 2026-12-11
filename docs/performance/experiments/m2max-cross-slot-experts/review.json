@@ -1,0 +1,16 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261211T202049Z-a73348e9": "d861403ab658e42c026dbc33437110953e5421d01968f35d3708af33933ceb4e",
+    "20261211T202314Z-5d0c3c45": "3c6bb3db349e8610ce357e57c94697718055d272ccec9bfd7a3cd7baeb2b8eda"
+  },
+  "observation": "All four independently graded CI prompt suffixes reproduced all 248320 target scores, selected tokens, and complete target and DFlash2 state hashes. All 160 routed layer records were recovered. Layer zero dispatched 992 expert-row pairs, with the sum of four local distinct expert counts falling from 496 to a union of 136. Its four-row task count fell from 532 to 274. Across the 40 layers, independent groups totaled 15464 versus 10659 pooled, with the last layer executing only its final row per lane. All 84 measured and warmup projection submissions covered their expected buckets, with zero nonfinite values or violations of the preregistered element tolerance. Three-lane GPU throughput rose 47.0% and 49.0% in opposite series. Four-lane throughput rose 128.9% and 125.2%. The respective submit-to-completion wall gains were 44.4%, 48.5%, 94.2% and 112.2%. These timings include GPU packing and scattering.",
+  "limits": "This is a layer-zero projection replay on frozen development suffixes. Each separate arm uses the same rare-to-common bucket kernels as the ordinary native gate/up path, real weights, captured inputs and one command buffer. It excludes arrival skew, synchronization with the remaining operators, cold prefill, decode and the grader. The four-lane response is beyond the ordinary 96-row policy; the replay checks its actual task counts and every output within the shader's 1024-pair capacity. Re-bucketing changes accumulation order. Up to 35535 of 126976 FP32 values in one lane differed bitwise, maximum absolute difference across all events 0.000004888. The two four-lane control series had different absolute times. No service throughput, task P95 or release claim follows. The initial attempt matched both root states but failed qualification at the first captured suffix using the scalar copy pipeline absent from the strict archive. The qualified capture uses the existing aligned vector-copy pipeline with zero archive misses.",
+  "lesson": "Sharing expert work across ready conversations is measurable on the actual Q4 bank. Count real groups and compare within each interleaved process. Unique expert counts alone overstate the available reduction because the kernel has a four-row task cap. The observed rounding difference requires downstream target and graded response checks.",
+  "next": "Integrate the pooled gate/up in native independent conversations with private writable model state. Account for synchronization, per-lane down-projection routing, and all copy costs over a real first forward. Check all terminal scores and generated responses before spending the eight-seed service qualification budget.",
+  "evidence": {
+    "docs/performance/experiments/m2max-cross-slot-experts/attempts/20261211T202049Z-a73348e9/cases.json": "7efe92ae715342957111282ce2a4f3567df6a5730bd13cc8cbd5c5703c86698d",
+    "docs/performance/experiments/m2max-cross-slot-experts/attempts/20261211T202314Z-5d0c3c45/cases.json": "0e8e065ae3aa25de82e6bff4718a84f9d651617bf133c371c506560d82eef9a0"
+  },
+  "claims": []
+}
