@@ -2,6 +2,7 @@ import { html, btn, heading } from './ui.js';
 import * as v from './views.js';
 import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
+import { usage } from './usage.js';
 import * as pg from './playground.js';
 import * as onboarding from './setup.js';
 import { setTone } from './signal.js';
@@ -11,10 +12,13 @@ import { paintBot, openBot } from './bot.js';
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
 const wideWorkspace = window.matchMedia('(min-width: 991px)');
+const nativeMode = window.webkit?.messageHandlers?.evonWorkspaceMode;
+document.documentElement.toggleAttribute('data-native-toolbar', !!nativeMode);
 const pages = {
   playground: pg.page,
   setup: onboarding.page,
   overview: v.overview,
+  usage,
   datasets: v.library,
   runs: v.runList,
   hardware: v.hardware,
@@ -28,7 +32,9 @@ const s = {
   d: { online: false },
   traces: [],
   page: 'bot',
-  serverPage: 'playground',
+  serverPage: Object.hasOwn(pages, sessionStorage.getItem('evon-server-page'))
+    ? sessionStorage.getItem('evon-server-page')
+    : 'playground',
   botInspector: false,
   inspectorOpen: wideWorkspace.matches,
   inspectorChosen: false,
@@ -36,6 +42,8 @@ const s = {
   search: '',
   category: '',
   pane: 'engine',
+  usageDays: 7,
+  usage: null,
   traceMode:
     localStorage.getItem('evoninfer-trace-view') === 'lanes' ? 'lanes' : 'list',
   dirty: false,
@@ -82,6 +90,7 @@ function bindLens() {
 function render() {
   const inBot = s.page === 'bot';
   document.body.dataset.mode = inBot ? 'bot' : 'server';
+  nativeMode?.postMessage(document.body.dataset.mode);
   document.querySelector('.skip').href = inBot ? '#bot-surface' : '#main';
   main.hidden = inBot;
   botSurface.hidden = !inBot;
@@ -127,7 +136,7 @@ async function sync(foreground = true) {
   setTone(settings.tone);
   const first = !s.ws.url;
   if (first && !s.deepLink)
-    s.page = settings.mode === 'server' ? 'playground' : 'bot';
+    s.page = settings.mode === 'server' ? s.serverPage : 'bot';
   const onlineChanged = s.d.online !== d.online;
   if (saved) {
     s.play.controller?.abort();
@@ -139,6 +148,12 @@ async function sync(foreground = true) {
   if (!s.dirty) {
     s.settings = settings;
     s.draft = { ...settings.profile };
+    if (!settings.revision && d.online && ws.url === settings.local_endpoint) {
+      for (const name of Object.keys(s.draft)) {
+        if (Object.hasOwn(d.engine_profile || {}, name))
+          s.draft[name] = d.engine_profile[name];
+      }
+    }
   }
   if (
     foreground ||
@@ -149,18 +164,61 @@ async function sync(foreground = true) {
         !main.contains(document.activeElement)))
   )
     render();
+  if (s.page === 'usage') await refreshUsage();
+}
+let usageSequence = 0;
+async function refreshUsage() {
+  const version = ++usageSequence,
+    days = s.usageDays,
+    endpoint = s.ws.url;
+  let result, error;
+  try {
+    result = await api('usage/' + days);
+  } catch {
+    error =
+      'Usage is unavailable. Connect to a running EvonInfer server with its owner key.';
+  }
+  if (
+    version !== usageSequence ||
+    s.page !== 'usage' ||
+    days !== s.usageDays ||
+    endpoint !== s.ws.url
+  )
+    return;
+  s.usage = result;
+  s.usageError = error;
+  const focused = document.activeElement?.closest(
+    '[data-action="usage-period"],[data-action="manage-keys"]',
+  );
+  const action = focused?.dataset.action,
+    id = focused?.dataset.id;
+  main.innerHTML = String(usage(s));
+  if (focused)
+    main
+      .querySelector(
+        `[data-action="${action}"]${id ? `[data-id="${id}"]` : ''}`,
+      )
+      ?.focus({ preventScroll: true });
 }
 function navigate(page, push = true) {
   if (page !== 'bot' && !Object.hasOwn(pages, page))
     page = s.settings?.mode === 'server' ? 'playground' : 'bot';
   const mode = page === 'bot' ? 'bot' : 'server';
-  if (page !== 'bot') s.serverPage = page;
+  if (page !== 'bot') {
+    s.serverPage = page;
+    sessionStorage.setItem('evon-server-page', page);
+  }
   if (s.settings && mode !== s.settings.mode) {
     s.settings.mode = mode;
     api('settings/mode', 'POST', { mode }).catch(errors);
   }
   dlg.close();
   s.page = page;
+  if (page === 'usage') {
+    s.usage = null;
+    s.usageError = '';
+    refreshUsage().catch(errors);
+  }
   if (page === 'setup')
     onboarding.open(s, { api, render, notice }).catch(errors);
   if (push && location.hash !== '#' + page)
@@ -186,6 +244,17 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (action === 'usage-period') {
+    s.usageDays = Number(id);
+    s.usage = null;
+    await refreshUsage();
+    return;
+  }
+  if (action === 'manage-keys') {
+    s.pane = 'access';
+    navigate('settings');
+    return;
+  }
   if (action === 'switch-mode') {
     navigate(id === 'bot' ? 'bot' : s.serverPage);
     return;
@@ -481,6 +550,8 @@ document.addEventListener('input', (e) => {
       e.target.name === 'effort' ? e.target.value : Number(e.target.value);
     s.dirty = true;
     document.getElementById('save-state').textContent = 'Unsaved changes';
+    const restart = document.getElementById('restart-engine');
+    if (restart) restart.textContent = 'Save and restart';
   }
   if (e.target.id === 'search') {
     s.search = e.target.value;
@@ -558,13 +629,39 @@ document.addEventListener('submit', async (e) => {
   if (button) button.disabled = true;
   try {
     if (formId === 'profile-form') {
-      await api('settings', 'POST', {
-        revision: s.settings.revision,
-        profile: s.draft,
-      });
-      s.dirty = false;
-      await sync();
-      notice('Settings saved for the next engine start.');
+      if (s.restarting) return;
+      const restart = button?.value === 'restart',
+        runtime = s.d.runtime_id;
+      if (restart) {
+        s.restarting = true;
+        form.querySelectorAll('input,select,button').forEach((el) => {
+          el.disabled = true;
+        });
+        document.getElementById('save-state').textContent =
+          'Restarting the local engine…';
+      }
+      try {
+        if (!restart || s.dirty || !s.settings.revision) {
+          const saved = await api('settings', 'POST', {
+            revision: s.settings.revision,
+            profile: s.draft,
+          });
+          Object.assign(s.settings, saved);
+          s.dirty = false;
+        }
+        if (restart) {
+          const receipt = await api('engine/restart', 'POST', {
+            revision: s.settings.revision,
+            runtime_id: runtime,
+          });
+          notice(
+            `Engine restarted · ${receipt.context.toLocaleString('en-US')} tokens.`,
+          );
+        } else notice('Settings saved for the next engine start.');
+      } finally {
+        s.restarting = false;
+        await sync();
+      }
     }
     if (formId === 'issue-key-form') {
       const key = await api('keys', 'POST', { name: fd.get('name') });
@@ -642,6 +739,10 @@ document.addEventListener('submit', async (e) => {
   }
 });
 window.addEventListener('evoninfer-settings', () => navigate('settings'));
+window.addEventListener('evon-workspace-mode', (event) => {
+  if (event.detail === 'bot' || event.detail === 'server')
+    navigate(event.detail === 'bot' ? 'bot' : s.serverPage);
+});
 window.addEventListener('evoninfer-sidebar', () => act('menu').catch(errors));
 window.addEventListener('evoninfer-inspector', () =>
   act('inspector').catch(errors),

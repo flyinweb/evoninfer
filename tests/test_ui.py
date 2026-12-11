@@ -12,6 +12,64 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("width,touch", [(320, True), (1200, False)])
+def test_compact_navigation_and_family_usage(system, width, touch):
+    from evoninfer import keys
+
+    system.store.set("local_endpoint", system.url)
+    keys.issue(system.store, "Family tablet")
+    with sync_playwright() as pw:
+        chrome = os.environ.get("CHROMIUM_PATH") or (
+            CHROME if Path(CHROME).is_file() else pw.chromium.executable_path
+        )
+        if not Path(chrome).is_file():
+            pytest.skip("Install Chromium")
+        with pw.chromium.launch(executable_path=chrome) as browser:
+            page = browser.new_page(
+                viewport={"width": width, "height": 820}, has_touch=touch
+            )
+            page.goto(system.studio.launch_url())
+            switch = page.get_by_role(
+                "navigation", name="Workspace", exact=True
+            )
+            work = switch.get_by_role("button", name="Work", exact=True)
+            server = switch.get_by_role("button", name="Server", exact=True)
+            expect(work).to_have_attribute("aria-pressed", "true")
+            initial = switch.bounding_box()
+            assert initial["width"] <= 110
+            assert work.evaluate("e => getComputedStyle(e).fontSize") == "12px"
+            assert page.locator("#topbar").bounding_box()["height"] <= (
+                44 if touch else 36
+            )
+            if touch:
+                for button in (work, server):
+                    box = button.bounding_box()
+                    assert box["width"] >= 44 and box["height"] >= 44
+            server.click()
+            if touch:
+                page.get_by_role("button", name="Toggle navigation").click()
+            page.get_by_role("button", name="Usage", exact=True).click()
+            family = page.get_by_role("row", name="Family tablet", exact=False)
+            expect(family).to_be_visible()
+            today = page.get_by_role("button", name="Today", exact=True)
+            today.click()
+            expect(today).to_have_attribute("aria-pressed", "true")
+            work.click()
+            server.click()
+            expect(family).to_be_visible()
+            assert switch.bounding_box()["x"] == initial["x"]
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            page.reload()
+            expect(family).to_be_visible()
+            page.get_by_role("button", name="Manage keys").click()
+            expect(
+                page.get_by_role("textbox", name="Application key name")
+            ).to_be_visible()
+
+
+@pytest.mark.browser
 def test_live_conversation_survives_reload_and_inspector_eviction(
     system, monkeypatch
 ):
@@ -42,7 +100,7 @@ def test_live_conversation_survives_reload_and_inspector_eviction(
         browser = pw.chromium.launch(executable_path=executable, headless=True)
         page = browser.new_page()
         page.goto(system.studio.launch_url())
-        page.get_by_role("button", name="EvonInfer", exact=True).click()
+        page.get_by_role("button", name="Server", exact=True).click()
         page.locator("#pg-prompt").fill("First message")
         page.get_by_role("button", name="Send request").click()
         page.locator(".pg-answer").get_by_text("4", exact=True).wait_for()
@@ -124,7 +182,7 @@ def test_studio_workflow(system, viewport):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
-        page.get_by_role("button", name="EvonInfer", exact=True).click()
+        page.get_by_role("button", name="Server", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
         assert page.title().endswith("EvonWork")
         if viewport[0] < 760:

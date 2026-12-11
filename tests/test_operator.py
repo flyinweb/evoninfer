@@ -46,7 +46,7 @@ def test_profile_precedence_conflicts_and_validation(tmp_path, monkeypatch):
         preferences.save(store, value)
     for change in (
         dict(hot_mib=True),
-        dict(max_tokens=20000),
+        dict(max_tokens=saved["profile"]["context"]),
         dict(disk_mib=-1),
     ):
         with pytest.raises(ValueError):

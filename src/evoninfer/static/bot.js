@@ -77,10 +77,10 @@ function welcome(s) {
               <pre>uv run --extra bot evoninfer console</pre>`
       }
       <p class="bot-error" role="status">
-        ${error || state.error || (state.update_required ? 'An earlier EvonBot is running. Reopen it to use the updated workspace and your saved conversations.' : state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
+        ${error || state.error || (state.update_required ? 'Reopen EvonBot to use the current engine settings with your saved conversations.' : state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
       </p>
       <div class="actions">
-        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict || state.update_required ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.update_required ? 'Reopen workspace' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('EvonInfer setup', 'navigate', 'layers', '', 'setup') : ''}
+        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict || state.update_required ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.update_required ? 'Reopen workspace' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('Set up Server', 'navigate', 'layers', '', 'setup') : ''}
       </div>
     </div>
   </section>`;

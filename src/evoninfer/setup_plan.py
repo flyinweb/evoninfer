@@ -16,7 +16,7 @@ from evoninfer import setup_runtime as runtime
 
 RELEASE = "MLX Q4"
 PEAK = 65587053192
-WORKLOADS = {"agent": (8192, 1), "long": (16384, 1), "parallel": (8192, 4)}
+WORKLOADS = {"agent": 1, "long": 1, "parallel": 4}
 
 
 def _version(text):
@@ -85,6 +85,10 @@ def overview(store):
     suggestion = _recommend(variants, native, budget, reference, host["arch"])
     return dict(
         host=host,
+        workloads={
+            name: (profile["context"], slots)
+            for name, slots in WORKLOADS.items()
+        },
         variants=variants,
         **suggestion,
         native=native,
@@ -150,8 +154,11 @@ def review(store, conn, request, facts=None):
     ):
         raise ValueError("Choose a currently available kernel")
     archive = archives.get(kernel)
-    preset_context, preset_slots = WORKLOADS[workload]
     settings = preferences.read(store)
+    preset_context, preset_slots = (
+        settings["profile"]["context"],
+        WORKLOADS[workload],
+    )
     total = request.get("total_mib", settings["profile"]["total_mib"])
     ctx, slots = (
         request.get("context", preset_context),

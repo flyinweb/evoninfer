@@ -20,7 +20,6 @@ const workloads = {
   long: 'Long conversations',
   parallel: 'Concurrent agents',
 };
-const shapes = { agent: [8192, 1], long: [16384, 1], parallel: [8192, 4] };
 let sequence = 0,
   poll;
 function metric(label, value, hint) {
@@ -437,8 +436,8 @@ export async function open(s, ux) {
         draft: data.draft_recommended,
         kernel: 'auto',
         workload: 'agent',
-        context: 8192,
-        slots: 1,
+        context: data.workloads.agent[0],
+        slots: data.workloads.agent[1],
         total_mib: data.budget_mib,
       };
   s.setup = {
@@ -468,7 +467,7 @@ export async function update(s, ux, el) {
       : el.type === 'number' || name === 'download_workers'
         ? Number(el.value)
         : el.value;
-  if (name === 'workload') [c.context, c.slots] = shapes[c.workload];
+  if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
   if (name === 'variant' && c.variant !== 'MLX Q4') {
     c.draft = false;
     c.kernel = 'auto';

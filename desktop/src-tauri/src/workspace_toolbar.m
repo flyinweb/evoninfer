@@ -6,6 +6,7 @@
 
 static NSToolbarItemIdentifier const SidebarItem = @"app.evoninfer.sidebar";
 static NSToolbarItemIdentifier const InspectorItem = @"app.evoninfer.inspector";
+static NSToolbarItemIdentifier const ModeItem = @"app.evoninfer.mode";
 
 // Wry exposes only a URL in its policy callback. WebKit supplies the frame
 // identity here, so only the authenticated wrapper may open an agent origin.
@@ -50,14 +51,15 @@ static BOOL SameOrigin(NSURL *a, NSURL *b) {
 }
 @end
 
-@interface EvoninferWorkspaceToolbar : NSObject <NSToolbarDelegate>
+@interface EvoninferWorkspaceToolbar : NSObject <NSToolbarDelegate, WKScriptMessageHandler>
 @property(nonatomic, weak) WKWebView *webView;
+@property(nonatomic, strong) NSSegmentedControl *modes;
 @end
 
 @implementation EvoninferWorkspaceToolbar
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarAllowedItemIdentifiers:(NSToolbar *)toolbar {
-  return @[ SidebarItem, NSToolbarFlexibleSpaceItemIdentifier, InspectorItem ];
+  return @[ ModeItem, NSToolbarFlexibleSpaceItemIdentifier, SidebarItem, InspectorItem ];
 }
 
 - (NSArray<NSToolbarItemIdentifier> *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar {
@@ -67,6 +69,25 @@ static BOOL SameOrigin(NSURL *a, NSURL *b) {
 - (NSToolbarItem *)toolbar:(NSToolbar *)toolbar
         itemForItemIdentifier:(NSToolbarItemIdentifier)identifier
     willBeInsertedIntoToolbar:(BOOL)inserted {
+  if ([identifier isEqualToString:ModeItem]) {
+    NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:identifier];
+    NSSegmentedControl *modes = [NSSegmentedControl segmentedControlWithLabels:@[ @"Work", @"Server" ]
+        trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(selectMode:)];
+    modes.controlSize = NSControlSizeSmall;
+    modes.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    modes.segmentStyle = NSSegmentStyleTexturedSquare;
+    [modes setWidth:43 forSegment:0];
+    [modes setWidth:47 forSegment:1];
+    [modes setToolTip:@"Chat and tasks with EvonBot" forSegment:0];
+    [modes setToolTip:@"Models, API and diagnostics in EvonInfer" forSegment:1];
+    [modes sizeToFit];
+    modes.selectedSegment = 0;
+    [modes setAccessibilityLabel:@"Workspace"];
+    self.modes = modes;
+    item.label = @"Workspace";
+    item.view = modes;
+    return item;
+  }
   BOOL sidebar = [identifier isEqualToString:SidebarItem];
   if (!sidebar && ![identifier isEqualToString:InspectorItem]) return nil;
   NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier:identifier];
@@ -90,6 +111,21 @@ static BOOL SameOrigin(NSURL *a, NSURL *b) {
                  completionHandler:nil];
 }
 
+- (void)selectMode:(id)sender {
+  NSString *script = self.modes.selectedSegment == 0
+      ? @"window.dispatchEvent(new CustomEvent('evon-workspace-mode',{detail:'bot'}))"
+      : @"window.dispatchEvent(new CustomEvent('evon-workspace-mode',{detail:'server'}))";
+  [self.webView evaluateJavaScript:script completionHandler:nil];
+}
+
+- (void)userContentController:(WKUserContentController *)controller
+      didReceiveScriptMessage:(WKScriptMessage *)message {
+  if (!message.frameInfo.isMainFrame || message.webView != self.webView ||
+      ![message.body isKindOfClass:[NSString class]]) return;
+  if ([message.body isEqual:@"bot"]) self.modes.selectedSegment = 0;
+  else if ([message.body isEqual:@"server"]) self.modes.selectedSegment = 1;
+}
+
 @end
 
 void evoninfer_install_toolbar(void *windowPointer, void *webViewPointer) {
@@ -105,6 +141,7 @@ void evoninfer_install_toolbar(void *windowPointer, void *webViewPointer) {
   }
   EvoninferWorkspaceToolbar *delegate = [EvoninferWorkspaceToolbar new];
   delegate.webView = webView;
+  [webView.configuration.userContentController addScriptMessageHandler:delegate name:@"evonWorkspaceMode"];
   NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:@"app.evoninfer.workspace"];
   toolbar.delegate = delegate;
   toolbar.displayMode = NSToolbarDisplayModeIconOnly;

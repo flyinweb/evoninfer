@@ -47,6 +47,20 @@ class FusedGate:
             self.stopping = True
             self.condition.notify_all()
 
+    def pause_if_idle(self):
+        """Close admission atomically when a restart can preserve every request."""
+        with self.condition:
+            if self.stopping or self.issued != self.serving:
+                return False
+            self.stopping = True
+            return True
+
+    def resume(self):
+        """Reopen the original backend if a replacement could not be prepared."""
+        with self.condition:
+            self.stopping = False
+            self.condition.notify_all()
+
     def wait_idle(self, timeout):
         with self.condition:
             return self.condition.wait_for(

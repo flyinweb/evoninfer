@@ -21,6 +21,7 @@ export const groups = [
     [
       ['playground', 'Playground', 'code'],
       ['overview', 'Overview', 'grid'],
+      ['usage', 'Usage', 'gauge'],
     ],
   ],
   [
@@ -89,7 +90,27 @@ export function navigation(s) {
       ? 'Workspace'
       : groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
   const bot = s.page === 'bot';
-  const top = html`<div class="crumb">
+  const top = html`<nav class="mode-switch" aria-label="Workspace">
+      <button
+        type="button"
+        data-action="switch-mode"
+        data-id="bot"
+        title="Chat and tasks with EvonBot"
+        aria-pressed="${bot}"
+      >
+        Work
+      </button>
+      <button
+        type="button"
+        data-action="switch-mode"
+        data-id="server"
+        title="Models, API and diagnostics in EvonInfer"
+        aria-pressed="${!bot}"
+      >
+        Server
+      </button>
+    </nav>
+    <div class="crumb">
       <button
         class="btn icon mobilemenu"
         type="button"
@@ -99,26 +120,8 @@ export function navigation(s) {
         aria-label="Toggle navigation"
       >
         ${icon('sidebar')}</button
-      >${bot ? html`<strong class="bot-context-name">EvonBot</strong>` : html`<span class="crumb-parent">EvonWork</span><span aria-hidden="true">/</span><strong>${label}</strong>`}
+      >${bot ? html`<strong class="bot-context-name">EvonBot</strong>` : html`<span class="crumb-parent">EvonInfer</span><span aria-hidden="true">/</span><strong>${label}</strong>`}
     </div>
-    <nav class="mode-switch" aria-label="Workspace mode">
-      <button
-        type="button"
-        data-action="switch-mode"
-        data-id="bot"
-        aria-pressed="${bot}"
-      >
-        ${icon('agent')}EvonBot
-      </button>
-      <button
-        type="button"
-        data-action="switch-mode"
-        data-id="server"
-        aria-pressed="${!bot}"
-      >
-        ${icon('server')}EvonInfer
-      </button>
-    </nav>
     <div class="top-status">
       ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
       <div class="badge ${s.d.online ? '' : 'off'}">

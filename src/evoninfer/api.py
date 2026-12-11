@@ -11,6 +11,7 @@ import uuid
 from evoninfer import config, keys, responses, telemetry
 from evoninfer.http import Handler, LoopbackServer, RequestError
 from evoninfer.streaming import GenerationFrames
+from evoninfer.usage import PERIODS, Usage
 from evoninfer.vendor import qwen4_adapter
 
 
@@ -46,6 +47,16 @@ def _normalize(payload):
 class ApiHandler(Handler):
     """Own one measurement and one admission permit for the full request."""
 
+    def setup(self):
+        super().setup()
+        self.server.usage.mark(self.connection)
+
+    def finish(self):
+        try:
+            super().finish()
+        finally:
+            self.server.usage.close(self.connection)
+
     def do_GET(self):
         self._handle("GET")
 
@@ -76,9 +87,13 @@ class ApiHandler(Handler):
         m = telemetry.Measurement(route if known else "unknown")
         status = 500
         authorized = False
+        usage_key = None
         headers = {"X-Request-ID": m.data["id"]}
         try:
             self.guard_host()
+            public_api = route.startswith("/v1/")
+            if not public_api:
+                self.server.usage.mark(self.connection, phase="management")
             if method == "GET" and route == "/health":
                 self.json(
                     200,
@@ -100,10 +115,15 @@ class ApiHandler(Handler):
                     self.server.store, self.headers.get("Authorization")
                 )
             if not owner and not self.application_id:
+                if public_api:
+                    usage_key = "denied"
                 raise RequestError(
                     "Invalid bearer credential", 401, "invalid_api_key"
                 )
             authorized = True
+            if public_api:
+                usage_key = self.application_id or "owner"
+                self.server.usage.mark(self.connection, usage_key)
             if route.startswith("/nano/"):
                 authorized = False  # Control-plane polling must not populate request traces.
                 from evoninfer.connection import server_snapshot
@@ -117,6 +137,37 @@ class ApiHandler(Handler):
                     result = server_snapshot(
                         store, self.server.backend, self.server.runtime_id
                     )
+                    result["restart_supported"] = hasattr(
+                        self.server, "restart_engine"
+                    )
+                elif method == "GET" and (
+                    route == "/nano/usage" or route.startswith("/nano/usage/")
+                ):
+                    period = (
+                        route.removeprefix("/nano/usage/")
+                        if route != "/nano/usage"
+                        else "7"
+                    )
+                    if period not in {str(value) for value in PERIODS}:
+                        raise RequestError("Choose a supported usage period")
+                    result = self.server.usage.snapshot(int(period))
+                elif method == "POST" and route == "/nano/restart":
+                    command = self.body(8192)
+                    restart = getattr(self.server, "restart_engine", None)
+                    if restart is None:
+                        raise RequestError(
+                            "This engine has no local restart supervisor.",
+                            409,
+                            "restart_unavailable",
+                        )
+                    try:
+                        result = restart(
+                            command.get("runtime_id"), command.get("profile")
+                        )
+                    except RequestError:
+                        raise
+                    except ValueError as error:
+                        raise RequestError(str(error)) from error
                 elif route == "/nano/keys" and method == "GET":
                     result = {"items": keys.catalog(store)}
                 elif route == "/nano/keys" and method == "POST":
@@ -261,6 +312,13 @@ class ApiHandler(Handler):
                         headers,
                     )
         finally:
+            if usage_key is not None:
+                try:
+                    self.server.usage.record(usage_key, status, m.data)
+                except Exception:
+                    logging.getLogger(__name__).exception(
+                        "API usage could not be stored"
+                    )
             if authorized:
                 try:
                     m.finish(self.server.store, status, self.server.runtime_id)
@@ -287,6 +345,16 @@ class ApiHandler(Handler):
         else:
             payload = body
         _normalize(payload)
+        if self.headers.get("X-EvonInfer-Fit-Output") == "1":
+            options = payload.get("nanoattention_options", {})
+            if not isinstance(options, dict):
+                raise RequestError(
+                    "Expected an object for nanoattention_options"
+                )
+            payload["nanoattention_options"] = {
+                **options,
+                "fit_output_to_context": True,
+            }
         if self.application_id:
             identity = json.dumps(
                 [self.application_id, payload.get("user")],
@@ -302,6 +370,9 @@ class ApiHandler(Handler):
             tool_count=len(payload.get("tools") or []),
         )
         start = m.ms()
+        self.server.usage.mark(
+            self.connection, self.application_id or "owner", "queued"
+        )
         with m.span("queue"):
             acquired = (
                 backend.gate.acquire_for(payload)
@@ -310,10 +381,16 @@ class ApiHandler(Handler):
             )
         m.data["queue_ms"] = round(m.ms() - start, 3)
         if not acquired:
+            self.server.usage.mark(
+                self.connection, self.application_id or "owner"
+            )
             raise RequestError(
                 "Local inference queue is full", 429, "queue_full"
             )
         try:
+            self.server.usage.mark(
+                self.connection, self.application_id or "owner", "generating"
+            )
             tick = m.ms()
             guard = getattr(backend, "guard", None)
             if guard:
@@ -338,6 +415,9 @@ class ApiHandler(Handler):
                 m.data["delivery_ms"] = m.ms()
         finally:
             backend.gate.release()
+            self.server.usage.mark(
+                self.connection, self.application_id or "owner"
+            )
 
     def _stream(self, backend, plan, route, body, m, headers):
         self.send_response(200)
@@ -407,5 +487,6 @@ def create_server(port, backend, key, store):
     server.credential_lock = threading.Lock()
     server.trace_ready = threading.Condition()
     server.recording = set()
+    server.usage = Usage(store)
     server.backend, server.api_key, server.store = backend, key, store
     return server

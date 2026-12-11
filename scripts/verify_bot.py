@@ -127,11 +127,11 @@ def verify(options):
                 turns, answer = check_conversation(
                     agent, editor, options.scenario, receipt
                 )
-                page.get_by_role("button", name="EvonInfer", exact=True).click()
+                page.get_by_role("button", name="Server", exact=True).click()
                 page.get_by_role(
                     "heading", name="Playground", exact=True
                 ).wait_for()
-                page.get_by_role("button", name="EvonBot", exact=True).click()
+                page.get_by_role("button", name="Work", exact=True).click()
                 answer.wait_for()
                 page.reload()
                 answer.wait_for()

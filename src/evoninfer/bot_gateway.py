@@ -90,14 +90,39 @@ def describe_functions(tools):
             fn["description"] = f"{fn['name']}({signature}). {description}"
 
 
+def reply_budget(payload, maximum):
+    """Keep both OpenAI token-limit spellings consistent across legacy retries."""
+    fields = [
+        k for k in ("max_completion_tokens", "max_tokens") if k in payload
+    ]
+    budget = payload[fields[0]] if fields else maximum
+    if (
+        type(budget) is not int
+        or budget < 1
+        or any(
+            type(payload[k]) is not int or payload[k] != budget for k in fields
+        )
+    ):
+        return None
+    fields = fields or ["max_tokens"]
+    budget = min(budget, maximum)
+    # Pi estimates the tool catalog before applying the local chat template.
+    # Its small positive estimates can leave a tool call without its arguments.
+    if payload.get("tools") and budget < min(maximum, 1024):
+        budget = maximum
+    payload.update(dict.fromkeys(fields, budget))
+    return fields, budget
+
+
 class BotGateway:
     """Give the full upstream UI an isolated origin with one-time browser entry."""
 
-    def __init__(self, connection, model, maximum=4096):
+    def __init__(self, connection, model, maximum=4096, *, context=None):
         self.connection = connection
         self.endpoint, self.key = connection.credentials()
         self.model = model
         self.maximum = maximum
+        self.context = context
         self.control = secrets.token_urlsafe(32)
         self.model_token = secrets.token_urlsafe(32)
         self.instance = secrets.token_hex(8)
@@ -178,6 +203,8 @@ class BotGateway:
         return {
             "instance": self.instance,
             "workspace_protocol": WORKSPACE_PROTOCOL,
+            "context": self.context,
+            "maximum": self.maximum,
             "model": self.model,
             "calls": list(self.calls),
             "ready": bool(self.upstream_cookie),
@@ -316,17 +343,8 @@ class BotGateway:
                 else:
                     # A direct Chat or title request needs a visible answer.
                     payload.setdefault("reasoning_effort", "off")
-                # pi-ai 1.3 reserves 4,096 tokens on top of its estimated tool
-                # catalog size. Small positive estimates also truncate replies.
-                # The engine validates the real prompt before generation.
-                budget = payload.get("max_tokens")
-                if (
-                    payload.get("tools")
-                    and type(budget) is int
-                    and 0 < budget < min(self.maximum, 1024)
-                ):
-                    fitted = payload
-                    fitted["max_tokens"] = self.maximum
+                fitted = reply_budget(payload, self.maximum)
+                headers["X-EvonInfer-Fit-Output"] = "1"
                 body = json.dumps(payload, ensure_ascii=False).encode()
         started = time.monotonic()
         try:
@@ -341,25 +359,33 @@ class BotGateway:
                     outcome = (
                         "http_error" if remote.status >= 400 else "complete"
                     )
-                    if (
-                        fitted
-                        and remote.status == 400
-                        and fitted["max_tokens"] > 64
-                    ):
+                    if fitted is not None and remote.status == 400:
                         detail = await remote.read()
-                        # Retry only an explicit rejection from pre-generation
-                        # token validation. Never replay a started generation.
-                        if (
-                            b"prompt plus reserved committed output exceeds context"
-                            in detail
-                        ):
-                            fitted["max_tokens"] = max(
-                                64, fitted["max_tokens"] // 4
+                        # Older engines ignore the fit header. Only their exact
+                        # pre-generation rejection is safe to replay.
+                        try:
+                            envelope = json.loads(detail)
+                            legacy_overflow = envelope["error"]["message"] == (
+                                "prompt plus reserved committed output exceeds context"
                             )
+                        except (ValueError, KeyError, TypeError):
+                            legacy_overflow = False
+                        fields, budget = fitted
+                        if legacy_overflow and budget > 1:
+                            budget = max(1, budget // 4)
+                            payload.update(dict.fromkeys(fields, budget))
+                            fitted = fields, budget
                             body = json.dumps(
-                                fitted, ensure_ascii=False
+                                payload, ensure_ascii=False
                             ).encode()
                             continue
+                        if legacy_overflow:
+                            envelope["error"].update(
+                                code="context_length_exceeded",
+                                message="The prompt fills the engine context window. "
+                                "Compact the thread or increase Context window in EvonInfer Settings.",
+                            )
+                            detail = json.dumps(envelope).encode()
                         response = web.Response(
                             status=remote.status,
                             body=detail,

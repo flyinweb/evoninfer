@@ -116,6 +116,7 @@ def test_stable_visible_replies_cannot_hide_accepted_cache_drift(evidence):
 
 def test_quality_belongs_to_the_candidate_and_preserves_code_assertions(
     evidence,
+    monkeypatch,
 ):
     """A fast timing record cannot inherit the grades of an unrelated candidate."""
     timing, frozen = evidence
@@ -126,8 +127,20 @@ def test_quality_belongs_to_the_candidate_and_preserves_code_assertions(
     )
     (ledger,) = quality_root.glob("*/cases.json")
     quality, proof = uplift.reviewed(ledger)
+    # Replay the reviewed experiment against its frozen source revision.
+    monkeypatch.setattr(
+        uplift.gate, "source_digest", lambda: frozen["source_sha256"]
+    )
     losses = uplift.candidate_quality(timing, receipt, quality, proof, frozen)
     assert any("17/31 code assertions, incumbent 21/31" in f for f in losses)
+    with pytest.raises(ValueError, match="differs from the measured engine"):
+        uplift.candidate_quality(
+            timing,
+            receipt,
+            dict(quality, source_sha256="0" * 64),
+            proof,
+            frozen,
+        )
     with pytest.raises(ValueError, match="this candidate"):
         uplift.candidate_quality(
             timing, dict(receipt, case_sha256="0" * 64), quality, proof, frozen

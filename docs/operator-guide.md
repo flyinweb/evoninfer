@@ -12,11 +12,11 @@ Open the macOS client or run `evoninfer console` for the same workspace in a bro
 
 ## Work in EvonBot
 
-Use **EvonInfer → Model setup** for a local model or **EvonInfer → Connection** for an existing endpoint. Switch to **EvonBot**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch introduces EvonBot’s file access and preview status. A DeepSeek account and global Node installation are optional when using EvonInfer's inference connection.
+Use **Server → Model setup** for a local model or **Server → Connection** for an existing endpoint. Select **Work**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch introduces EvonBot’s file access and preview status. A DeepSeek account and global Node installation are optional when using EvonInfer's inference connection.
 
 Start a **New Session** and enter your message. The default **Standard mode** can answer questions and use tools in the working folder. For a conversation without workspace tools, open the **Standard mode** menu before the first message and choose **Chat**. Follow up in the same thread to keep context. In Standard mode, try asking about an actual file in the chosen folder. Expand the completed step to inspect the tool result, or switch to **Trajectory**. Use the EvonBot sidebar to reopen conversations, add workspaces, manage plugins and open automation tasks. **Workspace Write** applies the upstream approval policy. Review requested actions in the agent UI. Starting an upstream plugin or enabling another provider can require its own credentials or dependencies.
 
-Switch to **EvonInfer** while the agent works and back to **EvonBot** to continue. The current editor stays mounted during a mode change. Harness saves completed conversations in the private EvonWork library. **Model activity** displays the model, request IDs, HTTP status, completion outcome and wall time for up to 40 recent calls in memory. An empty or interrupted reply has its own outcome. Turn off **Record timings for this workspace** to clear that list. **EvonInfer → Settings → Recording** separately controls the engine's persistent trace journal.
+Switch to **Server** while the agent works and back to **Work** to continue with your draft. Server reopens the last page you visited in that window. On macOS the switch lives in the window title bar. Harness saves completed conversations in the private EvonWork library. **Model activity** displays the model, request IDs, HTTP status, completion outcome and wall time for up to 40 recent calls in memory. An empty or interrupted reply has its own outcome. Turn off **Record timings for this workspace** to clear that list. **Server → Settings → Recording** separately controls the engine's persistent trace journal.
 
 If you change the inference connection, **Reconnect workspace** starts the agent with the selected endpoint and retains its saved conversations. Reconnecting ends active agent tasks. The desktop app includes the standalone runtime and native helpers. In a source checkout, use `uv run --locked --extra bot evoninfer console`. Optional Office conversion resources are separate upstream downloads. [DeepSeek Harness runtime](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.2/python/sdk-runtime/README.md)
 
@@ -40,9 +40,19 @@ Open **Settings → Access → Application keys**. Enter a name such as “Pi on
 
 The separate owner key authorizes diagnostics, request history, model unloading and credential management. An authenticated local console can copy it or change it. Changing it requires updating clients that used the owner credential. An explicit environment key is managed by the environment. Ordinary settings responses never return a secret. The authenticated creation response displays the new application key once. A remote connection uses a separately supplied credential held by that client process.
 
+## See who is using the server
+
+In **Server → Usage**, the owner can see open API connections, requests waiting for the model, and requests currently using it. Live counts refresh every five seconds while the page is visible. A single device can open several TCP connections. With a sharing proxy, the counts describe connections reaching the engine.
+
+Choose **Today**, **7 days**, or **30 days** for completed requests, errors, input and output tokens, and each key's most recent request in that period. Calls to the public model endpoints are counted, including model discovery, streamed replies and failures. Requests with invalid credentials have a separate total. Management polling is excluded. Totals persist across restarts and start accumulating with the first version that supports usage. Daily buckets use UTC. The counters work with request tracing turned off and store only key IDs, display names, counts and times.
+
+Choose **Manage keys** on the server Mac. Issue a named application key for each person or device you want to distinguish, such as `Family laptop` and `Home tablet`. Calls made with a shared key appear together. Revoked keys retain their historical totals for the selected period. An owner can also read the same JSON at `GET /evoninfer/usage/7` with the owner bearer credential.
+
 ## Set a memory budget
 
-Open **Settings → Memory & cache**. Values are in MiB. **Save settings** stores the desired profile atomically. A second open window cannot overwrite a newer revision. Restart the engine for a changed startup profile. For an interactive launch, stop the server, then run `evoninfer serve` again. For a launchd installation with label `app.evoninfer.engine`, use `launchctl kickstart -k gui/$(id -u)/app.evoninfer.engine`. The desktop and web clients remain independently usable.
+Open **Settings → Memory & cache**. Values are in MiB. **Save settings** stores the desired profile atomically. A second open window cannot overwrite a newer revision. Choose **Save and restart** to apply changes now, or **Restart engine** to restart the local engine with the saved profile. The control verifies the running context and keeps the model's ownership lock. An active inference request or an unavailable port produces an error and keeps the current engine available. After changing the context or connection, reopen EvonBot when prompted to use the new settings with your saved conversations.
+
+On a 96 GiB or larger Apple silicon Mac the automatic context is 65,536 tokens when the configured total and Metal budgets each allow at least 72 GiB. Other configurations default to 16,384. An explicitly saved window takes precedence. Work fits its output allowance to the actual tokenized prompt. An input that already fills the window needs a larger context or a shorter conversation.
 
 | Setting | Automatic or default | What it controls |
 | --- | --- | --- |

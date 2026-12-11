@@ -2,17 +2,20 @@
 
 import contextlib
 import fcntl
+import json
 import os
 import signal
 import subprocess
 import threading
 import time
 import uuid
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
-from evoninfer import config, model_files, setup_plan
+from evoninfer import config, model_files, preferences, setup_plan
 from evoninfer import setup_runtime as runtime
 from evoninfer.connection import Connection
+from evoninfer.http import RequestError
 
 
 class Setup:
@@ -68,6 +71,75 @@ class Setup:
             except BlockingIOError:
                 pass
         return job
+
+    def restart(self, value):
+        """Apply only the saved local profile and verify the replacement runtime."""
+        current = self.connection.credentials()
+        if not self.local():
+            raise PermissionError("Select the local engine to restart it")
+        rid = value.get("runtime_id")
+        if not isinstance(rid, str) or not rid:
+            raise ValueError("Refresh Settings to identify the running engine")
+        try:
+            lock = self._lock()
+        except BlockingIOError as error:
+            raise RequestError(
+                "Local setup is busy. Try again when it finishes.", 409
+            ) from error
+        with lock:
+            saved = preferences.read(self.store)
+            if (
+                type(value.get("revision")) is not int
+                or value["revision"] != saved["revision"]
+            ):
+                raise RequestError(
+                    "Settings changed. Refresh before restarting.", 409
+                )
+            profile = saved["profile"]
+            target = f"http://127.0.0.1:{profile['port']}/v1"
+            try:
+                with self.connection.open(
+                    "/nano/restart",
+                    "POST",
+                    {"runtime_id": rid, "profile": profile},
+                    expected=current[0],
+                    timeout=90,
+                ) as response:
+                    result = json.loads(response.read(16384))
+            except HTTPError as error:
+                with error:
+                    body = json.loads(error.read(16384))
+                raise RequestError(
+                    body.get("error", {}).get(
+                        "message", "Engine restart failed"
+                    ),
+                    error.code,
+                ) from error
+            if (
+                result.get("endpoint") != target
+                or not result.get("runtime_id")
+                or result["runtime_id"] == rid
+            ):
+                raise ConnectionError(
+                    "Unexpected restart receipt from the local engine"
+                )
+            fresh = Connection(target, current[1]).request(
+                "/nano/diagnostics", timeout=15
+            )
+            if fresh["runtime_id"] != result["runtime_id"] or any(
+                fresh.get("engine_profile", {}).get(k) != v
+                for k, v in profile.items()
+            ):
+                raise ConnectionError(
+                    "The restarted engine has not confirmed the saved settings"
+                )
+            if self.connection.credentials() == current:
+                self.connection.configure(target, current[1])
+            return {
+                "runtime_id": fresh["runtime_id"],
+                "context": fresh["context"],
+                "endpoint": target,
+            }
 
     def start(self, value):
         """Replan under lock before any download, install or inference request."""

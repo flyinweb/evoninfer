@@ -91,13 +91,49 @@ def _watch_setup_owner():
     threading.Thread(target=watch, daemon=True).start()
 
 
-def _inference(args):
-    from evoninfer import preferences
-    from evoninfer.api import create_server
+def _build_backend(args, profile):
+    """Create a fresh tokenizer and guarded pool for a validated engine profile."""
     from evoninfer.engine.load import create
     from evoninfer.hardware import identity
-    from evoninfer.instance import model_lease
     from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
+
+    backend = create(
+        profile["context"],
+        profile["max_tokens"],
+        profile["effort"],
+        profile["slots"],
+        not args.no_draft,
+    )
+    total = effective_limit(profile["total_mib"], identity()["ram_bytes"])
+    remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
+    os.environ["EVONINFER_METAL_LIMIT_MIB"] = str(
+        min(remaining, profile["metal_limit_mib"] or remaining)
+    )
+    weight_bytes = sum(
+        p.stat().st_size
+        for role in (("target",) if args.no_draft else ("target", "draft"))
+        for p in config.model_path(role).glob("*.safetensors")
+    )
+    guard = MemoryGuard(backend, total, profile["idle_seconds"])
+    guard.weight_bytes = weight_bytes
+    backend.guard = guard
+    backend.profile = dict(
+        profile,
+        dflash=not args.no_draft,
+        agent_profile=args.agent_profile,
+        kernel="Qwen4 M2 Max Metal archive"
+        if args.qwen4_m2max_bundle
+        else "NanoAttention Metal · affine Q4",
+    )
+    return backend
+
+
+def _inference(args):
+    from functools import partial
+
+    from evoninfer import preferences
+    from evoninfer.engine.host import EngineHost
+    from evoninfer.instance import model_lease
 
     _watch_setup_owner()
     store = Store()
@@ -118,52 +154,20 @@ def _inference(args):
                 )
             os.environ["EVONINFER_QWEN4_M2MAX_BUNDLE"] = str(bundle)
         os.environ["EVONINFER_ENGINE_OWNER_PID"] = str(os.getpid())
-        backend = create(
-            profile["context"],
-            profile["max_tokens"],
-            profile["effort"],
-            profile["slots"],
-            not args.no_draft,
+        host = EngineHost(
+            profile, config.api_key(), store, partial(_build_backend, args)
         )
-        total = effective_limit(profile["total_mib"], identity()["ram_bytes"])
-        remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
-        os.environ["EVONINFER_METAL_LIMIT_MIB"] = str(
-            min(remaining, profile["metal_limit_mib"] or remaining)
+        print(
+            json.dumps(
+                {
+                    "state": "ready",
+                    "base_url": host.url(host.server),
+                    "model": config.MODEL,
+                }
+            ),
+            flush=True,
         )
-        guard = MemoryGuard(backend, total, profile["idle_seconds"])
-        guard.weight_bytes = sum(
-            p.stat().st_size
-            for role in (("target",) if args.no_draft else ("target", "draft"))
-            for p in config.model_path(role).glob("*.safetensors")
-        )
-        backend.guard = guard
-        try:
-            server = create_server(
-                profile["port"], backend, config.api_key(), store
-            )
-            backend.profile = dict(
-                profile,
-                dflash=not args.no_draft,
-                agent_profile=args.agent_profile,
-                kernel="Qwen4 M2 Max Metal archive"
-                if args.qwen4_m2max_bundle
-                else "NanoAttention Metal · affine Q4",
-            )
-            url = f"http://127.0.0.1:{server.server_port}/v1"
-            store.set("local_endpoint", url)
-            print(
-                json.dumps(
-                    {"state": "ready", "base_url": url, "model": config.MODEL}
-                ),
-                flush=True,
-            )
-            _serve(server)
-        finally:
-            backend.gate.shutdown()
-            guard.close()
-            backend.abort()
-            backend.gate.wait_idle(5)
-            backend.close()
+        _serve(host)
 
 
 def _doctor():
