@@ -16,6 +16,8 @@ Promote a draft with `scripts/publish_mac_site.py`. This command verifies the ho
 
 Maintain one English release deep dive in `website/posts/releases/<tag>.html` for every public Mac version, including previews. Use its actual GitHub publication date in UTC and include the user-visible changes and a link to the tagged release. The same source feeds the homepage, Blog, web changelog and repository changelog. A missing entry or stale generated page fails `make site-lint`. Dated comparisons identify the workload, build and limitations and link to the measured cases. Best practices must work entirely on the user's Mac after provisioning, explain any connected staging step and provide a locally observable acceptance check. [Editorial workflow](website/README.md#publish-an-article-or-release-note)
 
+Every article needs a visible evidence figure with a descriptive alternative, a caption and a primary source. Generate measured figures from their dated records with `make site-figures`. Label comparisons as reference-Mac measurements, loader checks or documented workflows. Record publication and revision dates separately from the date of a software release. Maintain canonical URLs, source-linked structured data, an image sitemap and a feed through the same static render. Run `make site-render site-lint` and verify the live pages and images before announcing a website update.
+
 For an additional 40% claim over the current EvonInfer source build, run
 `make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` on two
 independent reviewed crossover ledgers. Compare each development and holdout

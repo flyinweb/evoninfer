@@ -1,6 +1,7 @@
-<article date="2026-12-11">
+<article date="2026-12-11" basis="Measured on M2 Max">
 <h1>llama.cpp and Ollama on the same GGUF tool test</h1>
 <p class="dek">A server can produce a correct warmup answer and still miss a tool’s required arguments. We followed both turns of 32 CI tickets to see where the two GGUF runs stopped.</p>
+<figure class="evidence"><a href="/assets/figures/gguf-dec10.png" aria-label="Open full-size figure"><img src="/assets/figures/gguf-dec10.png" width="1280" height="720" alt="Correct final receipts out of 32 tickets for llama.cpp and Ollama on identical GGUF files." decoding="async"/></a><figcaption>llama.cpp completed three tickets and Ollama completed zero with the recorded configurations. The table below also gives correct jobs per minute and P95. <a href="https://github.com/flyinweb/evoninfer/blob/01bcdeceebb0be6b2790d86b2498b8996098d9e0/docs/evidence/macos-agent-peers.json">Source record</a></figcaption></figure>
 <h2>Start with the weight files</h2>
 <p>The December 10 peer trial paired llama.cpp b13104 with Ollama 0.40.21 on the 38-core GPU, 96 GiB M2 Max. Both used the same two Unsloth UD-Q4_K_M target shards and BF16 GGUF DFlash2 draft. Ollama imported the GGUF files. Its earlier native-format import attempt is recorded separately in the ledger and contributes no tickets to the chart.</p>
 <p>We reused the four seeds, four clients, 160-line reference directory and exact tool grader used for the MLX runs. The GGUF quantizer, embedded chat template and request adaptations differ from their MLX counterparts. Within the GGUF pair, llama.cpp used its portable chat request with server reasoning disabled. Ollama received its supported reasoning setting. This measures each complete integration as configured.</p>

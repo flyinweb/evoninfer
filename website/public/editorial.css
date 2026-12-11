@@ -407,3 +407,60 @@
     gap: 0.5rem;
   }
 }
+.post-permalink {
+  display: block;
+}
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #161d28;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 0.85rem;
+}
+.post-card .post-meta {
+  margin: 0.3rem 0 0.5rem;
+}
+.post-card .post-permalink:hover h3 {
+  color: var(--mint);
+}
+.article-body .evidence {
+  margin-top: 1.8rem;
+}
+.article-body figure a > img {
+  display: block;
+  cursor: zoom-in;
+}
+.post-meta a, .comparison-sections a {
+  color: var(--mint);
+}
+.comparison-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  margin: 1rem 0 2rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.comparison-guides {
+  margin-top: 1.4rem;
+}
+.study-table .workflow td {
+  text-align: left;
+}
+.reading-main > .desk > h2 {
+  margin-bottom: 1.2rem;
+}
+.reading-layout {
+  grid-template-areas: "figure contents" "story contents";
+  row-gap: 0;
+}
+.lead-visual { grid-area: figure; }
+.reading-story { grid-area: story; }
+.reading-layout > .contents { grid-area: contents; }
+@media (max-width: 760px) {
+  .reading-layout { grid-template-areas: "figure" "contents" "story"; }
+}

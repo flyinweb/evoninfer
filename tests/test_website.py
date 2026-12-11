@@ -752,3 +752,54 @@ def test_local_guides_and_changelog_are_readable_without_javascript(
             )
         finally:
             browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    ("engine", "width"), [("webkit", 390), ("chromium", 320)]
+)
+def test_mobile_comparison_figure_sources_and_crawlable_table(
+    website, engine, width
+):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = getattr(driver, engine).launch()
+        try:
+            page = browser.new_page(
+                viewport={"width": width, "height": 844},
+                java_script_enabled=False,
+            )
+            page.goto(website + "/blog/comparisons/")
+            page.get_by_role(
+                "navigation", name="Comparison evidence"
+            ).get_by_role("link", name="Documented workflows").click()
+            page.get_by_role(
+                "link", name="LM Studio vs EvonWork on a disconnected Mac"
+            ).click()
+            figure = page.locator("#evidence")
+            expect(figure).to_be_visible()
+            assert figure.locator("img").evaluate(
+                "img => img.complete && img.naturalWidth === 1280"
+            )
+            expect(figure.locator("figcaption a")).to_have_attribute(
+                "href", "https://lmstudio.ai/docs/app/offline"
+            )
+            assert (
+                figure.bounding_box()["y"]
+                < page.get_by_role(
+                    "navigation", name="On this page"
+                ).bounding_box()["y"]
+            )
+            expect(
+                page.get_by_role("rowheader", name="LM Studio")
+            ).to_be_visible()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            figure.get_by_role("link", name="Open full-size figure").click()
+            assert page.url.endswith("/assets/figures/offline-desktops.png")
+            page.go_back()
+            expect(page.locator("h1")).to_contain_text("LM Studio")
+        finally:
+            browser.close()

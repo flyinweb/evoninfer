@@ -1,0 +1,12 @@
+<article date="2026-12-11" basis="Measured on M2 Max">
+<h1>nanoattention vs oMLX on M2 Max with the cache off and on</h1>
+<p class="dek">oMLX completed more correct jobs per minute than default nanoattention in the December 10 trial. Enabling the upstream nanoattention cartridge cache changed the throughput ordering. oMLX still returned more correct final answers.</p>
+<figure class="evidence"><a href="/assets/figures/cache-omlx-dec10.png" aria-label="Open full-size figure"><img src="/assets/figures/cache-omlx-dec10.png" width="1280" height="720" alt="oMLX achieved 11.67 correct jobs per minute, against 3.24 for default nanoattention and 23.23 with its cache enabled."/></a><figcaption>The same 32 reference tickets ran at four clients. Each nanoattention result names its cache setting. <a href="https://github.com/flyinweb/evoninfer/blob/01bcdeceebb0be6b2790d86b2498b8996098d9e0/docs/evidence/macos-agent-peers.json">Original settings and cases</a></figcaption></figure>
+<h2>Compare repeatable work and the answers it produces</h2>
+<p>The 0.3.77 nanoattention adapter and oMLX 0.8.6rc1 used the same pinned Q4 MLX target and BF16 DFlash2 files. Four clients sent eight two-turn CI tickets per seed on the 38-core GPU, 96 GiB M2 Max. The ticket needed the exact tool observation in its final JSON. P95 includes failures.</p>
+<figure data-study="cache-omlx-dec10"></figure>
+<h2>Keep the cache setting attached to the number</h2>
+<p>Default nanoattention passed 25/32 at 3.24 correct jobs per minute. In the supplemental run with caching enabled it passed 26/32 at 23.23. oMLX passed 28/32 at 11.67. Its four failures occurred after the tool supplied the observation. Name the metric when choosing a profile. An operator who requires every ticket to pass would reject all three in this sample.</p>
+<p>The cache-enabled series followed the rotated trials, with a fresh cartridge directory for each seed. The operating-system file cache and thermal state could vary. This ledger measures complete configured servers. A causal claim about caching alone would require a fresh paired crossover against the cache-off configuration.</p>
+<p><a href="/blog/comparisons/evoninfer-and-cached-nanoattention/">Later paired EvonInfer and cached nanoattention trial</a> · <a href="/blog/comparisons/evoninfer-and-omlx-tail-latency/">oMLX tail latency and failure analysis</a></p>
+</article>

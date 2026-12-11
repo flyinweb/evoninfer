@@ -1,6 +1,7 @@
-<article date="2026-12-09">
+<article date="2026-12-09" published="2026-12-11">
 <h1>Preview 1 brings the whole workspace to an Apple silicon Mac</h1>
 <p class="dek">The first public EvonWork disk image ships the agent, inference engine and evaluation tools together. Model weights can be downloaded during setup or brought to a Mac that will stay offline.</p>
+<figure class="evidence"><a href="/assets/bot-refract.webp" aria-label="Open full-size figure"><img src="/assets/bot-refract.webp" width="1920" height="1080" alt="EvonBot workspace with a conversation and the model activity inspector." decoding="async"/></a><figcaption>Workspace capture archived with the Preview 1 source. The release notes also record the separate signed-app file-receipt and reload test. <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.1/docs/assets/bot-refract.png">Original source</a></figcaption></figure>
 <ul class="changes"><li>Bundled EvonBot, EvonInfer, their runtimes, the code grader and four evaluation datasets in a signed Apple silicon installer.</li><li>Added local setup with pinned Q4 weights, an optional DFlash2 draft and verification of existing snapshots.</li></ul>
 <h2>What arrives in the disk image</h2>
 <p>Open the signed DMG on an Apple silicon Mac running macOS 15 or later and drag EvonWork into Applications. The package contains the inference runtime, an isolated Python interpreter, EvonBot’s Node runtime and its native helpers. Installing the application or opening its workspace uses these bundled components. Developers who want to build EvonWork from source have a separate toolchain to install.</p>

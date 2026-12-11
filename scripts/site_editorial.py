@@ -1,7 +1,5 @@
 """Build the static engineering blog, version history and their homepage entries."""
 
-import hashlib
-import json
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -9,15 +7,16 @@ from datetime import date
 from html import escape
 from string import Template
 
+import site_metadata as meta
 from release_qualification import version
-from score_agent_trials import pool_trials
+from site_figures import study_data
 
-ORIGIN = "https://evonwork.vercel.app"
-REPO = "https://github.com/flyinweb/evoninfer"
+ORIGIN = meta.ORIGIN
+REPO = meta.REPO
 CATEGORIES = {
     "comparisons": (
         "Comparisons",
-        "Matched workloads, runtime settings and measured results on Mac.",
+        "Apple silicon comparisons with measured CI tickets, model-loader checks and documented workflows for local apps and servers.",
     ),
     "best-practices": (
         "Best practices",
@@ -43,6 +42,16 @@ class Post:
     summary: str
     changes: tuple
     body: tuple
+    published: date
+    modified: date
+    basis: str
+
+    @property
+    def figure(self):
+        """Return the primary evidence image used on cards and in search metadata."""
+        return next(n for n in self.body if n.get("class") == "evidence").find(
+            ".//img"
+        )
 
     @property
     def url(self):
@@ -102,6 +111,52 @@ def posts_from(directory):
             raise ValueError(
                 f"Missing link to the exact GitHub release in {path}"
             )
+        figures = article.findall("figure[@class='evidence']")
+        if len(figures) != 1:
+            raise ValueError(
+                f"Article needs one primary evidence figure: {path}"
+            )
+        for figure in article.findall("figure"):
+            if "data-study" in figure.attrib:
+                continue
+            img = figure.find(".//img")
+            caption = figure.find("figcaption")
+            if (
+                img is None
+                or not re.fullmatch(
+                    r"/assets/[a-z0-9./-]+\.(?:png|webp|jpg)",
+                    img.get("src", ""),
+                )
+                or ".." in img.get("src", "")
+                or not img.get("alt", "").strip()
+                or any(
+                    not img.get(k, "").isdigit() or int(img.get(k)) < 1
+                    for k in ("width", "height")
+                )
+                or not text_of(caption)
+                or caption.find("a[@href]") is None
+            ):
+                raise ValueError(
+                    f"Figure needs an image, dimensions, alt text, caption and source: {path}"
+                )
+        event_date = date.fromisoformat(article.attrib["date"])
+        published = date.fromisoformat(
+            article.get("published", event_date.isoformat())
+        )
+        modified = date.fromisoformat(
+            article.get("modified", published.isoformat())
+        )
+        basis = article.get("basis", "")
+        if modified < published or (
+            category == "releases" and published < event_date
+        ):
+            raise ValueError(f"Invalid publication history in {path}")
+        if category == "comparisons" and basis not in {
+            "Measured on M2 Max",
+            "Local loader check",
+            "Documented workflows",
+        }:
+            raise ValueError(f"Comparison needs its evidence basis in {path}")
         body = tuple(
             el
             for el in article
@@ -111,11 +166,14 @@ def posts_from(directory):
             Post(
                 category,
                 slug,
-                date.fromisoformat(article.attrib["date"]),
+                event_date,
                 title,
                 summary,
                 changes,
                 body,
+                published,
+                modified,
+                basis,
             )
         )
     if {p.category for p in posts} != set(CATEGORIES):
@@ -161,9 +219,17 @@ def time_label(value):
 
 def card(post):
     """Render a linked article summary with its publication date."""
+    img = post.figure
+    basis = " · " + post.basis if post.basis else ""
+    when = (
+        "Build released " + time_label(post.date)
+        if post.category == "releases"
+        else time_label(post.published)
+    )
     return (
-        f'<article class="post-card"><p class="post-meta">{time_label(post.date)}</p>'
-        f'<h3><a href="{post.url}">{escape(post.title)}</a></h3><p>{escape(post.summary)}</p></article>'
+        f'<article class="post-card"><a class="post-permalink" href="{post.url}">'
+        f'<img class="post-thumb" src="{escape(img.get("src"))}" width="{img.get("width")}" height="{img.get("height")}" alt="" loading="lazy" decoding="async"/>'
+        f'<h3>{escape(post.title)}</h3></a><p class="post-meta">{when}{basis}</p><p>{escape(post.summary)}</p></article>'
     )
 
 
@@ -193,7 +259,14 @@ def home_sections(posts):
         post = (
             releases_in(posts)[0]
             if category == "releases"
-            else next(p for p in posts if p.category == category)
+            else next(
+                p
+                for p in posts
+                if p.category == category
+                and (
+                    category != "comparisons" or p.basis == "Measured on M2 Max"
+                )
+            )
         )
         label = name + " · 100% local" if category == "best-practices" else name
         cards.append(
@@ -211,68 +284,8 @@ def home_sections(posts):
 
 
 def study_tables(root):
-    """Recompute the dated comparison tables from their pinned case-level evidence."""
-    directory = root / "docs/evidence"
-
-    def frozen(name, checksum):
-        raw = (directory / name).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != checksum:
-            raise ValueError(
-                f"The dated article needs the original study: {name}"
-            )
-        return json.loads(raw)
-
-    peers = frozen(
-        "macos-agent-peers.json",
-        "93ada44e3a4091af150298cb88177a5449a2b74acd45e5ccd4ec9d65f47dde3c",
-    )
-    native = frozen(
-        "m2max-candidate-release-source-timing.json",
-        "fb6d65e7d79e8832f872d36c1f11e71bc09a92acf4ce7ad5cc9fb6089ee64548",
-    )
-    reference = json.loads((directory / "qualified-agents.json").read_bytes())
-    workload = peers["workload"]
-
-    def peer(name):
-        trials = [
-            dict(
-                t,
-                clients=workload["clients"],
-                jobs=workload["jobs_per_seed"],
-                reference_lines=workload["reference_lines"],
-            )
-            for t in peers["arms"][name]["seeds"]
-        ]
-        return pool_trials(trials, reference)
-
-    paired = [t for t in native["trials"] if t["seed"] in workload["seeds"]]
-
-    def arm(key):
-        return pool_trials([t[key] for t in paired], reference)
-
-    studies = {
-        "native-dec11": (
-            "December 11, 2026 · Development seeds",
-            [
-                ("EvonInfer throughput source build", arm("fused")),
-                ("nanoattention 0.3.77 · cache on", arm("stock")),
-            ],
-        ),
-        "omlx-dec10": (
-            "December 10, 2026 · MLX target and draft",
-            [
-                ("EvonInfer 0.1.0 packaged engine", peer("evon")),
-                ("oMLX 0.8.6rc1", peer("omlx")),
-            ],
-        ),
-        "gguf-dec10": (
-            "December 10, 2026 · GGUF target and draft",
-            [
-                ("llama.cpp b13104", peer("llama")),
-                ("Ollama 0.40.21", peer("ollama")),
-            ],
-        ),
-    }
+    """Render machine-readable numbers alongside the visible evidence figures."""
+    studies = study_data(root)
     tables = {}
     for key, (caption, rows) in studies.items():
         cells = "".join(
@@ -307,6 +320,7 @@ def category_nav(active):
 
 def article_content(post, tables):
     """Render article sections, local anchors and a reading navigation."""
+    lead = ""
     sections = []
     contents = []
     ids = set()
@@ -325,21 +339,33 @@ def article_content(post, tables):
             sections.append(f'<h2 id="{anchor}">{escape(label)}</h2>')
             contents.append(f'<a href="#{anchor}">{escape(label)}</a>')
         else:
-            sections.append(
-                ET.tostring(node, encoding="unicode", method="html").strip()
-            )
+            markup = ET.tostring(
+                node, encoding="unicode", method="html"
+            ).strip()
+            if node.get("class") == "evidence":
+                lead = markup.replace("<figure ", '<figure id="evidence" ', 1)
+                continue
+            if node.tag == "table":
+                markup = '<div class="study-table">' + markup + "</div>"
+            sections.append(markup)
     name = CATEGORIES[post.category][0]
-    date_label = "Released" if post.category == "releases" else "Published"
     if post.category == "releases":
         sections.append(
             f'<p class="release-links"><a href="/changelog/#{post.slug}">View this changelog entry</a></p>'
         )
+    byline = f'<a href="{REPO}">EvonWork project</a> · Published {time_label(post.published)}'
+    if post.category == "releases":
+        byline += f" · Build released {time_label(post.date)} UTC"
+    if post.basis:
+        byline += f" · {escape(post.basis)}"
+    if post.modified > post.published:
+        byline += f" · Updated {time_label(post.modified)}"
     return (
         f'<nav class="crumbs" aria-label="Breadcrumb"><a href="/blog/">Blog</a><span aria-hidden="true">/</span><a href="/blog/{post.category}/">{name}</a></nav>'
-        f'<header class="reading-title"><p class="post-meta">{date_label} {time_label(post.date)}</p>'
-        f'<h1>{escape(post.title)}</h1><p class="reading-dek">{escape(post.summary)}</p></header>'
-        f'<div class="reading-layout"><article class="article-body" aria-label="{escape(post.title, quote=True)}">{"".join(sections)}</article>'
-        f'<nav class="contents" aria-label="On this page"><h2>On this page</h2>{"".join(contents)}</nav></div>'
+        f'<article id="article" aria-labelledby="reading-heading"><header class="reading-title"><p class="post-meta">{byline}</p>'
+        f'<h1 id="reading-heading">{escape(post.title)}</h1><p class="reading-dek">{escape(post.summary)}</p></header>'
+        f'<div class="reading-layout"><div class="article-body lead-visual">{lead}</div><div class="article-body reading-story">{"".join(sections)}</div>'
+        f'<nav class="contents" aria-label="On this page"><h2>On this page</h2>{"".join(contents)}</nav></div></article>'
     )
 
 
@@ -351,7 +377,7 @@ def pages(root, posts):
     tables = study_tables(root)
     outputs = {}
 
-    def add(url, title, description, content, *, article=False):
+    def add(url, title, description, content, *, post=None, items=()):
         nav = []
         for href, label in (("/blog/", "Blog"), ("/changelog/", "Changelog")):
             current = (
@@ -362,11 +388,26 @@ def pages(root, posts):
                 )
             )
             nav.append(f'<a href="{href}"{current}>{label}</a>')
+        image = (post or (items[0] if items else posts[0])).figure
         outputs[url] = template.substitute(
             title=escape(title),
             description=escape(description, quote=True),
             canonical=ORIGIN + url,
-            kind="article" if article else "website",
+            kind="article" if post else "website",
+            sharing=meta.image_tags(
+                image.get("src"),
+                image.get("alt"),
+                image.get("width"),
+                image.get("height"),
+            ),
+            structured=meta.reading_graph(
+                url,
+                title,
+                description,
+                post=post,
+                items=items,
+                category=CATEGORIES[post.category][0] if post else "",
+            ),
             navigation="".join(nav),
             content=content,
         )
@@ -377,13 +418,15 @@ def pages(root, posts):
             post.title,
             post.summary,
             article_content(post, tables),
-            article=True,
+            post=post,
         )
     groups = {}
+    ordered_posts = []
     for key, (name, description) in CATEGORIES.items():
         collection = [p for p in posts if p.category == key]
         if key == "releases":
             collection = releases_in(collection)
+        ordered_posts.extend(collection)
         cards = (
             '<div class="article-grid">'
             + "".join(card(p) for p in collection)
@@ -393,13 +436,33 @@ def pages(root, posts):
             f'<section class="desk" aria-labelledby="desk-{key}"><div class="desk-heading">'
             f'<h2 id="desk-{key}"><a href="/blog/{key}/">{name}</a></h2></div>{cards}</section>'
         )
+        category_content = cards
+        category_items = collection
+        if key == "comparisons":
+            headings = (
+                ("measured", "Measured on M2 Max"),
+                ("loader", "Local loader check"),
+                ("workflows", "Documented workflows"),
+            )
+            category_content = (
+                '<nav class="comparison-sections" aria-label="Comparison evidence">'
+                + "".join(f'<a href="#{k}">{name}</a>' for k, name in headings)
+                + "</nav>"
+            )
+            category_items = []
+            for section, label in headings:
+                selected = [p for p in collection if p.basis == label]
+                category_items.extend(selected)
+                selections = "".join(card(p) for p in selected)
+                category_content += f'<section class="desk"><h2 id="{section}">{label}</h2><div class="article-grid">{selections}</div></section>'
         add(
             f"/blog/{key}/",
             name,
             description,
             f'<header class="index-title"><h1>{name}</h1><p>{description}</p></header>'
             + category_nav(key)
-            + cards,
+            + category_content,
+            items=category_items,
         )
     intro = "Mac runtime comparisons, guides to 100% local operation and detailed notes for every EvonWork release."
     add(
@@ -409,6 +472,7 @@ def pages(root, posts):
         f'<header class="index-title"><h1>Blog</h1><p>{intro}</p></header>'
         + category_nav("")
         + "".join(groups.values()),
+        items=ordered_posts,
     )
     intro = "Release history for the EvonWork Mac client. Dates are in UTC."
     add(
@@ -419,17 +483,83 @@ def pages(root, posts):
         + '<div class="release-list">'
         + "".join(release_row(p, full=True) for p in releases_in(posts))
         + "</div>",
+        items=releases_in(posts),
     )
-    locs = (
-        "<url><loc>" + ORIGIN + path + "</loc></url>"
-        for path in sorted(("/", "/discord/", *outputs))
+    contact = (root / "website/discord.html.in").read_text()
+    outputs["/discord/"] = contact.replace(
+        "<!-- contact metadata -->",
+        meta.image_tags(meta.SOCIAL, meta.SOCIAL_ALT, 1200, 630)
+        + meta.contact_graph(),
     )
-    outputs["/sitemap.xml"] = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "\n".join(locs)
+    outputs["/sitemap.xml"] = sitemap(posts, outputs)
+    outputs["/blog/feed.xml"] = rss(posts)
+    outputs["/llms.txt"] = reading_index(posts)
+    return outputs
+
+
+def sitemap(posts, outputs):
+    """List public HTML routes and their article images, with genuine editorial dates."""
+    by_url = {p.url: p for p in posts}
+    urls = []
+    for route in sorted(("/", *outputs)):
+        row = "<url><loc>" + escape(meta.absolute(route)) + "</loc>"
+        if route in by_url:
+            post = by_url[route]
+            row += f"<lastmod>{post.modified.isoformat()}</lastmod>"
+            for node in post.body:
+                for img in node.iter("img"):
+                    row += (
+                        "<image:image><image:loc>"
+                        + escape(meta.absolute(img.get("src")))
+                        + "</image:loc></image:image>"
+                    )
+        urls.append(row + "</url>")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+        + "\n".join(urls)
         + "\n</urlset>\n"
     )
-    return outputs
+
+
+def rss(posts):
+    """Syndicate the actual article publication day, distinct from a backfilled release date."""
+    rows = []
+    for p in sorted(posts, key=lambda p: p.published, reverse=True):
+        url = meta.absolute(p.url)
+        rows.append(
+            f'<item><title>{escape(p.title)}</title><link>{url}</link><guid isPermaLink="true">{url}</guid><dc:date>{p.published.isoformat()}</dc:date><category>{CATEGORIES[p.category][0]}</category><description>{escape(p.summary)}</description></item>'
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>EvonWork Blog</title><link>'
+        + ORIGIN
+        + "/blog/</link><description>Local Mac AI comparisons, practices and releases.</description><language>en</language>\n"
+        + "\n".join(rows)
+        + "\n</channel></rss>\n"
+    )
+
+
+def reading_index(posts):
+    """Offer a plain-text map to the same publicly visible pages and their evidence."""
+    lines = [
+        "# EvonWork",
+        "",
+        "> An open-source local AI workspace for Apple silicon. EvonBot works with local files. EvonInfer serves the pinned Qwen model.",
+        "",
+        f"- [Mac runtime measurements]({ORIGIN}/#mac-runtimes): Read the build, date, client count and grading denominator for each workload.",
+        f"- [Mac release history]({ORIGIN}/changelog/)",
+        f"- [December 10 M2 Max peer trial]({REPO}/blob/01bcdeceebb0be6b2790d86b2498b8996098d9e0/docs/evidence/macos-agent-peers.json) with per-ticket settings, timing and verdicts.",
+        f"- [Blog feed]({ORIGIN}/blog/feed.xml)",
+        f"- [Project source]({REPO})",
+    ]
+    for key, (name, _) in CATEGORIES.items():
+        lines.extend(["", "## " + name, ""])
+        for p in posts:
+            if p.category == key:
+                basis = " (" + p.basis + ")" if p.basis else ""
+                lines.append(
+                    f"- [{p.title}]({meta.absolute(p.url)}){basis}. {p.summary}"
+                )
+    return "\n".join(lines) + "\n"
 
 
 def repo_changelog(path, posts):
