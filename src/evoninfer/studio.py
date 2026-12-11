@@ -247,6 +247,11 @@ class StudioHandler(Handler):
                 raise ValueError("Choose Work or Server")
             store.set("studio_mode", mode)
             return {"mode": mode}
+        if route == "/api/settings/workspace-guide" and method == "POST":
+            if self.body(1024).get("seen") is not True:
+                raise ValueError("Expected a completed workspace guide")
+            store.set("workspace_guide_seen", True)
+            return {"seen": True}
         if route == "/api/settings/tone" and method == "POST":
             tone = self.body(1024).get("tone")
             if tone not in ("dark", "light", "system"):
@@ -330,6 +335,9 @@ class StudioHandler(Handler):
                     **preferences.read(store),
                     "material": store.setting("workspace_material", "system"),
                     "mode": store.setting("studio_mode", "bot"),
+                    "workspace_guide_seen": store.setting(
+                        "workspace_guide_seen"
+                    ),
                     "tone": store.setting("workspace_tone", "dark"),
                     "defaults": preferences.defaults(),
                     "keys": keys.catalog(store)

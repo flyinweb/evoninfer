@@ -1,5 +1,18 @@
 # Operating EvonInfer
 
+## Move between Work and Server
+
+The two controls in the upper left stay in place throughout EvonWork.
+Choose **Work** to chat with EvonBot and work with files. Choose **Server**
+to run a model, manage keys or inspect requests. Returning to Work restores
+the open conversation and its draft. Returning to Server opens the last
+section you visited in that window.
+
+The first-visit guide lets you open either workspace or choose **Skip**.
+On Mac, press **⌘1** for Work or **⌘2** for Server. Replay the introduction
+from **Help → Work and Server Guide**. In the browser, use the guide button
+in Work or **Server → Quick start → Workspace guide**.
+
 ## Choose a local model configuration
 
 Open **Model setup**, choose an action and review the pinned files before confirming. A running service can be tested in place. [Setup, storage choices and recovery](model-setup.md)

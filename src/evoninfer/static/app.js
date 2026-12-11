@@ -79,7 +79,36 @@ function errors(e) {
   } else notice(e.message);
 }
 const botSurface = document.getElementById('bot-surface');
+const workspaceGuide = document.getElementById('workspace-guide');
+const guideKey = 'evon-workspace-guide-v1';
+new ResizeObserver(() => {
+  document.body.style.setProperty(
+    '--guide-height',
+    workspaceGuide.offsetHeight + 'px',
+  );
+}).observe(workspaceGuide);
+
+function dismissWorkspaceGuide() {
+  if (workspaceGuide.hidden) return;
+  workspaceGuide.hidden = true;
+  if (nativeMode) {
+    // The Mac sidecar gets a different localhost origin on each launch.
+    api('settings/workspace-guide', 'POST', { seen: true }).catch(errors);
+  } else {
+    localStorage.setItem(guideKey, 'seen');
+  }
+}
+function showWorkspaceGuide() {
+  workspaceGuide.hidden = false;
+  workspaceGuide
+    .querySelector('[data-id="' + (s.page === 'bot' ? 'bot' : 'server') + '"]')
+    .focus();
+}
 function bindLens() {
+  nativeMode?.postMessage({
+    mode: s.page === 'bot' ? 'bot' : 'server',
+    inspector: s.page === 'playground' || (s.page === 'bot' && !!s.bot?.ready),
+  });
   attachLens(
     document.querySelector(
       s.page === 'bot' ? '#bot-inspector' : '#pg-inspector',
@@ -90,7 +119,6 @@ function bindLens() {
 function render() {
   const inBot = s.page === 'bot';
   document.body.dataset.mode = inBot ? 'bot' : 'server';
-  nativeMode?.postMessage(document.body.dataset.mode);
   document.querySelector('.skip').href = inBot ? '#bot-surface' : '#main';
   main.hidden = inBot;
   botSurface.hidden = !inBot;
@@ -201,6 +229,7 @@ async function refreshUsage() {
       ?.focus({ preventScroll: true });
 }
 function navigate(page, push = true) {
+  dismissWorkspaceGuide();
   if (page !== 'bot' && !Object.hasOwn(pages, page))
     page = s.settings?.mode === 'server' ? 'playground' : 'bot';
   const mode = page === 'bot' ? 'bot' : 'server';
@@ -290,7 +319,21 @@ async function act(action, id, el) {
     navigate('settings');
     return;
   }
-  if (action === 'switch-mode') {
+  if (action === 'workspace-guide') {
+    showWorkspaceGuide();
+    return;
+  }
+  if (action === 'dismiss-workspace-guide') {
+    dismissWorkspaceGuide();
+    (nativeMode
+      ? s.page === 'bot'
+        ? botSurface
+        : main
+      : document.querySelector('.mode-switch [aria-pressed="true"]')
+    ).focus({ preventScroll: true });
+    return;
+  }
+  if (action === 'switch-mode' || action === 'guide-mode') {
     navigate(id === 'bot' ? 'bot' : s.serverPage);
     return;
   }
@@ -312,6 +355,7 @@ async function act(action, id, el) {
     return;
   }
   if (action === 'bot-open') {
+    dismissWorkspaceGuide();
     await openBot(s, api, bindLens);
     return;
   }
@@ -774,6 +818,7 @@ document.addEventListener('submit', async (e) => {
   }
 });
 window.addEventListener('evoninfer-settings', () => navigate('settings'));
+window.addEventListener('evon-workspace-guide', showWorkspaceGuide);
 window.addEventListener('evon-workspace-mode', (event) => {
   if (event.detail === 'bot' || event.detail === 'server')
     navigate(event.detail === 'bot' ? 'bot' : s.serverPage);
@@ -787,6 +832,10 @@ window.matchMedia('(max-width: 759px)').addEventListener('change', () => {
   document.querySelector('.mobilemenu')?.setAttribute('aria-expanded', 'false');
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !workspaceGuide.hidden && !modal.open) {
+    act('dismiss-workspace-guide').catch(errors);
+    return;
+  }
   if (
     e.key === 'Escape' &&
     !modal.open &&
@@ -839,6 +888,11 @@ async function start() {
     if (hash !== 'bot') s.serverPage = hash;
   }
   await sync();
+  if (!s.deepLink || s.page === 'bot') {
+    workspaceGuide.hidden = nativeMode
+      ? !!s.settings.workspace_guide_seen
+      : localStorage.getItem(guideKey) === 'seen';
+  }
   if (s.page === 'setup') await onboarding.open(s, { api, render, notice });
   setInterval(() => {
     if (!document.hidden) sync(false).catch(() => {});
