@@ -1,0 +1,45 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-four-client-agent-shared-owner-warmup",
+  "baseline": "Compare the existing serial service and the reviewed four-queue service. They use the same worker, weights, verified argument policy, semantic prefix, single process and strict archive as the private-HTTP study.",
+  "change": "Warm the shared native model once after the worker starts. An already warmed worker passes its advertised prefix-boundary support to a new private lane. Preserve every conversation, mutable cache and sampling state on its own lane. Do not preload a measured prompt.",
+  "hypothesis": "The first four real requests currently include three independent synthetic 64-token prefill and four-token decode warmups. If a single owner warmup and the shared Metal archive suffice, removing these competing commands can shorten cold and complete jobs without changing outputs or prefix reuse.",
+  "metric": "Record per-arm end-to-end rate, ticket P95, all graded calls and output token hashes, every native warmup including its request ID, comparable prefix hits, overlap, peak memory and outside load. Compare the candidate to both fresh controls.",
+  "controls": "Use the same immutable native worker as the completed private-HTTP screen. For seed 1217 run serial, private lane warmups, then owner warmup. For 28301 reverse that order. Each fresh home gets the normal 42 warmup, eight tickets, four clients, 160 lines, 16384 context and the same scope and seed as the frozen reference.",
+  "decision_rule": "Advance only if all six external warmups and all 48 tickets pass, both seed pairs beat each fresh control by at least 5 percent, neither ticket P95 regresses, all measured native output token trajectories match, all three services restore the same number of static tokens, and all arms pass the outside-load and pressure rules with zero archive misses. Require exactly one native initialization warmup per owner and zero such frames inside its measured tickets, and overlapping private queues in one native process. No headline or 40 percent claim from this screen.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "queue_patch": "scripts/experiments/m2max_http_queues.patch",
+    "queues": "scripts/experiments/m2max_http_queues.zig",
+    "adapter": "scripts/experiments/private_http_queues.py",
+    "driver": "scripts/measure_m2_http_queues.py",
+    "proposal": "scripts/experiments/verified_argument.py",
+    "grader": "src/evoninfer/benchmark.py",
+    "service": "scripts/measure_m2_agent.py",
+    "frozen": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "native_reference": "docs/performance/experiments/m2max-cross-slot-tool-jobs/attempts/20261211T203234Z-4be0c8f8/cases.json",
+    "http_reference": "docs/performance/experiments/m2max-private-http-queues/attempts/20261211T205942Z-8624fd5c/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_http_queues.py",
+    "--owner-warmup",
+    "--output",
+    "{output}"
+  ]
+}
