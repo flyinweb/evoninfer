@@ -53,6 +53,11 @@ def main():
         help="Observe actual speculative forward widths on the HTTP lanes",
     )
     parser.add_argument(
+        "--ready-prefix",
+        action="store_true",
+        help="Group already-waiting private prompt suffixes on one Metal submission",
+    )
+    parser.add_argument(
         "--wide-terminal",
         action="store_true",
         help="Extend the verified full tool-call tape to at most 48 target rows",
@@ -154,6 +159,8 @@ def main():
         parser.error(
             "The submission and route probes each require the ordinary prefill clock"
         )
+    if args.ready_prefix and not args.http_queues:
+        parser.error("--ready-prefix requires private HTTP queues")
     if args.verify_readiness and not args.http_queues:
         parser.error("--verify-readiness requires --http-queues")
     if args.wide_terminal and not args.terminal_pair:
@@ -362,6 +369,18 @@ def main():
                         patches.append("m2max_terminal_pair.patch")
                     if args.wide_terminal:
                         patches.append("m2max_wide_tool_hint.patch")
+                    if args.ready_prefix:
+                        patches.append("m2max_ready_prefix.patch")
+                        shutil.copyfile(
+                            directory / "m2max_ready_prefix.zig",
+                            native / "src/mega/evon_ready_prefix.zig",
+                        )
+                        with (native / "src/metal.m").open("a") as bridge:
+                            bridge.write(
+                                (
+                                    directory / "m2max_ready_prefix.inc"
+                                ).read_text()
+                            )
                     shutil.copyfile(
                         directory / "m2max_http_queues.zig",
                         native / "src/mega/evon_http_queues.zig",

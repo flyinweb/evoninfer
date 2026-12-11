@@ -1,0 +1,93 @@
+--- a/native/nanoattention/src/mega/evon_http_queues.zig
++++ b/native/nanoattention/src/mega/evon_http_queues.zig
+@@ -39,5 +39,5 @@
+ }
+ 
+-const Restore = struct {
++pub const Restore = struct {
+     position: usize,
+     reused: usize,
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -396,4 +396,5 @@
+     moe_verify_mode: u32 = 0,
+     last_bucket_pairs: u32 = 0,
++    ready_prefix_encode: bool = false,
+     /// Stock verbatim history proposals can verify and roll back sixteen rows.
+     pub const default_gdn_tape_rows: u32 = 16;
+@@ -2661,5 +2662,9 @@
+         }
+         const t_encoded = io.now() catch 0; // decode climb 2
+-        if (trace == null and self.tap == null) {
++        if (self.ready_prefix_encode) {
++            // The draft reads captured target features in the same concurrent encoder.
++            const bridge = struct { extern "c" fn fm_ready_prefix_barrier(*anyopaque) void; };
++            bridge.fm_ready_prefix_barrier(self.ctx.handle);
++        } else if (trace == null and self.tap == null) {
+             if (!wait_finish) {
+                 try gpu.flushAsync(self.ctx);
+--- a/native/nanoattention/src/mega/dflash2.zig
++++ b/native/nanoattention/src/mega/dflash2.zig
+@@ -2373,5 +2373,5 @@
+                 try target.forward(chunk, req_out);
+                 self.ctx_pos = @intCast(cap_start);
+-                try self.commitContext(target.ctx, rows, true);
++                try self.commitContext(target.ctx, rows, !target.ready_prefix_encode);
+             }
+             dispatches += target.last.dispatches;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -9,4 +9,5 @@
+ const kv_cartridge = @import("kv_cartridge.zig");
+ const queues = @import("evon_http_queues.zig");
++const ready = @import("evon_ready_prefix.zig");
+ const Slots = @import("conversation_slots.zig").Slots;
+ const sample_mod = @import("sample.zig");
+@@ -109,4 +110,10 @@
+     static_prefix_reused: usize = 0,
+     http_queue_lane: ?u8 = null,
++    ready_prefix_id: u64 = 0,
++    ready_prefix_lanes: usize = 0,
++    ready_prefix_submits: u64 = 0,
++    ready_prefix_misses: u32 = 0,
++    ready_prefix_rows: usize = 0,
++    ready_prefix_times: [4]f64 = @splat(0),
+     verify_rounds: ?[]const dflash2.VerifyRound = null,
+     verify_trace_dropped: usize = 0,
+@@ -449,7 +456,19 @@
+     var cached_prefix: usize = 0;
+     var lane_disk_tokens: usize = 0;
++    var grouped: ?ready.Result = null;
+     if (draft) |d| {
+         const PrefixCache = @import("prompt_prefix.zig").Cache;
+         const first = PrefixCache.firstBlock(primary.batch);
++        if (queues.shared) |owner| {
++            if (vis_stream == null and request.static_prefix != 0)
++                grouped = try ready.prefill(owner, engine, d, prompt_tokens, request.prefix_scope, request.static_prefix, request.prefix_boundary);
++        }
++        if (grouped) |result| {
++            cached_prefix = result.restored.reused;
++            lane_disk_tokens = result.restored.disk_tokens;
++            dispatches += result.restored.dispatches + result.prefill.dispatches;
++            forwards += result.restored.forwards + result.prefill.forwards;
++            row = result.prefill.last_row;
++        } else {
+         var split: usize = 0;
+         if (queues.shared) |owner| {
+@@ -490,4 +509,5 @@
+         forwards += pf.forwards;
+         row = pf.last_row;
++        }
+     } else {
+         var i: usize = 0;
+@@ -711,4 +731,10 @@
+         break :response .{
+         .http_queue_lane = queues.index,
++        .ready_prefix_id = if (grouped) |g| g.id else 0,
++        .ready_prefix_lanes = if (grouped) |g| g.lanes else 0,
++        .ready_prefix_submits = if (grouped) |g| g.submissions else 0,
++        .ready_prefix_misses = if (grouped) |g| g.archive_misses else 0,
++        .ready_prefix_rows = if (grouped) |g| g.rows else 0,
++        .ready_prefix_times = if (grouped) |g| .{g.arrived, g.prefix_ready, g.encode_start, g.complete} else @splat(0),
+         .verify_rounds = if (tracing) verify_trace.rounds[0..verify_trace.len] else null,
+         .verify_trace_dropped = verify_trace.dropped,
