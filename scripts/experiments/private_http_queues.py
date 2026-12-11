@@ -114,6 +114,9 @@ class Owner:
 
     def __init__(self):
         self.lock = threading.Lock()
+        self.warm_lock = threading.Lock()
+        self.warmed_process = None
+        self.prefix_boundary_supported = False
         self.process = None
         self.channels = []
         self.resources = ExitStack()
@@ -195,6 +198,8 @@ class Owner:
                 self.resources.close()
                 self.channels = []
                 self.process = None
+                self.warmed_process = None
+                self.prefix_boundary_supported = False
 
 
 class LaneSession(backend.LoggedSession):
@@ -204,12 +209,24 @@ class LaneSession(backend.LoggedSession):
         super().__init__(*args, **kwargs)
         self.owner, self.lane = owner, lane
         self.socket = None
+        self.prefix_pool = None
 
     def __enter__(self):
         self.socket, self.process = self.owner.channel(self.lane, self.command)
         return self
 
     def request(self, payload, *, on_token=None):
+        if (
+            self.prefix_pool is not None
+            and self.owner.prefix_boundary_supported
+            and self.prefix_pool.semantic_checkpoints
+            and payload.get("static_prefix")
+            and not payload.get("prefix_boundary")
+        ):
+            # Use the owning slot's plan. Only the protocol capability is shared.
+            _, _, boundary = self.prefix_pool.prefix_plan[payload["slot"]]
+            if 0 < boundary <= payload["static_prefix"]:
+                payload = dict(payload, prefix_boundary=boundary)
         result = super().request(payload, on_token=on_token)
         if result["id"] != payload["id"]:
             raise RuntimeError("Native reply has the wrong request ID")
@@ -227,6 +244,24 @@ class LaneSession(backend.LoggedSession):
 
 
 SerialPool = sessions.ConversationPool
+
+
+class OwnerWarmBackend(backend.LocalBackend):
+    """Warm an actual child once and propagate only its protocol capability."""
+
+    def _warm(self):
+        view = self.worker
+        transport = view.transport
+        owner = transport.owner
+        with owner.warm_lock:
+            if owner.warmed_process is not owner.process:
+                super()._warm()
+                owner.prefix_boundary_supported = bool(
+                    view.pool.memory.get("supports_prefix_boundary")
+                )
+                owner.warmed_process = owner.process
+            transport.prefix_pool = view.pool
+            view.pool.warmed_worker = transport
 
 
 class ParallelPool:
@@ -323,6 +358,8 @@ class ParallelPool:
         self.owner.close(graceful=not self.active)
 
 
-def install():
+def install(*, owner_warmup=False):
     """Select the experimental adapter only in this research server process."""
     sessions.ConversationPool = ParallelPool
+    if owner_warmup:
+        backend.LocalBackend = OwnerWarmBackend

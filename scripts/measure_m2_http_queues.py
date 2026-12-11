@@ -28,6 +28,7 @@ from evoninfer.store import Store
 
 CONTROL = "serial-http"
 CANDIDATE = "private-http"
+OWNER_WARM = "owner-warm-http"
 STUDY = gate.ROOT / "docs/performance/experiments/m2max-private-http-queues"
 SEQUENCE = (
     (1217, CONTROL),
@@ -98,7 +99,11 @@ def instrument():
 
 def server(command, env, log):
     """Launch a fresh private service with only the requested experimental policy."""
-    if command[2] != "--serve" or command[3] not in (CONTROL, CANDIDATE):
+    if command[2] != "--serve" or command[3] not in (
+        CONTROL,
+        CANDIDATE,
+        OWNER_WARM,
+    ):
         raise ValueError("Unexpected HTTP queue profile")
     clean = {k: v for k, v in env.items() if not k.startswith("EVON_M2_")}
     clean.update(
@@ -176,13 +181,15 @@ def bind(arm, frozen):
         raise ValueError("A native request failed")
     timed = [f for f in frames if f["prefill_forwards"] or f["output_tokens"]]
     if any(
-        (f["http_queue_lane"] is not None) != (arm["profile"] == CANDIDATE)
+        (f["http_queue_lane"] is not None) != (arm["profile"] != CONTROL)
         for f in timed
     ):
         raise ValueError("Service did not use the recorded queue profile")
     return dict(
         **overlap(timed),
         http_turns=len(ids),
+        native_warmups=sum(f["native_id"] == 0 for f in arm["frames"]),
+        timed_warmups=sum(f["native_id"] == 0 for f in frames),
         total_queue_s=sum(t["queue_ms"] for t in traces.values()) / 1000,
         root_tokens_reused=sum(f["static_prefix_reused"] for f in timed),
         max_metal_bytes=max(f["metal_allocated_bytes"] for f in timed),
@@ -225,7 +232,9 @@ def run_arm(arm, build, frozen, checkpoint):
             log = home / "service.log"
             if log.is_file():
                 arm["diagnostics"] = [
-                    line[:300]
+                    line.split(", preset=")[0]
+                    if line.startswith("nano:")
+                    else line[:300]
                     for line in log.read_text(errors="replace").splitlines()
                     if line.startswith(
                         ("nano:", "Session failed:", "HTTP lane ", "error:")
@@ -263,13 +272,56 @@ def pair(control, candidate):
     )
 
 
+def owner_pair(control, candidate):
+    """Check initialization count and the ordered native token hashes for every turn."""
+
+    def trajectories(arm):
+        by_id = {}
+        for f in arm["frames"]:
+            if f["request_id"] and f["native_id"] and f.get("output_tokens"):
+                by_id.setdefault(f["request_id"], []).append(f["output_sha256"])
+        return {
+            (case["index"], turn): by_id[r["id"]]
+            for case in arm["trial"]["cases"]
+            for turn, r in enumerate(case["requests"])
+        }
+
+    compared = pair(control, candidate)
+    before, after = trajectories(control), trajectories(candidate)
+    compared.update(
+        control=control["profile"],
+        changed_output_turns=[
+            list(k) for k in sorted(before) if before[k] != after[k]
+        ],
+        same_cached_tokens=control["timing"]["root_tokens_reused"]
+        == candidate["timing"]["root_tokens_reused"],
+    )
+    expected = 1 if control["profile"] == CONTROL else 4
+    compared["advance"] = bool(
+        compared["advance"]
+        and len(before) == len(after) == 16
+        and not compared["changed_output_turns"]
+        and compared["same_cached_tokens"]
+        and candidate["timing"]["native_warmups"] == 1
+        and candidate["timing"]["timed_warmups"] == 0
+        and control["timing"]["native_warmups"] == expected
+    )
+    return compared
+
+
 def main():
-    """Measure the four preregistered arms on the authenticated local machine."""
+    """Measure the preregistered schedule on the authenticated local machine."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--owner-warmup", action="store_true")
     args = parser.parse_args()
     build = Path(os.environ["EVON_LAYOUT_BUILD"])
-    plan = json.loads((STUDY / "plan.json").read_bytes())
+    study = (
+        STUDY.with_name("m2max-http-owner-warmup")
+        if args.owner_warmup
+        else STUDY
+    )
+    plan = json.loads((study / "plan.json").read_bytes())
     reference, receipt = reviewed(
         gate.ROOT / plan["inputs"]["native_reference"]
     )
@@ -298,11 +350,23 @@ def main():
         pairs=[],
         advance=False,
     )
+    if args.owner_warmup:
+        previous, _ = reviewed(gate.ROOT / plan["inputs"]["http_reference"])
+        if previous["worker_sha256"] != report["worker_sha256"]:
+            raise ValueError(
+                "The owner warmup must use the previously tested native worker"
+            )
     checkpoint = partial(save, args.output, report)
     checkpoint()
     verify_models(config.model_path("target"), config.model_path("draft"))
     agent.server = server
-    for seed, profile in SEQUENCE:
+    order = SEQUENCE
+    if args.owner_warmup:
+        profiles = (CONTROL, CANDIDATE, OWNER_WARM)
+        order = [(1217, p) for p in profiles] + [
+            (28301, p) for p in reversed(profiles)
+        ]
+    for seed, profile in order:
         wait_idle()
         arm = dict(
             seed=seed, profile=profile, outside_cpu={}, warmup_passed=None
@@ -325,6 +389,11 @@ def main():
             report["pairs"].append(
                 dict(seed=seed, advance=False, incomplete=True)
             )
+        elif args.owner_warmup:
+            for name in (CONTROL, CANDIDATE):
+                report["pairs"].append(
+                    owner_pair(by_profile[name], by_profile[OWNER_WARM])
+                )
         else:
             report["pairs"].append(
                 pair(by_profile[CONTROL], by_profile[CANDIDATE])
@@ -338,9 +407,9 @@ if __name__ == "__main__":
         from evoninfer.cli import main as cli
 
         instrument()
-        if sys.argv[2] == CANDIDATE:
+        if sys.argv[2] in (CANDIDATE, OWNER_WARM):
             from experiments.private_http_queues import install
 
-            install()
+            install(owner_warmup=sys.argv[2] == OWNER_WARM)
         raise SystemExit(cli(sys.argv[3:]))
     main()

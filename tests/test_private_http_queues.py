@@ -9,8 +9,15 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from experiments.private_http_queues import Admission, LaneSession, Owner  # noqa: E402
+from experiments.private_http_queues import (  # noqa: E402
+    Admission,
+    LaneSession,
+    Owner,
+    OwnerWarmBackend,
+)
 from measure_m2_http_queues import overlap  # noqa: E402
+
+from evoninfer.engine.backend import LocalBackend  # noqa: E402
 
 
 def payload(name):
@@ -92,6 +99,38 @@ for thread in threads: thread.join()
     finally:
         owner.close(True)
     assert proc.returncode == 0 and owner.process is None
+
+
+def test_owner_warmup_retries_failed_initialization_and_restarts(monkeypatch):
+    owner = Owner()
+    owner.process = object()
+    calls = []
+
+    def warm(self):
+        calls.append(self)
+        if len(calls) == 1:
+            raise RuntimeError("Initialization failed")
+        self.worker.pool.memory["supports_prefix_boundary"] = True
+
+    monkeypatch.setattr(LocalBackend, "_warm", warm)
+    views = []
+    for _ in range(4):
+        instance = object.__new__(OwnerWarmBackend)
+        instance.worker = SimpleNamespace(
+            transport=SimpleNamespace(owner=owner),
+            pool=SimpleNamespace(memory={}, warmed_worker=None),
+        )
+        views.append(instance)
+    with pytest.raises(RuntimeError, match="Initialization failed"):
+        views[0]._warm()
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        list(executor.map(lambda view: view._warm(), views))
+    assert len(calls) == 2 and owner.prefix_boundary_supported
+    assert sum(bool(v.worker.pool.memory) for v in views) == 1
+    assert all(v.worker.transport.prefix_pool is v.worker.pool for v in views)
+    owner.process = object()
+    views[0]._warm()
+    assert len(calls) == 3
 
 
 def test_native_clock_excludes_touching_intervals_and_rejects_duplicate_lanes():
