@@ -138,7 +138,7 @@ export function navigation(s) {
               ${icon('sidebar')}</button
             ><strong>${label}</strong>
           </div>`
-        : ''
+        : html`<strong class="bot-context-name">EvonBot</strong>`
     }
     <div class="top-status">
       ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
