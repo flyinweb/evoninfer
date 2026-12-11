@@ -70,6 +70,46 @@ def test_compact_navigation_and_family_usage(system, width, touch):
 
 
 @pytest.mark.browser
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_grading_consent_label_and_checkbox_share_a_row(system, engine):
+    with sync_playwright() as driver:
+        browser_type = getattr(driver, engine)
+        if not Path(browser_type.executable_path).is_file():
+            pytest.skip(f"Install the Playwright {engine} browser")
+        with browser_type.launch() as browser:
+            page = browser.new_page(viewport={"width": 1260, "height": 780})
+            page.goto(system.studio.launch_url())
+            page.get_by_role("button", name="Server", exact=True).click()
+            page.get_by_role("button", name="Overview", exact=True).click()
+            page.get_by_role("button", name="New evaluation").click()
+            page.get_by_role(
+                "combobox", name="Dataset", exact=True
+            ).select_option("aider-python")
+            caption = page.get_by_text(
+                "Allow code grading for this run", exact=True
+            )
+            checkbox = page.get_by_role(
+                "checkbox", name="Allow code grading for this run"
+            )
+            expect(checkbox).not_to_be_checked()
+            assert checkbox.evaluate("e => e.validity.valueMissing")
+            for width in (1260, 390, 320):
+                page.set_viewport_size({"width": width, "height": 780})
+                control, label = checkbox.bounding_box(), caption.bounding_box()
+                assert control["x"] + control["width"] <= label["x"]
+                assert (
+                    label["y"]
+                    <= control["y"] + control["height"] / 2
+                    <= label["y"] + label["height"]
+                )
+                assert label["x"] + label["width"] <= width
+            caption.click()
+            expect(checkbox).to_be_checked()
+            checkbox.press("Space")
+            expect(checkbox).not_to_be_checked()
+
+
+@pytest.mark.browser
 def test_live_conversation_survives_reload_and_inspector_eviction(
     system, monkeypatch
 ):

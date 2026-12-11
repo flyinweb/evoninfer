@@ -174,7 +174,7 @@ function options(x) {
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
-          ${c.intent === 'verify' ? '' : html`<label class="setup-toggle"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
+          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
           ${
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}
@@ -291,7 +291,7 @@ function review(x) {
     }
     ${c.intent === 'serve' ? html`<p class="setup-note">Disk prefix cache growth limit · ${gib(p.prefix_disk_bytes)}. This allowance is separate from the installation size.</p>` : ''}
     ${messages(p)}${files(p)}
-    ${p.experimental ? html`<label class="setup-toggle"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
+    ${p.experimental ? html`<label class="checkbox-field"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
     <div class="actions">
       ${btn('Back to choices', 'setup-back', null, '')}<button
         class="btn primary"

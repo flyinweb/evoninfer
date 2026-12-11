@@ -133,7 +133,7 @@ export function updateRun(s) {
             This suite executes generated Python inside the macOS code grader.
             ${s.ws.code_available ? '' : 'The macOS grading runtime is unavailable. Reopen the installed EvonWork app to try again.'}
           </div>
-          ${s.ws.allow_code ? '' : html`<label class="field inline"><input name="consent" type="checkbox" required /> Allow code grading for this run</label>`}`
+          ${s.ws.allow_code ? '' : html`<label class="checkbox-field"><input name="consent" type="checkbox" required /><span>Allow code grading for this run</span></label>`}`
       : '',
   );
   form.querySelector('[type="submit"]').disabled =
