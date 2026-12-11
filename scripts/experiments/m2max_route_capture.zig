@@ -24,9 +24,11 @@ pub const Capture = struct {
     }
 
     fn copy(self: *Capture, engine: anytype, view: anytype, at: u32, width: u32, row0: u32, count: u32) !void {
-        var params: gpu.Params = .{ .rows = count, .row0 = row0, .pos = row0, .x = view.off, .xs = view.stride, .y = at, .ys = width, .n = width };
+        if ((view.off | view.stride | at | width) % 4 != 0) return error.UnalignedCapture;
+        const vectors = width / 4;
+        var params: gpu.Params = .{ .rows = count, .row0 = row0, .pos = row0, .x = view.off, .xs = view.stride, .y = at, .ys = width, .n = vectors };
         engine.ctx.nano_dispatch_flags = null;
-        try gpu.dispatch(engine.ctx, "mk_copy_slot", &.{ engine.arena, self.buffer }, &params, @as(usize, count) * width, 256);
+        try gpu.dispatch(engine.ctx, "mk_capture_vec4", &.{ engine.arena, self.buffer }, &params, @as(usize, count) * vectors, 256);
         engine.force_barrier = true;
     }
 

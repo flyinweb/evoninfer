@@ -22,7 +22,8 @@ from measure_m2_prefill import native_input
 from measure_m2_private_lanes import oracle
 from measure_m2_shard_layout import verify_models, worker_environment
 from perf_journal import save
-from profile_m2_tool_decode import token_hash
+from profile_m2_agent_kernels import score
+from profile_m2_tool_decode import active_archive, token_hash
 
 from evoninfer import config, hardware
 from evoninfer.instance import model_lease
@@ -298,13 +299,40 @@ def main():
                 )
                 report["cases"].append(case)
                 write()
-                case["observed"] = oracle(
-                    worker,
-                    folder / "lane.kv",
-                    suffix,
-                    PREFIX,
-                    10 + i,
-                    kv_in=str(root),
+                state = folder / "lane.kv"
+                reply = worker.request(
+                    dict(
+                        id=10 + i,
+                        tokens=suffix,
+                        max_tokens=0,
+                        verify_cap=1,
+                        return_logits=True,
+                        kv_in=str(root),
+                        kv_out=str(state),
+                        kv_dtype="f32",
+                    )
+                )
+                case["forward"] = {
+                    k: reply[k]
+                    for k in (
+                        "cache_before",
+                        "cache_after",
+                        "prefill_tokens",
+                        "qwen4_m2max_embedded",
+                        "qwen4_m2max_archive_hits",
+                        "qwen4_m2max_archive_misses",
+                    )
+                }
+                case["forward"]["scores"] = len(reply["prefill_logits"])
+                write()
+                numerical = score(reply, PREFIX, PREFIX + ROWS)
+                active_archive(reply)
+                case["observed"] = dict(
+                    scores=numerical["scores_sha256"],
+                    selected=numerical["selected"],
+                    target=digest(state),
+                    draft=digest(Path(str(state) + ".df2")),
+                    position=reply["cache_after"],
                 )
                 case["matches_independent_state"] = (
                     case["observed"] == case["expected"]
