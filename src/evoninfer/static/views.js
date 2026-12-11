@@ -90,20 +90,27 @@ export function navigation(s) {
       ? 'Workspace'
       : groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
   const bot = s.page === 'bot';
-  const engineLabel = s.restarting
-    ? 'Restarting…'
-    : s.d.online
-      ? s.d.restart_supported
-        ? 'Restart engine'
-        : 'Engine settings'
-      : 'Start engine';
-  const compactEngineLabel = s.restarting
-    ? 'Restarting…'
-    : s.d.online
-      ? s.d.restart_supported
-        ? 'Restart'
-        : 'Settings'
-      : 'Start';
+  const engine = !s.d.online
+    ? {
+        action: 'start-local',
+        label: 'Start engine',
+        short: 'Start',
+        glyph: 'start',
+      }
+    : s.d.restart_supported
+      ? {
+          action: 'quick-restart',
+          label: 'Restart engine',
+          short: 'Restart',
+          glyph: 'refresh',
+        }
+      : {
+          action: 'engine-settings',
+          label: 'Engine settings',
+          short: 'Settings',
+          glyph: 'settings',
+        };
+  const pending = s.restarting ? 'Restarting…' : s.starting ? 'Starting…' : '';
   const top = html`<nav class="mode-switch" aria-label="Workspace">
       <button
         type="button"
@@ -142,7 +149,6 @@ export function navigation(s) {
     }
     <div class="top-status">
       ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
-      ${!bot && s.page !== 'settings' && s.settings && s.ws.url === s.settings.local_endpoint ? html`<button type="button" class="btn engine-control" aria-label="${engineLabel}" title="${engineLabel}" data-action="${s.d.online ? (s.d.restart_supported ? 'quick-restart' : 'engine-settings') : 'start-local'}" ${s.restarting ? 'disabled' : ''}>${icon('refresh')}<span class="engine-label">${engineLabel}</span><span class="engine-short" aria-hidden="true">${compactEngineLabel}</span></button>` : ''}
       ${
         bot
           ? html`<button
@@ -164,6 +170,28 @@ export function navigation(s) {
                 >${s.d.online ? 'Server online' : 'Server offline'}</span
               >
             </div>`
+      }
+      ${
+        !bot &&
+        s.page !== 'settings' &&
+        s.settings &&
+        s.ws.url === s.settings.local_endpoint
+          ? html`<button
+              type="button"
+              class="engine-control"
+              aria-label="${pending || engine.label}"
+              title="${pending || engine.label}"
+              data-action="${engine.action}"
+              ${pending ? 'disabled' : ''}
+            >
+              ${icon(engine.glyph)}<span class="engine-label"
+                >${pending || engine.label}</span
+              >
+              <span class="engine-short" aria-hidden="true"
+                >${pending || engine.short}</span
+              >
+            </button>`
+          : ''
       }
     </div>`;
   return [side, top];

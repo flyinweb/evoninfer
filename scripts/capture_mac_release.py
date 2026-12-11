@@ -7,6 +7,7 @@ import os
 import plistlib
 import re
 import secrets
+import struct
 import subprocess
 import tempfile
 import time
@@ -14,9 +15,16 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from console_layout import (
+    check_settings,
+    check_setup,
+    settings_surface,
+    setup_geometry,
+)
 from measure_release_site import mounted, serving, utc
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from release_qualification import sha256
+from release_surfaces import layout_roles
 from verify_bot import check_conversation
 
 from evoninfer import keys, preferences
@@ -144,6 +152,7 @@ def capture(image, tag, target, draft, dest):
                     output.mkdir()
 
                     def screen(role):
+                        page.mouse.move(0, 0)
                         page.evaluate("document.fonts.ready")
                         page.screenshot(
                             path=output / (role + ".png"), animations="disabled"
@@ -198,16 +207,44 @@ def capture(image, tag, target, draft, dest):
                         "heading", name="Usage by key"
                     ).scroll_into_view_if_needed()
                     screen("usage-mobile")
+                    layout = {}
+                    if layout_roles(tag):
+                        page.set_viewport_size({"width": 1280, "height": 850})
+                        page.locator('#sidebar [data-page="setup"]').click()
+                        page.get_by_label("Setup action").select_option("serve")
+                        page.get_by_label("Weight package").select_option(
+                            "MLX Q4"
+                        )
+                        draft_box = page.get_by_role(
+                            "checkbox", name="Include DFlash2 draft weights"
+                        )
+                        expect(draft_box).to_be_enabled()
+                        expect(
+                            page.get_by_role(
+                                "button", name="Review configuration"
+                            )
+                        ).to_be_enabled()
+                        draft_box.scroll_into_view_if_needed()
+                        layout["setup"] = setup_geometry(page)
+                        check_setup(layout["setup"])
+                        screen("setup")
+                        page.locator('#sidebar [data-page="settings"]').click()
+                        expect(
+                            page.locator("#profile-form .settings-group").first
+                        ).to_be_visible()
+                        layout["settings"] = settings_surface(page)
+                        check_settings(layout["settings"])
+                        screen("settings")
                     browser.close()
         dest.mkdir(exist_ok=True, parents=True)
         images = {}
         for path in sorted(output.glob("*.png")):
             raw = path.read_bytes()
-            mobile = path.stem == "usage-mobile"
+            width, height = struct.unpack(">II", raw[16:24])
             images[path.stem] = dict(
                 sha256=hashlib.sha256(raw).hexdigest(),
-                width=390 if mobile else 1440,
-                height=844 if mobile else 950,
+                width=width,
+                height=height,
             )
             (dest / path.name).write_bytes(raw)
         manifest = dict(
@@ -215,12 +252,13 @@ def capture(image, tag, target, draft, dest):
             source=info["EvonSourceCommit"],
             dmg_sha256=sha256(image),
             captured_at=utc(),
-            renderer="WebKit, signed client sidecar, 1440 by 950 CSS pixels",
+            renderer="WebKit, signed client sidecar, one image pixel per CSS pixel",
             checks=dict(
                 before_restart=before,
                 after_restart=after,
                 workspace_file_verified=True,
                 usage_keys_seen=2,
+                **layout,
             ),
             images=images,
         )

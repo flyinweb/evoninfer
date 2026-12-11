@@ -9,6 +9,7 @@ import struct
 import subprocess
 from pathlib import Path
 
+from console_layout import check_settings, check_setup
 from release_qualification import version
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +34,11 @@ CLIENT_PATHS = (
 def enabled(tag):
     """Require the publication contract starting with the first stable Mac client."""
     return version(tag) >= version("v0.2.0")
+
+
+def layout_roles(tag):
+    """Add setup and settings to the signed gallery from their first qualified release."""
+    return ("setup", "settings") if version(tag) >= version("v0.2.1") else ()
 
 
 def readme_matches(readme, tag, image):
@@ -93,10 +99,18 @@ def local(root, record, home, article):
         raise ValueError(
             "Shipping client must pass the workspace, restart and per-key checks"
         )
-    if set(receipt["images"]) != {*ROLES, "usage-mobile"}:
+    extra = layout_roles(tag)
+    if set(receipt["images"]) != {*ROLES, "usage-mobile", *extra}:
         raise ValueError(
-            "Capture Work, Server and Usage from the signed Mac client"
+            f"The signed {tag} gallery is missing a required view or has an extra image"
         )
+    if extra:
+        if not {"setup", "settings"} <= checks.keys():
+            raise ValueError(
+                "The signed gallery lacks its setup and settings measurements"
+            )
+        check_setup(checks["setup"])
+        check_settings(checks["settings"])
     digests = set()
     for role in receipt["images"]:
         url = f"{folder}{role}.png"
@@ -116,6 +130,14 @@ def local(root, record, home, article):
                 f"Invalid, stale or duplicate release screenshot: {role}"
             )
         digests.add(sha)
+        if role in extra:
+            if f'src="{url}"' not in article:
+                raise ValueError(f"The release article must show {tag} {role}")
+            if role == "setup" and info["width"] != checks["setup"]["viewport"]:
+                raise ValueError(
+                    "The captured setup viewport differs from its measurement"
+                )
+            continue
         if role == "usage-mobile":
             if f'srcset="{url}"' not in home:
                 raise ValueError(
@@ -160,7 +182,7 @@ def github(record, repo, release, fetch_file, *, draft=False):
     readme_matches(
         base64.b64decode(readme["content"]).decode(), tag, record["image"]
     )
-    for role in (*ROLES, "usage-mobile"):
+    for role in (*ROLES, "usage-mobile", *layout_roles(tag)):
         path = f"/assets/releases/{tag}/{role}.png"
         if role in ROLES and not re.search(
             r"!\[[^\]]+\]\(" + re.escape(ORIGIN + path) + r"\)",

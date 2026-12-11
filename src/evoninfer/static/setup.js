@@ -174,7 +174,7 @@ function options(x) {
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
-          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} />Include DFlash2 draft weights</label>`}
+          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} /><span>Include DFlash2 draft weights</span></label>`}
           ${
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}

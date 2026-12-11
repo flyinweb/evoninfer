@@ -23,6 +23,12 @@ promotion. The publisher reads the live default branch and GitHub asset,
 binds the capture manifest to the release receipt and checks production after
 deployment. A website-only update must reference the shipped client source.
 
+Run `make ui-lint` for console and native chrome changes. The required Linux
+and macOS checks exercise layout inside each field, title bar spacing and
+engine actions. From 0.2.1, the signed release gallery also includes Model
+setup and Settings with their rendered bounds. Review the captures at their
+actual sizes before promotion. See [Interface acceptance](project/release.md#interface-acceptance).
+
 Maintain one English release deep dive in `website/posts/releases/<tag>.html` for every public Mac version, including previews. Use its actual GitHub publication date in UTC and include the user-visible changes and a link to the tagged release. The same source feeds the homepage, Blog, web changelog and repository changelog. A missing entry or stale generated page fails `make site-lint`. Dated comparisons identify the workload, build and limitations and link to the measured cases. Best practices must work entirely on the user's Mac after provisioning, explain any connected staging step and provide a locally observable acceptance check. [Editorial workflow](website/README.md#publish-an-article-or-release-note)
 
 Every article needs a visible evidence figure with a descriptive alternative, a caption and a primary source. Generate measured figures from their dated records with `make site-figures`. Label comparisons as reference-Mac measurements, loader checks or documented workflows. Record publication and revision dates separately from the date of a software release. Maintain canonical URLs, source-linked structured data, an image sitemap and a feed through the same static render. Run `make site-render site-lint` and verify the live pages and images before announcing a website update.

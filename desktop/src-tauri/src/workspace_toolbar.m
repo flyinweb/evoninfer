@@ -117,6 +117,7 @@ static BOOL SameOrigin(NSURL *a, NSURL *b) {
   button.image = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:nil];
   button.symbolConfiguration = [NSImageSymbolConfiguration configurationWithPointSize:13 weight:NSFontWeightMedium];
   button.imagePosition = NSImageLeading;
+  button.imageHugsTitle = YES;
   button.toolTip = help;
   [button setAccessibilityRole:NSAccessibilityRadioButtonRole];
   [button setAccessibilityLabel:label];
@@ -132,12 +133,15 @@ static BOOL SameOrigin(NSURL *a, NSURL *b) {
   // Ordinary toolbar items can be moved into the trailing group or overflow menu.
   NSTitlebarAccessoryViewController *picker = [NSTitlebarAccessoryViewController new];
   picker.layoutAttribute = NSLayoutAttributeLeft;
-  NSView *group = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 162, 32)];
+  const CGFloat leading = 15, gap = 8, trailing = 8, height = 32;
+  const CGFloat workWidth = 84, serverWidth = 94;
+  NSView *group = [[NSView alloc] initWithFrame:
+      NSMakeRect(0, 0, leading + workWidth + gap + serverWidth + trailing, height)];
   [group setAccessibilityRole:NSAccessibilityRadioGroupRole];
   [group setAccessibilityLabel:@"Workspace"];
   [group setAccessibilityElement:YES];
-  work.frame = NSMakeRect(2, 0, 73, 32);
-  server.frame = NSMakeRect(78, 0, 81, 32);
+  work.frame = NSMakeRect(leading, 0, workWidth, height);
+  server.frame = NSMakeRect(NSMaxX(work.frame) + gap, 0, serverWidth, height);
   // AppKit may give the accessory extra vertical space in full screen.
   for (NSButton *button in self.modes) {
     button.autoresizingMask = NSViewMinYMargin | NSViewMaxYMargin;

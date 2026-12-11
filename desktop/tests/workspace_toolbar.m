@@ -18,8 +18,11 @@ static BOOL AtLeadingEdge(NSWindow *window, NSButton *work, NSButton *server) {
   NSRect traffic = [zoom convertRect:zoom.bounds toView:nil];
   NSRect first = [work convertRect:work.bounds toView:nil];
   NSRect second = [server convertRect:server.bounds toView:nil];
-  return NSMinX(first) >= NSMaxX(traffic) && NSMinX(first) < NSMaxX(traffic) + 60 &&
-      NSMaxX(first) <= NSMinX(second) && NSWidth(first) >= 70 && NSWidth(second) >= 78 &&
+  CGFloat leading = NSMinX(first) - NSMaxX(traffic);
+  CGFloat gap = NSMinX(second) - NSMaxX(first);
+  return leading >= 14 && leading < 60 && gap >= 8 && gap <= 14 &&
+      work.imageHugsTitle && server.imageHugsTitle &&
+      NSWidth(first) >= work.fittingSize.width + 12 && NSWidth(second) >= server.fittingSize.width + 12 &&
       NSHeight(first) >= 30 && NSHeight(first) <= 34;
 }
 

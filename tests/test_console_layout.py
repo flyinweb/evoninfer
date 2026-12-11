@@ -1,0 +1,141 @@
+"""User-visible layout contracts for the Server setup form and workspace chrome."""
+
+import os
+import sys
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from console_layout import (  # noqa: E402
+    check_settings,
+    check_setup,
+    settings_surface,
+    setup_geometry,
+)
+
+CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+pytestmark = pytest.mark.browser
+
+
+def open_page(page, system, name, width):
+    page.goto(system.studio.launch_url())
+    page.get_by_role("button", name="Server", exact=True).click()
+    if width < 760:
+        page.get_by_role("button", name="Toggle navigation").click()
+    page.locator(f'#sidebar [data-page="{name}"]').click()
+
+
+def capture(page, name):
+    folder = os.environ.get("EVON_VISUAL_EVIDENCE")
+    if folder:
+        path = Path(folder)
+        path.mkdir(parents=True, exist_ok=True)
+        page.mouse.move(0, 0)
+        page.evaluate("document.fonts.ready")
+        page.screenshot(path=path / (name + ".png"), animations="disabled")
+
+
+def launch(pw, engine):
+    browser = getattr(pw, engine)
+    if engine == "chromium" and CHROME.is_file():
+        return browser.launch(
+            executable_path=os.environ.get("CHROMIUM_PATH", str(CHROME))
+        )
+    return browser.launch()
+
+
+@pytest.mark.parametrize("engine", ["webkit", "chromium"])
+@pytest.mark.parametrize("width", [1280, 1024, 800, 390, 320])
+def test_setup_checkbox_belongs_to_its_field(system, engine, width):
+    system.store.set("local_endpoint", system.url)
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(
+            viewport={"width": width, "height": 850},
+            has_touch=width < 760,
+            color_scheme="dark" if width in (1280, 390) else "light",
+        )
+        try:
+            open_page(page, system, "setup", width)
+            page.get_by_label("Setup action").select_option("serve")
+            page.get_by_label("Weight package").select_option("MLX Q4")
+            check = page.get_by_role(
+                "checkbox", name="Include DFlash2 draft weights"
+            )
+            expect(check).to_be_enabled()
+            label = check.locator("..")
+            expect(
+                page.get_by_role("button", name="Review configuration")
+            ).to_be_enabled()
+            expect(label).to_be_visible()
+            capture(page, f"{engine}-setup-{width}")
+            check_setup(setup_geometry(page))
+            state = check.is_checked()
+            label.get_by_text(
+                "Include DFlash2 draft weights", exact=True
+            ).click()
+            expect(check).to_be_checked(checked=not state)
+            check.focus()
+            page.keyboard.press("Space")
+            expect(check).to_be_checked(checked=state)
+            page.get_by_label("Weight package").select_option("MLX Q3 text")
+            expect(check).to_be_disabled()
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("engine", ["webkit", "chromium"])
+def test_local_engine_commands_and_settings_surface(system, engine):
+    system.store.set("local_endpoint", system.url)
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(
+            viewport={"width": 1280, "height": 850}, color_scheme="dark"
+        )
+        state = {"online": False, "restart_supported": False}
+
+        def diagnostics(route):
+            response = route.fetch()
+            route.fulfill(response=response, json=response.json() | state)
+
+        page.route("**/api/diagnostics", diagnostics)
+        try:
+            icons = []
+            for online, restart, label, action in [
+                (False, False, "Start engine", "start-local"),
+                (True, True, "Restart engine", "quick-restart"),
+                (True, False, "Engine settings", "engine-settings"),
+            ]:
+                state.update(online=online, restart_supported=restart)
+                page.goto("about:blank")
+                open_page(page, system, "setup", 1280)
+                control = page.get_by_role("button", name=label, exact=True)
+                expect(control).to_have_attribute("data-action", action)
+                expect(page.locator(".status-label")).to_have_text(
+                    "Server online" if online else "Server offline"
+                )
+                style = page.evaluate("""() => {
+                    const e = document.querySelector(".engine-control");
+                    const s=getComputedStyle(e);
+                    return [s.backgroundColor, s.borderTopWidth, e.getBoundingClientRect().height];
+                }""")
+                assert style[:2] == ["rgba(0, 0, 0, 0)", "0px"], style
+                assert 32 <= style[2] <= 36, style
+                icons.append(control.locator("path").get_attribute("d"))
+                if not online:
+                    capture(page, f"{engine}-start-offline")
+            assert len(set(icons)) == 3
+            page.get_by_role("button", name="Engine settings").click()
+            expect(
+                page.get_by_role("heading", name="Settings", exact=True)
+            ).to_be_visible()
+            for tone in ("light", "dark"):
+                page.locator("html").evaluate(
+                    "(e, t) => e.dataset.tone = t", tone
+                )
+                check_settings(settings_surface(page))
+                capture(page, f"{engine}-settings-{tone}")
+        finally:
+            browser.close()
