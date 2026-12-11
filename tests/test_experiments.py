@@ -21,6 +21,34 @@ def scripts(monkeypatch):
         sys.modules.pop(name, None)
 
 
+@pytest.mark.parametrize(
+    "native,gpu,penalty,gpu_tracks",
+    [
+        (2.5, 2.4, True, True),
+        (2.5, 2.05, True, False),
+        (2.26, 2.24, False, False),
+    ],
+)
+def test_prefix_replay_compares_the_first_request_to_its_own_resident_median(
+    scripts, native, gpu, penalty, gpu_tracks
+):
+    from measure_m2_prefix_replay import comparison
+
+    requests = [
+        dict(
+            prefill_seconds=n,
+            prefill_gpu_seconds=g,
+            pageins=0,
+            disk_read_bytes=0,
+        )
+        for n, g in [(native, gpu), (1.93, 1.90), (2.0, 2.0), (9.0, 8.0)]
+    ]
+    result = comparison(requests)
+    assert result["prefill_seconds"]["resident_median"] == 2.0
+    assert result["first_penalty"] is penalty
+    assert result["gpu_tracks_penalty"] is gpu_tracks
+
+
 def test_verification_policy_is_local_to_its_requested_turn(scripts):
     from recurrent_agent import VerificationPolicy
 
