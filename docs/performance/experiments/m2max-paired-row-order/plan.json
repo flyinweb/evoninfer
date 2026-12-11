@@ -1,0 +1,28 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-q4-cold-prefill-adjacent-row-tile-order",
+  "baseline": "Use one instrumented Qwen4 M2 Max worker and strict embedded archive for both arms. The control uses the existing multi-projection 64 by 32 tile in ordinary row-major dispatch order. The previous service screen rejected doubling the prompt rows per workgroup.",
+  "change": "For eligible 2048-wide long shared Q4 projections, dispatch consecutive groups for two adjacent 64-row tiles on the same 32 output channels. Give an odd final row tile its usual order. Keep the reference arithmetic core, coefficient encoding, thread count, output shape and total workgroups identical.",
+  "hypothesis": "Nearby groups may reuse the same quantized weight lines in on-chip caches without changing register pressure inside the arithmetic core. Workgroup enumeration does not guarantee physical cache locality on the GPU.",
+  "metric": "Compare 3237 divided by the sum of native prefill seconds for a 2048-token call and its 1189-token continuation in each opposite pair order. Keep summed GPU execution time, sampled pressure, process disk read deltas, counted groups, actual candidate dispatches and startup wall time. Hash every one of the 248320 final logits and both complete recurrent states, and compare the selected token at four boundaries for each process.",
+  "controls": "Use the 38-core, 96 GiB M2 Max with the verified Q4/DFlash2 snapshots and the external 3268-token seed 1208 ticket. Hold the worker, embedded archive, 16384 context and runtime settings fixed. Run four fresh workers in ordinary, paired, paired, ordinary order, one at a time. Follow both long chunks with a 31-token restored suffix and one greedy continuation. Preserve every failure and partial result.",
+  "decision_rule": "Advance to four-client service screening only if all 16 external logit, greedy and target/draft state comparisons pass, both paired workers execute the new pipeline on both long chunks only, charged group counts match the controls in both chunks, every request reports normal pressure and both paired orders improve combined native throughput by at least 5% without increasing the combined GPU seconds. This diagnostic cannot qualify any public performance or signed installer claim.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "measure": "scripts/measure_m2_row_pairs.py",
+    "probe": "scripts/measure_m2_shard_layout.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "dispatch": "scripts/experiments/m2max_row_pair_order.patch",
+    "clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "core": "native/nanoattention/src/mega/qwen4.metal",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "reference": "docs/performance/experiments/m2max-queue-local-metal-lanes/attempts/20261211T003842Z-3731f672/cases.json"
+  },
+  "retain_inputs": ["worker", "archive"],
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_row_pairs.py", "--output", "{output}"]
+}
