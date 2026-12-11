@@ -1,0 +1,2638 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "input_sha256": "452aa93f267bec184ec257ec1bc48a7c64348feb3972a47a224eb908175404be",
+  "bundle_files": {
+    "kernels.txt": "5dc2457a052fafa38bf5f243955ad81ac232461fa2b0461278803f7ad864ec1c",
+    "pipelines.metallib": "e86211213625b030d3f8cb0a4407d3f16d7824b6805e57d8809f874ce98a512a",
+    "coefficients.metal": "45ba80d14313a3dcf135740ec899bd9091f5dbc71cb57f5bbcef84cd5ad9dfbd",
+    "manifest.json": "da48f1f357a53c279eaf1ba39f5bec5cb41e2cfb65a78c47aa8e3b6cbbbc10ff"
+  },
+  "worker_sha256": "70391700e6fac0a0ec2b68c79eef4345a76f2edcbf59fc6d61f4f5e7827224f9",
+  "fusion_sha256": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+  "workers": [
+    {
+      "worker": 1,
+      "cases": [
+        {
+          "probe": "match",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 32,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 32,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891851.557926,
+                  "result": 4891851.709757
+                },
+                {
+                  "rows": 8,
+                  "position": 3300,
+                  "pipeline": false,
+                  "ready": 4891851.70977,
+                  "result": 4891851.75658
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 31,
+              "pressure": 1,
+              "metal_bytes": 54125166592,
+              "decode_seconds": 0.21068099979311228
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891851.800277,
+                  "result": 4891851.815053
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891851.815631,
+                  "result": 4891851.829306
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891851.829896,
+                  "result": 4891851.843393
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54125166592,
+              "decode_seconds": 0.05780799966305494
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "match",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 34,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 34,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891856.251544,
+                  "result": 4891856.411002
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 33,
+              "pressure": 1,
+              "metal_bytes": 54156951552,
+              "decode_seconds": 0.17133400030434132
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891856.454933,
+                  "result": 4891856.469621
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891856.470211,
+                  "result": 4891856.48392
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891856.484481,
+                  "result": 4891856.498147
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54156951552,
+              "decode_seconds": 0.057931000366806984
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "early-miss",
+          "hint_ids": [
+            1,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 32,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 7,
+                  "position": 3268,
+                  "pipeline": true,
+                  "ready": 4891861.424892,
+                  "result": 4891861.468396
+                },
+                {
+                  "rows": 7,
+                  "position": 3270,
+                  "pipeline": true,
+                  "ready": 4891861.468399,
+                  "result": 4891861.512321
+                },
+                {
+                  "rows": 31,
+                  "position": 3271,
+                  "pipeline": false,
+                  "ready": 4891861.512369,
+                  "result": 4891861.619898
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 30,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.2111820001155138
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891861.660602,
+                  "result": 4891861.674895
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891861.675439,
+                  "result": 4891861.688765
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891861.689309,
+                  "result": 4891861.702534
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.056293999776244164
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "early-miss",
+          "hint_ids": [
+            1,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 34,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 7,
+                  "position": 3268,
+                  "pipeline": true,
+                  "ready": 4891866.143776,
+                  "result": 4891866.186485
+                },
+                {
+                  "rows": 7,
+                  "position": 3270,
+                  "pipeline": true,
+                  "ready": 4891866.186488,
+                  "result": 4891866.229766
+                },
+                {
+                  "rows": 31,
+                  "position": 3271,
+                  "pipeline": false,
+                  "ready": 4891866.22981,
+                  "result": 4891866.338044
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 30,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.20976499933749437
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891866.379568,
+                  "result": 4891866.393884
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891866.394471,
+                  "result": 4891866.407834
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891866.408381,
+                  "result": 4891866.421765
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.05663300026208162
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "late-miss",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            1,
+            248046
+          ],
+          "hint_width": 32,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 32,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891871.328409,
+                  "result": 4891871.434424
+                },
+                {
+                  "rows": 8,
+                  "position": 3300,
+                  "pipeline": false,
+                  "ready": 4891871.434428,
+                  "result": 4891871.476954
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 31,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.1597220003604889
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891871.517881,
+                  "result": 4891871.532184
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891871.532735,
+                  "result": 4891871.546022
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891871.546568,
+                  "result": 4891871.55975
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.056216999888420105
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "late-miss",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            1,
+            248046
+          ],
+          "hint_width": 34,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 34,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891876.078752,
+                  "result": 4891876.209918
+                },
+                {
+                  "rows": 8,
+                  "position": 3300,
+                  "pipeline": false,
+                  "ready": 4891876.209923,
+                  "result": 4891876.25347
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 31,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.18599599972367287
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891876.295249,
+                  "result": 4891876.309596
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891876.310223,
+                  "result": 4891876.323528
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891876.324087,
+                  "result": 4891876.337333
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54157131776,
+              "decode_seconds": 0.0563550004735589
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        }
+      ],
+      "passed": true,
+      "reference": [
+        {
+          "generated": 34,
+          "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+          "eos": true,
+          "cache_before": 0,
+          "cache_after": 3302,
+          "joint_attempted": false,
+          "joint_verified": 0,
+          "archive_misses": 0,
+          "tokens": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "terminal_pairs": 0,
+          "terminal_accepted": 0,
+          "verify_rounds": [
+            {
+              "rows": 1,
+              "position": 3268,
+              "pipeline": false,
+              "ready": 4891846.375881,
+              "result": 4891846.388902
+            },
+            {
+              "rows": 1,
+              "position": 3269,
+              "pipeline": false,
+              "ready": 4891846.389512,
+              "result": 4891846.402051
+            },
+            {
+              "rows": 1,
+              "position": 3270,
+              "pipeline": false,
+              "ready": 4891846.402584,
+              "result": 4891846.415142
+            },
+            {
+              "rows": 1,
+              "position": 3271,
+              "pipeline": false,
+              "ready": 4891846.415702,
+              "result": 4891846.42827
+            },
+            {
+              "rows": 1,
+              "position": 3272,
+              "pipeline": false,
+              "ready": 4891846.428801,
+              "result": 4891846.441362
+            },
+            {
+              "rows": 1,
+              "position": 3273,
+              "pipeline": false,
+              "ready": 4891846.441896,
+              "result": 4891846.454439
+            },
+            {
+              "rows": 1,
+              "position": 3274,
+              "pipeline": false,
+              "ready": 4891846.454958,
+              "result": 4891846.467494
+            },
+            {
+              "rows": 1,
+              "position": 3275,
+              "pipeline": false,
+              "ready": 4891846.468014,
+              "result": 4891846.480574
+            },
+            {
+              "rows": 1,
+              "position": 3276,
+              "pipeline": false,
+              "ready": 4891846.481089,
+              "result": 4891846.493642
+            },
+            {
+              "rows": 1,
+              "position": 3277,
+              "pipeline": false,
+              "ready": 4891846.494159,
+              "result": 4891846.506738
+            },
+            {
+              "rows": 1,
+              "position": 3278,
+              "pipeline": false,
+              "ready": 4891846.50727,
+              "result": 4891846.519825
+            },
+            {
+              "rows": 1,
+              "position": 3279,
+              "pipeline": false,
+              "ready": 4891846.520346,
+              "result": 4891846.532898
+            },
+            {
+              "rows": 1,
+              "position": 3280,
+              "pipeline": false,
+              "ready": 4891846.533414,
+              "result": 4891846.545992
+            },
+            {
+              "rows": 1,
+              "position": 3281,
+              "pipeline": false,
+              "ready": 4891846.546516,
+              "result": 4891846.559058
+            },
+            {
+              "rows": 1,
+              "position": 3282,
+              "pipeline": false,
+              "ready": 4891846.559573,
+              "result": 4891846.572151
+            },
+            {
+              "rows": 1,
+              "position": 3283,
+              "pipeline": false,
+              "ready": 4891846.572668,
+              "result": 4891846.585252
+            },
+            {
+              "rows": 1,
+              "position": 3284,
+              "pipeline": false,
+              "ready": 4891846.585775,
+              "result": 4891846.598342
+            },
+            {
+              "rows": 1,
+              "position": 3285,
+              "pipeline": false,
+              "ready": 4891846.598848,
+              "result": 4891846.611437
+            },
+            {
+              "rows": 1,
+              "position": 3286,
+              "pipeline": false,
+              "ready": 4891846.611949,
+              "result": 4891846.624548
+            },
+            {
+              "rows": 1,
+              "position": 3287,
+              "pipeline": false,
+              "ready": 4891846.625064,
+              "result": 4891846.637617
+            },
+            {
+              "rows": 1,
+              "position": 3288,
+              "pipeline": false,
+              "ready": 4891846.638129,
+              "result": 4891846.650702
+            },
+            {
+              "rows": 1,
+              "position": 3289,
+              "pipeline": false,
+              "ready": 4891846.651226,
+              "result": 4891846.663793
+            },
+            {
+              "rows": 1,
+              "position": 3290,
+              "pipeline": false,
+              "ready": 4891846.664306,
+              "result": 4891846.676903
+            },
+            {
+              "rows": 1,
+              "position": 3291,
+              "pipeline": false,
+              "ready": 4891846.677444,
+              "result": 4891846.690038
+            },
+            {
+              "rows": 1,
+              "position": 3292,
+              "pipeline": false,
+              "ready": 4891846.69055,
+              "result": 4891846.703135
+            },
+            {
+              "rows": 1,
+              "position": 3293,
+              "pipeline": false,
+              "ready": 4891846.703665,
+              "result": 4891846.716248
+            },
+            {
+              "rows": 1,
+              "position": 3294,
+              "pipeline": false,
+              "ready": 4891846.716759,
+              "result": 4891846.729335
+            },
+            {
+              "rows": 1,
+              "position": 3295,
+              "pipeline": false,
+              "ready": 4891846.729849,
+              "result": 4891846.742412
+            },
+            {
+              "rows": 1,
+              "position": 3296,
+              "pipeline": false,
+              "ready": 4891846.74293,
+              "result": 4891846.755525
+            },
+            {
+              "rows": 1,
+              "position": 3297,
+              "pipeline": false,
+              "ready": 4891846.756038,
+              "result": 4891846.768633
+            },
+            {
+              "rows": 1,
+              "position": 3298,
+              "pipeline": false,
+              "ready": 4891846.769156,
+              "result": 4891846.781732
+            },
+            {
+              "rows": 1,
+              "position": 3299,
+              "pipeline": false,
+              "ready": 4891846.782247,
+              "result": 4891846.794842
+            },
+            {
+              "rows": 1,
+              "position": 3300,
+              "pipeline": false,
+              "ready": 4891846.795351,
+              "result": 4891846.807988
+            }
+          ],
+          "hint_rounds": 0,
+          "hint_accepted": 0,
+          "pressure": 1,
+          "metal_bytes": 54101327872,
+          "decode_seconds": 0.4458550000563264
+        },
+        {
+          "generated": 4,
+          "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+          "eos": false,
+          "cache_before": 3302,
+          "cache_after": 3309,
+          "joint_attempted": false,
+          "joint_verified": 0,
+          "archive_misses": 0,
+          "tokens": [
+            248058,
+            198,
+            27,
+            1628
+          ],
+          "terminal_pairs": 0,
+          "terminal_accepted": 0,
+          "verify_rounds": [
+            {
+              "rows": 1,
+              "position": 3305,
+              "pipeline": false,
+              "ready": 4891846.864404,
+              "result": 4891846.877999
+            },
+            {
+              "rows": 1,
+              "position": 3306,
+              "pipeline": false,
+              "ready": 4891846.878517,
+              "result": 4891846.891199
+            },
+            {
+              "rows": 1,
+              "position": 3307,
+              "pipeline": false,
+              "ready": 4891846.891715,
+              "result": 4891846.904381
+            }
+          ],
+          "hint_rounds": 0,
+          "hint_accepted": 0,
+          "pressure": 1,
+          "metal_bytes": 54101327872,
+          "decode_seconds": 0.05372800026088953
+        }
+      ],
+      "reference_matches": true
+    },
+    {
+      "worker": 2,
+      "cases": [
+        {
+          "probe": "match",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 34,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 34,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891898.969506,
+                  "result": 4891899.130719
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 33,
+              "pressure": 1,
+              "metal_bytes": 54127149056,
+              "decode_seconds": 0.1725430004298687
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891899.173853,
+                  "result": 4891899.188153
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891899.188715,
+                  "result": 4891899.202052
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891899.202607,
+                  "result": 4891899.215898
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54127149056,
+              "decode_seconds": 0.05635800026357174
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "match",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 32,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 32,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891903.729851,
+                  "result": 4891903.854009
+                },
+                {
+                  "rows": 8,
+                  "position": 3300,
+                  "pipeline": false,
+                  "ready": 4891903.854022,
+                  "result": 4891903.901224
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 31,
+              "pressure": 1,
+              "metal_bytes": 54127149056,
+              "decode_seconds": 0.18325299955904484
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891903.946012,
+                  "result": 4891903.962072
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891903.962848,
+                  "result": 4891903.977574
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891903.9782,
+                  "result": 4891903.99263
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54127149056,
+              "decode_seconds": 0.06258800067007542
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "early-miss",
+          "hint_ids": [
+            1,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 34,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 7,
+                  "position": 3268,
+                  "pipeline": true,
+                  "ready": 4891908.83429,
+                  "result": 4891908.877656
+                },
+                {
+                  "rows": 7,
+                  "position": 3270,
+                  "pipeline": true,
+                  "ready": 4891908.877659,
+                  "result": 4891908.921775
+                },
+                {
+                  "rows": 31,
+                  "position": 3271,
+                  "pipeline": false,
+                  "ready": 4891908.921814,
+                  "result": 4891909.031803
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 30,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.21356000006198883
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891909.073969,
+                  "result": 4891909.088691
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891909.08924,
+                  "result": 4891909.102869
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891909.103452,
+                  "result": 4891909.117006
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.05773700028657913
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "early-miss",
+          "hint_ids": [
+            1,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "hint_width": 32,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 7,
+                  "position": 3268,
+                  "pipeline": true,
+                  "ready": 4891914.016343,
+                  "result": 4891914.07135
+                },
+                {
+                  "rows": 7,
+                  "position": 3270,
+                  "pipeline": true,
+                  "ready": 4891914.071361,
+                  "result": 4891914.12842
+                },
+                {
+                  "rows": 31,
+                  "position": 3271,
+                  "pipeline": false,
+                  "ready": 4891914.128487,
+                  "result": 4891914.274293
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 30,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.27901299949735403
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891914.329082,
+                  "result": 4891914.347214
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891914.347949,
+                  "result": 4891914.364745
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891914.365513,
+                  "result": 4891914.382433
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.07078499998897314
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "late-miss",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            1,
+            248046
+          ],
+          "hint_width": 34,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 34,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891919.083458,
+                  "result": 4891919.218408
+                },
+                {
+                  "rows": 8,
+                  "position": 3300,
+                  "pipeline": false,
+                  "ready": 4891919.218414,
+                  "result": 4891919.264064
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 31,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.192263999953866
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891919.30759,
+                  "result": 4891919.322462
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891919.323052,
+                  "result": 4891919.336865
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891919.337452,
+                  "result": 4891919.35115
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.058473000302910805
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        },
+        {
+          "probe": "late-miss",
+          "hint_ids": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            1,
+            248046
+          ],
+          "hint_width": 32,
+          "turns": [
+            {
+              "generated": 34,
+              "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+              "eos": true,
+              "cache_before": 0,
+              "cache_after": 3302,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628,
+                86779,
+                42075,
+                13605,
+                29,
+                198,
+                27,
+                15704,
+                23251,
+                5714,
+                29,
+                198,
+                48,
+                12,
+                24,
+                19,
+                16,
+                16,
+                21,
+                16,
+                198,
+                510,
+                15704,
+                29,
+                198,
+                510,
+                1628,
+                29,
+                198,
+                248059,
+                248046
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 32,
+                  "position": 3268,
+                  "pipeline": false,
+                  "ready": 4891924.506784,
+                  "result": 4891924.618326
+                },
+                {
+                  "rows": 8,
+                  "position": 3300,
+                  "pipeline": false,
+                  "ready": 4891924.618329,
+                  "result": 4891924.663408
+                }
+              ],
+              "hint_rounds": 1,
+              "hint_accepted": 31,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.16826900001615286
+            },
+            {
+              "generated": 4,
+              "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+              "eos": false,
+              "cache_before": 3302,
+              "cache_after": 3309,
+              "joint_attempted": false,
+              "joint_verified": 0,
+              "archive_misses": 0,
+              "tokens": [
+                248058,
+                198,
+                27,
+                1628
+              ],
+              "terminal_pairs": 0,
+              "terminal_accepted": 0,
+              "verify_rounds": [
+                {
+                  "rows": 1,
+                  "position": 3305,
+                  "pipeline": false,
+                  "ready": 4891924.706956,
+                  "result": 4891924.721695
+                },
+                {
+                  "rows": 1,
+                  "position": 3306,
+                  "pipeline": false,
+                  "ready": 4891924.722254,
+                  "result": 4891924.73588
+                },
+                {
+                  "rows": 1,
+                  "position": 3307,
+                  "pipeline": false,
+                  "ready": 4891924.736439,
+                  "result": 4891924.750021
+                }
+              ],
+              "hint_rounds": 0,
+              "hint_accepted": 0,
+              "pressure": 1,
+              "metal_bytes": 54127329280,
+              "decode_seconds": 0.05775799974799156
+            }
+          ],
+          "shape_ok": true,
+          "matches_reference": true,
+          "passed": true
+        }
+      ],
+      "passed": true,
+      "reference": [
+        {
+          "generated": 34,
+          "ids_sha256": "58cb00cada3ff61d867cf41af1e2752bfc0b06f7a8ddbd1ad0649e879c66eac5",
+          "eos": true,
+          "cache_before": 0,
+          "cache_after": 3302,
+          "joint_attempted": false,
+          "joint_verified": 0,
+          "archive_misses": 0,
+          "tokens": [
+            248058,
+            198,
+            27,
+            1628,
+            86779,
+            42075,
+            13605,
+            29,
+            198,
+            27,
+            15704,
+            23251,
+            5714,
+            29,
+            198,
+            48,
+            12,
+            24,
+            19,
+            16,
+            16,
+            21,
+            16,
+            198,
+            510,
+            15704,
+            29,
+            198,
+            510,
+            1628,
+            29,
+            198,
+            248059,
+            248046
+          ],
+          "terminal_pairs": 0,
+          "terminal_accepted": 0,
+          "verify_rounds": [
+            {
+              "rows": 1,
+              "position": 3268,
+              "pipeline": false,
+              "ready": 4891893.587176,
+              "result": 4891893.600217
+            },
+            {
+              "rows": 1,
+              "position": 3269,
+              "pipeline": false,
+              "ready": 4891893.600885,
+              "result": 4891893.613462
+            },
+            {
+              "rows": 1,
+              "position": 3270,
+              "pipeline": false,
+              "ready": 4891893.613999,
+              "result": 4891893.626632
+            },
+            {
+              "rows": 1,
+              "position": 3271,
+              "pipeline": false,
+              "ready": 4891893.627207,
+              "result": 4891893.639815
+            },
+            {
+              "rows": 1,
+              "position": 3272,
+              "pipeline": false,
+              "ready": 4891893.640336,
+              "result": 4891893.652993
+            },
+            {
+              "rows": 1,
+              "position": 3273,
+              "pipeline": false,
+              "ready": 4891893.65352,
+              "result": 4891893.666143
+            },
+            {
+              "rows": 1,
+              "position": 3274,
+              "pipeline": false,
+              "ready": 4891893.666657,
+              "result": 4891893.679267
+            },
+            {
+              "rows": 1,
+              "position": 3275,
+              "pipeline": false,
+              "ready": 4891893.679782,
+              "result": 4891893.692385
+            },
+            {
+              "rows": 1,
+              "position": 3276,
+              "pipeline": false,
+              "ready": 4891893.692904,
+              "result": 4891893.705532
+            },
+            {
+              "rows": 1,
+              "position": 3277,
+              "pipeline": false,
+              "ready": 4891893.706074,
+              "result": 4891893.718715
+            },
+            {
+              "rows": 1,
+              "position": 3278,
+              "pipeline": false,
+              "ready": 4891893.719234,
+              "result": 4891893.731875
+            },
+            {
+              "rows": 1,
+              "position": 3279,
+              "pipeline": false,
+              "ready": 4891893.732407,
+              "result": 4891893.745021
+            },
+            {
+              "rows": 1,
+              "position": 3280,
+              "pipeline": false,
+              "ready": 4891893.745527,
+              "result": 4891893.758204
+            },
+            {
+              "rows": 1,
+              "position": 3281,
+              "pipeline": false,
+              "ready": 4891893.758728,
+              "result": 4891893.771476
+            },
+            {
+              "rows": 1,
+              "position": 3282,
+              "pipeline": false,
+              "ready": 4891893.772001,
+              "result": 4891893.784881
+            },
+            {
+              "rows": 1,
+              "position": 3283,
+              "pipeline": false,
+              "ready": 4891893.785551,
+              "result": 4891893.798532
+            },
+            {
+              "rows": 1,
+              "position": 3284,
+              "pipeline": false,
+              "ready": 4891893.799083,
+              "result": 4891893.812131
+            },
+            {
+              "rows": 1,
+              "position": 3285,
+              "pipeline": false,
+              "ready": 4891893.812687,
+              "result": 4891893.825752
+            },
+            {
+              "rows": 1,
+              "position": 3286,
+              "pipeline": false,
+              "ready": 4891893.826281,
+              "result": 4891893.839487
+            },
+            {
+              "rows": 1,
+              "position": 3287,
+              "pipeline": false,
+              "ready": 4891893.84005,
+              "result": 4891893.853221
+            },
+            {
+              "rows": 1,
+              "position": 3288,
+              "pipeline": false,
+              "ready": 4891893.853795,
+              "result": 4891893.867006
+            },
+            {
+              "rows": 1,
+              "position": 3289,
+              "pipeline": false,
+              "ready": 4891893.86757,
+              "result": 4891893.880749
+            },
+            {
+              "rows": 1,
+              "position": 3290,
+              "pipeline": false,
+              "ready": 4891893.881284,
+              "result": 4891893.894392
+            },
+            {
+              "rows": 1,
+              "position": 3291,
+              "pipeline": false,
+              "ready": 4891893.894955,
+              "result": 4891893.908012
+            },
+            {
+              "rows": 1,
+              "position": 3292,
+              "pipeline": false,
+              "ready": 4891893.908547,
+              "result": 4891893.921677
+            },
+            {
+              "rows": 1,
+              "position": 3293,
+              "pipeline": false,
+              "ready": 4891893.922203,
+              "result": 4891893.935277
+            },
+            {
+              "rows": 1,
+              "position": 3294,
+              "pipeline": false,
+              "ready": 4891893.935819,
+              "result": 4891893.948877
+            },
+            {
+              "rows": 1,
+              "position": 3295,
+              "pipeline": false,
+              "ready": 4891893.949407,
+              "result": 4891893.962501
+            },
+            {
+              "rows": 1,
+              "position": 3296,
+              "pipeline": false,
+              "ready": 4891893.963027,
+              "result": 4891893.976059
+            },
+            {
+              "rows": 1,
+              "position": 3297,
+              "pipeline": false,
+              "ready": 4891893.976585,
+              "result": 4891893.989757
+            },
+            {
+              "rows": 1,
+              "position": 3298,
+              "pipeline": false,
+              "ready": 4891893.990282,
+              "result": 4891894.003313
+            },
+            {
+              "rows": 1,
+              "position": 3299,
+              "pipeline": false,
+              "ready": 4891894.003868,
+              "result": 4891894.016876
+            },
+            {
+              "rows": 1,
+              "position": 3300,
+              "pipeline": false,
+              "ready": 4891894.017398,
+              "result": 4891894.030498
+            }
+          ],
+          "hint_rounds": 0,
+          "hint_accepted": 0,
+          "pressure": 1,
+          "metal_bytes": 54101327872,
+          "decode_seconds": 0.4575189994648099
+        },
+        {
+          "generated": 4,
+          "ids_sha256": "2f21503c9b7e8ab380d317ccd9efc03e9db262ed4142ab1d05bf3cb5e4cf7cec",
+          "eos": false,
+          "cache_before": 3302,
+          "cache_after": 3309,
+          "joint_attempted": false,
+          "joint_verified": 0,
+          "archive_misses": 0,
+          "tokens": [
+            248058,
+            198,
+            27,
+            1628
+          ],
+          "terminal_pairs": 0,
+          "terminal_accepted": 0,
+          "verify_rounds": [
+            {
+              "rows": 1,
+              "position": 3305,
+              "pipeline": false,
+              "ready": 4891894.085977,
+              "result": 4891894.100164
+            },
+            {
+              "rows": 1,
+              "position": 3306,
+              "pipeline": false,
+              "ready": 4891894.100692,
+              "result": 4891894.113996
+            },
+            {
+              "rows": 1,
+              "position": 3307,
+              "pipeline": false,
+              "ready": 4891894.114539,
+              "result": 4891894.127744
+            }
+          ],
+          "hint_rounds": 0,
+          "hint_accepted": 0,
+          "pressure": 1,
+          "metal_bytes": 54101327872,
+          "decode_seconds": 0.056184000335633755
+        }
+      ],
+      "reference_matches": true
+    }
+  ],
+  "passed": true
+}

@@ -47,3 +47,20 @@ uv run --locked python scripts/perf_journal.py run m2max-http-owner-warmup
 ```
 
 The second driver checks the executable against the reviewed first study before measuring. Each run saves the generated token hashes by HTTP request ID, native lane, process ID and case. The standard quality and repeatability requirements apply to a full eight-seed performance claim.
+
+### Target verification under four-client load
+
+Across six fresh services, 48/48 tickets passed. The development and holdout captures recorded **53 and 47** verification rounds. Same-width rounds in the same pipeline mode overlapped for **3.145 and 3.071 s**, respectively. Neither seed produced a matching pair of arrivals within 5 ms. The first four clients in each trace had already submitted their prompts within 2.8 ms. By the first decode, those four starts were spread over 0.31–0.35 s. This makes the shared-prefix admission stage a place to investigate combining already-waiting work. The trace measures host intervals that include GPU waits. [Traced requests and per-round clocks](../m2max-http-verifier-readiness/attempts/20261211T214701Z-a7a16700/cases.json)
+
+Each of the 16 first tool calls in those traces finished with 34 native tokens. The second forward verified 4–8 rows for the final two tokens. The follow-up experiment kept ordinary prefill and tried a two-row target check for a fully matching terminal proposal. Every rate below is based on eight graded tickets, four clients, an empty initial cache and one independent service per cell.
+
+| Service | Development jobs/min | Development P95 | Holdout jobs/min | Holdout P95 |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary serial | 50.93 | 6.10 s | 52.36 | 6.03 s |
+| One owner warmup | 52.77 | 6.46 s | 54.53 | 6.17 s |
+| Complete proposal with EOS | 52.19 | 6.57 s | 54.27 | 6.43 s |
+| Verified two-row ending | 53.14 | 6.38 s | 55.31 | 6.35 s |
+
+All eight warmups and 64/64 tickets passed. The GPU worker verified all 16 eligible endings, and every candidate turn matched the marker-only output. The change improved throughput by 0.70% and 1.44% versus owner warmup. P95 rose on both seeds versus serial, so the candidate missed its screening rule. [Timing and verdicts](../m2max-http-terminal-pair/attempts/20261211T220359Z-a5df4bf1/cases.json)
+
+The original untimed oracle stopped before model execution because tokenization looked in the default build directory. A separately registered run used the exact retained worker and library for both steps. The model accepted a correct ending, rejected a premature EOS and continued from the same cached position. All six probes matched the complete 34-token reply and the following four tokens. [Original diagnostic](../m2max-http-terminal-pair/review.json) · [Recovery and exact tokens](../m2max-terminal-pair-oracle-recovery/attempts/20261211T221456Z-2d054ae2/cases.json)
