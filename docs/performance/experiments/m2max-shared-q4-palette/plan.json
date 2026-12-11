@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-layer-zero-affine-palette",
+  "baseline": "The original layer-zero MLX Q4 projection uses 8 MiB of nibbles and 1 MiB of BF16 affine metadata and led cold shared projections in both hardware-counter repeats. Full FP32 expansion into 64 MiB was slower; a different 9 MiB packed tile failed to improve both natural prefix lengths in both orders.",
+  "change": "Intern each exact (BF16 scale, BF16 bias) pair in this real 8192-by-2048 matrix. Keep the original 4-bit codes and store one unsigned 16-bit palette index per group. Precompute the 16 FP32 FMA results per unique pair at load time. In the Metal tile, replace only the affine reconstruction by a direct lookup; keep the two-SIMD width, barriers, FP32 accumulation order and stores.",
+  "hypothesis": "A smaller weight-specific table may eliminate repeated dequantization while keeping the original Q4 payload and most useful data in the chip cache. Sixteen dependent indexed loads per lane pair might instead cost more than the original two vector FMAs.",
+  "metric": "Report distinct pairs, index and table bytes, pair frequency, one-time preprocessing milliseconds, exact-FP16 coverage and equality of all 16777216 coefficients against independent raw nibble and BF16 decoding. Compare all FP32 results after each warmup and 48 timed GPU commands, reverse both process and shape order, and compare mean GPU throughput separately at 512, 1189 and 2048 rows.",
+  "controls": "Use the exact reviewed three tensor slices from the original audited layer-zero matrix. Keep the original source shader, group-64 metadata, tile launch geometry, compiler safe math and each worker\u2019s signed deterministic activation pattern. Two workers rebuild both table files independently. Cold service arrivals and actual hidden activations are outside this operator-only experiment. Compile the two standalone drivers with swiftc -O from the pinned Swift files.",
+  "decision_rule": "Reject this direct table design if its distinct pair count exceeds the 16-bit index bound, if it changes any retained bit, or if it fails to increase GPU throughput at both natural lengths in both opposite-order workers. Record all bytes and preparation cost. Require a real serving crossover before any product claim.",
+  "inputs": {
+    "driver": "scripts/measure_m2_expanded_shared.py",
+    "probe": "${EVON_M2_EXPANDED_PROBE}",
+    "swift": "scripts/experiments/m2max_expanded_shared.swift",
+    "shader": "scripts/experiments/m2max_expanded_shared.metal",
+    "reference_core": "native/nanoattention/src/mega/qwen4.metal",
+    "unroll": "native/nanoattention/src/mega/mlx.metal",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "hardware": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "kernel_attribution": "docs/performance/experiments/m2max-agent-kernel-profile/attempts/20261210T222842Z-a70c1c5a/cases.json",
+    "preparer": "${EVON_M2_PALETTE_PREP}",
+    "preparation": "scripts/experiments/m2max_q4_palette.swift",
+    "replacement": "scripts/experiments/m2max_palette.py",
+    "oracle": "docs/performance/experiments/m2max-shared-weight-expansion/attempts/20261210T223507Z-2d4d3691/cases.json"
+  },
+  "retain_inputs": [
+    "probe",
+    "preparer"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_expanded_shared.py",
+    "--palette",
+    "--output",
+    "{output}"
+  ]
+}
