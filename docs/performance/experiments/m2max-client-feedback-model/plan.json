@@ -1,0 +1,32 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-m2max-feedback-scheduler-capacity",
+  "baseline": "Frozen chronological grouping found only 24 triples and 48 singletons. The original loaded eight-seed ledger passed 64/64 and the separate 48.153 correct jobs/min verified-argument ledger also passed 64/64. Both retain every HTTP ID and native per-turn phase.",
+  "change": "Reissue the same two measured turns of each real ticket in a four-client event model. Keep the one observed cold root alone. A client can send its next turn only after the batch returns the tool call and the chosen turnaround elapses. The next unstarted ticket takes a freed lane only after the previous ticket finishes. Model a four-lane scheduler that fills at its deadline, with separate prefill and decode barriers and no cross-sequence state sharing.",
+  "hypothesis": "A scheduler that changes completion times can change the next arrivals and form different groups. It may offer more opportunity than the fixed-timeline accounting. The candidate must still deliver enough actual per-phase GPU throughput to clear each absolute target.",
+  "metric": "Use measured per-request native prefill and decode on both sources, every actual ticket score and wall time. Record resulting disjoint batch sizes and a complete request-level example at rate 2 with 2ms turnaround and 2ms deadline. For each source/cohort report calibrated modeled correct jobs/min at aggregate phase speed factors 1.25, 1.5, 2 and 4 and (turnaround,deadline) milliseconds (0,0), (2,0), (2,2), (10,2).",
+  "controls": "Pin both independent source ledgers and all original 32+32 ticket fingerprints. Four clients initially ready, FIFO ticket replacement and one private live state per active ticket. Model each phase duration as the greater of its longest original duration and the sum divided by the assumed aggregate speed. Calibrate to each measured wall using the modeled batched-minus-serial span at the same turnaround. Keep native single-request phase times, correctness and cold reuse fixed. New GPU interference, tail latency, real client-arrival jitter and runtime scheduling overhead are unmeasured.",
+  "decision_rule": "Report both cohorts, source runs and every scenario, including unfavorable ones. Only use these CPU calculations to decide what real batched hardware throughput to measure next. A modeled threshold crossing earns no realized performance claim, release qualification or website change.",
+  "inputs": {
+    "driver": "scripts/measure_m2_dynamic_batches.py",
+    "loaded": "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json",
+    "argument": "docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json",
+    "prior": "docs/performance/experiments/m2max-phase-overlap-accounting/attempts/20261210T235558Z-0e780bc0/cases.json",
+    "reference": "docs/evidence/m2max-candidate-release-source-timing.json",
+    "grader": "src/evoninfer/benchmark.py",
+    "aggregation": "scripts/score_agent_trials.py"
+  },
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "python",
+    "scripts/measure_m2_dynamic_batches.py",
+    "--loaded",
+    "docs/performance/experiments/m2max-batch-opportunities/attempts/20261210T230251Z-72028fdc/cases.json",
+    "--argument",
+    "docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
