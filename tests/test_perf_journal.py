@@ -102,6 +102,27 @@ def test_result_without_before_measurement_provenance_fails(lab):
         journal.check(root, [claim])
 
 
+def test_first_receipt_is_visible_atomically_and_finished_receipt_is_final(
+    lab, monkeypatch
+):
+    root, study = lab
+    original = journal.save
+    finished = []
+
+    def observing_save(path, value):
+        if path.name == "receipt.json":
+            if value["status"] == "running":
+                journal.check(root)
+            else:
+                finished.append(value.copy())
+        original(path, value)
+
+    monkeypatch.setattr(journal, "save", observing_save)
+    assert journal.run(root, study) == 0
+    assert len(finished) == 1
+    assert "conditions_after" in finished[0]
+
+
 def test_failed_attempt_is_retained_and_cannot_be_rewritten(lab):
     root, study = lab
     plan = journal.load(study / "plan.json")

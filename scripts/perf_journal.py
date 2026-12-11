@@ -356,7 +356,6 @@ def run(root, study):
             + uuid4().hex[:8]
         )
     )
-    attempt.mkdir(parents=True, exist_ok=False)
     report = attempt / "cases.json"
     receipt = attempt / "receipt.json"
 
@@ -405,7 +404,13 @@ def run(root, study):
         command=plan["command"],
         inputs_sha256={},
     )
-    save(receipt, record)
+    # Concurrent release checks must see either no attempt or a complete first receipt.
+    attempt.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=study, prefix=".starting-") as staging:
+        prepared = Path(staging) / "attempt"
+        prepared.mkdir()
+        save(prepared / "receipt.json", record)
+        prepared.rename(attempt)
     print(f"Recording {attempt.relative_to(root)}", flush=True)
     code = 1
     try:
@@ -464,9 +469,10 @@ def run(root, study):
             ended_at=utc(),
             case_sha256=sha(report) if report.is_file() else None,
         )
-        save(receipt, record)
-        record["conditions_after"] = conditions()
-        save(receipt, record)
+        try:
+            record["conditions_after"] = conditions()
+        finally:
+            save(receipt, record)
     return code
 
 
