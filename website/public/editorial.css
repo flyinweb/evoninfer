@@ -334,7 +334,10 @@
     gap: 1.2rem;
   }
   .header nav {
-    gap: 0.85rem;
+    gap: clamp(0.45rem, 1.1vw, 0.85rem);
+  }
+  .header nav a {
+    white-space: nowrap;
   }
   .nav-actions .github {
     display: none;

@@ -688,7 +688,7 @@ def test_mac_downloads_use_one_versioned_github_release():
 @pytest.mark.browser
 @pytest.mark.parametrize(
     ("engine", "width"),
-    [("webkit", 390), ("chromium", 320), ("chromium", 1024)],
+    [("webkit", 390), ("chromium", 320), ("chromium", 801)],
 )
 def test_local_guides_and_changelog_are_readable_without_javascript(
     website, engine, width
@@ -703,6 +703,14 @@ def test_local_guides_and_changelog_are_readable_without_javascript(
                 java_script_enabled=False,
             )
             page.goto(website)
+            if width == 801:
+                assert page.locator("#navigation a:visible").evaluate_all(
+                    """links => links.every(link => {
+                        const text = document.createRange();
+                        text.selectNodeContents(link);
+                        return text.getClientRects().length === 1;
+                    })"""
+                )
             page.get_by_role("link", name="All articles", exact=True).click()
             page.get_by_role("navigation", name="Blog categories").get_by_role(
                 "link", name="Best practices", exact=True
