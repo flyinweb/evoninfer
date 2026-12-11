@@ -1,0 +1,223 @@
+"""Check the public installer, its product captures and the GitHub landing page."""
+
+import argparse
+import base64
+import hashlib
+import json
+import re
+import struct
+import subprocess
+from pathlib import Path
+
+from console_layout import check_settings, check_setup
+from release_qualification import version
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "flyinweb/evoninfer"
+ORIGIN = "https://evonwork.vercel.app"
+ROLES = ("work", "server", "usage")
+CLIENT_PATHS = (
+    "desktop",
+    "src/evoninfer",
+    "native/fusion",
+    "native/nanoattention",
+    "scripts/build_desktop.py",
+    "scripts/bundle_setup_engine.py",
+    "scripts/bundle_bot_runtime.py",
+    "scripts/package_engine.py",
+    "scripts/client_host.py",
+    "scripts/desktop_updates.py",
+    "scripts/sign_desktop.py",
+)
+
+
+def enabled(tag):
+    """Require the publication contract starting with the first stable Mac client."""
+    return version(tag) >= version("v0.2.0")
+
+
+def layout_roles(tag):
+    """Add setup and settings to the signed gallery from their first qualified release."""
+    return ("setup", "settings") if version(tag) >= version("v0.2.1") else ()
+
+
+def readme_matches(readme, tag, image):
+    """Check the marked download section and its actually embedded product images."""
+    section = re.search(
+        r"<!-- current Mac release -->(.*?)<!-- end current Mac release -->",
+        readme,
+        re.DOTALL,
+    )
+    download = f"https://github.com/{REPO}/releases/download/{tag}/{image}"
+    if (
+        not section
+        or download not in section[1]
+        or f"/blog/releases/{tag}/" not in section[1]
+    ):
+        raise ValueError(
+            "GitHub README does not identify the current Mac installer and release notes"
+        )
+    for role in ROLES:
+        if not re.search(
+            r"!\[[^\]]+\]\("
+            + re.escape(f"website/public/assets/releases/{tag}/{role}.png")
+            + r"\)",
+            section[1],
+        ):
+            raise ValueError(
+                f"GitHub README lacks the current {role} screenshot"
+            )
+
+
+def local(root, record, home, article):
+    """Validate measured artifact identity, local bytes, and screenshots visible to readers."""
+    tag = record["tag"]
+    if not enabled(tag):
+        return
+    public = root / "website/public"
+    folder = f"/assets/releases/{tag}/"
+    receipt = json.loads((public / folder[1:] / "capture.json").read_bytes())
+    if any(
+        receipt.get(k) != v
+        for k, v in (
+            ("tag", tag),
+            ("source", record["source"]),
+            ("dmg_sha256", record["sha256"]),
+        )
+    ):
+        raise ValueError(
+            "Release screenshots belong to a different signed installer"
+        )
+    checks = receipt["checks"]
+    if (
+        not checks["before_restart"]
+        or not checks["after_restart"]
+        or checks["before_restart"] == checks["after_restart"]
+        or not checks["workspace_file_verified"]
+        or checks["usage_keys_seen"] != 2
+    ):
+        raise ValueError(
+            "Shipping client must pass the workspace, restart and per-key checks"
+        )
+    extra = layout_roles(tag)
+    if set(receipt["images"]) != {*ROLES, "usage-mobile", *extra}:
+        raise ValueError(
+            f"The signed {tag} gallery is missing a required view or has an extra image"
+        )
+    if extra:
+        if not {"setup", "settings"} <= checks.keys():
+            raise ValueError(
+                "The signed gallery lacks its setup and settings measurements"
+            )
+        check_setup(checks["setup"])
+        check_settings(checks["settings"])
+    digests = set()
+    for role in receipt["images"]:
+        url = f"{folder}{role}.png"
+        raw = (public / url[1:]).read_bytes()
+        info = receipt["images"][role]
+        sha = hashlib.sha256(raw).hexdigest()
+        if (
+            not raw.startswith(b"\x89PNG\r\n\x1a\n")
+            or sha != info["sha256"]
+            or struct.unpack(">II", raw[16:24])
+            != (info["width"], info["height"])
+            or info["width"] < (320 if role == "usage-mobile" else 600)
+            or info["height"] < 600
+            or sha in digests
+        ):
+            raise ValueError(
+                f"Invalid, stale or duplicate release screenshot: {role}"
+            )
+        digests.add(sha)
+        if role in extra:
+            if f'src="{url}"' not in article:
+                raise ValueError(f"The release article must show {tag} {role}")
+            if role == "setup" and info["width"] != checks["setup"]["viewport"]:
+                raise ValueError(
+                    "The captured setup viewport differs from its measurement"
+                )
+            continue
+        if role == "usage-mobile":
+            if f'srcset="{url}"' not in home:
+                raise ValueError(
+                    "Homepage lacks the signed mobile Usage screenshot"
+                )
+            continue
+        if f'src="{url}"' not in home or f'src="{url}"' not in article:
+            raise ValueError(
+                f"Homepage and release article must show {tag} {role}"
+            )
+    readme_matches((root / "README.md").read_text(), tag, record["image"])
+
+
+def client_synced(source, commit):
+    """Reject a website-only deployment that would leave desktop changes unshipped."""
+    changed = subprocess.check_output(
+        ["git", "diff", "--name-only", source, commit, "--", *CLIENT_PATHS],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    if changed:
+        raise ValueError(
+            "Publish the updated signed client before deploying this revision: "
+            + ", ".join(changed[:5])
+        )
+
+
+def github(record, repo, release, fetch_file, *, draft=False):
+    """Read the real default branch, release status, download and screenshots."""
+    tag = record["tag"]
+    if release["tag_name"] != tag or bool(release["draft"]) != draft:
+        raise ValueError(
+            "GitHub release publication state differs from the site"
+        )
+    if not enabled(tag):
+        return
+    if version(tag)[3] and release["prerelease"]:
+        raise ValueError(
+            "The stable Mac release is marked as a prerelease on GitHub"
+        )
+    readme = fetch_file("README.md", repo["default_branch"])
+    readme_matches(
+        base64.b64decode(readme["content"]).decode(), tag, record["image"]
+    )
+    for role in (*ROLES, "usage-mobile", *layout_roles(tag)):
+        path = f"/assets/releases/{tag}/{role}.png"
+        if role in ROLES and not re.search(
+            r"!\[[^\]]+\]\(" + re.escape(ORIGIN + path) + r"\)",
+            release.get("body") or "",
+        ):
+            raise ValueError(f"GitHub release lacks its {role} screenshot")
+        raw = (ROOT / "website/public" / path[1:]).read_bytes()
+        # GitHub can omit content for large images, but always returns the blob ID.
+        blob_sha = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+        if (
+            fetch_file("website/public" + path, repo["default_branch"])["sha"]
+            != blob_sha
+        ):
+            raise ValueError(
+                f"GitHub default branch has a different {role} screenshot"
+            )
+
+
+def main():
+    """Run the local release gate independently from publication."""
+    from site_evidence import current_release
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args()
+    record = current_release()
+    tag = record["tag"]
+    public = ROOT / "website/public"
+    local(
+        ROOT,
+        record,
+        (public / "index.html").read_text(),
+        (public / f"blog/releases/{tag}/index.html").read_text(),
+    )
+    print(f"Checked published surfaces for {tag}")
+
+
+if __name__ == "__main__":
+    main()

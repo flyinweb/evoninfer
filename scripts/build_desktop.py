@@ -18,7 +18,7 @@ import sign_desktop
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 NAME = "EvonWork"
-VERSION = "0.1.0"
+VERSION = "0.2.1"
 
 
 def main():

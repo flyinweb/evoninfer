@@ -141,6 +141,29 @@ class Setup:
                 "endpoint": target,
             }
 
+    def start_saved(self):
+        """Start verified local weights, or return the setup review when choices are needed."""
+        if not self.local():
+            raise PermissionError("Select the local engine to start it")
+        previous = self.store.setting("setup_last_ready", {}) or {}
+        choice = previous.get("choice")
+        if not choice or choice.get("intent") != "serve":
+            return {"review_required": True}
+        profile = preferences.read(self.store)["profile"]
+        plan = setup_plan.review(
+            self.store,
+            self.connection,
+            choice | {k: profile[k] for k in ("context", "slots", "total_mib")},
+        )
+        if (
+            plan["download"]
+            or plan["blocks"]
+            or plan["experimental"]
+            or runtime.installation()["dependencies"]
+        ):
+            return {"review_required": True}
+        return self.start({"choice": plan["choice"], "token": plan["token"]})
+
     def start(self, value):
         """Replan under lock before any download, install or inference request."""
         if not self.local():

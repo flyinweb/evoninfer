@@ -63,15 +63,21 @@
 .setup-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0.9rem 1.25rem;
   margin: 1.1rem 0;
 }
 .setup-grid .field {
   margin: 0;
 }
-.setup-grid input,
-.setup-grid select {
-  width: 100%;
+.setup-grid .checkbox-field {
+  align-self: end;
+  min-width: 0;
+  margin: 0;
+}
+.setup-grid .checkbox-field span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .setup-stats {
   display: grid;

@@ -49,6 +49,8 @@ fn main() {
                     };
                     if view.text()? == "View" {
                         for (id, label, shortcut) in [
+                            ("evon_show_work", "Work", Some("Cmd+1")),
+                            ("evon_show_server", "Server", Some("Cmd+2")),
                             ("evoninfer_sidebar", "Toggle Navigation", None),
                             ("evon_retry", "Retry Local Service", None),
                             (
@@ -59,7 +61,10 @@ fn main() {
                         ] {
                             view.append(&MenuItem::with_id(app, id, label, true, shortcut)?)?;
                         }
-                        break;
+                    } else if view.text()? == "Help" {
+                        view.append(&MenuItem::with_id(
+                            app, "evon_workspace_guide", "Work and Server Guide", true, None::<&str>,
+                        )?)?;
                     }
                 }
                 app.set_menu(menu)?;
@@ -81,6 +86,15 @@ fn main() {
                         }
                         "evoninfer_settings" => {
                             "window.dispatchEvent(new Event('evoninfer-settings'))"
+                        }
+                        "evon_show_work" => {
+                            "window.dispatchEvent(new CustomEvent('evon-workspace-mode',{detail:'bot'}))"
+                        }
+                        "evon_show_server" => {
+                            "window.dispatchEvent(new CustomEvent('evon-workspace-mode',{detail:'server'}))"
+                        }
+                        "evon_workspace_guide" => {
+                            "window.dispatchEvent(new Event('evon-workspace-guide'))"
                         }
                         "evoninfer_sidebar" => {
                             "window.dispatchEvent(new Event('evoninfer-sidebar'))"

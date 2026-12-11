@@ -1,0 +1,53 @@
+{
+  "purpose": "One functional file-read check per client. Aider receives the file as read-only context. Pi has a read tool.",
+  "utc": "2026-12-11T16:14:35+00:00",
+  "model": "qwen4-35b-a3b",
+  "receipt": "EV-C3FAF6996B8C",
+  "prompt": "Read receipt.txt and reply with only the exact receipt in that file.",
+  "pi_version": "1.1.0",
+  "aider_version": "0.86.2",
+  "cases": [
+    {
+      "client": "Aider",
+      "exit": 0,
+      "receipt_matched": true,
+      "read_tool_observed": false,
+      "file_sha256": "9a23cae439dff2d94761be0b4d8ea010d6349b6fa5f816440eb41c67407cb845",
+      "requests": [
+        {
+          "id": "req_963d1a4f2c4a4dada3bc8f7f5d09806b",
+          "route": "/v1/chat/completions",
+          "status": 200,
+          "total_ms": 12639.577,
+          "input_tokens": 178,
+          "output_tokens": 12
+        }
+      ]
+    },
+    {
+      "client": "Pi",
+      "exit": 0,
+      "receipt_matched": true,
+      "read_tool_observed": true,
+      "file_sha256": "9a23cae439dff2d94761be0b4d8ea010d6349b6fa5f816440eb41c67407cb845",
+      "requests": [
+        {
+          "id": "req_d788945e8dec45caaecaa6fb5b323aae",
+          "route": "/v1/chat/completions",
+          "status": 200,
+          "total_ms": 1690.54,
+          "input_tokens": 789,
+          "output_tokens": 24
+        },
+        {
+          "id": "req_67102e109fef4a619a653cc8a4dfba9a",
+          "route": "/v1/chat/completions",
+          "status": 200,
+          "total_ms": 245.048,
+          "input_tokens": 838,
+          "output_tokens": 12
+        }
+      ]
+    }
+  ]
+}

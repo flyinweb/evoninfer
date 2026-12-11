@@ -552,3 +552,33 @@ def test_frozen_runtime_uses_only_the_paired_offline_interpreter(
         "EVONINFER_BUILD": str(tmp_path / "local-engine/libexec")
     }
     assert not info["dependencies"]
+
+
+def test_start_saved_requires_verified_local_weights(library, monkeypatch):
+    store = Store()
+    engine = setup.Setup(
+        store,
+        Connection("http://127.0.0.1:18767/v1", "local-test-key-for-start"),
+    )
+    assert engine.start_saved() == {"review_required": True}
+    store.set(
+        "setup_last_ready", {"choice": {"intent": "serve", "variant": "MLX Q4"}}
+    )
+    plan = {
+        "download": 42,
+        "blocks": [],
+        "experimental": False,
+        "token": "frozen",
+        "choice": {"intent": "serve"},
+    }
+    monkeypatch.setattr(setup_plan, "review", lambda *a: plan)
+    monkeypatch.setattr(
+        setup_runtime, "installation", lambda: {"dependencies": False}
+    )
+    assert engine.start_saved() == {"review_required": True}
+    plan["download"] = 0
+    monkeypatch.setattr(engine, "start", lambda value: value)
+    assert engine.start_saved() == {"choice": plan["choice"], "token": "frozen"}
+    monkeypatch.setattr(engine, "local", lambda: False)
+    with pytest.raises(PermissionError):
+        engine.start_saved()

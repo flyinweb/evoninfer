@@ -59,7 +59,11 @@ def test_desktop_console_exits_when_window_pipe_closes(tmp_path):
         ),
     ) as child:
         try:
-            assert select.select([child.stdout], [], [], 15)[0]
+            # The desktop host gives a cold console 45 seconds to report readiness.
+            # The shutdown deadline starts only after that same handshake.
+            assert select.select([child.stdout], [], [], 45)[0], (
+                "Desktop console did not report readiness within the host startup window"
+            )
             assert json.loads(child.stdout.readline())["launch_url"].startswith(
                 "http://127.0.0.1:"
             )

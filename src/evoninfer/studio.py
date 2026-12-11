@@ -227,6 +227,9 @@ class StudioHandler(Handler):
             if days not in {str(value) for value in PERIODS}:
                 raise ValueError("Choose a supported usage period")
             return conn.request("/nano/usage/" + days)
+        if method == "POST" and route == "/api/engine/start":
+            self.body(1024)
+            return self.server.setup.start_saved()
         if method == "POST" and route == "/api/engine/restart":
             return self.server.setup.restart(self.body(2048))
         if route == "/api/bot" and method == "GET":
@@ -244,6 +247,11 @@ class StudioHandler(Handler):
                 raise ValueError("Choose Work or Server")
             store.set("studio_mode", mode)
             return {"mode": mode}
+        if route == "/api/settings/workspace-guide" and method == "POST":
+            if self.body(1024).get("seen") is not True:
+                raise ValueError("Expected a completed workspace guide")
+            store.set("workspace_guide_seen", True)
+            return {"seen": True}
         if route == "/api/settings/tone" and method == "POST":
             tone = self.body(1024).get("tone")
             if tone not in ("dark", "light", "system"):
@@ -327,6 +335,9 @@ class StudioHandler(Handler):
                     **preferences.read(store),
                     "material": store.setting("workspace_material", "system"),
                     "mode": store.setting("studio_mode", "bot"),
+                    "workspace_guide_seen": store.setting(
+                        "workspace_guide_seen"
+                    ),
                     "tone": store.setting("workspace_tone", "dark"),
                     "defaults": preferences.defaults(),
                     "keys": keys.catalog(store)
@@ -373,7 +384,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.1.0",
+                version="0.2.1",
             )
         if method == "GET" and route == "/api/diagnostics":
             try:

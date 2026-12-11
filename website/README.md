@@ -56,6 +56,20 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory website/public
 
 ## Evidence and publication
 
+For EvonWork 0.2.0 and later, create the product gallery using the final
+stapled disk image and a disposable workspace. The capture opens the bundled
+Work client, exercises a local engine restart and verifies API usage for
+two separately named keys.
+
+```sh
+uv run --locked python scripts/capture_mac_release.py --tag TAG --image IMAGE --target TARGET_DIR --draft DRAFT_DIR --output website/public/assets/releases/TAG
+make site-render release-lint
+```
+
+Embed the Work, Server and Usage images in the release article, the marked
+Mac download section of the default-branch README and the GitHub release
+body. The publisher checks their hashes and the production URLs.
+
 Daily releases qualify the exact signed and stapled image on a Mac with the configured weights available and the model owner idle. Stop the local serving instance for the brief check if it holds the model lease. The command opens the offline workspace, starts the packaged engine, lists the model, verifies a complete stream and grades one agent tool round trip. It writes `website/public/releases/TAG.json`. Run it from a checkout with both release source commits available.
 
 ```sh

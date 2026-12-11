@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from http.client import IncompleteRead
 from pathlib import Path
 
+import release_surfaces
 import site_editorial
 import site_metadata
 from desktop_updates import BUILD, NAMESPACE, RELEASE
@@ -606,6 +607,9 @@ def main():
         check_charts(ROOT)
         editorial = site_editorial.pages(ROOT, posts)
         page = render(data, posts)
+        release_surfaces.local(
+            ROOT, record, page, editorial[f"/blog/releases/{record['tag']}/"]
+        )
         site_metadata.audit(PUBLIC, page, editorial, posts, record["tag"])
         site_editorial.sync(ROOT, posts, editorial, write=args.write)
         path = PUBLIC / "index.html"
@@ -631,12 +635,49 @@ def main():
                             "The public timing or quality record differs from the runtime comparison"
                         )
         if args.deployed:
+            if release_surfaces.enabled(record["tag"]):
+                api = "https://api.github.com/repos/" + release_surfaces.REPO
+                repo = json.loads(fetch(api))
+                release = json.loads(
+                    fetch(api + "/releases/tags/" + record["tag"])
+                )
+                release_surfaces.github(
+                    record,
+                    repo,
+                    release,
+                    lambda path, ref: json.loads(
+                        fetch(api + "/contents/" + path + "?ref=" + ref)
+                    ),
+                )
+                if (
+                    version(record["tag"])[3]
+                    and json.loads(fetch(api + "/releases/latest"))["tag_name"]
+                    != record["tag"]
+                ):
+                    raise ValueError(
+                        "GitHub Latest does not point to the signed stable Mac release"
+                    )
             base = site_editorial.ORIGIN
 
             expected = {
                 route: body.encode() for route, body in editorial.items()
             }
             assets = {"/editorial.css", "/robots.txt", site_metadata.SOCIAL}
+            if release_surfaces.enabled(record["tag"]):
+                gallery = "/assets/releases/" + record["tag"] + "/"
+                assets.update(
+                    gallery + name
+                    for name in (
+                        "capture.json",
+                        "usage-mobile.png",
+                        *(
+                            role + ".png"
+                            for role in release_surfaces.layout_roles(
+                                record["tag"]
+                            )
+                        ),
+                    )
+                )
             assets.update(
                 img.get("src")
                 for post in posts

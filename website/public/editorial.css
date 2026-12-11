@@ -511,3 +511,18 @@
 @media (max-width: 760px) {
   .reading-layout { grid-template-areas: "figure" "contents" "story"; }
 }
+
+.casebook .study-table { margin-bottom: .4rem; }
+.case-tickets { margin: 0 0 1.5rem; }
+.case-tickets summary {
+  width: fit-content;
+  padding: .65rem .15rem;
+  color: var(--accent, #a2dddc);
+  cursor: pointer;
+}
+.case-tickets td { vertical-align: top; }
+.article-body .capture-evidence a:focus-visible img,
+.article-body .evidence a:focus-visible img {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}

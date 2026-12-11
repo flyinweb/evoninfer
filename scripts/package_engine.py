@@ -12,7 +12,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "evoninfer-engine-0.1.0-macos-arm64"
+NAME = "evoninfer-engine-0.2.1-macos-arm64"
 LAUNCHER = """#!/bin/sh
 set -eu
 launcher=$0

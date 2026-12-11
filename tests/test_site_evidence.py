@@ -15,6 +15,158 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
 
 
+def test_promotion_waits_for_the_public_release_list_without_accepting_stale_data():
+    from publish_mac_site import wait_for_public_listing
+
+    old = [{"tag_name": "v0.1.0-preview.3"}]
+    current = [{"tag_name": "v0.2.0"}, *old]
+    sequence = iter([old, old, current])
+    waits = []
+    wait_for_public_listing(
+        "v0.2.0", lookup=lambda: next(sequence), sleep=waits.append
+    )
+    assert waits == [2, 4]
+    with pytest.raises(TimeoutError, match="has not reported"):
+        wait_for_public_listing(
+            "v0.2.0", lookup=lambda: old, sleep=lambda _: None
+        )
+    with pytest.raises(ValueError, match="newer public"):
+        wait_for_public_listing("v0.1.0-preview.3", lookup=lambda: current)
+
+
+def test_vercel_upload_includes_signed_release_inputs(tmp_path):
+    import subprocess
+
+    # Vercel applies the website ignore file to the full checkout in production.
+    subprocess.run(["git", "init", "-q", tmp_path], check=True)
+    (tmp_path / ".gitignore").write_bytes(
+        (ROOT / "website/.vercelignore").read_bytes()
+    )
+    tag = gate.current_release()["tag"]
+    required = [
+        "README.md",
+        "scripts/site_evidence.py",
+        "scripts/release_surfaces.py",
+        "scripts/console_layout.py",
+        f"website/public/assets/releases/{tag}/capture.json",
+    ]
+    result = subprocess.run(
+        ["git", "-C", tmp_path, "check-ignore", "--no-index", "--", *required],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1, result.stdout or result.stderr
+
+
+def test_signed_setup_capture_rejects_an_internal_overlap():
+    import release_surfaces
+    from console_layout import check_settings, check_setup
+
+    assert not release_surfaces.layout_roles("v0.2.0")
+    assert release_surfaces.layout_roles("v0.2.1") == ("setup", "settings")
+    box = dict(
+        checkboxWidth=16,
+        textWidth=170,
+        textGap=8,
+        textEnd=735,
+        fieldEnd=766,
+        formEnd=766,
+        hitHeight=32,
+        panelGap=18,
+        viewport=1280,
+        pageWidth=1280,
+        touch=False,
+    )
+    check_setup(box)
+    for change in (
+        dict(checkboxWidth=318),
+        dict(textEnd=834),
+        dict(panelGap=-12),
+    ):
+        with pytest.raises(ValueError, match="bounds"):
+            check_setup(box | change)
+    with pytest.raises(ValueError, match="transparent"):
+        check_settings(
+            dict(transparentOuter=False, groupRadius=14, groupRows=4)
+        )
+
+
+def test_shipping_gallery_rejects_wrong_dmg_and_stale_readme(tmp_path):
+    import shutil
+
+    import release_surfaces
+
+    public = ROOT / "website/public"
+    record = gate.current_release()
+    tag = record["tag"]
+    gallery = Path("assets/releases") / tag
+    copied = tmp_path / "website/public" / gallery
+    shutil.copytree(public / gallery, copied)
+    (tmp_path / "README.md").write_bytes((ROOT / "README.md").read_bytes())
+    home = (public / "index.html").read_text()
+    article = (public / f"blog/releases/{tag}/index.html").read_text()
+    release_surfaces.local(tmp_path, record, home, article)
+    with pytest.raises(ValueError, match="different signed installer"):
+        release_surfaces.local(
+            tmp_path, {**record, "sha256": "0" * 64}, home, article
+        )
+    with pytest.raises(ValueError, match="mobile"):
+        release_surfaces.local(
+            tmp_path,
+            record,
+            home.replace("usage-mobile.png", "old.webp"),
+            article,
+        )
+    (tmp_path / "README.md").write_text("# EvonWork\n")
+    with pytest.raises(ValueError, match="GitHub README"):
+        release_surfaces.local(tmp_path, record, home, article)
+
+
+def test_github_rejects_stale_default_branch_image_and_missing_release_image():
+    import base64
+    import hashlib
+
+    import release_surfaces
+
+    record = gate.current_release()
+    tag = record["tag"]
+    base = "/assets/releases/" + tag
+    body = "\n".join(
+        f"![{r}]({release_surfaces.ORIGIN}{base}/{r}.png)"
+        for r in release_surfaces.ROLES
+    )
+    release = dict(tag_name=tag, draft=False, prerelease=False, body=body)
+    repo = {"default_branch": "trunk"}
+
+    def content(path, ref):
+        assert ref == "trunk"
+        raw = (ROOT / path).read_bytes()
+        return {
+            "content": base64.b64encode(raw).decode(),
+            "sha": hashlib.sha1(
+                f"blob {len(raw)}\0".encode() + raw
+            ).hexdigest(),
+        }
+
+    release_surfaces.github(record, repo, release, content)
+    with pytest.raises(ValueError, match="different server screenshot"):
+        release_surfaces.github(
+            record,
+            repo,
+            release,
+            lambda p, b: (
+                {"sha": "wrong"} if p.endswith("/server.png") else content(p, b)
+            ),
+        )
+    with pytest.raises(ValueError, match="lacks its usage screenshot"):
+        release_surfaces.github(
+            record,
+            repo,
+            {**release, "body": body.replace("![usage]", "[usage]")},
+            content,
+        )
+
+
 @pytest.mark.parametrize("recovers", [True, False])
 def test_truncated_public_evidence_is_retried(monkeypatch, recovers):
     open_url = MagicMock()

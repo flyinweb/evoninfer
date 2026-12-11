@@ -40,6 +40,24 @@ def test_modes_and_preferences_require_studio_session(system):
     assert httpx.get(system.base + "/bot/frame").status_code == 401
     with login(system) as client:
         assert client.get("/api/settings").json()["mode"] == "bot"
+        assert (
+            client.get("/api/settings").json()["workspace_guide_seen"] is False
+        )
+        assert (
+            client.post(
+                "/api/settings/workspace-guide", json={"seen": False}
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                "/api/settings/workspace-guide", json={"seen": True}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get("/api/settings").json()["workspace_guide_seen"] is True
+        )
         for key, value in (("mode", "server"), ("tone", "light")):
             assert (
                 client.post(

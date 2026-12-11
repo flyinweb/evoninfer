@@ -2,13 +2,23 @@
 
 [EvonWork for Mac](https://evonwork.vercel.app/) · [Agent benchmarks](https://evonwork.vercel.app/#agent-lab) · [Local AI on macOS](https://evonwork.vercel.app/#compare)
 
-EvonWork is a fully open-source Mac and web client. In local mode, Qwen inference runs entirely on your Mac. The client has two workspaces. **EvonBot** works with your files, tools and conversations using the DeepSeek Harness runtime. **EvonInfer** runs and manages inference with a streaming Playground, model setup, evaluations, hardware diagnostics and an OpenAI-compatible API.
+EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for conversations, tools and files. **Server** runs EvonInfer for local Qwen inference, shared API access, evaluations and request traces. Both workspaces are also available in the browser.
 
-| EvonBot · agent workspace | EvonInfer · server workspace |
+<!-- current Mac release -->
+## EvonWork 0.2.1 for Mac
+
+[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.2.1/EvonWork-0.2.1-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.2.1/) · [Changelog](https://evonwork.vercel.app/changelog/)
+
+Use the controls beside the Mac window buttons to switch between Work and Server. Work keeps the active conversation and its draft. Server opens the last section you visited in that window. The first-visit guide introduces both destinations.
+
+![Work showing a completed EvonBot file read](website/public/assets/releases/v0.2.1/work.png)
+
+| Server controls after an engine restart | Usage by API key |
 | --- | --- |
-| [![EvonBot reads a file and returns its verification receipt](docs/assets/bot-refract.png)](docs/assets/bot-refract.png) | [![EvonInfer shows a completed tool exchange and its request timeline](docs/assets/server-refract.png)](docs/assets/server-refract.png) |
+| ![Server overview and restart control](website/public/assets/releases/v0.2.1/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.2.1/usage.png) |
 
-[Hardware and cache](docs/assets/studio-hardware.png) · [Request swimlanes](docs/assets/studio-swimlanes.png) · [Blocking performance checks and latest Mac results](docs/performance-acceptance.md)
+These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.2.1/setup.png) and [Settings](website/public/assets/releases/v0.2.1/settings.png) show the signed Mac layout at 1280 CSS pixels. [Capture and functional checks](website/public/assets/releases/v0.2.1/capture.json)
+<!-- end current Mac release -->
 
 ## Quick start
 
@@ -22,15 +32,15 @@ cd evoninfer
 uv run --locked --no-dev --extra bot evoninfer console
 ```
 
-On first launch, choose **EvonInfer → Model setup** to start local inference, or **EvonInfer → Connection** to connect an existing endpoint. Then choose **EvonBot → Open workspace**, select a working folder and send a task. For example, ask EvonBot to read a file in that folder and summarize it. The macOS app includes the Harness runtime. Source users can omit the EvonBot extra to run the EvonInfer console alone. [Desktop build guide](docs/development.md#desktop-distribution) · [EvonBot guide](docs/operator-guide.md#work-in-evonbot)
+On first launch, choose **Server → Model setup** to start local inference, or **Server → Connection** to connect an existing endpoint. Then choose **Work → Open workspace**, select a working folder and send a task. For example, ask EvonBot to read a file in that folder and summarize it. The macOS app includes the Harness runtime. Source users can omit the EvonBot extra to run the EvonInfer console alone. [Desktop build guide](docs/development.md#desktop-distribution) · [EvonBot guide](docs/operator-guide.md#work-in-evonbot)
 
 Existing installations can keep using the `nanoagent` command and their existing local library. Fresh installations use `evoninfer` and store private state in `~/.evoninfer`. [Upgrade and compatibility](docs/development.md#upgrading-an-earlier-local-build)
 
 ## Mac requirements
 
-| What you want to run | Current 0.1.0 build |
+| What you want to run | EvonWork 0.2.1 |
 | --- | --- |
-| Playground and EvonWork connected to another inference server | The desktop app targets Apple silicon and macOS 13.0 or later. The client loads no model weights. A clean installation on macOS 13 and a minimum client RAM size still need qualification. |
+| Playground and EvonWork connected to another inference server | The signed download requires Apple silicon and macOS 15 or later. In remote-server mode the client loads no local model weights. |
 | Bundled EvonBot runtime | The upstream Apple silicon wheel targets macOS 14+. The integration is exercised on the reference M2 Max and can use a separately hosted inference endpoint. |
 | Qwen4-35B-A3B 4-bit with DFlash2 on this Mac | The prebuilt arm64 engine declares macOS 26.6.2 as its minimum. Real-model tests cover a 38-core GPU M2 Max with 96 GiB unified memory on macOS 26.6.2. Other chips and memory sizes are unqualified. |
 | Experimental model-specific Metal build | Available from source for that exact M2 Max configuration. Each compiled archive is tied to its macOS build and pinned checkpoints. |
@@ -45,7 +55,7 @@ The mode switch remembers your choice. Open **EvonInfer → Playground** to resu
 
 **Desktop.** Follow the [desktop build guide](docs/development.md#desktop-distribution) to create the arm64 disk image in `dist/`. Open the image, drag **EvonWork** to Applications and launch it. Choose **Model setup** to compare the 12 pinned Qwen4 representations and review download bytes and disk space. The app includes the native worker, an isolated Python interpreter and all inference dependencies. An installation with local weights can start offline. [Model setup guide](docs/model-setup.md)
 
-If you already run a compatible server, open **Connection**, enter its `/v1` base URL and key, then select **Test & connect**. A local developer build uses an ad-hoc signature. Public distribution signing is tracked in the [release board](project/STATUS.md).
+If you already run a compatible server, open **Connection**, enter its `/v1` base URL and key, then select **Test & connect**. A local developer build uses an ad-hoc signature. The downloadable DMG uses a Developer ID signature and a stapled Apple notarization ticket.
 
 **First evaluation.** In **Datasets → Agent work orders → Run evaluation**, leave the case limit at one. Open the result to inspect the tool and receipt verdict. In **Request traces**, enable recording before a run to inspect its individual API calls.
 
@@ -53,7 +63,7 @@ If you already run a compatible server, open **Connection**, enter its `/v1` bas
 
 ## Serve a model on this Mac
 
-**Packaged arm64 engine.** Build the archive with `make engine-package` on Apple silicon. Extract `evoninfer-engine-0.1.0-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/) and run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
+**Packaged arm64 engine.** Build the archive with `make engine-package` on Apple silicon. Extract `evoninfer-engine-0.2.1-macos-arm64.tar.gz` into a writable folder. Install [uv](https://docs.astral.sh/uv/) and run the following from that folder. First launch installs the locked Python dependencies. The archive includes the native engine and scheduler. [Engine installation and first evaluation](docs/engine-quickstart.md)
 
 ```sh
 ./evoninfer models fetch
