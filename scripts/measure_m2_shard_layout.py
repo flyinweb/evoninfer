@@ -85,6 +85,7 @@ def probe(
     *,
     cold_start=False,
     on_scores=None,
+    after_phases=None,
 ):
     """Retain partial first-response diagnostics and every complete reference state."""
     started = time.monotonic()
@@ -143,7 +144,9 @@ def probe(
                     {
                         k: v
                         for k, v in reply.items()
-                        if k.startswith(("layout_", "alignment_"))
+                        if k.startswith(
+                            ("layout_", "alignment_", "short_expert_")
+                        )
                         or k
                         in (
                             "metal_allocated_bytes",
@@ -185,6 +188,8 @@ def probe(
                         actual=actual, matches_reference=actual == expected
                     )
                 write()
+            if after_phases:
+                after_phases(worker)
         except Exception as error:
             record["error"] = type(error).__name__ + ": " + str(error)[:180]
             if worker.process.poll() is not None:

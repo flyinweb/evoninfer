@@ -157,6 +157,17 @@
                  ga[r] = fma(dg, sg, fma(xsum, bg, ga[r]));
                  ua[r] = fma(du, su, fma(xsum, bu, ua[r]));
              }
+@@ -13977,8 +13992,8 @@
+     const uint col_c = min(col, expert_width - 1u);
+ 
+     const ulong sb_off = eid_sb + ulong(col_c) * sb_stride;
+-    const device uchar *ga = gw + mg.w + eid_w + ulong(col_c) * row_wb;
+-    const device uchar *ua = uw + mu.w + eid_w + ulong(col_c) * row_wb;
++    const device uchar *ga = PAIRED ? gw : gw + mg.w + eid_w + ulong(col_c) * row_wb;
++    const device uchar *ua = PAIRED ? uw : uw + mu.w + eid_w + ulong(col_c) * row_wb;
+     const ulong eg_s = mg.s + sb_off, eg_b = mg.b + sb_off;
+     const ulong eu_s = mu.s + sb_off, eu_b = mu.b + sb_off;
+ 
 @@ -14003,16 +14018,31 @@
          cur_As[((j0 + 1u) * 8u + k_hi) * 8u + r_load] = v.w;
          const ulong g_sb = (ulong(k0 >> 6u) + ulong(c >> 1u)) * 2ul;
