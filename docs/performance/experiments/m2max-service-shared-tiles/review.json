@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "attempts": {
+    "20261211T133759Z-212c8da9": "97d0aee259ec6baf37ffbae7d74a6b685ee1c6c8f91e0fa7870c231a29e250cc"
+  },
+  "observation": "Every one of the eight warmups and 64 graded tickets passed. The four ordinary/wide paired changes in correct jobs per minute were -5.58%, +3.36%, -2.60% and -1.29%. Every wide arm executed its specialized projection exactly 82 times during the graded requests. All four ordinary arms executed it zero times. None of the four pairs met the prespecified 5% GPU and goodput requirements.",
+  "limits": "This screen uses two previously identified outlier seeds in opposite pair orders. Measured prefill recorded zero process disk reads in all eight arms, no sustained external CPU contention was flagged and sampled memory pressure was normal. These conditions do not fix shared GPU frequency or other GPU clients. This screen cannot qualify a public peak, all-eight-seed gain or signed installer.",
+  "lesson": "The wide tile lowered first-request GPU prefill seconds by 0.73% in one pair and increased them by 1.31%, 1.45% and 10.69% in the others. Ticket P95 regressed in three pairs. Reducing the count of groups reconstructing each shared weight tile did not produce a reproducible improvement under the actual queue.",
+  "next": "Keep 64-row projection dispatch in the service. Test grouping adjacent prompt-row tiles over the same columns while preserving the existing tile dimensions, coefficient precision and output reduction order. Verify full vocabulary and both model states before another service experiment.",
+  "evidence": {
+    "docs/performance/experiments/m2max-service-shared-tiles/attempts/20261211T133759Z-212c8da9/cases.json": "1be29ba84d3230f97b934cd4e8b17dcae2b5dd54df85622f0f430107ba1f93c7"
+  },
+  "claims": []
+}
