@@ -12,4 +12,8 @@
 <p>Replay one failing ticket with the exact model file and chat template. First compare the requested tool name and ticket to the returned call. For a valid call, send back the fixture with its original call ID, then parse the final JSON and compare the receipt. A change to the template or reasoning settings deserves a new run with those changes recorded.</p>
 <p>These results apply to these releases, weights and settings on one Mac. A text-generation comparison would need its own workload and scoring.</p>
 <p><a href="https://github.com/flyinweb/evoninfer/blob/01bcdeceebb0be6b2790d86b2498b8996098d9e0/docs/evidence/macos-agent-peers.json">GGUF hashes, import preflight and all verdicts</a> · <a href="https://github.com/ggml-org/llama.cpp/releases/tag/b13104">llama.cpp b13104</a> · <a href="https://github.com/ollama/ollama/releases/tag/v0.40.21">Ollama 0.40.21</a></p>
+<h2>Inspect the first failing turn</h2>
+<p>llama.cpp passed one ticket in each of the first three seeds and zero in the fourth. Of 29 failures, 28 selected a different tool or ticket and one final answer failed JSON parsing. Ollama failed the tool-or-ticket check in all 32 cases. The grader checked the generated ticket identifier before returning the fresh observation.</p>
+<p>The failure location changes what to debug. A wrong first call warrants inspecting the model chat template, declared tool arguments and decoded request. A valid first call followed by malformed JSON instead warrants replaying the observation and inspecting the second turn. Each ticket below carries the shared input fingerprint.</p>
+<div data-cases="gguf-dec10"></div>
 </article>

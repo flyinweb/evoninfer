@@ -9,4 +9,7 @@
 <h2>Choose a measurement for the incident</h2>
 <p>For slow repeated tool catalogs, compare cold and same-scope reused prompts while holding the draft and client count fixed. For slow answers after the first token, compare draft configurations with the same prefix state. For simultaneous users, follow time in the queue and P95 across all callers. The figure covers the checkpoint experiment only. It assigns no portion of its timing to inferd, MFlashKV or speculative decoding.</p>
 <p><a href="/blog/best-practices/trace-a-slow-agent-turn/">Read the local request timeline</a> · <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/evidence/short-prefix.json">All short-prefix cases</a></p>
+<h2>Isolate one restored prefix</h2>
+<p>The 75-line fixture produced 1,416 input tokens. With the baseline 2,048-token checkpoint grid the repeated B request restored zero tokens and spent 2.837 seconds in prefill. The 1,024-token first checkpoint restored 1,024 tokens and took 1.064 seconds. An independently cold copy of B on that short-checkpoint build took 3.143 seconds. All three answers in each configuration were CEDAR.</p>
+<p>A single phase time cannot be multiplied across concurrent jobs. Queue wait, verification and decode each have their own interval. Pair the cache counter with the B input hash and compare the same output before interpreting a shorter wall time. <a href="https://github.com/flyinweb/evoninfer/blob/6ce65684b901b2e748cc8b0346929dd60ab54917/docs/evidence/short-prefix.json">Full A, B and cold-B ledger</a></p>
 </article>
