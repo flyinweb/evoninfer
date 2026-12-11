@@ -65,6 +65,7 @@ def main():
             "bounded-short",
             "private-lanes",
             "shard-layout",
+            "draft-dtypes",
             "file-layout",
             "selective-layout",
             "indexed",
@@ -152,6 +153,7 @@ def main():
         "bounded-short",
         "private-lanes",
         "shard-layout",
+        "draft-dtypes",
         "file-layout",
         "selective-layout",
     }:
@@ -167,6 +169,7 @@ def main():
             "bounded-short",
             "private-lanes",
             "shard-layout",
+            "draft-dtypes",
             "file-layout",
             "selective-layout",
         }:
@@ -183,10 +186,13 @@ def main():
             "bounded-short",
             "private-lanes",
             "shard-layout",
+            "draft-dtypes",
             "file-layout",
             "selective-layout",
         }:
             patches.append("m2max_bounded_short.patch")
+            if args.variant == "draft-dtypes":
+                patches.append("m2max_draft_dtypes.patch")
             if args.variant in {
                 "shard-layout",
                 "file-layout",
@@ -274,11 +280,16 @@ def main():
     capture = None
     if args.variant == "resident-vector":
         capture = directory / "m2max_eight_pipelines.txt"
-    elif args.variant == "direct-sparse":
+    elif args.variant in {"direct-sparse", "draft-dtypes"}:
         capture = stage / "direct-pipelines.txt"
         capture.write_text(
             (directory / "m2max_eight_pipelines.txt").read_text().rstrip("\n")
             + "\nmk_qsa_attn_sparse_direct\n"
+            + (
+                (directory / "m2max_draft_pipelines.txt").read_text()
+                if args.variant == "draft-dtypes"
+                else ""
+            )
         )
     subprocess.run(
         [
