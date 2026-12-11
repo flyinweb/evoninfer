@@ -150,8 +150,10 @@ def main():
     )
     source, _ = reviewed(reference)
     case = source["cases"][0]
-    ids, fingerprint = native_input(1208, case["index"])
     build = Path(os.environ["EVON_LAYOUT_BUILD"]).resolve()
+    # Production prompt preparation checks the worker path before tokenizing.
+    os.environ["EVONINFER_BUILD"] = str(build)
+    ids, fingerprint = native_input(1208, case["index"])
     binary, bundle = build / "native/bin/nano", build / "bundle"
     files = {p.name: digest(p) for p in bundle.iterdir() if p.is_file()}
     kernels = set((bundle / "kernels.txt").read_text().splitlines())
