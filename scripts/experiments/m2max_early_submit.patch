@@ -1,0 +1,59 @@
+--- a/native/nanoattention/src/mega/exec.zig
++++ b/native/nanoattention/src/mega/exec.zig
+@@ -212,4 +212,6 @@
+     sparse_direct: bool = false,
+     sparse_calls: u64 = 0,
++    extend_early_submit: bool = false,
++    extended_submits: u64 = 0,
+     wide_cold: bool = false,
+     wide_cold_calls: u64 = 0,
+@@ -1493,4 +1495,8 @@
+             .knobs = knobs,
+             .eight_path = eightPath(ctx),
++            .extend_early_submit = fm_qwen4_m2max_literals(ctx.handle) and blk: {
++                const value = std.c.getenv("EVON_M2_EARLY_SUBMIT") orelse break :blk false;
++                break :blk std.mem.eql(u8, std.mem.span(value), "1");
++            },
+             .wide_cold = fm_qwen4_m2max_literals(ctx.handle) and blk: {
+                 const option = std.c.getenv("EVON_M2_WIDE_COLD") orelse break :blk false;
+@@ -2208,5 +2214,5 @@
+             self.m1_skip_gdn_norm_gate = false;
+         }
+-        const early_on = (T <= 16 and trace == null and self.tap == null and self.knobs.concurrent_scratch);
++        const early_on = (T <= 16 or self.extend_early_submit) and trace == null and self.tap == null and self.knobs.concurrent_scratch;
+         const early_at: u64 = 24;
+         const early2_at: u64 = 120;
+@@ -2489,4 +2495,5 @@
+                     try gpu.flushAsync(self.ctx);
+                     flushed_early += 1;
++                    if (T > 16) self.extended_submits += 1;
+                     new_chunk = true;
+                     skipped_barrier = false;
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -100,4 +100,6 @@
+     prefill_seconds: f64,
+     prefill_gpu_seconds: f64 = 0,
++    prefill_extended_submits: u64 = 0,
++    decode_extended_submits: u64 = 0,
+     prefill_usage_before: ?PrefillUsage = null,
+     prefill_usage_after: ?PrefillUsage = null,
+@@ -445,4 +447,5 @@
+     const usage_before = try PrefillUsage.snapshot();
+     const gpu_before = engine.ctx.stats().gpu_seconds;
++    const submits_before = engine.extended_submits;
+     const prefill_start = try io.now();
+     var row: u32 = 0;
+@@ -500,4 +503,5 @@
+     const prefill_seconds = try io.now() - prefill_start;
+     const prefill_gpu_seconds = engine.ctx.stats().gpu_seconds - gpu_before;
++    const submits_after_prefill = engine.extended_submits;
+     const usage_after = try PrefillUsage.snapshot();
+     if (prefill_copy) |c| @memcpy(c, try engine.logits(row));
+@@ -700,4 +704,6 @@
+         .prefill_seconds = prefill_seconds,
+         .prefill_gpu_seconds = prefill_gpu_seconds,
++        .prefill_extended_submits = submits_after_prefill - submits_before,
++        .decode_extended_submits = engine.extended_submits - submits_after_prefill,
+         .prefill_usage_before = usage_before,
+         .prefill_usage_after = usage_after,

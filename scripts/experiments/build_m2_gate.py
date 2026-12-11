@@ -58,6 +58,11 @@ def main():
         help="Read GPU and process counters around prefill in the wide-cold worker",
     )
     parser.add_argument(
+        "--early-submit",
+        action="store_true",
+        help="Compare command submission boundaries on the unchanged Metal archive",
+    )
+    parser.add_argument(
         "--weight-advice",
         action="store_true",
         help="Enable the experimental Qwen shared-weight read-ahead switch",
@@ -108,6 +113,16 @@ def main():
         default="register",
     )
     args = parser.parse_args()
+    if args.early_submit and (
+        not args.prefill_clock
+        or args.weight_advice
+        or args.row_pairs
+        or args.expert_affine_pairs
+        or args.short_experts
+    ):
+        parser.error(
+            "--early-submit requires an otherwise unmodified prefill clock"
+        )
     if args.queue_local and args.variant != "private-lanes":
         parser.error("--queue-local requires --variant private-lanes")
     if args.prefill_clock and args.variant != "wide-cold":
@@ -248,6 +263,8 @@ def main():
                 patches.append("m2max_wide_cold.patch")
                 if args.prefill_clock:
                     patches.append("m2max_prefix_clock.patch")
+                if args.early_submit:
+                    patches.append("m2max_early_submit.patch")
                 if args.expert_affine_pairs:
                     patches.append("m2max_expert_affine_pairs.patch")
                     metal.write_text(specialize_affine_pairs(metal.read_text()))
