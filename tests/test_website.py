@@ -779,9 +779,11 @@ def test_mobile_comparison_figure_sources_and_crawlable_table(
             ).click()
             figure = page.locator("#evidence")
             expect(figure).to_be_visible()
-            assert figure.locator("img").evaluate(
-                "img => img.complete && img.naturalWidth === 1280"
-            )
+            expect(figure.locator(".compact-chart")).to_be_visible()
+            expect(
+                figure.get_by_text("Local document or API answer")
+            ).to_be_visible()
+            expect(figure.locator("img")).to_be_hidden()
             expect(figure.locator("figcaption a")).to_have_attribute(
                 "href", "https://lmstudio.ai/docs/app/offline"
             )
@@ -801,5 +803,18 @@ def test_mobile_comparison_figure_sources_and_crawlable_table(
             assert page.url.endswith("/assets/figures/offline-desktops.png")
             page.go_back()
             expect(page.locator("h1")).to_contain_text("LM Studio")
+            page.goto(
+                website + "/blog/comparisons/nanoattention-vs-omlx-on-m2-max/"
+            )
+            chart = page.locator("#evidence .compact-chart")
+            row = chart.get_by_role("listitem").filter(has_text="cache on")
+            expect(row).to_contain_text("23.23")
+            expect(row).to_contain_text("26/32 passed")
+            expect(row.locator("meter")).to_have_attribute("value", "23.23")
+            page.set_viewport_size({"width": 1000, "height": 800})
+            expect(chart).to_be_hidden()
+            image = page.locator("#evidence img")
+            expect(image).to_be_visible()
+            expect(image).to_have_js_property("naturalWidth", 1280)
         finally:
             browser.close()

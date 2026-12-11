@@ -434,6 +434,53 @@
   display: block;
   cursor: zoom-in;
 }
+.compact-chart, .chart-action {
+  display: none;
+}
+@media (max-width: 600px) {
+  .article-body .responsive-chart > a > img { display: none; }
+  .chart-action { display: inline-block; padding-block: 0.65rem; }
+  .compact-chart {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #161d28;
+    padding: 1rem;
+  }
+  .compact-chart .chart-title, .compact-chart .chart-context, .compact-chart .chart-unit { display: block; }
+  .compact-chart .chart-title { color: var(--text); font-size: 1.08rem; line-height: 1.35; }
+  .chart-context, .chart-detail, .compact-chart dt { color: var(--muted); font-size: 0.85rem; }
+  .chart-context { margin-top: 0.3rem; }
+  .chart-unit { color: var(--mint); font-size: 0.87rem; margin-top: 1rem; }
+  .article-body .compact-chart ul { margin: 0; padding: 0; list-style: none; }
+  .article-body .compact-chart li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.7rem;
+    margin: 0;
+    padding: 0.7rem 0;
+    line-height: 1.4;
+  }
+  .compact-chart li + li { border-top: 1px solid var(--line); }
+  .compact-chart li:last-child { padding-bottom: 0; }
+  .chart-label { font-size: 0.95rem; }
+  .chart-value { color: var(--mint); font-variant-numeric: tabular-nums; }
+  .compact-chart meter, .chart-detail, .compact-chart dl { grid-column: 1 / -1; }
+  .compact-chart meter {
+    display: block;
+    width: 100%;
+    height: 0.42rem;
+    appearance: none;
+    border: 0;
+    border-radius: 1rem;
+    background: #303b4b;
+  }
+  .compact-chart meter::-webkit-meter-bar { border: 0; border-radius: 1rem; background: #303b4b; }
+  .compact-chart meter::-webkit-meter-optimum-value { border-radius: 1rem; background: var(--mint); }
+  .compact-chart meter::-moz-meter-bar { border-radius: 1rem; background: var(--mint); }
+  .compact-chart dl { display: grid; grid-template-columns: minmax(5.5rem, 0.8fr) 1.2fr; gap: 0.2rem 0.65rem; margin: 0; }
+  .compact-chart dd { margin: 0; font-size: 0.9rem; }
+}
 .post-meta a, .comparison-sections a {
   color: var(--mint);
 }

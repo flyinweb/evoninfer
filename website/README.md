@@ -34,6 +34,8 @@ The article figure, archive thumbnail, social card and structured image record a
 
 ## Phone navigation
 
+On narrow screens, article charts display the original values, units and verdicts as selectable text. Comparison diagrams show the corresponding table cells in reading order. Both layouts use the same study records and link to the full-size figure.
+
 On a phone, **Menu** opens the section links. Tap a product screenshot for a full-screen viewer. Swipe to change images or tap **Actual size** and pan to read a trace. **Agent lab** has a native workload picker. In **Compare**, choose one project to keep its result beside EvonWork. The Mac setup link can be shared from the phone. Product panels, individual screenshots benchmark workloads and individual project comparisons have shareable URLs, and browser Back returns to the previous view.
 
 The browser suite covers touch navigation, history, image proportions, zoom, comparison selection and portrait and landscape layouts. For both phone engines, run these commands from the repository root.
