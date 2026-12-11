@@ -325,7 +325,7 @@ from conftest import ContractBackend
 from evoninfer import cli, config
 from evoninfer.api import create_server
 from evoninfer.store import Store
-cli._watch_setup_owner()
+cli._watch_owner("EVONINFER_SETUP_LIFELINE_FD")
 parser = argparse.ArgumentParser()
 for arg in ("port","context","max-tokens","slots","total-mib"):
     parser.add_argument("--"+arg,type=int)

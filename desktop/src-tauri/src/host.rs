@@ -77,8 +77,9 @@ fn run_once(
 ) -> Outcome {
     let Ok(child) = Command::new(path)
         .args(["console", "--port", "0", "--desktop"])
+        .env("EVONWORK_WINDOW_LIFELINE_FD", "0")
         .process_group(0)
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()

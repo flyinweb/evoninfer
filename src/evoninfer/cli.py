@@ -19,7 +19,7 @@ from evoninfer.client import NoRedirect, endpoint
 from evoninfer.store import Store
 
 
-def _serve(server, before_close=None):
+def _serve(server, before_close=None, *, owner_pipe=None):
     stopping = False
 
     def request_stop(_signal, _frame):
@@ -30,6 +30,8 @@ def _serve(server, before_close=None):
 
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, request_stop)
+    if owner_pipe:
+        _watch_owner(owner_pipe)
     server.timeout = 0.5
     try:
         while not stopping:
@@ -51,7 +53,10 @@ def _console(args):
         print("Open Studio at " + url, flush=True)
         if not args.no_browser:
             webbrowser.open(url)
-    _serve(server)
+    _serve(
+        server,
+        owner_pipe="EVONWORK_WINDOW_LIFELINE_FD" if args.desktop else None,
+    )
 
 
 def _open(port):
@@ -76,8 +81,9 @@ def _open(port):
     webbrowser.open(url)
 
 
-def _watch_setup_owner():
-    descriptor = os.environ.pop("EVONINFER_SETUP_LIFELINE_FD", None)
+def _watch_owner(variable):
+    """Stop this managed child when its exclusive parent pipe reaches EOF."""
+    descriptor = os.environ.pop(variable, None)
     if descriptor is None:
         return
     fd = int(descriptor)
@@ -135,7 +141,7 @@ def _inference(args):
     from evoninfer.engine.host import EngineHost
     from evoninfer.instance import model_lease
 
-    _watch_setup_owner()
+    _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
     profile = preferences.launch(store, args)
     with model_lease(config.model_path("target")):
