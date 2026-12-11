@@ -274,19 +274,21 @@ def pair(control, candidate):
     )
 
 
+def trajectories(arm):
+    """Index the ordered native token digests by graded case and HTTP turn."""
+    by_id = {}
+    for f in arm["frames"]:
+        if f["request_id"] and f["native_id"] and f.get("output_tokens"):
+            by_id.setdefault(f["request_id"], []).append(f["output_sha256"])
+    return {
+        (case["index"], turn): by_id[r["id"]]
+        for case in arm["trial"]["cases"]
+        for turn, r in enumerate(case["requests"])
+    }
+
+
 def owner_pair(control, candidate):
     """Check initialization count and the ordered native token hashes for every turn."""
-
-    def trajectories(arm):
-        by_id = {}
-        for f in arm["frames"]:
-            if f["request_id"] and f["native_id"] and f.get("output_tokens"):
-                by_id.setdefault(f["request_id"], []).append(f["output_sha256"])
-        return {
-            (case["index"], turn): by_id[r["id"]]
-            for case in arm["trial"]["cases"]
-            for turn, r in enumerate(case["requests"])
-        }
 
     compared = pair(control, candidate)
     before, after = trajectories(control), trajectories(candidate)
