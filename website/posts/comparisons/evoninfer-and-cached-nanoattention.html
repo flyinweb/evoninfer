@@ -1,0 +1,14 @@
+<article date="2026-12-11">
+<h1>EvonInfer and nanoattention with the cache on</h1>
+<p class="dek">Four clients issued the same CI work orders on one M2 Max. Enabling the upstream cache made nanoattention a much stronger control. The remaining difference showed up in both correct completions and tail latency.</p>
+<h2>Give both servers the same work</h2>
+<p>Each ticket asks the model to call <code>read_ci_run</code> with a newly generated identifier. The harness returns a status and a receipt. A ticket passes only when the final JSON contains exactly those two values. A fluent explanation, an extra tool call or a plausible-looking receipt can all fail this contract.</p>
+<p>The December 11 study ran Qwen4-35B-A3B with the same pinned 4-bit MLX target and BF16 DFlash2 draft on a 38-core GPU, 96 GiB M2 Max. Four clients sent eight tickets per seed. Both arms started with a fresh worker and completed a warmup. The upstream nanoattention 0.3.77 control had a fresh 12 GiB cartridge cache per seed and a 256-token minimum. EvonInfer used its opt-in throughput source build.</p>
+<h2>Read throughput alongside the verdicts</h2>
+<figure data-study="native-dec11"></figure>
+<p>The table covers four development seeds. Goodput divides correct tickets by total elapsed wall time. All 32 tickets count toward P95, including failures. The holdout used four further seeds and the same grader. EvonInfer again completed every ticket, and its P95 was lower than the cached control’s. The paired timing ledger includes both cohorts and the input fingerprint for each case.</p>
+<h2>Why the profile stayed opt-in</h2>
+<p>The four-client workload favors stable tool definitions and repeated prompt prefixes. EvonInfer can restore a checkpoint at that boundary and ask the target model to verify proposed output. These are two changes in the measured profile. The crossover establishes their combined result on this task. Attributing a percentage to either mechanism would require a separate controlled run.</p>
+<p>The wider quality review changed the shipping decision. The candidate lost a previously correct agent receipt and a GSM8K answer, and some Python and BFCL cases regressed. For a deployment, rerun the operations your own agent depends on and inspect the failures as well as the rate. The signed installer has its own dated measurements in the <a href="/#four-client">Mac runtime comparison</a>.</p>
+<p><a href="https://github.com/flyinweb/evoninfer/blob/765d6d9ce38767937e19481f80a8e0a1c56032ad/docs/evidence/m2max-candidate-release-source-timing.json">Paired timing and per-ticket verdicts</a> · <a href="https://github.com/flyinweb/evoninfer/blob/4152ce9397e011c0d1fdc32e70c061c5dbd29491/docs/evidence/m2max-candidate-release-source-quality.json">Independent quality results</a> · <a href="https://github.com/justrach/nanoattention/blob/6e5db4a76c35a301936b9e19d94f6aa572b13eef/tools/qwen4_adapter.py">Upstream adapter at the tested revision</a></p>
+</article>

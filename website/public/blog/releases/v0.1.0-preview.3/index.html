@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="theme-color" content="#10131c"/>
+    <title>Preview 3 makes interrupted model downloads resumable · EvonWork</title>
+    <meta name="description" content="Model setup and the command line can resume a partial weight download after a restart. This preview also revises the Settings layout and includes an opt-in agent throughput profile."/>
+    <link rel="canonical" href="https://evonwork.vercel.app/blog/releases/v0.1.0-preview.3/"/>
+    <meta property="og:site_name" content="EvonWork"/>
+    <meta property="og:type" content="article"/>
+    <meta property="og:title" content="Preview 3 makes interrupted model downloads resumable"/>
+    <meta property="og:description" content="Model setup and the command line can resume a partial weight download after a restart. This preview also revises the Settings layout and includes an opt-in agent throughput profile."/>
+    <meta property="og:url" content="https://evonwork.vercel.app/blog/releases/v0.1.0-preview.3/"/>
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml"/>
+    <link rel="stylesheet" href="/site.css"/>
+    <link rel="stylesheet" href="/editorial.css"/>
+  </head>
+  <body class="editorial">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="reading-header"><div class="shell">
+      <a class="brand" href="/" aria-label="EvonWork home"><img src="/assets/evonwork.svg" width="30" height="30" alt=""/>EvonWork</a>
+      <nav aria-label="Main"><a href="/blog/" aria-current="location">Blog</a><a href="/changelog/">Changelog</a></nav>
+    </div></header>
+    <main id="main" class="shell reading-main"><nav class="crumbs" aria-label="Breadcrumb"><a href="/blog/">Blog</a><span aria-hidden="true">/</span><a href="/blog/releases/">Release deep dives</a></nav><header class="reading-title"><p class="post-meta">Released <time datetime="2026-12-11">Dec 11, 2026</time></p><h1>Preview 3 makes interrupted model downloads resumable</h1><p class="reading-dek">Model setup and the command line can resume a partial weight download after a restart. This preview also revises the Settings layout and includes an opt-in agent throughput profile.</p></header><div class="reading-layout"><article class="article-body" aria-label="Preview 3 makes interrupted model downloads resumable"><h2 id="resume-the-bytes-you-still-need">Resume the bytes you still need</h2><p>Return to <strong>Model setup → Resume download…</strong> and select the same model library. Review the saved and remaining bytes before continuing. The connection limit applies across the whole transfer, including parallel files and ranges of a large shard. Four connections are the default. Use the CLI to resume the same transfer with four connections.</p><pre><code>evoninfer models fetch --workers 4</code></pre><p>A completed file becomes available after verification against its pinned SHA-256. An interrupted range can restart at its last checkpoint. If the server no longer supports partial requests, review the revised full transfer size. The updater handles the application bundle. Model files have their own storage location and verification step.</p><h2 id="choose-a-profile-deliberately">Choose a profile deliberately</h2><p>The opt-in throughput profile restores an eligible system and tool prefix and verifies proposed tokens with the target model. Its timed source build has a separate quality review. The signed installer’s default profile was tested on the 38-core GPU, 96 GiB M2 Max. Two of its 32 four-client tickets failed. One repeated a tool call and the other missed the expected receipt or status. The separate one-client recurrent run passed all 32 tickets. Both ledgers retain the failures or successes in their original workload.</p><h2 id="install-or-update">Install or update</h2><p>From Preview 2, choose <strong>EvonWork → Check for Updates…</strong>. For a new Mac, open the signed arm64 DMG and drag EvonWork into Applications. Open Settings to see the workspace background around the rounded field groups. Model setup can reuse complete local weight snapshots for an offline installation.</p><p><a href="https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.3">Signed release</a> · <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/model-setup.md#run-and-resume">Transfer and recovery details</a> · <a href="/benchmarks/v0.1.0-preview.3.json">Exact installer CI cases</a> · <a href="/benchmarks/recurrent/v0.1.0-preview.3.json">Exact installer recurrent cases</a></p><p class="release-links"><a href="/changelog/#v0.1.0-preview.3">View this changelog entry</a></p></article><nav class="contents" aria-label="On this page"><h2>On this page</h2><a href="#resume-the-bytes-you-still-need">Resume the bytes you still need</a><a href="#choose-a-profile-deliberately">Choose a profile deliberately</a><a href="#install-or-update">Install or update</a></nav></div></main>
+    <footer class="reading-footer"><div class="shell">
+      <a href="/">EvonWork for Mac</a><a href="https://github.com/flyinweb/evoninfer/issues/new/choose">Report an issue on GitHub</a>
+    </div></footer>
+  </body>
+</html>

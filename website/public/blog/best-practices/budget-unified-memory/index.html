@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="theme-color" content="#10131c"/>
+    <title>Recover an offline agent host under memory pressure · EvonWork</title>
+    <meta name="description" content="When the only inference server is your Mac, restarting the engine must work from local storage. Check what is resident, change one budget and prove a real task still completes while disconnected."/>
+    <link rel="canonical" href="https://evonwork.vercel.app/blog/best-practices/budget-unified-memory/"/>
+    <meta property="og:site_name" content="EvonWork"/>
+    <meta property="og:type" content="article"/>
+    <meta property="og:title" content="Recover an offline agent host under memory pressure"/>
+    <meta property="og:description" content="When the only inference server is your Mac, restarting the engine must work from local storage. Check what is resident, change one budget and prove a real task still completes while disconnected."/>
+    <meta property="og:url" content="https://evonwork.vercel.app/blog/best-practices/budget-unified-memory/"/>
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml"/>
+    <link rel="stylesheet" href="/site.css"/>
+    <link rel="stylesheet" href="/editorial.css"/>
+  </head>
+  <body class="editorial">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="reading-header"><div class="shell">
+      <a class="brand" href="/" aria-label="EvonWork home"><img src="/assets/evonwork.svg" width="30" height="30" alt=""/>EvonWork</a>
+      <nav aria-label="Main"><a href="/blog/" aria-current="location">Blog</a><a href="/changelog/">Changelog</a></nav>
+    </div></header>
+    <main id="main" class="shell reading-main"><nav class="crumbs" aria-label="Breadcrumb"><a href="/blog/">Blog</a><span aria-hidden="true">/</span><a href="/blog/best-practices/">Best practices</a></nav><header class="reading-title"><p class="post-meta">Published <time datetime="2026-12-11">Dec 11, 2026</time></p><h1>Recover an offline agent host under memory pressure</h1><p class="reading-dek">When the only inference server is your Mac, restarting the engine must work from local storage. Check what is resident, change one budget and prove a real task still completes while disconnected.</p></header><div class="reading-layout"><article class="article-body" aria-label="Recover an offline agent host under memory pressure"><h2 id="separate-the-running-worker-from-its-files">Separate the running worker from its files</h2><p>Check that the verified target and optional draft are still on the local volume. Remount an external model library before restarting. Keep the working folder and private conversation library in place. An idle worker can release its allocations while the signed application and weight files stay on disk.</p><p>Open <strong>Hardware &amp; cache</strong> and look at engine memory and system pressure. On Apple silicon, the GPU and ordinary applications share physical memory. The whole-host GPU counter can include other processes. System swap can remain high after the worker exits. Record the current profile and the symptom so you can compare the same workload after recovery.</p><h2 id="recover-room-for-one-client">Recover room for one client</h2><ol><li>Finish any active task. Use <strong>Unload model</strong> for an idle worker and check that the worker is released in diagnostics.</li><li>Open <strong>Settings → Memory &amp; cache</strong>. The total budget covers the API and its worker. The hot prefix cache consumes part of that budget. If pressure appears at load time, check the selected weights and optional draft. If it grows across turns, review the context, number of resident conversations and prefix-cache allowance.</li><li>Save the revised profile and start the local engine with it. In Preview 3, a changed startup profile takes effect at the next engine start. The memory controller samples every 250 ms, so its configured threshold allows brief overshoots between samples.</li></ol><h2 id="verify-recovery-with-the-network-still-off">Verify recovery with the network still off</h2><p>Run <strong>Model setup → Test running engine</strong>. Check the streamed answer and the fresh two-turn receipt. Then try your longest representative prompt with room for its reply, first alone and then at the intended concurrency. Record correctness, peak engine memory and wall time for each. If needed, restore the previous saved settings and repeat from the same local weights.</p><p>The project recorded a 61.08 GiB peak on one 96 GiB M2 Max with Q4, DFlash2, a 16,384-token window and up to eight slots. Use that configuration to interpret its measurement. Size a different Mac from its own pressure, context and workload.</p><p><a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/operator-guide.md#set-a-memory-budget">Budget definitions and worker recovery</a> · <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/model-setup.md">Offline checks and measured memory envelope</a></p></article><nav class="contents" aria-label="On this page"><h2>On this page</h2><a href="#separate-the-running-worker-from-its-files">Separate the running worker from its files</a><a href="#recover-room-for-one-client">Recover room for one client</a><a href="#verify-recovery-with-the-network-still-off">Verify recovery with the network still off</a></nav></div></main>
+    <footer class="reading-footer"><div class="shell">
+      <a href="/">EvonWork for Mac</a><a href="https://github.com/flyinweb/evoninfer/issues/new/choose">Report an issue on GitHub</a>
+    </div></footer>
+  </body>
+</html>

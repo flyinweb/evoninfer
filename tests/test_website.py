@@ -683,3 +683,64 @@ def test_mac_downloads_use_one_versioned_github_release():
     assert "Apple silicon · macOS 15 or later" in setup
     assert "select existing weights" in setup
     assert "Build from source" in setup
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    ("engine", "width"),
+    [("webkit", 390), ("chromium", 320), ("chromium", 1024)],
+)
+def test_local_guides_and_changelog_are_readable_without_javascript(
+    website, engine, width
+):
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as driver:
+        browser = getattr(driver, engine).launch()
+        try:
+            page = browser.new_page(
+                viewport={"width": width, "height": 780},
+                java_script_enabled=False,
+            )
+            page.goto(website)
+            page.get_by_role("link", name="All articles", exact=True).click()
+            page.get_by_role("navigation", name="Blog categories").get_by_role(
+                "link", name="Best practices", exact=True
+            ).click()
+            expect(page.locator("main header p")).to_contain_text("100% local")
+            page.get_by_role(
+                "link", name="Bring up an offline Mac from a signed installer"
+            ).click()
+            expect(page.locator("h1")).to_have_text(
+                "Bring up an offline Mac from a signed installer"
+            )
+            page.get_by_role("navigation", name="On this page").get_by_role(
+                "link", name="Prove the agent works while disconnected"
+            ).click()
+            assert page.url.endswith(
+                "#prove-the-agent-works-while-disconnected"
+            )
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            page.get_by_role("navigation", name="Main").get_by_role(
+                "link", name="Changelog"
+            ).click()
+            latest = page.locator(".release-row").first
+            release_tag = latest.get_attribute("id")
+            latest.get_by_role("link", name="Read the deep dive").click()
+            expect(page.locator("h1")).to_be_visible()
+            page.get_by_role("link", name="View this changelog entry").click()
+            assert page.url.endswith("/changelog/#" + release_tag)
+            page.goto(
+                website
+                + "/blog/comparisons/evoninfer-and-cached-nanoattention/"
+            )
+            expect(
+                page.get_by_role("cell", name="44.72", exact=True)
+            ).to_be_visible()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+        finally:
+            browser.close()

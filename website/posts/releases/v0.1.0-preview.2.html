@@ -1,0 +1,13 @@
+<article date="2026-12-10">
+<h1>Preview 2 adds signed updates and console recovery</h1>
+<p class="dek">EvonWork can check for a signed release, stage it in the background and install on quit. A local console that exits unexpectedly now has a recovery path inside the app.</p>
+<ul class="changes"><li>Added daily update checks, optional background downloads and installation on normal quit.</li><li>Added bounded console retries and a manual recovery action after repeated failures.</li></ul>
+<h2>Upgrade from the first preview</h2>
+<p>Install Preview 2 manually from its signed DMG if you are on Preview 1. Once this build is in Applications, open the EvonWork menu for <strong>Check for Updates…</strong> or <strong>Software Update Settings…</strong>. You can control update checks and background downloads independently. Staging an update leaves an ongoing agent session time to finish before you quit.</p>
+<p>The app checks a signed feed and verifies the downloaded enclosure. The release test staged the signed update and installed it after a normal quit. Separate test copies handled an altered disk image, a bad feed signature and an offline update check. The release record links the clean macOS asset check to the exact downloadable bytes.</p>
+<h2>Recover a local console</h2>
+<p>If the console exits, the native window retries it. After repeated failures, choose <strong>View → Retry Local Service</strong>. Before resuming an interrupted agent task, inspect its last tool result and the working folder. A file operation can have completed before the connection closed. EvonWork leaves the decision to repeat that action with the operator.</p>
+<h2>Read its qualification record</h2>
+<p>The four-client ledger records each CI ticket, its verdict and the signed image digest. The one-client recurrent run has its own ledger. Use the first to inspect independent work arriving together. Use the second to inspect successive tasks in a continuing conversation.</p>
+<p><a href="https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.2">Signed release and updater notes</a> · <a href="https://github.com/flyinweb/evoninfer/actions/runs/48488681291">Independent macOS asset check</a> · <a href="/benchmarks/v0.1.0-preview.2.json">Four-client cases</a> · <a href="/benchmarks/recurrent/v0.1.0-preview.2.json">Recurrent cases</a></p>
+</article>

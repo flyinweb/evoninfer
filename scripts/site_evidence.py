@@ -11,10 +11,12 @@ import subprocess
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from http.client import IncompleteRead
 from pathlib import Path
 
+import site_editorial
 from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
 from perf_journal import check as check_journal
@@ -268,7 +270,7 @@ def values(record, release=None):
     return data
 
 
-def render(data):
+def render(data, posts=None):
     """Generate one static, accessible document, including mobile and no-JS views."""
     template = (SITE / "index.html.in").read_text()
     hero = template.split('<a class="hero-result"', 1)[1].split("</a>", 1)[0]
@@ -380,6 +382,12 @@ def render(data):
         raise ValueError(
             "Every plotted rate must match its workload, measured configuration and case record"
         )
+    marker = "<!-- editorial sections -->"
+    if template.count(marker) != 1:
+        raise ValueError("Homepage needs its blog and changelog sections")
+    if posts is None:
+        posts = site_editorial.posts_from(ROOT / "website/posts")
+    template = template.replace(marker, site_editorial.home_sections(posts))
     return re.sub(
         r"{{ (\w+) }}",
         lambda m: html.escape(str(data[m[1]]), quote=True),
@@ -439,8 +447,8 @@ def check_asset(record, release, source):
         )
 
 
-def online(record):
-    """Check published releases, including previews which GitHub /latest omits."""
+def public_mac_releases():
+    """List public Mac releases, including previews GitHub's latest route omits."""
     releases = []
     for page in range(1, 101):
         batch = json.loads(fetch(f"{REPO}/releases?per_page=100&page={page}"))
@@ -449,11 +457,19 @@ def online(record):
         )
         if len(batch) < 100:
             break
+    return releases
+
+
+def online(record, posts=None):
+    """Validate the selected asset and dated articles against the public releases."""
+    releases = public_mac_releases()
     if not releases:
         raise ValueError("No public Mac release found")
     latest = max(releases, key=lambda r: version(r["tag_name"]))
     commit = json.loads(fetch(f"{REPO}/commits/{latest['tag_name']}"))
     check_asset(record, latest, commit["sha"])
+    if posts is not None:
+        site_editorial.published_dates(posts, releases)
     if record.get("protocol") == PROTOCOL:
         for inputs in (record, record["performance_reference"]):
             tree = json.loads(
@@ -571,7 +587,18 @@ def main():
                 )
         feed = check_feed(record, args.image)
         data = values(measured, record)
-        page = render(data)
+        posts = site_editorial.posts_from(SITE / "posts")
+        site_editorial.release_coverage(
+            posts,
+            {
+                path.stem
+                for lane in ("benchmarks", "releases")
+                for path in (PUBLIC / lane).glob("v*.json")
+            },
+        )
+        editorial = site_editorial.pages(ROOT, posts)
+        site_editorial.sync(ROOT, posts, editorial, write=args.write)
+        page = render(data, posts)
         path = PUBLIC / "index.html"
         if args.write:
             path.write_text(page, encoding="utf-8")
@@ -584,7 +611,7 @@ def main():
             or args.deployed
             or os.getenv("VERCEL_ENV") == "production"
         ):
-            online(record)
+            online(record, posts)
             for entry in load(ROOT / "website/four-client-profiles.json"):
                 for pointer in (entry, entry["quality"]):
                     if (
@@ -595,7 +622,19 @@ def main():
                             "The public timing or quality record differs from the runtime comparison"
                         )
         if args.deployed:
-            base = "https://evonwork.vercel.app"
+            base = site_editorial.ORIGIN
+
+            expected = {
+                route: body.encode() for route, body in editorial.items()
+            }
+            expected["/editorial.css"] = (PUBLIC / "editorial.css").read_bytes()
+
+            def deployed_page(route):
+                if fetch(base + route) != expected[route]:
+                    raise ValueError("Public editorial page differs: " + route)
+
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                list(pool.map(deployed_page, expected))
             if record.get("protocol") == PROTOCOL:
                 for name in receipt_files(record).values():
                     if fetch(base + "/" + name) != (PUBLIC / name).read_bytes():

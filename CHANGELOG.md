@@ -1,11 +1,30 @@
 # EvonWork changelog
 
-## 0.1.0 Preview 3 · December 11, 2026
+<!-- generated release history -->
 
-- Fixed the extra dark rectangle behind Settings. The workspace is visible around the rounded setting groups in the Mac client and browser.
+## v0.1.0-preview.3 · 2026-12-11
 
-- Added the opt-in agent throughput profile to the release-source server. It restores a matching system and tool prefix and verifies speculative proposals against the target model.
-- Model setup and `evoninfer models fetch` now share resumable downloads with a configurable limit of one to eight connections across files and ranges. Partially downloaded weights survive a process restart.
+- Added resumable model downloads to the wizard and CLI with one to eight connections across files and ranges. Partial transfers survive a restart.
+- Fixed the extra dark rectangle behind Settings on Mac and web. The workspace is visible around the rounded field groups.
+- Added an opt-in agent throughput profile that restores matching system and tool prefixes and verifies speculative proposals against the target model.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.1.0-preview.3/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.3)
+
+## v0.1.0-preview.2 · 2026-12-10
+
+- Added daily update checks, optional background downloads and installation on normal quit.
+- Added bounded console retries and a manual recovery action after repeated failures.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.1.0-preview.2/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.2)
+
+## v0.1.0-preview.1 · 2026-12-09
+
+- Bundled EvonBot, EvonInfer, their runtimes, the code grader and four evaluation datasets in a signed Apple silicon installer.
+- Added local setup with pinned Q4 weights, an optional DFlash2 draft and verification of existing snapshots.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.1.0-preview.1/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.1)
+
+<!-- end generated release history -->
 
 ## 0.1.0 release candidate · December 2026
 

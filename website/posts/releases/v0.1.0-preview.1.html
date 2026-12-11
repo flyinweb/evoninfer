@@ -1,0 +1,12 @@
+<article date="2026-12-09">
+<h1>Preview 1 brings the whole workspace to an Apple silicon Mac</h1>
+<p class="dek">The first public EvonWork disk image ships the agent, inference engine and evaluation tools together. Model weights can be downloaded during setup or brought to a Mac that will stay offline.</p>
+<ul class="changes"><li>Bundled EvonBot, EvonInfer, their runtimes, the code grader and four evaluation datasets in a signed Apple silicon installer.</li><li>Added local setup with pinned Q4 weights, an optional DFlash2 draft and verification of existing snapshots.</li></ul>
+<h2>What arrives in the disk image</h2>
+<p>Open the signed DMG on an Apple silicon Mac running macOS 15 or later and drag EvonWork into Applications. The package contains the inference runtime, an isolated Python interpreter, EvonBot’s Node runtime and its native helpers. Installing the application or opening its workspace uses these bundled components. Developers who want to build EvonWork from source have a separate toolchain to install.</p>
+<h2>Bring the weights to an offline host</h2>
+<p>For the qualified target and draft, place the complete <code>Qwen4-35B-A3B-4bit</code> and <code>Qwen4-35B-A3B-Dflash2</code> directories side by side. In <strong>EvonInfer → Model setup → Reuse weights from</strong>, select their parent. Check that the review shows zero remaining network bytes and allow the wizard to verify the file digests. Both snapshots together occupy about 30.71 GiB on disk. Runtime memory depends on the selected context and workload.</p>
+<h2>Check that the agent can do work</h2>
+<p>Choose a folder in EvonBot and ask it to read a file containing a value known only to you. Check the tool step and the value it returns. The reference qualification used a freshly generated file receipt, then reloaded the workspace to check that the answer persisted. A separate offline engine test verified a streamed answer and a two-request tool exchange with external networking denied.</p>
+<p><a href="https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.1">Signed release and original installation notes</a> · <a href="https://github.com/flyinweb/evoninfer/actions/runs/48434818390">Independent macOS asset check</a> · <a href="/benchmarks/v0.1.0-preview.1.json">Dated installer case records</a></p>
+</article>

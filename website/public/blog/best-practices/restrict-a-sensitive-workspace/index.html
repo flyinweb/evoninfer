@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="theme-color" content="#10131c"/>
+    <title>Give a local agent access to a sensitive workspace · EvonWork</title>
+    <meta name="description" content="On a restricted Mac, decide which files the agent can read, which tools it can run and who can call inference. Test those decisions with a made-up receipt before introducing sensitive material."/>
+    <link rel="canonical" href="https://evonwork.vercel.app/blog/best-practices/restrict-a-sensitive-workspace/"/>
+    <meta property="og:site_name" content="EvonWork"/>
+    <meta property="og:type" content="article"/>
+    <meta property="og:title" content="Give a local agent access to a sensitive workspace"/>
+    <meta property="og:description" content="On a restricted Mac, decide which files the agent can read, which tools it can run and who can call inference. Test those decisions with a made-up receipt before introducing sensitive material."/>
+    <meta property="og:url" content="https://evonwork.vercel.app/blog/best-practices/restrict-a-sensitive-workspace/"/>
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml"/>
+    <link rel="stylesheet" href="/site.css"/>
+    <link rel="stylesheet" href="/editorial.css"/>
+  </head>
+  <body class="editorial">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="reading-header"><div class="shell">
+      <a class="brand" href="/" aria-label="EvonWork home"><img src="/assets/evonwork.svg" width="30" height="30" alt=""/>EvonWork</a>
+      <nav aria-label="Main"><a href="/blog/" aria-current="location">Blog</a><a href="/changelog/">Changelog</a></nav>
+    </div></header>
+    <main id="main" class="shell reading-main"><nav class="crumbs" aria-label="Breadcrumb"><a href="/blog/">Blog</a><span aria-hidden="true">/</span><a href="/blog/best-practices/">Best practices</a></nav><header class="reading-title"><p class="post-meta">Published <time datetime="2026-12-11">Dec 11, 2026</time></p><h1>Give a local agent access to a sensitive workspace</h1><p class="reading-dek">On a restricted Mac, decide which files the agent can read, which tools it can run and who can call inference. Test those decisions with a made-up receipt before introducing sensitive material.</p></header><div class="reading-layout"><article class="article-body" aria-label="Give a local agent access to a sensitive workspace"><h2 id="define-the-boundary-on-the-mac">Define the boundary on the Mac</h2><p>Start with verified local weights and a signed installer. For a disconnected environment, disable external network interfaces or apply your organization’s outbound policy. In <strong>Settings → Access</strong>, select the local endpoint. The default is <code>http://127.0.0.1:18767/v1</code>. Leave remote providers, connectors, plugins and web search disabled. In Preview 2 and later, the EvonWork menu lets you turn off automatic update checks and downloads. Bring approved updates through your offline staging process.</p><p>Run the app under a dedicated standard macOS account. Give that account access to the project material it needs. Keep unrelated repositories, signing keys and backups outside its permissions. EvonBot’s working-folder selection sets the task location. Files readable by the same account and privileges granted to plugins are part of the security boundary.</p><h2 id="prove-the-file-access-you-intended">Prove the file access you intended</h2><ol><li>In an ordinary local folder outside cloud-synced storage, create a file containing a synthetic receipt. Open only that folder in EvonBot. Choose <strong>Chat</strong> for a conversation that needs no workspace tools, or <strong>Standard mode</strong> for this file-reading exercise.</li><li>Ask the agent to read the receipt and quote it back. Inspect the file path and result in the completed tool step. For a task that changes files, review requested approvals and inspect the resulting diff on the Mac.</li><li>From the same operating account, use Finder to verify that an unrelated protected folder containing harmless test data is inaccessible. If the account can open it, tighten the filesystem permissions before using the agent with real records.</li></ol><h2 id="separate-inference-from-administration">Separate inference from administration</h2><p>For another local application, issue a named key under <strong>Settings → Access → Application keys</strong>. With this key, <code>GET /v1/models</code> should succeed and <code>GET /evoninfer/traces</code> should return HTTP 403. Revoke the test key and retry model discovery. A fresh request should receive HTTP 401. Keep the owner credential in the operator account. The generated key is shown once.</p><p>Leave persistent tracing off unless you need it. Conversations, workspace files and evaluation excerpts can contain sensitive text even when the inference journal stores only request metadata. Keep tickets, backups and any diagnostic exports within the same handling policy.</p><p><a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/SECURITY.md">Security boundary and retained data</a> · <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/operator-guide.md#manage-credentials">Local credentials and revocation</a> · <a href="https://github.com/flyinweb/evoninfer/blob/v0.1.0-preview.3/docs/evidence/application-key-live.json">Recorded authorization checks</a></p></article><nav class="contents" aria-label="On this page"><h2>On this page</h2><a href="#define-the-boundary-on-the-mac">Define the boundary on the Mac</a><a href="#prove-the-file-access-you-intended">Prove the file access you intended</a><a href="#separate-inference-from-administration">Separate inference from administration</a></nav></div></main>
+    <footer class="reading-footer"><div class="shell">
+      <a href="/">EvonWork for Mac</a><a href="https://github.com/flyinweb/evoninfer/issues/new/choose">Report an issue on GitHub</a>
+    </div></footer>
+  </body>
+</html>

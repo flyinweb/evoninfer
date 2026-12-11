@@ -6,10 +6,18 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from release_qualification import receipt_files, sha256, version
-from site_evidence import PUBLIC, ROOT, check_asset, current_release
+from site_editorial import posts_from, published_dates
+from site_evidence import (
+    PUBLIC,
+    ROOT,
+    check_asset,
+    current_release,
+    public_mac_releases,
+)
 
 REPO = "flyinweb/evoninfer"
 SCOPE = "datacloud2100"
@@ -51,6 +59,8 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
         "tests",
         ".github",
         "AGENTS.md",
+        "CHANGELOG.md",
+        "Makefile",
     ):
         raise ValueError(
             "Commit the release qualification and website sources before publication"
@@ -111,6 +121,16 @@ def publish(tag, image, run_id, vercel, *, website_only=False):
             "Website-only publication requires an already public, qualified installer"
         )
     if draft["draft"]:
+        published_dates(
+            posts_from(ROOT / "website/posts"),
+            [
+                *public_mac_releases(),
+                {
+                    "tag_name": tag,
+                    "published_at": datetime.now(timezone.utc).isoformat(),
+                },
+            ],
+        )
         with tempfile.TemporaryDirectory() as directory:
             provenance = Path(directory) / "website-provenance.json"
             provenance.write_text(json.dumps(receipt, indent=2) + "\n")

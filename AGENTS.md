@@ -14,6 +14,7 @@ Edit `website/index.html.in` and run `make site-render site-lint`. A release wit
 
 Promote a draft with `scripts/publish_mac_site.py`. This command verifies the hosted macOS check against the exact DMG digest, attaches the website commit and case-ledger checksum to the release, deploys that revision, and verifies the public alias. The published-release workflow independently reads that receipt and checks the live deployment.
 
+Maintain one English release deep dive in `website/posts/releases/<tag>.html` for every public Mac version, including previews. Use its actual GitHub publication date in UTC and include the user-visible changes and a link to the tagged release. The same source feeds the homepage, Blog, web changelog and repository changelog. A missing entry or stale generated page fails `make site-lint`. Dated comparisons identify the workload, build and limitations and link to the measured cases. Best practices must work entirely on the user's Mac after provisioning, explain any connected staging step and provide a locally observable acceptance check. [Editorial workflow](website/README.md#publish-an-article-or-release-note)
 
 For an additional 40% claim over the current EvonInfer source build, run
 `make perf-uplift-lint UPLIFT_EVIDENCE=FIRST UPLIFT_REPEAT=SECOND` on two

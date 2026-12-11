@@ -27,3 +27,5 @@ Run `make lint` for every change. Publish performance claims through the dedicat
 ## Publishing Mac releases
 
 Every daily Mac release and preview qualifies its exact signed installer with an offline launch, streamed answer and verified agent tool call. The original build and date stay attached to each published performance number. [Release requirements](AGENTS.md) `make site-lint` is part of `make lint`. Run it before sending a change to an installer, a public metric or a download link. [Release commands](website/README.md#evidence-and-publication)
+
+Each Mac release includes an English blog article and changelog entry. Maintain both in the release article and regenerate the site. [Publishing an article or release note](website/README.md#publish-an-article-or-release-note)

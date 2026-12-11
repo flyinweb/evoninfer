@@ -10,6 +10,20 @@ For the EvonWork Discord community, use one forum post per report in `#feedback`
 
 The public invite opens the EvonWork `#feedback` forum. It has unlimited uses and no expiry. When rotating it, verify that the new invite opens the same forum while signed out and update [the Discord page](public/discord/index.html). The footer and the GitHub issue chooser both use that page.
 
+## Publish an article or release note
+
+Write one English HTML fragment in `website/posts/<category>/<slug>.html`. The filename determines the permanent URL. Start with an `article` element with an ISO calendar `date`, one `h1`, a `p class="dek"` summary and descriptive `h2` sections. Use well-formed markup and link to the source that supports each measured or product-specific claim. Local screenshots need descriptive alt text. The generated pages use ordinary links and are readable with JavaScript disabled.
+
+| Category | What to publish |
+| --- | --- |
+| `comparisons` | A dated comparison with hardware, exact builds and weights, workload, concurrency, correctness and limits. Use a named study table backed by the case ledger when reporting rates. |
+| `best-practices` | A task that works entirely on the Mac after provisioning. State what to transfer before disconnecting, which files and permissions the task uses, how to run it locally and how to recognize success or failure. |
+| `releases` | One article per public Mac tag, including previews. Use the exact tag as the slug. Explain the change, upgrade steps and qualification for that build. Include its GitHub release link and a `ul class="changes"` with concise, user-visible changes. |
+
+Prepare the release article with the installer qualification and use the intended GitHub publication date in UTC. If the draft moves to a different UTC day, update its date and render again before promotion. The web changelog and the marked release history in the repository's `CHANGELOG.md` both come from the article's change list. The [Preview 3 source](posts/releases/v0.1.0-preview.3.html) is a complete example.
+
+Run `make site-render site-lint` and commit the sources and generated files together. Review the homepage, article and changelog in the local preview. Lint checks every qualified tag, verifies the archived study tables and detects stale or orphan pages. Production also compares the version history with GitHub. The publication command reads back the public pages, stylesheet, sitemap and release evidence.
+
 ## Phone navigation
 
 On a phone, **Menu** opens the section links. Tap a product screenshot for a full-screen viewer. Swipe to change images or tap **Actual size** and pan to read a trace. **Agent lab** has a native workload picker. In **Compare**, choose one project to keep its result beside EvonWork. The Mac setup link can be shared from the phone. Product panels, individual screenshots benchmark workloads and individual project comparisons have shareable URLs, and browser Back returns to the previous view.

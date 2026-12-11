@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="theme-color" content="#10131c"/>
+    <title>Preview 2 adds signed updates and console recovery · EvonWork</title>
+    <meta name="description" content="EvonWork can check for a signed release, stage it in the background and install on quit. A local console that exits unexpectedly now has a recovery path inside the app."/>
+    <link rel="canonical" href="https://evonwork.vercel.app/blog/releases/v0.1.0-preview.2/"/>
+    <meta property="og:site_name" content="EvonWork"/>
+    <meta property="og:type" content="article"/>
+    <meta property="og:title" content="Preview 2 adds signed updates and console recovery"/>
+    <meta property="og:description" content="EvonWork can check for a signed release, stage it in the background and install on quit. A local console that exits unexpectedly now has a recovery path inside the app."/>
+    <meta property="og:url" content="https://evonwork.vercel.app/blog/releases/v0.1.0-preview.2/"/>
+    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml"/>
+    <link rel="stylesheet" href="/site.css"/>
+    <link rel="stylesheet" href="/editorial.css"/>
+  </head>
+  <body class="editorial">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="reading-header"><div class="shell">
+      <a class="brand" href="/" aria-label="EvonWork home"><img src="/assets/evonwork.svg" width="30" height="30" alt=""/>EvonWork</a>
+      <nav aria-label="Main"><a href="/blog/" aria-current="location">Blog</a><a href="/changelog/">Changelog</a></nav>
+    </div></header>
+    <main id="main" class="shell reading-main"><nav class="crumbs" aria-label="Breadcrumb"><a href="/blog/">Blog</a><span aria-hidden="true">/</span><a href="/blog/releases/">Release deep dives</a></nav><header class="reading-title"><p class="post-meta">Released <time datetime="2026-12-10">Dec 10, 2026</time></p><h1>Preview 2 adds signed updates and console recovery</h1><p class="reading-dek">EvonWork can check for a signed release, stage it in the background and install on quit. A local console that exits unexpectedly now has a recovery path inside the app.</p></header><div class="reading-layout"><article class="article-body" aria-label="Preview 2 adds signed updates and console recovery"><h2 id="upgrade-from-the-first-preview">Upgrade from the first preview</h2><p>Install Preview 2 manually from its signed DMG if you are on Preview 1. Once this build is in Applications, open the EvonWork menu for <strong>Check for Updates…</strong> or <strong>Software Update Settings…</strong>. You can control update checks and background downloads independently. Staging an update leaves an ongoing agent session time to finish before you quit.</p><p>The app checks a signed feed and verifies the downloaded enclosure. The release test staged the signed update and installed it after a normal quit. Separate test copies handled an altered disk image, a bad feed signature and an offline update check. The release record links the clean macOS asset check to the exact downloadable bytes.</p><h2 id="recover-a-local-console">Recover a local console</h2><p>If the console exits, the native window retries it. After repeated failures, choose <strong>View → Retry Local Service</strong>. Before resuming an interrupted agent task, inspect its last tool result and the working folder. A file operation can have completed before the connection closed. EvonWork leaves the decision to repeat that action with the operator.</p><h2 id="read-its-qualification-record">Read its qualification record</h2><p>The four-client ledger records each CI ticket, its verdict and the signed image digest. The one-client recurrent run has its own ledger. Use the first to inspect independent work arriving together. Use the second to inspect successive tasks in a continuing conversation.</p><p><a href="https://github.com/flyinweb/evoninfer/releases/tag/v0.1.0-preview.2">Signed release and updater notes</a> · <a href="https://github.com/flyinweb/evoninfer/actions/runs/48488681291">Independent macOS asset check</a> · <a href="/benchmarks/v0.1.0-preview.2.json">Four-client cases</a> · <a href="/benchmarks/recurrent/v0.1.0-preview.2.json">Recurrent cases</a></p><p class="release-links"><a href="/changelog/#v0.1.0-preview.2">View this changelog entry</a></p></article><nav class="contents" aria-label="On this page"><h2>On this page</h2><a href="#upgrade-from-the-first-preview">Upgrade from the first preview</a><a href="#recover-a-local-console">Recover a local console</a><a href="#read-its-qualification-record">Read its qualification record</a></nav></div></main>
+    <footer class="reading-footer"><div class="shell">
+      <a href="/">EvonWork for Mac</a><a href="https://github.com/flyinweb/evoninfer/issues/new/choose">Report an issue on GitHub</a>
+    </div></footer>
+  </body>
+</html>

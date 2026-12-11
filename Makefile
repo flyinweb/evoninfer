@@ -61,7 +61,7 @@ site-render:
 
 site-lint:
 	uv run --locked python scripts/site_evidence.py
-	uv run --locked pytest -q tests/test_site_evidence.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
+	uv run --locked pytest -q tests/test_site_evidence.py tests/test_site_editorial.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
 
 lint: site-lint
 	uv run --locked ruff check
