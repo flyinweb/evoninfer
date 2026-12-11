@@ -43,6 +43,36 @@ def inventory(target):
     return shards
 
 
+def verify_models(target, draft):
+    """Stream both installed weight catalogs and verify every digest before timing."""
+    for base, label in ((target, "MLX Q4"), (draft, "DFlash2")):
+        for entry in model_files.catalog()[label]["files"]:
+            model_files.verify_file(base / entry["path"], entry, lambda: None)
+
+
+def worker_environment(temp, bundle):
+    """Pin the worker settings shared by the projection and replay experiments."""
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(
+            ("NANO_", "NANOATTENTION_", "EVONINFER_", "FLINT_", "EVON_M2_")
+        )
+    }
+    env.update(
+        EVONINFER_HOME=temp,
+        EVONINFER_ENGINE_OWNER_PID=str(os.getpid()),
+        EVONINFER_QWEN4_M2MAX_BUNDLE=str(bundle),
+        EVONINFER_METAL_LIMIT_MIB="65536",
+        NANO_FUSED_RUNTIME="1",
+        NANO_DFLASH_DCUT="0",
+        NANO_SESSION_SLOTS="1",
+        EVON_M2_EIGHT_PATH="vector",
+        EVON_M2_BOUNDED_SHORT="1",
+    )
+    return env
+
+
 def probe(
     cmd,
     env,
@@ -225,29 +255,8 @@ def main():
         binary, target, 16384, knobs=config.DATA / "qwen4.json", draft=draft
     )
     with model_lease(target), tempfile.TemporaryDirectory() as temp:
-        for base, label in ((target, "MLX Q4"), (draft, "DFlash2")):
-            for entry in model_files.catalog()[label]["files"]:
-                model_files.verify_file(
-                    base / entry["path"], entry, lambda: None
-                )
-        env = {
-            k: v
-            for k, v in os.environ.items()
-            if not k.startswith(
-                ("NANO_", "NANOATTENTION_", "EVONINFER_", "FLINT_", "EVON_M2_")
-            )
-        }
-        env.update(
-            EVONINFER_HOME=temp,
-            EVONINFER_ENGINE_OWNER_PID=str(os.getpid()),
-            EVONINFER_QWEN4_M2MAX_BUNDLE=str(bundle),
-            EVONINFER_METAL_LIMIT_MIB="65536",
-            NANO_FUSED_RUNTIME="1",
-            NANO_DFLASH_DCUT="0",
-            NANO_SESSION_SLOTS="1",
-            EVON_M2_EIGHT_PATH="vector",
-            EVON_M2_BOUNDED_SHORT="1",
-        )
+        verify_models(target, draft)
+        env = worker_environment(temp, bundle)
         modes = ("audit", "0", "1", "1", "0")
         if args.selective:
             env["EVON_M2_SELECTIVE_SHARDS"] = "1"

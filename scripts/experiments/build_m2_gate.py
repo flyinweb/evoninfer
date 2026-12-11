@@ -52,6 +52,11 @@ def main():
         help="Record matched token counts and live checkpoint time in resident-vector",
     )
     parser.add_argument(
+        "--prefill-clock",
+        action="store_true",
+        help="Read GPU and process counters around prefill in the wide-cold worker",
+    )
+    parser.add_argument(
         "--variant",
         choices=(
             "register",
@@ -84,6 +89,8 @@ def main():
     args = parser.parse_args()
     if args.queue_local and args.variant != "private-lanes":
         parser.error("--queue-local requires --variant private-lanes")
+    if args.prefill_clock and args.variant != "wide-cold":
+        parser.error("--prefill-clock requires --variant wide-cold")
     if args.resident_counters and args.variant != "resident-vector":
         parser.error("--resident-counters requires --variant resident-vector")
     stage = args.output.resolve()
@@ -199,6 +206,8 @@ def main():
                 patches.append("m2max_draft_dtypes.patch")
             if args.variant == "wide-cold":
                 patches.append("m2max_wide_cold.patch")
+                if args.prefill_clock:
+                    patches.append("m2max_prefix_clock.patch")
                 with metal.open("a") as stream:
                     stream.write(
                         "\n" + (directory / "m2max_wide_cold.metal").read_text()
@@ -271,6 +280,13 @@ def main():
         cwd=native,
         check=True,
     )
+    if args.prefill_clock:
+        # Only the measurement boundaries changed. Keep the exact reviewed archive.
+        (stage / "bundle").symlink_to(
+            (reference / "bundle").resolve(strict=True),
+            target_is_directory=True,
+        )
+        return
     if args.variant in {
         "anchor-formats",
         "semantic-root",

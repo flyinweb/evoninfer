@@ -1,0 +1,54 @@
+--- a/native/nanoattention/src/metal.m
++++ b/native/nanoattention/src/metal.m
+@@ -15 +15,12 @@
+ #include <errno.h>
++#include <libproc.h>
++#include <sys/resource.h>
++
++int fm_prefill_usage(uint64_t *pageins, uint64_t *disk_read_bytes, uint64_t *physical_bytes) {
++    struct rusage_info_v2 usage = {0};
++    if (proc_pid_rusage(getpid(), RUSAGE_INFO_V2, (rusage_info_t *)&usage) != 0) return 0;
++    *pageins = usage.ri_pageins;
++    *disk_read_bytes = usage.ri_diskio_bytesread;
++    *physical_bytes = usage.ri_phys_footprint;
++    return 1;
++}
+--- a/native/nanoattention/src/mega/session.zig
++++ b/native/nanoattention/src/mega/session.zig
+@@ -14,2 +14,14 @@
+ extern "c" fn read(c_int, [*]u8, usize) isize;
++extern "c" fn fm_prefill_usage(*u64, *u64, *u64) c_int;
++const PrefillUsage = struct {
++    pageins: u64,
++    disk_read_bytes: u64,
++    physical_bytes: u64,
++
++    fn snapshot() !PrefillUsage {
++        var usage: PrefillUsage = undefined;
++        if (fm_prefill_usage(&usage.pageins, &usage.disk_read_bytes, &usage.physical_bytes) == 0) return error.PrefillUsageUnavailable;
++        return usage;
++    }
++};
+ extern "c" fn fm_model_allocated(*anyopaque) u64;
+@@ -88,2 +100,5 @@
+     prefill_seconds: f64,
++    prefill_gpu_seconds: f64 = 0,
++    prefill_usage_before: ?PrefillUsage = null,
++    prefill_usage_after: ?PrefillUsage = null,
+     decode_seconds: f64,
+@@ -429,2 +444,4 @@
+     var forwards: usize = 0;
++    const usage_before = try PrefillUsage.snapshot();
++    const gpu_before = engine.ctx.stats().gpu_seconds;
+     const prefill_start = try io.now();
+@@ -483,2 +500,4 @@
+     const prefill_seconds = try io.now() - prefill_start;
++    const prefill_gpu_seconds = engine.ctx.stats().gpu_seconds - gpu_before;
++    const usage_after = try PrefillUsage.snapshot();
+     if (prefill_copy) |c| @memcpy(c, try engine.logits(row));
+@@ -681,2 +700,5 @@
+         .prefill_seconds = prefill_seconds,
++        .prefill_gpu_seconds = prefill_gpu_seconds,
++        .prefill_usage_before = usage_before,
++        .prefill_usage_after = usage_after,
+         .decode_seconds = decode_seconds,
