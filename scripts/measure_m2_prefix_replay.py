@@ -25,14 +25,14 @@ from evoninfer.vendor.coding_multiturn import NativeSession
 from evoninfer.vendor.qwen4_adapter import native_command
 
 
-def replay(cmd, env, tokens, reference, snap, record, persist):
-    """Run four logical resets in one process and preserve each request and verdict."""
+def replay(cmd, env, tokens, reference, snap, record, persist, count=4):
+    """Run identical logical resets in one process and preserve each verdict."""
     launch = time.monotonic()
     with NativeSession(
         cmd, timeout=240, popen=partial(subprocess.Popen, env=env)
     ) as worker:
         record["pid"] = worker.process.pid
-        for index in range(1, 5):
+        for index in range(1, count + 1):
             row = dict(
                 request=index, reset=True, input_sha256=token_hash(tokens)
             )
@@ -73,6 +73,13 @@ def replay(cmd, env, tokens, reference, snap, record, persist):
                 "prefill_usage_after",
             ):
                 row[field] = reply[field]
+            if "weight_advice_bytes" in reply:
+                for field in (
+                    "weight_advice_bytes",
+                    "weight_advice_ranges",
+                    "worker_peak_bytes",
+                ):
+                    row[field] = reply[field]
             persist()
             values = score(reply, 0, len(tokens))
             actual = dict(
@@ -141,10 +148,53 @@ def comparison(requests):
     return result
 
 
+def advice_pairs(workers):
+    """Charge loader and first-response costs and compare matched opposite orders."""
+    pairs = []
+    for i in range(0, len(workers), 2):
+        control, hinted = sorted(
+            workers[i : i + 2], key=lambda w: w["weight_advice"]
+        )
+        if control["weight_advice"] or not hinted["weight_advice"]:
+            raise ValueError("Each pair requires one worker per setting")
+        first_gain = (
+            1
+            - hinted["launch_to_first_reply_s"]
+            / control["launch_to_first_reply_s"]
+        )
+        steady_ratio = (
+            hinted["requests"][1]["prefill_seconds"]
+            / control["requests"][1]["prefill_seconds"]
+        )
+        peak_delta = (
+            hinted["requests"][-1]["worker_peak_bytes"]
+            - control["requests"][-1]["worker_peak_bytes"]
+        )
+        pairs.append(
+            dict(
+                control_worker=control["worker"],
+                hinted_worker=hinted["worker"],
+                first_wall_reduction=first_gain,
+                resident_time_ratio=steady_ratio,
+                peak_delta_bytes=peak_delta,
+                qualifies=first_gain >= 0.10
+                and steady_ratio <= 1.10
+                and peak_delta <= 1 << 30,
+            )
+        )
+    return pairs
+
+
 def main():
     """Verify the prior ordinary-tile case, then run four independent model workers."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, type=Path)
+    parser.add_argument(
+        "--weight-advice",
+        type=Path,
+        metavar="REPLAY_LEDGER",
+        help="Compare bounded shared-weight read-ahead to the ordinary loader",
+    )
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     source, _ = reviewed(args.source)
@@ -181,6 +231,20 @@ def main():
         input_sha256=token_hash(tokens),
         workers=[],
     )
+    order = [False] * 4
+    request_count = 4
+    if args.weight_advice:
+        replay_source, _ = reviewed(args.weight_advice)
+        if (
+            replay_source["reference_sha256"] != report["reference_sha256"]
+            or replay_source["input_sha256"] != report["input_sha256"]
+            or replay_source["bundle_files"] != files
+            or replay_source["hardware"] != identity
+        ):
+            raise ValueError("The reviewed same-worker protocol changed")
+        report["replay_sha256"] = digest(args.weight_advice)
+        order = [False, True, True, False, True, False, False, True]
+        request_count = 2
     persist = partial(save, args.output, report)
     persist()
     target, draft = config.model_path("target"), config.model_path("draft")
@@ -194,10 +258,13 @@ def main():
             EVON_M2_WIDE_COLD="0",
             EVON_M2_SHARD_LAYOUT="0",
         )
-        for index in range(1, 5):
+        for index, hinted in enumerate(order, 1):
             folder = Path(temp) / str(index)
             folder.mkdir()
             record = dict(worker=index, requests=[], host={})
+            if args.weight_advice:
+                record["weight_advice"] = hinted
+                env["EVON_M2_WEIGHT_ADVICE"] = "1" if hinted else "0"
             report["workers"].append(record)
             try:
                 with monitor(record["host"], enforce=False):
@@ -209,15 +276,27 @@ def main():
                         folder / "prefix.kv",
                         record,
                         persist,
+                        request_count,
                     )
-                record["comparison"] = comparison(record["requests"])
+                if args.weight_advice:
+                    expected = (851460096, 436) if hinted else (0, 0)
+                    for row in record["requests"]:
+                        if (
+                            row["weight_advice_bytes"],
+                            row["weight_advice_ranges"],
+                        ) != expected or row["worker_peak_bytes"] <= 0:
+                            raise ValueError(
+                                "The shared-weight ranges or peak counter changed"
+                            )
+                else:
+                    record["comparison"] = comparison(record["requests"])
             except Exception as error:
                 record["error"] = f"{type(error).__name__}: {error}"
                 raise
             finally:
                 persist()
             print(
-                f"Completed worker {index}, four full-state comparisons",
+                f"Completed worker {index}, {request_count} full-state comparisons",
                 flush=True,
             )
     workers = report["workers"]
@@ -226,13 +305,19 @@ def main():
         and all(r["pressure"] == 1 for r in w["requests"])
         for w in workers
     )
-    report.update(
-        uncontended=clean,
-        repeatable_first_penalty=clean
-        and all(w["comparison"]["first_penalty"] for w in workers),
-        repeatable_gpu_penalty=clean
-        and all(w["comparison"]["gpu_tracks_penalty"] for w in workers),
-    )
+    report["uncontended"] = clean
+    if args.weight_advice:
+        report["pairs"] = advice_pairs(workers)
+        report["advance_to_service"] = clean and all(
+            p["qualifies"] for p in report["pairs"]
+        )
+    else:
+        report.update(
+            repeatable_first_penalty=clean
+            and all(w["comparison"]["first_penalty"] for w in workers),
+            repeatable_gpu_penalty=clean
+            and all(w["comparison"]["gpu_tracks_penalty"] for w in workers),
+        )
     persist()
 
 

@@ -1,0 +1,47 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-qwen4-shared-weight-read-ahead",
+  "baseline": "Use ordinary read-only checkpoint mapping and the clocked, ordinary 64-row Q4 worker with the same reviewed Metal archive and fusion library. The preceding sixteen-state replay found page-ins only on first prefills and a repeatable command-buffer interval of about 2.00 seconds on the first calls.",
+  "change": "At shard open ask Darwin for MADV_WILLNEED on page-aligned, coalesced ranges of model.layers text linear attention, self attention, MLP gate and shared-expert projections. Use existing native safetensors metadata. Index, routed expert banks, n-gram, draft and vision tensors have no matching names. Count accepted ranges and bytes, with a hard one-GiB budget. No byte copy, wired-memory request or synthetic model call is made. Use a single experimental binary with the hint switch on or off.",
+  "hypothesis": "Issuing shared-Qwen-weight read-ahead during ordinary model initialization could overlap storage work with setup and shorten time from launch to the first verified real request. It may move costs into startup or read pages that the ordinary loader already has.",
+  "metric": "For each fresh pair compute 1 minus hinted/ordinary wall seconds from process launch to the first full reply on the frozen 2048-token prefix. Include native startup, all advisory calls, prefill and FP32 checkpoint export in both arms. Record native prefill, GPU time, Darwin page-ins and disk bytes, the independent resident reset time and the process lifetime physical-footprint peak through the second reply. Record both the absolute process counters before and after each prefill and the observed outside load.",
+  "controls": "Use eight fresh workers, one at a time, fixed ordinary/hinted, hinted/ordinary, hinted/ordinary, ordinary/hinted order. Each does two independent resets on the same prefix under the previous sixteen-state protocol. Verify both model catalogs once before the sequence. Leave the OS file cache alone. All sixteen complete vocabularies, winning tokens, target and DFlash2 states must match their external check. Independently computed ranges on the canonical Q4 shards comprise exactly 436 intervals and 851460096 bytes on 16384-byte pages. Require these native counters in both candidate replies and zero in all control replies.",
+  "decision_rule": "Advance to a graded service experiment only if all four adjacent pairs reduce launch-to-first-correct-reply time by at least 10 percent, the second (resident) prefill takes at most 110 percent of its matched control time and the candidate lifetime peak through the second reply is at most one GiB above its matched control. Require all sixteen state checks, counter equality, normal process-run memory pressure and no sustained external CPU contention for all eight workers. Preserve every partial run or rejected hint. This diagnostic has no public speed or release claim.",
+  "inputs": {
+    "worker": "${EVON_LAYOUT_BUILD}/native/bin/nano",
+    "fusion": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.dylib",
+    "fusion_static": "${EVON_LAYOUT_BUILD}/fusion/release/libnano_inferd_core.a",
+    "archive": "${EVON_LAYOUT_BUILD}/bundle/pipelines.metallib",
+    "manifest": "${EVON_LAYOUT_BUILD}/bundle/manifest.json",
+    "coefficients": "${EVON_LAYOUT_BUILD}/bundle/coefficients.metal",
+    "driver": "scripts/measure_m2_prefix_replay.py",
+    "worker_environment": "scripts/measure_m2_shard_layout.py",
+    "builder": "scripts/experiments/build_m2_gate.py",
+    "clock": "scripts/experiments/m2max_prefix_clock.patch",
+    "advice": "scripts/experiments/m2max_weight_advice.zig",
+    "wiring": "scripts/experiments/m2max_weight_advice.patch",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "reference": "docs/performance/experiments/m2max-wide-cold-projection/attempts/20261211T054903Z-4c26f21b/cases.json",
+    "replay": "docs/performance/experiments/m2max-resident-prefix-replay/attempts/20261211T093912Z-59acba8d/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "archive"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_prefix_replay.py",
+    "--source",
+    "docs/performance/experiments/m2max-wide-cold-projection/attempts/20261211T054903Z-4c26f21b/cases.json",
+    "--weight-advice",
+    "docs/performance/experiments/m2max-resident-prefix-replay/attempts/20261211T093912Z-59acba8d/cases.json",
+    "--output",
+    "{output}"
+  ]
+}
