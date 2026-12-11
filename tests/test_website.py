@@ -296,7 +296,9 @@ def test_mobile_site_touch_history_and_screenshot_size(
             expect(page.locator("#my-macbook picture img")).to_be_in_viewport(
                 ratio=0.5
             )
-            team.tap()
+            page.get_by_role(
+                "link", name="Share one Mac with your family or team."
+            ).tap()
             expect(
                 page.get_by_role("tabpanel", name="Family & team")
             ).to_be_visible()
@@ -344,6 +346,24 @@ def test_mobile_site_touch_history_and_screenshot_size(
                 "Mac mini or Mac Studio"
             )
             expect(page.locator("#family-team")).to_contain_text("Tailscale")
+            page.get_by_role("link", name="See server usage").tap()
+            sharing = page.locator("#workspace-sharing")
+            expect(sharing).to_be_visible()
+            expect(sharing).to_contain_text("source build")
+            capture = sharing.locator("[data-expand]")
+            capture.tap()
+            shot = (
+                "server-usage-mobile.webp"
+                if width <= 640
+                else "server-usage.webp"
+            )
+            expect(page.locator("#viewer-image")).to_have_attribute(
+                "src", website + "/assets/" + shot
+            )
+            page.get_by_role("button", name="Close screenshot").tap()
+            expect(capture).to_be_focused()
+            page.go_back()
+            expect(page).to_have_url(website + "/#family-team")
             team.focus()
             page.keyboard.press("ArrowLeft")
             expect(personal).to_be_focused()
@@ -382,9 +402,9 @@ def test_mobile_site_touch_history_and_screenshot_size(
             capture.tap()
             viewer = page.get_by_role("dialog")
             expect(viewer).to_be_visible()
-            expect(page.locator("#viewer-position")).to_have_text("3 of 4")
+            expect(page.locator("#viewer-position")).to_have_text("3 of 5")
             page.get_by_role("button", name="Next screenshot").tap()
-            expect(page.locator("#viewer-position")).to_have_text("4 of 4")
+            expect(page.locator("#viewer-position")).to_have_text("4 of 5")
             page.get_by_role("button", name="Previous screenshot").tap()
             page.get_by_role("button", name="Actual size").tap()
             content = page.locator(".viewer-content")

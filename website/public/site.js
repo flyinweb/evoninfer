@@ -260,8 +260,9 @@ function displayScreenshot(index) {
   currentCapture = index;
   const link = captures[index];
   const figure = link.closest('figure');
-  viewerImage.src = link.href;
-  viewerImage.alt = link.querySelector('img').alt;
+  const thumbnail = link.querySelector('img');
+  viewerImage.src = thumbnail.currentSrc || link.href;
+  viewerImage.alt = thumbnail.alt;
   viewer.querySelector('#viewer-title').textContent =
     figure.querySelector('h3').textContent;
   viewer.querySelector('#viewer-position').textContent =

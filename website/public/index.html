@@ -204,7 +204,7 @@
               <p class="intro">
                 Let EvonBot draft your release notes for you. EvonInfer runs
                 Qwen on your MacBook, so your prompts and replies stay on this
-                Mac. <a href="#workspace-trace">Trace a model call.</a>
+                Mac. <a href="#family-team">Share one Mac with your family or team.</a>
               </p>
               <a class="hero-result" href="#single">
                 <strong>48.37</strong>
@@ -304,23 +304,23 @@
             </figure>
             <div class="hero-details">
               <p class="intro">
-                Use EvonBot from home, the office or a train. Tailscale carries
-                prompts and replies over encrypted connections to the same Mac
-                mini or Mac Studio. Qwen runs on that Mac.
+                One Mac mini or Mac Studio runs Qwen for everyone. Each person
+                uses their own EvonBot workspace and API key. Tailscale carries
+                their prompts and replies privately to and from the host Mac.
               </p>
               <p class="shared-access">
                 <svg class="icon" aria-hidden="true">
                   <use href="#i-stack" /></svg
-                >You choose who can connect. Each person gets their own key.
+                >The host can revoke one person’s key while everyone else keeps working.
               </p>
               <div class="actions">
                 <a class="button primary" href="#shared-setup"
                   >Shared Mac setup</a
                 >
-                <a class="button quiet" href="#workspace-bot"
+                <a class="button quiet" href="#workspace-sharing"
                   ><svg class="icon" aria-hidden="true">
-                    <use href="#i-bot" /></svg
-                  >See EvonBot work</a
+                    <use href="#i-trace" /></svg
+                  >See server usage</a
                 >
               </div>
               <p class="download-version">
@@ -400,6 +400,10 @@
                 ><span
                   >Model setup<small>Hardware, weights and cache</small></span
                 ></a
+              >
+              <a id="tab-sharing" href="#workspace-sharing" data-tab
+                ><svg class="icon"><use href="#i-stack" /></svg
+                ><span>Shared server<small>Connections and usage by key</small></span></a
               >
             </div>
           </div>
@@ -522,6 +526,24 @@
                   href="https://github.com/flyinweb/evoninfer/blob/main/docs/model-setup.md"
                   >Setup guide</a
                 >
+              </figcaption>
+            </figure>
+            <figure id="workspace-sharing" data-panel>
+              <a class="capture" href="/assets/server-usage.webp" data-expand>
+                <picture>
+                  <source media="(max-width: 640px)" srcset="/assets/server-usage-mobile.webp" width="390" height="1173" />
+                  <img src="/assets/server-usage.webp" width="1194" height="780" loading="lazy"
+                    alt="Server Usage shows two API connections. Family MacBook has a request generating and Kitchen iPad has one queued." />
+                </picture>
+                <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
+              </a>
+              <figcaption>
+                <div>
+                  <a class="figure-kind" href="https://github.com/flyinweb/evoninfer/blob/b78375e242071d2019aff75a3299a2f5e68b0420/docs/operator-guide.md#see-who-is-using-the-server">Server → Usage · source build</a>
+                  <h3>See who’s using your Mac.</h3>
+                  <p>Two named keys share this Mac. One request is generating and one is waiting. The owner can check each key’s requests, errors and token usage for today, the past week or the past 30 days.</p>
+                </div>
+                <a class="text-link" href="#shared-setup">Set up sharing</a>
               </figcaption>
             </figure>
           </div>

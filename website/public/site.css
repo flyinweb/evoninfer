@@ -1720,7 +1720,7 @@ body:has(.header nav.open) {
     max-width: none;
   }
   .workspace-tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .workspace-tabs a {
     gap: 7px;
@@ -2288,6 +2288,12 @@ body:has(.header nav.open) {
     border: 1px solid #36404c;
     border-radius: 15px;
     background: #1a202a;
+  }
+  #workspace-sharing .capture img {
+    display: block;
+    aspect-ratio: 390 / 452;
+    object-fit: cover;
+    object-position: top;
   }
   .workspace-tabs a {
     border-radius: 10px;
