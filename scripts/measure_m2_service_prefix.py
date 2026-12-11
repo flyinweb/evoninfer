@@ -37,6 +37,8 @@ FIELDS = (
     "cache_after",
     "prefill_tokens",
     "static_prefix_reused",
+    "wide_cold_calls",
+    "sampled_q4_groups",
     "qwen4_m2max_archive_hits",
     "qwen4_m2max_archive_misses",
     "qwen4_m2max_embedded",
@@ -89,12 +91,15 @@ def instrument():
 
 
 def server(command, env, log):
-    """Use the reviewed ordinary 64-row build on every fresh service."""
-    if command[2:4] != ["--serve", "service-prefix"]:
+    """Select only the paired shared-projection row tile in the same worker."""
+    if command[2] != "--serve" or command[3] not in (
+        "service-prefix",
+        "service-wide",
+    ):
         raise ValueError("Unexpected serving profile for prefix tracing")
     clean = {k: v for k, v in env.items() if not k.startswith("EVON_M2_")}
     clean.update(
-        EVON_M2_WIDE_COLD="0",
+        EVON_M2_WIDE_COLD="1" if command[3] == "service-wide" else "0",
         EVON_M2_SHARD_LAYOUT="0",
         EVON_M2_EIGHT_PATH="vector",
         EVON_M2_BOUNDED_SHORT="1",
@@ -238,6 +243,7 @@ def main():
     """Run two independent workers per seed with the existing four-client grader."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--compare-tiles", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     source, receipt = reviewed(args.source)
@@ -273,10 +279,21 @@ def main():
     checkpoint()
     verify_models(config.model_path("target"), config.model_path("draft"))
     agent.server = server
-    for seed in SEEDS:
+    schedule = [(seed, "service-prefix") for seed in SEEDS]
+    if args.compare_tiles:
+        schedule = [
+            (seed, profile)
+            for i, seed in enumerate(SEEDS)
+            for profile in (
+                ("service-prefix", "service-wide")
+                if i in (0, 2)
+                else ("service-wide", "service-prefix")
+            )
+        ]
+    for seed, profile in schedule:
         arm = dict(
             seed=seed,
-            profile="service-prefix",
+            profile=profile,
             outside_cpu={},
             warmup_passed=None,
         )
@@ -311,7 +328,52 @@ def main():
                 arm["traces"] = Store(db).rows("traces") if db.exists() else []
                 checkpoint()
         arm["timing"] = bind(arm, base)
+        timed = [f for f in arm["frames"] if f["request_id"]]
+        arm["wide_calls"] = sum(f["wide_cold_calls"] for f in timed)
+        if (arm["wide_calls"] > 0) != (profile == "service-wide"):
+            raise ValueError(
+                "The measured frames did not use the selected tile"
+            )
         checkpoint()
+    if args.compare_tiles:
+        pairs = []
+        for i in range(0, len(schedule), 2):
+            control, wide = sorted(
+                report["arms"][i : i + 2], key=lambda arm: arm["profile"]
+            )
+            gain = (
+                wide["trial"]["correct_per_minute"]
+                / control["trial"]["correct_per_minute"]
+                - 1
+            )
+            reduction = (
+                1
+                - wide["timing"]["requests"][0]["gpu_s"]
+                / control["timing"]["requests"][0]["gpu_s"]
+            )
+            clean = all(
+                a["warmup_passed"]
+                and a["trial"]["passed"] == 8
+                and not a["outside_cpu"]["contended"]
+                and all(f["pressure"] == 1 for f in a["frames"])
+                for a in (control, wide)
+            )
+            pairs.append(
+                dict(
+                    seed=wide["seed"],
+                    goodput_gain=gain,
+                    first_gpu_reduction=reduction,
+                    qualifies=clean
+                    and gain >= 0.05
+                    and reduction >= 0.05
+                    and wide["trial"]["p95_job_s"]
+                    <= control["trial"]["p95_job_s"],
+                )
+            )
+        report["pairs"] = pairs
+        report["advance_to_full_crossover"] = all(p["qualifies"] for p in pairs)
+        checkpoint()
+        return
     report["first_disk_signature_repeated"] = all(
         a["warmup_passed"]
         and a["trial"]["passed"] == 8
