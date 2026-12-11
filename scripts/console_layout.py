@@ -11,15 +11,19 @@ def setup_geometry(page):
         const range = document.createRange();
         range.selectNodeContents(label.lastChild);
         const text = range.getBoundingClientRect();
-        const form = label.closest("form").getBoundingClientRect();
+        const options = label.closest("form");
+        const form = options.getBoundingClientRect();
         const panel = document.querySelector(".setup-summary").getBoundingClientRect();
+        const selectHeight = name => options.elements.namedItem(name).getBoundingClientRect().height;
         return {
             checkboxWidth: control.width, textWidth: text.width, textGap: text.left - control.right,
             textEnd: text.right, fieldEnd: field.right, formEnd: form.right,
             hitHeight: field.height, panelGap: panel.top >= form.bottom - 1
                 ? panel.top - form.bottom : panel.left - form.right,
             viewport: innerWidth, pageWidth: document.documentElement.scrollWidth,
-            touch: matchMedia("(pointer: coarse)").matches
+            touch: matchMedia("(pointer: coarse)").matches,
+            downloadSelectHeight: selectHeight("download_workers"),
+            weightSelectHeight: selectHeight("variant")
         };
     }""")
 
@@ -41,7 +45,7 @@ def settings_surface(page):
     }""")
 
 
-def check_setup(box):
+def check_setup(box, *, require_select_heights=True):
     """Reject stretched checkboxes, clipped labels and overlapping resource panels."""
     if not (
         12 <= box["checkboxWidth"] <= 22
@@ -55,6 +59,14 @@ def check_setup(box):
         raise ValueError(
             f"Model setup checkbox or panel exceeds its bounds: {box}"
         )
+    if require_select_heights:
+        download = box.get("downloadSelectHeight", 0)
+        weight = box.get("weightSelectHeight", 0)
+        if not (download > 0 and weight > 0 and abs(download - weight) <= 1):
+            raise ValueError(
+                f"Model setup select heights differ or are missing: "
+                f"Download connections {download}, Weight package {weight}"
+            )
 
 
 def check_settings(surface):

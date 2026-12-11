@@ -109,7 +109,8 @@ def local(root, record, home, article):
             raise ValueError(
                 "The signed gallery lacks its setup and settings measurements"
             )
-        check_setup(checks["setup"])
+        # The published 0.2.1 capture predates the independent select-height check.
+        check_setup(checks["setup"], require_select_heights=tag != "v0.2.1")
         check_settings(checks["settings"])
     digests = set()
     for role in receipt["images"]:
