@@ -23,11 +23,11 @@ For a reported visual defect, reproduce it in the same workspace, engine state a
 
 | Surface | Acceptance |
 | --- | --- |
-| Model setup | The DFlash2 checkbox keeps its native width. Its text stays beside it, inside Configuration. The Download connections and Weight package selectors have the same rendered height within one CSS pixel. Selecting Q3 disables DFlash2. Updating the estimate preserves focus and typed values in the next field. |
+| Model setup | The DFlash2 checkbox keeps its native width. Its text stays beside it, inside Configuration, with the checkbox center inside the label’s vertical bounds. At 1199 CSS pixels the enabled, unchecked Q4 option fits on one line. The Download connections and Weight package selectors have the same rendered height within one CSS pixel. Selecting Q3 disables DFlash2. Updating the estimate preserves focus and typed values in the next field. |
 | Work and Server | The native title bar reserves space after the traffic lights and between the two choices. The whole tab responds to clicks and keyboard selection. |
 | Server commands | Offline, restartable and externally managed engines expose the corresponding action and accessible name. The desktop toolbar stays compact. |
 | Settings | The window material shows around the rounded setting groups in both color schemes. |
 
-`make ui-web-lint` runs WebKit and Chromium at 320, 390, 800, 1024 and 1280 CSS pixels. Install the browsers once with `uv run playwright install chromium webkit`. Set `EVON_VISUAL_EVIDENCE` to a directory to retain the screenshots. On macOS, `make ui-lint` also opens a real AppKit window and exercises its title bar at two widths. Required pull request checks run both parts.
+`make ui-web-lint` runs WebKit and Chromium at 320, 390, 800, 1024, 1199 and 1280 CSS pixels. Install the browsers once with `uv run playwright install chromium webkit`. Set `EVON_VISUAL_EVIDENCE` to a directory to retain the screenshots. On macOS, `make ui-lint` also opens a real AppKit window and exercises its title bar at two widths. Required pull request checks run both parts.
 
-The release gallery records the signed image digest, measured Model setup geometry and Settings appearance. Opening the screenshots catches aesthetic issues that fit inside otherwise valid bounds. Daily interface fixes use the signed usability qualification described in [the release rules](../AGENTS.md).
+The release gallery records the signed image digest, measured Model setup geometry and Settings appearance. Releases after 0.2.1 also record the unchecked Q4 row at 1199 CSS pixels from the signed client. Opening the screenshots catches aesthetic issues that fit inside otherwise valid bounds. Daily interface fixes use the signed usability qualification described in [the release rules](../AGENTS.md).
