@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "attempts": {
+    "20261211T002103Z-a56ddff7": "f0dd5ca325694c7fa69917d3a7f4ecc4225386d72da1e3e02bf972d422962aa0"
+  },
+  "observation": "All 256 real request IDs on the two independently graded sources were accounted for in every scenario. On the 48.15 jobs/min source, 2 ms modeled tool/client turnaround plus 2 ms queue wait formed 24 groups of four, eight of three and eight cold singletons. At 1.5 times aggregate native phase throughput, modeled development/holdout were 61.87/56.58, below their 62.60/58.59 historical targets. At 2 times they were 69.75/63.77. On the separate contended 34.93 jobs/min trace even 4 times modeled only 51.39/52.80. With 2 ms turnaround and no queue wait, the 2-times pooled estimates were 61.96 and 43.96 respectively.",
+  "limits": "The scheduler is an event model driven by observed per-turn native durations. It assumes four independent, available model states, a shared cold root, identical grades, homogeneous phase speedups and no extra encoder costs. First-wave skew is zero, replacement follows FIFO, and client turnaround is assumed, not measured. Calibration adds the modeled batched-minus-serial delta to the actual arm wall clock. This supplies no measured service P95 or product rate.",
+  "lesson": "Changing when the four clients receive their results can create groups that a fixed arrival replay misses. On the faster source an aggregate improvement between the tested 1.5 and 2 times in both native phases would be needed under these assumptions; accelerating one shared matrix alone is insufficient. Host conditions also matter.",
+  "next": "Measure real whole-model overlapping short forwards with a single weight owner, private writable state, and matched serial controls. Check aggregate GPU throughput, numerical equivalence, memory and request isolation before attempting a four-client service change.",
+  "evidence": {
+    "docs/performance/experiments/m2max-client-feedback-model/attempts/20261211T002103Z-a56ddff7/cases.json": "c06804454ce12e3695f16cdc587176b520f0a83bc9210e81884dcdf675aae5d6"
+  },
+  "claims": []
+}

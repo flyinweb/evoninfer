@@ -1,0 +1,4516 @@
+{
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "studies": {
+    "source_trace": {
+      "source_sha256": "f742e88b83bf2fda9b9f2708cc63b8f44c2321d043fd42eaaaff8b7ce040dcb7",
+      "arms": [
+        {
+          "seed": 1208,
+          "observed_wall_s": 12.86639929190278,
+          "cold_ticket": 0,
+          "native_cold_s": 5.90495500061661,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 11.230643999390304,
+              "modeled_wall_s": 11.612703292258082,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 10.394846666293839,
+              "modeled_wall_s": 10.776905959161617,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 9.350099999923259,
+              "modeled_wall_s": 9.732159292791039,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 8.332466999068856,
+              "modeled_wall_s": 8.714526291936636,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 11.45147699918598,
+              "modeled_wall_s": 11.833536292053758,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 10.762901665953299,
+              "modeled_wall_s": 11.14496095882108,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 9.94753299979493,
+              "modeled_wall_s": 10.32959229266271,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 9.307815998792648,
+              "modeled_wall_s": 9.689875291660428,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 11.240643999390306,
+              "modeled_wall_s": 11.622703292258088,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 10.40484666629384,
+              "modeled_wall_s": 10.786905959161622,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 9.36009999992326,
+              "modeled_wall_s": 9.74215929279104,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_f389e8510fc6449498621a7b74b86c1e"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.215860000811517
+                },
+                {
+                  "requests": [
+                    "req_7b9bc16b874544898b2293138cbbac9b",
+                    "req_d7a002de31a44499b5e4bb7a166c722b",
+                    "req_976bcc2b5a254ae3a8aa4a6fc95e1c35",
+                    "req_7318aaf2edff402184c6b0c248f76716"
+                  ],
+                  "start_s": 6.217860000811517,
+                  "end_s": 7.173038500033319
+                },
+                {
+                  "requests": [
+                    "req_4aeb7d940b2b471788946f1ec448f339",
+                    "req_dcc3f8a042564bca82910744644de28d",
+                    "req_949ab1415f5a43cb9bbb8ac28e4edff6",
+                    "req_ea42559982904754afa7763a06e1db0a"
+                  ],
+                  "start_s": 7.1750385000333186,
+                  "end_s": 7.990880999524146
+                },
+                {
+                  "requests": [
+                    "req_7211cdecdfd244b1a862711bea5a1b9b",
+                    "req_69e2b734c72f4532996176609add0bea",
+                    "req_d26f0b5c69cf42d69c8f32db4ebf50c1",
+                    "req_586805d6e7e9464d9b5f5385107269fa"
+                  ],
+                  "start_s": 7.992880999524146,
+                  "end_s": 8.933165999542922
+                },
+                {
+                  "requests": [
+                    "req_05e77f0074cd4e22b82559d52f37ad95",
+                    "req_4b93613afa354a6aaabeb74747ee7b6e",
+                    "req_ce7533a568e34b1b92e6c4eb3ef2fa1d"
+                  ],
+                  "start_s": 8.937165999542923,
+                  "end_s": 9.36009999992326
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 8.342466999068858,
+              "modeled_wall_s": 8.724526291936638,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 11.465476999185983,
+              "modeled_wall_s": 11.84753629205376,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 10.776901665953302,
+              "modeled_wall_s": 11.158960958821083,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 9.961532999794931,
+              "modeled_wall_s": 10.343592292662713,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 12.484339999035,
+              "batched_native_s": 9.32181599879265,
+              "modeled_wall_s": 9.703875291660431,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 1209,
+          "observed_wall_s": 13.901710500009358,
+          "cold_ticket": 2,
+          "native_cold_s": 6.158867000602186,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 12.076139402017,
+              "modeled_wall_s": 12.492430899664761,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 11.13661966845393,
+              "modeled_wall_s": 11.552911166101694,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 9.976654501166195,
+              "modeled_wall_s": 10.392945998813957,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 9.07441000174731,
+              "modeled_wall_s": 9.490701499395072,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 12.367951402068138,
+              "modeled_wall_s": 12.784242899715899,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 11.622973001872499,
+              "modeled_wall_s": 12.039264499520261,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 10.740405002143234,
+              "modeled_wall_s": 11.156696499790996,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 10.230260002426803,
+              "modeled_wall_s": 10.646551500074565,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 12.086139402017002,
+              "modeled_wall_s": 12.502430899664766,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 11.146619668453932,
+              "modeled_wall_s": 11.562911166101692,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 9.986654501166196,
+              "modeled_wall_s": 10.402945998813959,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_aea8098d543b4ad7955ec7f0b71317ff"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.439021000638604
+                },
+                {
+                  "requests": [
+                    "req_f11298a2a8894cdfa039fc6b87a316b0",
+                    "req_9b1f3ec57824468bb7f2bf73bdb21656",
+                    "req_62333e669b65475483122b72f06b7ea0",
+                    "req_da39c6e2c8e74df3b20eada64a0cfd83"
+                  ],
+                  "start_s": 6.441021000638604,
+                  "end_s": 7.402248000398278
+                },
+                {
+                  "requests": [
+                    "req_d9b5c0732b114a39aa3a6ed508efb88b",
+                    "req_98c363e92b384956bbd93393aa5f58f4",
+                    "req_dad6483199724d47ac521255769591c5",
+                    "req_4a51e971b7e44a9ab34f55d346221b1f"
+                  ],
+                  "start_s": 7.404248000398278,
+                  "end_s": 8.21561450073123
+                },
+                {
+                  "requests": [
+                    "req_e2a9c405dbce4d3da7b4d039c7fb2287",
+                    "req_89506d192f5a4810af16017065920734",
+                    "req_312c124b74d148f3988f6a848949e875",
+                    "req_cd4bd7a312424028ac411929be2dc9b2"
+                  ],
+                  "start_s": 8.21761450073123,
+                  "end_s": 9.401317000802607
+                },
+                {
+                  "requests": [
+                    "req_12a71fc9c65a4bef84f0e79adf7712f2",
+                    "req_17a6cc60076947ce98c603a68a242d17",
+                    "req_6fab267e78bc478e8cee36ed3c45e295"
+                  ],
+                  "start_s": 9.405317000802608,
+                  "end_s": 9.986654501166196
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 9.084410001747312,
+              "modeled_wall_s": 9.500701499395074,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 12.38195140206814,
+              "modeled_wall_s": 12.798242899715902,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 11.636973001872501,
+              "modeled_wall_s": 12.053264499520264,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 10.754405002143237,
+              "modeled_wall_s": 11.170696499791,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 13.485419002361596,
+              "batched_native_s": 10.244260002426804,
+              "modeled_wall_s": 10.660551500074568,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 1217,
+          "observed_wall_s": 14.33829520829022,
+          "cold_ticket": 1,
+          "native_cold_s": 6.229515000246465,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 12.464491798356175,
+              "modeled_wall_s": 12.857239008694886,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 11.477120998625953,
+              "modeled_wall_s": 11.869868208964665,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 10.242907498963177,
+              "modeled_wall_s": 10.635654709301889,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 9.254271999932826,
+              "modeled_wall_s": 9.647019210271537,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 12.762337198480962,
+              "modeled_wall_s": 13.155084408819675,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 11.973529998833932,
+              "modeled_wall_s": 12.366277209172644,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 11.024862999096513,
+              "modeled_wall_s": 11.417610209435225,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 10.530446000397205,
+              "modeled_wall_s": 10.923193210735917,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 12.474491798356176,
+              "modeled_wall_s": 12.867239008694888,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 11.487120998625954,
+              "modeled_wall_s": 11.879868208964666,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 10.252907498963179,
+              "modeled_wall_s": 10.64565470930189,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_ef819ecf34774a1db03d3d1b7e073df3"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.540266999974847
+                },
+                {
+                  "requests": [
+                    "req_a900cb6fcf7948fb811a7b944d425b00",
+                    "req_2b35b30697c243e9871f2f18bfcef241",
+                    "req_9dbccc98d6f74990aed8c7a198516c32",
+                    "req_9fc1a1c740ca4ad6b22b439276e574c1"
+                  ],
+                  "start_s": 6.542266999974847,
+                  "end_s": 7.609673500198871
+                },
+                {
+                  "requests": [
+                    "req_1076e0be3a53430a97fc8aff311eeed3",
+                    "req_2da440dc3e2a4d1ba7e2ce5dfa74f524",
+                    "req_0f3bf07bb7404fb5b74b097f7fc98cb1",
+                    "req_f33dcf222cc3429cb5e28329984c1d90"
+                  ],
+                  "start_s": 7.6116735001988705,
+                  "end_s": 8.413057499840855
+                },
+                {
+                  "requests": [
+                    "req_22f00b30a6394efc9505e751c8217df6",
+                    "req_429722d2cfd446af879c127a52d4f363",
+                    "req_00beed1a0c4f49448996a3f5b58418b3",
+                    "req_b893f5c456a14961965d75aca65d069b"
+                  ],
+                  "start_s": 8.415057499840856,
+                  "end_s": 9.50912649924308
+                },
+                {
+                  "requests": [
+                    "req_87ca259e6179459983f31ee07b5fcfc2",
+                    "req_04289711ce98409d8cde28844171d3b4",
+                    "req_39a9a5f9ea9d4a088f0250fcc801aaa1"
+                  ],
+                  "start_s": 9.513126499243082,
+                  "end_s": 10.252907498963179
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 9.264271999932827,
+              "modeled_wall_s": 9.657019210271539,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 12.776337198480965,
+              "modeled_wall_s": 13.169084408819678,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 11.987529998833935,
+              "modeled_wall_s": 12.380277209172647,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 11.038862999096516,
+              "modeled_wall_s": 11.431610209435227,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 13.945547997951508,
+              "batched_native_s": 10.544446000397208,
+              "modeled_wall_s": 10.93719321073592,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 1301,
+          "observed_wall_s": 13.81427812576294,
+          "cold_ticket": 3,
+          "native_cold_s": 6.370428999885917,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 12.040624401159581,
+              "modeled_wall_s": 12.467935525439678,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 11.143062667610746,
+              "modeled_wall_s": 11.570373791890841,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 10.066082500386983,
+              "modeled_wall_s": 10.493393624667078,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 9.039360000751913,
+              "modeled_wall_s": 9.466671125032008,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 12.24599240142852,
+              "modeled_wall_s": 12.673303525708615,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 11.485342668058973,
+              "modeled_wall_s": 11.912653792339068,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 10.586227001156658,
+              "modeled_wall_s": 11.013538125436753,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 9.988751001656055,
+              "modeled_wall_s": 10.41606212593615,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 12.050624401159585,
+              "modeled_wall_s": 12.47793552543968,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 11.153062667610747,
+              "modeled_wall_s": 11.580373791890842,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 10.076082500386985,
+              "modeled_wall_s": 10.50339362466708,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_d63311e3465945d7a12466230558c413"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.655253999866545
+                },
+                {
+                  "requests": [
+                    "req_7addb9a84e954a148a86ec51d56d6195",
+                    "req_89f32784cf8444b9b6c3b42bf03a6a0a",
+                    "req_6847cc2c500b4037b9a08670f56a2445",
+                    "req_bb975ce297d249bb96488a963564deb1"
+                  ],
+                  "start_s": 6.657253999866545,
+                  "end_s": 7.644163500189781
+                },
+                {
+                  "requests": [
+                    "req_4d25dcb312a74cb096181d5bd3bdeb0f",
+                    "req_106086ee2c3e47c7b9ab510746a8020f",
+                    "req_d0148c18cfd5446186a75ef31041e527",
+                    "req_9bea7e78a8fd4ccd943a2e4f51419b10"
+                  ],
+                  "start_s": 7.646163500189781,
+                  "end_s": 8.518213500078767
+                },
+                {
+                  "requests": [
+                    "req_49fa9952daaf427a9bedb72a49f0d820",
+                    "req_9a001c6fb3364e5b8a55b91577bf32f7",
+                    "req_906c8b1e94a24ad8aabe84076b299837",
+                    "req_aea3fd8bc6f14faea4f31fec00cba52e"
+                  ],
+                  "start_s": 8.520213500078768,
+                  "end_s": 9.449801500834525
+                },
+                {
+                  "requests": [
+                    "req_3eee633c1be54d4aba8fcc4ed1e5032b",
+                    "req_e91374362b0e45a085f105cf33a6ab7f",
+                    "req_06f3c6b6d02b4edeae019964b70186a7"
+                  ],
+                  "start_s": 9.453801500834526,
+                  "end_s": 10.076082500386985
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 9.049360000751914,
+              "modeled_wall_s": 9.47667112503201,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 12.259992401428525,
+              "modeled_wall_s": 12.687303525708622,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 11.499342668058974,
+              "modeled_wall_s": 11.926653792339067,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 10.60022700115666,
+              "modeled_wall_s": 11.027538125436756,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 13.386967001482844,
+              "batched_native_s": 10.002751001656058,
+              "modeled_wall_s": 10.430062125936153,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 91219,
+          "observed_wall_s": 14.205828790552914,
+          "cold_ticket": 0,
+          "native_cold_s": 6.188435000367463,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 12.38530940245837,
+              "modeled_wall_s": 12.727327189967035,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 11.39964166873445,
+              "modeled_wall_s": 11.741659456243116,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 10.167557001579553,
+              "modeled_wall_s": 10.50957478908822,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 8.927349000237882,
+              "modeled_wall_s": 9.269366787746549,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 12.646401202492417,
+              "modeled_wall_s": 12.988418990001083,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 11.834794668791195,
+              "modeled_wall_s": 12.176812456299864,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 10.821918001398444,
+              "modeled_wall_s": 11.16393578890711,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 10.117645001038909,
+              "modeled_wall_s": 10.459662788547575,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 12.395309402458373,
+              "modeled_wall_s": 12.73732718996704,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 11.409641668734453,
+              "modeled_wall_s": 11.751659456243118,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 10.177557001579554,
+              "modeled_wall_s": 10.519574789088221,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_23642612e3984eaeaa653fb305db6273"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.471303000114858
+                },
+                {
+                  "requests": [
+                    "req_7fef079bc00e4d18a93440c1f8206037",
+                    "req_67d99a711c17431b986ce2228f145409",
+                    "req_86ca4a9c6668492a97c8c78fa821c48a",
+                    "req_f1b50aab7d344a77be07b1bd8cb2ab1d"
+                  ],
+                  "start_s": 6.473303000114858,
+                  "end_s": 7.384761500775814
+                },
+                {
+                  "requests": [
+                    "req_6c7b64dc7d0b4a7797d61f90b56d2163",
+                    "req_eda864c407d044ffbdd10fd46de5da9c",
+                    "req_1045cf06ba6a4bf3834a17c5f5de075a",
+                    "req_c065985dbd40401d8862c714f0a958e1"
+                  ],
+                  "start_s": 7.386761500775814,
+                  "end_s": 8.203342001695185
+                },
+                {
+                  "requests": [
+                    "req_db4d3bfbbdf14a32a53b88d213d09cb6",
+                    "req_6c978a73cd314d849d0a3680b7d28f98",
+                    "req_23926088d1544c61a8cc9c67b686fb92",
+                    "req_0b5dd35ff53f4856bf912b1c55c893a7"
+                  ],
+                  "start_s": 8.205342001695186,
+                  "end_s": 9.285588501900435
+                },
+                {
+                  "requests": [
+                    "req_89904591466d4c538ee244f18975cef0",
+                    "req_c15434439866487683a243e9149e2697",
+                    "req_ff1ec90551a246e6ab749042285bdad5"
+                  ],
+                  "start_s": 9.289588501900436,
+                  "end_s": 10.177557001579554
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 8.937349000237884,
+              "modeled_wall_s": 9.27936678774655,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 12.660401202492418,
+              "modeled_wall_s": 13.002418990001082,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 11.848794668791198,
+              "modeled_wall_s": 12.190812456299867,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 10.835918001398447,
+              "modeled_wall_s": 11.177935788907114,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 13.863811003044248,
+              "batched_native_s": 10.13164500103891,
+              "modeled_wall_s": 10.473662788547578,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 81373,
+          "observed_wall_s": 13.890413500368595,
+          "cold_ticket": 0,
+          "native_cold_s": 6.005636000074446,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 12.064667602628468,
+              "modeled_wall_s": 12.447654099762438,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 11.102828002224364,
+              "modeled_wall_s": 11.485814499358334,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 9.900528501719236,
+              "modeled_wall_s": 10.283514998853207,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 8.88671499863267,
+              "modeled_wall_s": 9.26970149576664,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 12.39352300260216,
+              "modeled_wall_s": 12.776509499736129,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 11.65092033551385,
+              "modeled_wall_s": 12.033906832647823,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 10.755648501217365,
+              "modeled_wall_s": 11.138634998351336,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 10.121622998267412,
+              "modeled_wall_s": 10.504609495401382,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 12.074667602628471,
+              "modeled_wall_s": 12.457654099762443,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 11.112828002224367,
+              "modeled_wall_s": 11.495814499358339,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 9.910528501719238,
+              "modeled_wall_s": 10.293514998853208,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_ba701b0272954997ba446f32af599d27"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.293630000203848
+                },
+                {
+                  "requests": [
+                    "req_0cf8e6b404c14ab8af807f2a3adc0824",
+                    "req_ed4ad99eac8b451d8dcb10270b61310d",
+                    "req_a9c9e32cf3914ec79d64a23a6bbe74e2",
+                    "req_4333f118f83348d4bf16910888dde42a"
+                  ],
+                  "start_s": 6.295630000203848,
+                  "end_s": 7.362510000493377
+                },
+                {
+                  "requests": [
+                    "req_bbb7265f2dee4deb86f2a8649f2f67ff",
+                    "req_8ad1afc12cfa478d8195044078869376",
+                    "req_654a92521949458d8b077eba37a81818",
+                    "req_104039bb74694e8293b205e17c166ab8"
+                  ],
+                  "start_s": 7.364510000493377,
+                  "end_s": 8.260860001478344
+                },
+                {
+                  "requests": [
+                    "req_c741c8b5e32649449a6816e040c8e36a",
+                    "req_b008a214e79340c8b0e1f28f74097986",
+                    "req_8dc685a3ad004cdabcff49ef7ec3a7fe",
+                    "req_42a8c726b4b34648b61f1f1e03089643"
+                  ],
+                  "start_s": 8.262860001478344,
+                  "end_s": 9.243858501728624
+                },
+                {
+                  "requests": [
+                    "req_13c9472f59214354b66ab87511aa4ec9",
+                    "req_eb3078da7cea43c6b88b71a1b1c1bf55",
+                    "req_7a9e45c3cb404d36810108af51d19c45"
+                  ],
+                  "start_s": 9.247858501728626,
+                  "end_s": 9.910528501719238
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 8.896714998632671,
+              "modeled_wall_s": 9.279701495766641,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 12.407523002602163,
+              "modeled_wall_s": 12.790509499736132,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 11.664920335513854,
+              "modeled_wall_s": 12.047906832647826,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 10.769648501217368,
+              "modeled_wall_s": 11.152634998351338,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 13.507427003234625,
+              "batched_native_s": 10.135622998267415,
+              "modeled_wall_s": 10.518609495401385,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 40729,
+          "observed_wall_s": 14.210400125011802,
+          "cold_ticket": 0,
+          "native_cold_s": 6.15476500056684,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 12.324843800440432,
+              "modeled_wall_s": 12.739137925021353,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 11.34400233378013,
+              "modeled_wall_s": 11.758296458361052,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 10.117950500454754,
+              "modeled_wall_s": 10.532244625035673,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 8.83474300056696,
+              "modeled_wall_s": 9.24903712514788,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 12.553011600486935,
+              "modeled_wall_s": 12.967305725067853,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 11.724282000524303,
+              "modeled_wall_s": 12.138576125105224,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 10.688370000571012,
+              "modeled_wall_s": 11.102664125151932,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 9.85168999992311,
+              "modeled_wall_s": 10.26598412450403,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 12.334843800440433,
+              "modeled_wall_s": 12.749137925021351,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 11.354002333780132,
+              "modeled_wall_s": 11.76829645836105,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 10.127950500454755,
+              "modeled_wall_s": 10.542244625035675,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_6270b67158b447418b915b6185c5f69c"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 6.439795000478625
+                },
+                {
+                  "requests": [
+                    "req_3597bd0878a047c882bd9910589adb4b",
+                    "req_599fe7fb8f75480aba483bb67d8f88ba",
+                    "req_4f9be796c7634bfea735e3f0102189cd",
+                    "req_41e7e3c909634648a13423f7d0e5757d"
+                  ],
+                  "start_s": 6.441795000478625,
+                  "end_s": 7.326242999311536
+                },
+                {
+                  "requests": [
+                    "req_c3bb1eb3dd4241f7bad8737ea95b4909",
+                    "req_a32148418ea14b23972dfacf43977f40",
+                    "req_5d82feb68ce24080bc57943084a36d24",
+                    "req_3b7517d62e3c4e21a2bd3b0c2842b0b9"
+                  ],
+                  "start_s": 7.328242999311536,
+                  "end_s": 8.389640000458806
+                },
+                {
+                  "requests": [
+                    "req_25815bb8bd3a4671b4b098974b768759",
+                    "req_cd20148eecad40b39d9bc40374e46c41",
+                    "req_3d0fe59a79424b6fbb7aecab49414e04",
+                    "req_60ba74925d30421f9164a78e6b27970d"
+                  ],
+                  "start_s": 8.391640000458807,
+                  "end_s": 9.334584000933916
+                },
+                {
+                  "requests": [
+                    "req_78754020ef8e497fbcb8bfcc6bb57e2c",
+                    "req_63e6f7bb7d8d49f1b294e2beded88146",
+                    "req_2ddf4b5649df4063a10f435c1edf09c1"
+                  ],
+                  "start_s": 9.338584000933917,
+                  "end_s": 10.127950500454755
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 8.844743000566961,
+              "modeled_wall_s": 9.25903712514788,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 12.567011600486937,
+              "modeled_wall_s": 12.981305725067855,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 11.738282000524304,
+              "modeled_wall_s": 12.152576125105224,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 10.702370000571015,
+              "modeled_wall_s": 11.116664125151935,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 13.796106000430882,
+              "batched_native_s": 9.865689999923111,
+              "modeled_wall_s": 10.279984124504033,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 28301,
+          "observed_wall_s": 12.701585625298321,
+          "cold_ticket": 0,
+          "native_cold_s": 5.63909799978137,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 11.050955002009868,
+              "modeled_wall_s": 11.422158624790608,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 10.19800366833806,
+              "modeled_wall_s": 10.5692072911188,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 9.1318145012483,
+              "modeled_wall_s": 9.50301812402904,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 8.16274500079453,
+              "modeled_wall_s": 8.53394862357527,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 11.25825740210712,
+              "modeled_wall_s": 11.62946102488786,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 10.543507668500146,
+              "modeled_wall_s": 10.914711291280888,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 9.661942001897842,
+              "modeled_wall_s": 10.033145624678582,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 9.127832001075149,
+              "modeled_wall_s": 9.499035623855889,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 11.06095500200987,
+              "modeled_wall_s": 11.43215862479061,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 10.208003668338062,
+              "modeled_wall_s": 10.579207291118802,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 9.141814501248302,
+              "modeled_wall_s": 9.513018124029042,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_09d28f1c05a0436bbd3d296a2012c584"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 5.933246999979019
+                },
+                {
+                  "requests": [
+                    "req_b69fbc8cc1144b4ab598378140eb4e68",
+                    "req_2360eef56ba643b2998b86536271aafd",
+                    "req_5ce2d64658b54923a57f68f0f1977543",
+                    "req_8f2f0e02247f4f90bc67a9d4120d99c6"
+                  ],
+                  "start_s": 5.935246999979019,
+                  "end_s": 6.956477500170469
+                },
+                {
+                  "requests": [
+                    "req_be1e863eab0243f7951b6e4264eda682",
+                    "req_916d4889499c4b0ea3a4ae6dff7e979d",
+                    "req_6d9adfe38e4d4f339fc9f4b82341b92f",
+                    "req_a1b9a22f1b464e699a5ab1668fcf32fb"
+                  ],
+                  "start_s": 6.958477500170469,
+                  "end_s": 7.724019000116735
+                },
+                {
+                  "requests": [
+                    "req_e6bd46b1d041473b89e7651b2c4dcacd",
+                    "req_f111e8f1a420474a983a371f91e0705a",
+                    "req_521798f2ff824dd3b69af0aa395bef20",
+                    "req_14f763fab3264b9cb9799b8213b4d101"
+                  ],
+                  "start_s": 7.726019000116735,
+                  "end_s": 8.502687501203269
+                },
+                {
+                  "requests": [
+                    "req_b0e986aea6634585b2067fd18211a4aa",
+                    "req_8b512d3e9021424abbd96240b07c291d",
+                    "req_be009f1f91af4865864d10a7540fba98"
+                  ],
+                  "start_s": 8.50668750120327,
+                  "end_s": 9.141814501248302
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 8.172745000794528,
+              "modeled_wall_s": 8.543948623575268,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 11.272257402107122,
+              "modeled_wall_s": 11.643461024887863,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 10.557507668500147,
+              "modeled_wall_s": 10.928711291280887,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 9.675942001897843,
+              "modeled_wall_s": 10.047145624678585,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 12.330382002517581,
+              "batched_native_s": 9.141832001075148,
+              "modeled_wall_s": 9.513035623855888,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        }
+      ],
+      "cohorts": {
+        "development": {
+          "observed_correct_per_min": 34.95950688734725,
+          "historical_target": 62.603952601385664,
+          "cases": 32,
+          "modeled_correct_per_min": {
+            "lag0_wait0_rate1.25": 38.84256541144894,
+            "lag0_wait0_rate1.5": 41.948820618943586,
+            "lag0_wait0_rate2": 46.54076817151736,
+            "lag0_wait0_rate4": 51.44843678170986,
+            "lag2_wait0_rate1.25": 38.060374243955,
+            "lag2_wait0_rate1.5": 40.45242969931933,
+            "lag2_wait0_rate2": 43.71839810309343,
+            "lag2_wait0_rate4": 46.07003177738717,
+            "lag2_wait2_rate1.25": 38.811158641277714,
+            "lag2_wait2_rate1.5": 41.91219213915624,
+            "lag2_wait2_rate2": 46.495685985217065,
+            "lag2_wait2_rate4": 51.39335120711445,
+            "lag10_wait2_rate1.25": 38.01817049154312,
+            "lag10_wait2_rate1.5": 40.40475763962955,
+            "lag10_wait2_rate2": 43.662722894292145,
+            "lag10_wait2_rate4": 46.008210119405696
+          }
+        },
+        "holdout": {
+          "observed_correct_per_min": 34.90386926408276,
+          "historical_target": 58.59201396202813,
+          "cases": 32,
+          "modeled_correct_per_min": {
+            "lag0_wait0_rate1.25": 38.916596145426716,
+            "lag0_wait0_rate1.5": 42.14687607641698,
+            "lag0_wait0_rate2": 47.02614435054033,
+            "lag0_wait0_rate4": 52.86044666680945,
+            "lag2_wait0_rate1.25": 38.12421307229425,
+            "lag2_wait0_rate1.5": 40.62287846162069,
+            "lag2_wait0_rate2": 44.20054284391767,
+            "lag2_wait0_rate4": 47.140519861650006,
+            "lag2_wait2_rate1.25": 38.88506959231399,
+            "lag2_wait2_rate1.5": 42.109901060134234,
+            "lag2_wait2_rate2": 46.98011739674231,
+            "lag2_wait2_rate4": 52.80229764517282,
+            "lag10_wait2_rate1.25": 38.08186770283817,
+            "lag10_wait2_rate1.5": 40.5748040560523,
+            "lag10_wait2_rate2": 44.14363364395449,
+            "lag10_wait2_rate4": 47.075793854290254
+          }
+        },
+        "pooled": {
+          "observed_correct_per_min": 34.93166592143838,
+          "historical_target": 60.53157986869584,
+          "cases": 64,
+          "modeled_correct_per_min": {
+            "lag0_wait0_rate1.25": 38.87954553789856,
+            "lag0_wait0_rate1.5": 42.047615125495454,
+            "lag0_wait0_rate2": 46.78219732221803,
+            "lag0_wait0_rate4": 52.14488466713421,
+            "lag2_wait0_rate1.25": 38.09226691127105,
+            "lag2_wait0_rate1.5": 40.5374749088996,
+            "lag2_wait0_rate2": 43.95814844011547,
+            "lag2_wait0_rate4": 46.59912874325738,
+            "lag2_wait2_rate1.25": 38.848078961751604,
+            "lag2_wait2_rate1.5": 42.01081398929273,
+            "lag2_wait2_rate2": 46.736646426066294,
+            "lag2_wait2_rate4": 52.08829845223213,
+            "lag10_wait2_rate1.25": 38.0499924392886,
+            "lag10_wait2_rate1.5": 40.489602310299276,
+            "lag10_wait2_rate2": 43.90186130781061,
+            "lag10_wait2_rate4": 46.53587990903473
+          }
+        }
+      }
+    },
+    "verified_argument": {
+      "source_sha256": "6c19b497a6742b5875ed553995837ca545bf224b8622d91d78b76308988b8f2f",
+      "arms": [
+        {
+          "seed": 1208,
+          "observed_wall_s": 8.839171625673771,
+          "cold_ticket": 1,
+          "native_cold_s": 3.674897000193596,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.693579598702491,
+              "modeled_wall_s": 7.884421226009728,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.057079332259794,
+              "modeled_wall_s": 7.247920959567029,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 6.261453999206424,
+              "modeled_wall_s": 6.45229562651366,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 5.5276320008561015,
+              "modeled_wall_s": 5.718473628163338,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.89840499870479,
+              "modeled_wall_s": 8.089246626012027,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.398454998930296,
+              "modeled_wall_s": 7.589296626237534,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 6.773517499212176,
+              "modeled_wall_s": 6.964359126519412,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 6.3588440008461475,
+              "modeled_wall_s": 6.549685628153384,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.70357959870249,
+              "modeled_wall_s": 7.894421226009726,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.067079332259793,
+              "modeled_wall_s": 7.257920959567029,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 6.271453999206423,
+              "modeled_wall_s": 6.462295626513658,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_4ea1af5b5726448e97a2cbc4510482e4"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 3.874578000046313
+                },
+                {
+                  "requests": [
+                    "req_68108d71b7b64c59a7e8247fbc0ab985",
+                    "req_d55ec5ba0093414dbb70b11e0b3e3eda",
+                    "req_adb4bb8b54d74d4f920de9c0a6ac1dcd",
+                    "req_c024bfa2c38b4a31b8feb9babd00142c"
+                  ],
+                  "start_s": 3.8765780000463126,
+                  "end_s": 4.6162319994978604
+                },
+                {
+                  "requests": [
+                    "req_3362a56bee3645ab9e1573493e968554",
+                    "req_e20eb2d7a4e44c09ac9f14a94c769441",
+                    "req_92dd0f52afe64008a3391c8aa5689c89",
+                    "req_40d9d81295f84387a3b773d4d6f10b61"
+                  ],
+                  "start_s": 4.61823199949786,
+                  "end_s": 5.1889929993040855
+                },
+                {
+                  "requests": [
+                    "req_fc96f10643aa44b0b98bc43a9259d259",
+                    "req_a9d0d7a47f3249a9899d74999bc80e8b",
+                    "req_0742d0466a804886926901c632ccd506",
+                    "req_cfcda08f64e940d1883b8afff77b10f9"
+                  ],
+                  "start_s": 5.190992999304085,
+                  "end_s": 5.941195999685674
+                },
+                {
+                  "requests": [
+                    "req_92c6297b600e43549b461c03fba6c622",
+                    "req_763641a2e3f94baa8db63ec6f256eb9f",
+                    "req_6055c424afd24338833d57b9176f64c8"
+                  ],
+                  "start_s": 5.945195999685674,
+                  "end_s": 6.271453999206423
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 5.5376320008561,
+              "modeled_wall_s": 5.728473628163336,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.912404998704789,
+              "modeled_wall_s": 8.103246626012023,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 7.412454998930294,
+              "modeled_wall_s": 7.60329662623753,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 6.787517499212174,
+              "modeled_wall_s": 6.978359126519411,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 8.648329998366535,
+              "batched_native_s": 6.372844000846146,
+              "modeled_wall_s": 6.563685628153383,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 1209,
+          "observed_wall_s": 9.608312208205462,
+          "cold_ticket": 2,
+          "native_cold_s": 3.7224909998476505,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 8.333295201323926,
+              "modeled_wall_s": 8.518408407829703,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 7.606692667740087,
+              "modeled_wall_s": 7.791805874245863,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 6.715878000482917,
+              "modeled_wall_s": 6.900991206988692,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 5.927825001999736,
+              "modeled_wall_s": 6.112938208505511,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 8.56396920159459,
+              "modeled_wall_s": 8.749082408100364,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 7.9911493348578615,
+              "modeled_wall_s": 8.176262541363638,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 7.307416001334786,
+              "modeled_wall_s": 7.492529207840562,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 6.8647780027240515,
+              "modeled_wall_s": 7.049891209229827,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 8.343295201323926,
+              "modeled_wall_s": 8.528408407829701,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 7.616692667740086,
+              "modeled_wall_s": 7.801805874245861,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 6.725878000482916,
+              "modeled_wall_s": 6.91099120698869,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_e71403460fad49e0aaacbd1786b0e39a"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 3.973679999820888
+                },
+                {
+                  "requests": [
+                    "req_7788152ac1494b9c9b4c7b2b02b97bc0",
+                    "req_c1db63f250ab43ab98716b9825c30c02",
+                    "req_f3a0703012b84e41ad48d3e1b4dbe3b0",
+                    "req_d467f09dcf194e5f947c2db03eee0e4c"
+                  ],
+                  "start_s": 3.975679999820888,
+                  "end_s": 4.718294999700039
+                },
+                {
+                  "requests": [
+                    "req_d7af4794b09f4c9dbc13fc314064c6cf",
+                    "req_9b4a03475f8a4168ba5cf0377058f6d0",
+                    "req_3643e2070cd54b7bb3b2164a87ec6450",
+                    "req_c445a85a01544615b4bbb881902a8c8e"
+                  ],
+                  "start_s": 4.720294999700039,
+                  "end_s": 5.3897800001278515
+                },
+                {
+                  "requests": [
+                    "req_559ac4b8a29646fa9b6ac5973aefcae5",
+                    "req_50bf4c5e001f46e0b91ca6c0c1aa54e1",
+                    "req_a5e3967971f548ebbcf502433df0e873",
+                    "req_06fc1da6384345fbb0f962c69d6036a5"
+                  ],
+                  "start_s": 5.391780000127851,
+                  "end_s": 6.212865500193089
+                },
+                {
+                  "requests": [
+                    "req_fc4f28c8ecb84db39235d039e517f1c4",
+                    "req_43d197d413fb4795979c683aac85cfbc",
+                    "req_01bc9b80e40d4076af1e32b62e4e0223"
+                  ],
+                  "start_s": 6.216865500193088,
+                  "end_s": 6.725878000482916
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 5.937825001999735,
+              "modeled_wall_s": 6.122938208505509,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 8.577969201594588,
+              "modeled_wall_s": 8.763082408100363,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 8.00514933485786,
+              "modeled_wall_s": 8.190262541363637,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 7.321416001334785,
+              "modeled_wall_s": 7.506529207840561,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 9.423199001699686,
+              "batched_native_s": 6.87877800272405,
+              "modeled_wall_s": 7.063891209229826,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 1217,
+          "observed_wall_s": 10.00087433308363,
+          "cold_ticket": 0,
+          "native_cold_s": 3.6666099997237325,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 8.659203800559043,
+              "modeled_wall_s": 8.81244013290852,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 7.866914333775639,
+              "modeled_wall_s": 8.020150666125119,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 6.876552500296384,
+              "modeled_wall_s": 7.029788832645863,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 6.0442719999700785,
+              "modeled_wall_s": 6.197508332319558,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 8.865303000435233,
+              "modeled_wall_s": 9.018539332784712,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 8.210413000235956,
+              "modeled_wall_s": 8.363649332585435,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 7.391800499986857,
+              "modeled_wall_s": 7.545036832336336,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 6.955925999209285,
+              "modeled_wall_s": 7.109162331558764,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 8.669203800559043,
+              "modeled_wall_s": 8.822440132908522,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 7.8769143337756375,
+              "modeled_wall_s": 8.030150666125117,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 6.886552500296383,
+              "modeled_wall_s": 7.039788832645861,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_590e8ab8018e47299cfdd11340360a27"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 3.905466999858618
+                },
+                {
+                  "requests": [
+                    "req_3bba08b4854948ec953e9608e2a255e3",
+                    "req_07ed672d20b9449a91640b1d186b701a",
+                    "req_8167cd1118264581a9fa193298c5247f",
+                    "req_5791788ca5f5495e8037533e77a3f966"
+                  ],
+                  "start_s": 3.9074669998586176,
+                  "end_s": 4.687992499813437
+                },
+                {
+                  "requests": [
+                    "req_6d5ed861fe5d4f4c9e452c6cb9d26793",
+                    "req_ee4514d60ece483c9a51cddc358596b9",
+                    "req_0efd3672ec3346afb2a23dbf71fd9c9a",
+                    "req_d1a6c31020864b388a449dac804d0cb8"
+                  ],
+                  "start_s": 4.689992499813437,
+                  "end_s": 5.528009499233216
+                },
+                {
+                  "requests": [
+                    "req_caeac72d4f304210ab14da3cdb774860",
+                    "req_e5ee091994234b21b51787a6ea75771b",
+                    "req_0250e30bb5794e4b8dbb32512f7f40f1",
+                    "req_bfdd51b2a48c439a9e21ec97c2fe2ca7"
+                  ],
+                  "start_s": 5.530009499233215,
+                  "end_s": 6.273390499357133
+                },
+                {
+                  "requests": [
+                    "req_179d9fe721a44d0495e9e2237280d9f4",
+                    "req_cf06f89cc0b4470185064b551da9ec04",
+                    "req_314dab97d88c420fa529b031f59ab37d"
+                  ],
+                  "start_s": 6.277390499357133,
+                  "end_s": 6.886552500296383
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 6.054271999970077,
+              "modeled_wall_s": 6.207508332319556,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 8.87930300043523,
+              "modeled_wall_s": 9.032539332784708,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 8.224413000235954,
+              "modeled_wall_s": 8.377649332585435,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 7.405800499986856,
+              "modeled_wall_s": 7.559036832336336,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 9.84763800073415,
+              "batched_native_s": 6.969925999209283,
+              "modeled_wall_s": 7.123162331558763,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 1301,
+          "observed_wall_s": 9.749291666783392,
+          "cold_ticket": 0,
+          "native_cold_s": 3.8931369995698333,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 8.500732802040876,
+              "modeled_wall_s": 8.658893466182054,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 7.773800668306649,
+              "modeled_wall_s": 7.931961332447827,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 6.946250501088798,
+              "modeled_wall_s": 7.104411165229976,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 6.041024999693036,
+              "modeled_wall_s": 6.199185663834214,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 8.686436202190816,
+              "modeled_wall_s": 8.844596866331994,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 8.083306335223218,
+              "modeled_wall_s": 8.241466999364398,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 7.410509001463652,
+              "modeled_wall_s": 7.56866966560483,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 6.902490001171827,
+              "modeled_wall_s": 7.0606506653130054,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 8.510732802040874,
+              "modeled_wall_s": 8.668893466182052,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 7.783800668306648,
+              "modeled_wall_s": 7.941961332447825,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 6.956250501088797,
+              "modeled_wall_s": 7.114411165229974,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_cc64a8224e4c40daaa16d1dd34806fcc"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 4.139139999635518
+                },
+                {
+                  "requests": [
+                    "req_218077788c7341b29204646244872078",
+                    "req_e631e2c8ac1547e5a7aeaf60545901d6",
+                    "req_763463ef97f34cff983a9874caade161",
+                    "req_bb1378992181429487ba8d7b0d2e2ca4"
+                  ],
+                  "start_s": 4.141139999635517,
+                  "end_s": 4.8433100000470874
+                },
+                {
+                  "requests": [
+                    "req_aeeed2ea329d48ef8b1d3cf9aa770d97",
+                    "req_6024a5a590be40e987fd6b23a64bde3c",
+                    "req_b93f4c8a70b14daca7af15eac1d56552",
+                    "req_96523b5e9bca46a9bdffa6fdb8cf7b58"
+                  ],
+                  "start_s": 4.845310000047087,
+                  "end_s": 5.6419130003042515
+                },
+                {
+                  "requests": [
+                    "req_8b53982cd3f5455f99c17eeb793b7f22",
+                    "req_e8ea7899dff14e18bcfc03462c13dfdc",
+                    "req_b791d33e515b4de3a12b7d24ec09fa91",
+                    "req_81bfa33cd8ba446998f3da9e020b36a5"
+                  ],
+                  "start_s": 5.643913000304251,
+                  "end_s": 6.3187325004898005
+                },
+                {
+                  "requests": [
+                    "req_7f48ff90aca6481993d419ce1656988d",
+                    "req_ee7592b5df6249ef9f6d65adc456d6f5",
+                    "req_85999318356045188e636605a3beacc2"
+                  ],
+                  "start_s": 6.3227325004898,
+                  "end_s": 6.956250501088797
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 6.051024999693035,
+              "modeled_wall_s": 6.209185663834212,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 8.700436202190813,
+              "modeled_wall_s": 8.858596866331993,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 8.097306335223216,
+              "modeled_wall_s": 8.255466999364394,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 7.42450900146365,
+              "modeled_wall_s": 7.582669665604829,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 9.591131002642214,
+              "batched_native_s": 6.916490001171826,
+              "modeled_wall_s": 7.074650665313005,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 91219,
+          "observed_wall_s": 10.20181804150343,
+          "cold_ticket": 0,
+          "native_cold_s": 3.6727909995242953,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 8.818965600803494,
+              "modeled_wall_s": 8.976565641351044,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 8.002130667368572,
+              "modeled_wall_s": 8.159730707916122,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 6.981087000574917,
+              "modeled_wall_s": 7.138687041122466,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 6.045283000916243,
+              "modeled_wall_s": 6.202883041463792,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 9.056242000870407,
+              "modeled_wall_s": 9.213842041417955,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 8.397591334146759,
+              "modeled_wall_s": 8.55519137469431,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 7.639361000619829,
+              "modeled_wall_s": 7.796961041167378,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 7.098371001891792,
+              "modeled_wall_s": 7.2559710424393415,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 8.828965600803492,
+              "modeled_wall_s": 8.986565641351042,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 8.01213066736857,
+              "modeled_wall_s": 8.16973070791612,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 6.9910870005749155,
+              "modeled_wall_s": 7.148687041122464,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_d3cdd8c77c0443f2a4043ccaf84c8e30"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 3.9179560001939535
+                },
+                {
+                  "requests": [
+                    "req_e98c88f4a07444458552f4356d03cc19",
+                    "req_03a64198a9e34b80975a5dfb5a750c47",
+                    "req_547391ed3fc242bca2d1a9231e225502",
+                    "req_5746a540e4424824afa8ecc81924a565"
+                  ],
+                  "start_s": 3.9199560001939533,
+                  "end_s": 4.760076500613242
+                },
+                {
+                  "requests": [
+                    "req_4ae3fbaf330344d9b2a36d405722c9c6",
+                    "req_b607de1215024f31ada063ee0ca16f72",
+                    "req_38429a6e5c9b4394bef876d7ceaa8ba0",
+                    "req_efa7aece61b84ae0bb53c27fabe4365a"
+                  ],
+                  "start_s": 4.762076500613242,
+                  "end_s": 5.506090500667691
+                },
+                {
+                  "requests": [
+                    "req_18b000fc603540d19628398494302319",
+                    "req_3dfbb9882d0541fc8c189e264a24543c",
+                    "req_a575c7c4e8ec454d8a83d595deb6a644",
+                    "req_9c37d3162d9b46b7ac7a78159cfab91c"
+                  ],
+                  "start_s": 5.508090500667691,
+                  "end_s": 6.273911500763147
+                },
+                {
+                  "requests": [
+                    "req_f196037001e4460a80d84e8f04f6db5d",
+                    "req_f2a1ae25fc9d4b6b895d80fed7c74cd5",
+                    "req_99695e4fbcc64ad2baab615a1212ad5f"
+                  ],
+                  "start_s": 6.277911500763147,
+                  "end_s": 6.9910870005749155
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 6.0552830009162415,
+              "modeled_wall_s": 6.21288304146379,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 9.070242000870406,
+              "modeled_wall_s": 9.227842041417958,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 8.411591334146756,
+              "modeled_wall_s": 8.569191374694306,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 7.653361000619827,
+              "modeled_wall_s": 7.810961041167378,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 10.04421800095588,
+              "batched_native_s": 7.11237100189179,
+              "modeled_wall_s": 7.269971042439341,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 81373,
+          "observed_wall_s": 10.395560500212014,
+          "cold_ticket": 0,
+          "native_cold_s": 3.786816000007093,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 8.992246200703084,
+              "modeled_wall_s": 9.158350699953736,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 8.167439667197565,
+              "modeled_wall_s": 8.333544166448213,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 7.136431500315666,
+              "modeled_wall_s": 7.302535999566317,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 6.406969000585377,
+              "modeled_wall_s": 6.573073499836028,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 9.274718800745905,
+              "modeled_wall_s": 9.440823299996556,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 8.638227333935598,
+              "modeled_wall_s": 8.804331833186247,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 7.902064001187682,
+              "modeled_wall_s": 8.068168500438333,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 7.487156001850963,
+              "modeled_wall_s": 7.653260501101613,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 9.002246200703084,
+              "modeled_wall_s": 9.168350699953734,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 8.177439667197564,
+              "modeled_wall_s": 8.343544166448215,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 7.146431500315665,
+              "modeled_wall_s": 7.312535999566315,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_a7d2ac5d87f24000965ad9be8c14d33c"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 4.043406999669969
+                },
+                {
+                  "requests": [
+                    "req_14ac787c3fcd42059a75a7edba4a10e9",
+                    "req_dd70f9131ea74dceac8ea45d1dcb7eb8",
+                    "req_419089c5202441afad5e45450e913789",
+                    "req_5eee4b90b44f4be9844c9ebbe8e9e7b7"
+                  ],
+                  "start_s": 4.045406999669969,
+                  "end_s": 4.863430499702692
+                },
+                {
+                  "requests": [
+                    "req_c28ed32ee4b740269ba6b555a4869329",
+                    "req_3767cc83e53b4df5a993497c09432ad2",
+                    "req_c41ebf492d7e46508881d282f913d68d",
+                    "req_7c5289c7b7d744518683c65e7a129d14"
+                  ],
+                  "start_s": 4.865430499702692,
+                  "end_s": 5.635904500070959
+                },
+                {
+                  "requests": [
+                    "req_698abf58e22d409b9a69f41c7733ed89",
+                    "req_f99da52a0ff24cda88d6001c2b118aad",
+                    "req_7216947d0fb84a0d8811945519d11513",
+                    "req_3e757eabaf2b41eabdec9399861d751f"
+                  ],
+                  "start_s": 5.637904500070959,
+                  "end_s": 6.501616500265896
+                },
+                {
+                  "requests": [
+                    "req_77341de1f86f4096972ae0fd2bc2913f",
+                    "req_083bf78144994aa7bd9cf89814348cd0",
+                    "req_d1f4a9860c8b4f28b556bc1f128d926c"
+                  ],
+                  "start_s": 6.505616500265895,
+                  "end_s": 7.146431500315665
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 6.416969000585376,
+              "modeled_wall_s": 6.583073499836026,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 9.288718800745906,
+              "modeled_wall_s": 9.454823299996555,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 8.652227333935596,
+              "modeled_wall_s": 8.818331833186246,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 7.916064001187681,
+              "modeled_wall_s": 8.082168500438332,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 10.229456000961363,
+              "batched_native_s": 7.501156001850961,
+              "modeled_wall_s": 7.667260501101612,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 40729,
+          "observed_wall_s": 10.990526749752462,
+          "cold_ticket": 0,
+          "native_cold_s": 4.994411000050604,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 9.693940398655831,
+              "modeled_wall_s": 9.870459149964155,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 8.947228665463625,
+              "modeled_wall_s": 9.123747416771948,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 8.01383899897337,
+              "modeled_wall_s": 8.190357750281692,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 7.059182000346482,
+              "modeled_wall_s": 7.235700751654804,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 9.887147598713636,
+              "modeled_wall_s": 10.063666350021958,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 9.269240665559968,
+              "modeled_wall_s": 9.445759416868292,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 8.496856999117881,
+              "modeled_wall_s": 8.673375750426203,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 7.92972999997437,
+              "modeled_wall_s": 8.106248751282692,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 9.703940398655833,
+              "modeled_wall_s": 9.880459149964153,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 8.957228665463626,
+              "modeled_wall_s": 9.133747416771946,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 8.023838998973368,
+              "modeled_wall_s": 8.20035775028169,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_b5073d9725bf43c8b6f952f90d5568ca"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 5.213669999502599
+                },
+                {
+                  "requests": [
+                    "req_31389a0820f44724aa8d8c5036fd6709",
+                    "req_ca4b69bc3e0e486eb0c99ccb76d68584",
+                    "req_bf1057a4817e4d6e967831e30012a506",
+                    "req_3e74d1594699477baca27b1db76f514e"
+                  ],
+                  "start_s": 5.215669999502599,
+                  "end_s": 5.918189999785274
+                },
+                {
+                  "requests": [
+                    "req_f078b2566ef14e09ba9785bef0639c99",
+                    "req_93e06ed2df9843c9b9a6e58c811e8b57",
+                    "req_75be1d7159b646a7ba4996f646ee36c1",
+                    "req_6f16160ca18649648a363bb5c262d6ba"
+                  ],
+                  "start_s": 5.920189999785274,
+                  "end_s": 6.698289499428123
+                },
+                {
+                  "requests": [
+                    "req_3e02a42e11d74b6daf499342ee701aef",
+                    "req_2cdff33f97c546068ff5578b424221ff",
+                    "req_f37a54fef44445b29660105a774170e3",
+                    "req_d34cf97018034a659f94cfca8b8c9bf4"
+                  ],
+                  "start_s": 6.700289499428123,
+                  "end_s": 7.363511499430984
+                },
+                {
+                  "requests": [
+                    "req_ae875ca618e54e5980b49a210562d459",
+                    "req_370cfe2627fa474a9be7aa90e60cf110",
+                    "req_8cf4970363664152a4f1405c0ce21b3b"
+                  ],
+                  "start_s": 7.367511499430983,
+                  "end_s": 8.023838998973368
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 7.069182000346481,
+              "modeled_wall_s": 7.245700751654802,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 9.901147598713637,
+              "modeled_wall_s": 10.077666350021957,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 9.283240665559967,
+              "modeled_wall_s": 9.459759416868287,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 8.51085699911788,
+              "modeled_wall_s": 8.687375750426202,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 10.81400799844414,
+              "batched_native_s": 7.9437299999743685,
+              "modeled_wall_s": 8.120248751282691,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        },
+        {
+          "seed": 28301,
+          "observed_wall_s": 9.9598778327927,
+          "cold_ticket": 1,
+          "native_cold_s": 4.514386000111699,
+          "scenarios": {
+            "lag0_wait0_rate1.25": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.783632799610496,
+              "modeled_wall_s": 8.951451632753013,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate1.5": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.111348666250704,
+              "modeled_wall_s": 8.279167499393225,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate2": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 7.270993499550968,
+              "modeled_wall_s": 7.438812332693487,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag0_wait0_rate4": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 6.474404999986291,
+              "modeled_wall_s": 6.64222383312881,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.25": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.949593599513173,
+              "modeled_wall_s": 9.11741243265569,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate1.5": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.387949999421835,
+              "modeled_wall_s": 8.555768832564354,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate2": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 7.695662999525666,
+              "modeled_wall_s": 7.863481832668185,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait0_rate4": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 7.2525669997558,
+              "modeled_wall_s": 7.420385832898319,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.25": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.793632799610494,
+              "modeled_wall_s": 8.961451632753011,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate1.5": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.121348666250704,
+              "modeled_wall_s": 8.289167499393223,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag2_wait2_rate2": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 7.280993499550967,
+              "modeled_wall_s": 7.448812332693485,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ],
+              "groups": [
+                {
+                  "requests": [
+                    "req_d2251ad5610d462b82497975e5b949f5"
+                  ],
+                  "start_s": 0.0,
+                  "end_s": 4.7499279994517565
+                },
+                {
+                  "requests": [
+                    "req_996e484f88fe4328ab296f81a1b00352",
+                    "req_b0f329d411634c76bbb86a91ceb5f408",
+                    "req_d4d14f8a8d484543af003f0ec48fbb6c",
+                    "req_d734e73ebd6c450790fb8ab33d81a14d"
+                  ],
+                  "start_s": 4.751927999451756,
+                  "end_s": 5.460477999549359
+                },
+                {
+                  "requests": [
+                    "req_71f774acfcec4d4bb09452caee9fc290",
+                    "req_e3ff04de2f504ce0be004c9d3c9b965a",
+                    "req_2675c379dc044d10b0c93e42180083cd",
+                    "req_d2b52014764647c5a72d5aadfa2b7350"
+                  ],
+                  "start_s": 5.462477999549359,
+                  "end_s": 6.129952999107539
+                },
+                {
+                  "requests": [
+                    "req_b43e3c56209441c4bab92d1da8ca995b",
+                    "req_deee154121bb424f91d4473317f765ea",
+                    "req_25ec2f9fbeca4d4daf741e5a98392b19",
+                    "req_18861d5cde244ef195ee4c801deec7db"
+                  ],
+                  "start_s": 6.131952999107539,
+                  "end_s": 6.7569249993599945
+                },
+                {
+                  "requests": [
+                    "req_cf6d6356e425403fb2bf2d2da1f4253e",
+                    "req_76f674ff00cd440aaf1785858dada44c",
+                    "req_f0f5f8d7012a4ae98576e1c9b4a52bb4"
+                  ],
+                  "start_s": 6.760924999359994,
+                  "end_s": 7.280993499550967
+                }
+              ]
+            },
+            "lag2_wait2_rate4": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 6.48440499998629,
+              "modeled_wall_s": 6.652223833128808,
+              "group_sizes": [
+                1,
+                4,
+                4,
+                4,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.25": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.963593599513173,
+              "modeled_wall_s": 9.131412432655694,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate1.5": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 8.401949999421833,
+              "modeled_wall_s": 8.56976883256435,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate2": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 7.709662999525665,
+              "modeled_wall_s": 7.877481832668185,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            },
+            "lag10_wait2_rate4": {
+              "serial_native_s": 9.79205899965018,
+              "batched_native_s": 7.266566999755798,
+              "modeled_wall_s": 7.434385832898318,
+              "group_sizes": [
+                1,
+                3,
+                1,
+                3,
+                1,
+                3,
+                1,
+                3
+              ]
+            }
+          }
+        }
+      ],
+      "cohorts": {
+        "development": {
+          "observed_correct_per_min": 50.264872534219336,
+          "historical_target": 62.603952601385664,
+          "cases": 32,
+          "modeled_correct_per_min": {
+            "lag0_wait0_rate1.25": 56.68036688603766,
+            "lag0_wait0_rate1.5": 61.95179351518953,
+            "lag0_wait0_rate2": 69.84996525066943,
+            "lag0_wait0_rate4": 79.24680588933668,
+            "lag2_wait0_rate1.25": 55.32907579249606,
+            "lag2_wait0_rate1.5": 59.31294204925168,
+            "lag2_wait0_rate2": 64.929366855438,
+            "lag2_wait0_rate4": 69.14087819213012,
+            "lag2_wait2_rate1.25": 56.61351532729892,
+            "lag2_wait2_rate1.5": 61.87193773371322,
+            "lag2_wait2_rate2": 69.74846675111002,
+            "lag2_wait2_rate4": 79.1161870327432,
+            "lag10_wait2_rate1.25": 55.2399315403595,
+            "lag10_wait2_rate1.5": 59.210510187101534,
+            "lag10_wait2_rate2": 64.80663778162828,
+            "lag10_wait2_rate4": 69.0017286886794
+          }
+        },
+        "holdout": {
+          "observed_correct_per_min": 46.211851887685256,
+          "historical_target": 58.59201396202813,
+          "cases": 32,
+          "modeled_correct_per_min": {
+            "lag0_wait0_rate1.25": 51.952511874375695,
+            "lag0_wait0_rate1.5": 56.64353462336473,
+            "lag0_wait0_rate2": 63.850179547172324,
+            "lag0_wait0_rate4": 72.03453751885657,
+            "lag2_wait0_rate1.25": 50.74566509655158,
+            "lag2_wait0_rate1.5": 54.29702796925499,
+            "lag2_wait0_rate2": 59.255625051970355,
+            "lag2_wait0_rate4": 63.08346842974192,
+            "lag2_wait2_rate1.25": 51.89634217993113,
+            "lag2_wait2_rate1.5": 56.576769868720206,
+            "lag2_wait2_rate2": 63.76535809793395,
+            "lag2_wait2_rate4": 71.92659587158751,
+            "lag10_wait2_rate1.25": 50.670668357523134,
+            "lag10_wait2_rate1.5": 54.21117571896413,
+            "lag10_wait2_rate2": 59.15339089338986,
+            "lag10_wait2_rate4": 62.967612148028365
+          }
+        },
+        "pooled": {
+          "observed_correct_per_min": 48.15322780957381,
+          "historical_target": 60.53157986869584,
+          "cases": 64,
+          "modeled_correct_per_min": {
+            "lag0_wait0_rate1.25": 54.21355794474091,
+            "lag0_wait0_rate1.5": 59.1788667570014,
+            "lag0_wait0_rate2": 66.71545239330189,
+            "lag0_wait0_rate4": 75.46875091771295,
+            "lag2_wait0_rate1.25": 52.93834756013294,
+            "lag2_wait0_rate1.5": 56.694257957508626,
+            "lag2_wait0_rate2": 61.962885500951494,
+            "lag2_wait0_rate4": 65.97342347413627,
+            "lag2_wait2_rate1.25": 54.1523955690112,
+            "lag2_wait2_rate1.5": 59.10599538563751,
+            "lag2_wait2_rate2": 66.62285293968517,
+            "lag2_wait2_rate4": 75.3502802607842,
+            "lag10_wait2_rate1.25": 52.85673490420474,
+            "lag10_wait2_rate1.5": 56.600664088538586,
+            "lag10_wait2_rate2": 61.851105040209845,
+            "lag10_wait2_rate4": 65.84671957994206
+          }
+        }
+      }
+    }
+  }
+}
