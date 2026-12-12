@@ -15,6 +15,17 @@ from evoninfer.store import Store
 from evoninfer.studio import StudioServer
 
 
+def wait_for_usage(read, ready):
+    """Wait for accounting committed after an HTTP response has been delivered."""
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        value = read()
+        if ready(value):
+            return value
+        time.sleep(0.02)
+    raise AssertionError("Usage did not reach its expected state")
+
+
 @pytest.fixture
 def contrast_ratio():
     """Read the WCAG contrast of opaque text against its painted surface."""

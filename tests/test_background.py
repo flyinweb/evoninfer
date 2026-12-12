@@ -5,6 +5,7 @@ import plistlib
 from types import SimpleNamespace
 
 import httpx
+from conftest import wait_for_usage
 
 from evoninfer import background, keys
 from evoninfer.background import BackgroundService, launch_spec
@@ -92,7 +93,13 @@ def test_menu_uses_a_scoped_credential_and_excludes_its_own_requests(system):
                 headers={"Authorization": "Bearer " + key["key"]},
             )
             assert denied.status_code == 403
-        after = client.get("/api/local-server").json()
-        assert after["totals"]["requests"] == before["totals"]["requests"] + 1
+        expected = before["totals"]["requests"] + 1
+        after = wait_for_usage(
+            lambda: client.get("/api/local-server").json(),
+            lambda snapshot: snapshot["totals"]["requests"] == expected,
+        )
+        assert (
+            client.get("/api/local-server").json()["totals"] == after["totals"]
+        )
         assert {"name": "Studio desk", "requests": 1} in after["keys"]
         assert key["key"] not in json.dumps(after)
