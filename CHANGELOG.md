@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.3.0 · 2026-12-12
+
+- Open the server icon in the macOS menu bar to start or stop local inference and inspect live usage.
+- Enable background operation to keep the API available after quitting the client, start it at user login and recover from a crash.
+- Select Agent throughput in Model setup when using the Q4 target with DFlash2. The release also includes the optional M2 Max research archive and its original case ledger.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.3.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.3.0)
+
 ## v0.2.1 · 2026-12-11
 
 - Click either the DFlash2 checkbox or its label in Model setup. The option and the neighboring download control fit in their own fields as the window narrows.

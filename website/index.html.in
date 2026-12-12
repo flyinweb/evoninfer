@@ -491,7 +491,7 @@
             <figure id="workspace-sharing" data-panel>
               <a class="capture" href="/assets/releases/{{ tag }}/usage.png" data-expand><picture><source media="(max-width: 640px)" srcset="/assets/releases/{{ tag }}/usage-mobile.png" width="390" height="844" /><img src="/assets/releases/{{ tag }}/usage.png" width="1440" height="950" alt="Usage shows requests on the same Mac from the Home desk and Build runner application keys." loading="lazy" /></picture><span><svg class="icon"><use href="#i-expand" /></svg>Expand</span></a>
               <figcaption>
-                <div><span class="figure-kind">Signed installer · Server → Usage</span><h3>See which keys used your Mac.</h3><p>Home desk and Build runner each made an authenticated model call. Review requests, errors, input and output tokens for each key and inspect current connections.</p></div>
+                <div><span class="figure-kind">Signed installer · Server → Usage</span><h3>See which keys used your Mac.</h3><p>Home desk and Build runner each made an authenticated model call. Check connections and today’s usage (UTC) from the Mac menu bar. Enable background serving to keep the API available after quitting EvonWork.</p></div>
                 <a class="text-link" href="#shared-setup">Set up sharing</a>
               </figcaption>
             </figure>
