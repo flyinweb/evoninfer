@@ -195,6 +195,7 @@ function options(x) {
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}
                   ${field('Inference kernel', 'kernel', { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
+                  ${c.draft ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
                   <label class="field"
                     >Context window (tokens)<input
                       name="context"
@@ -279,6 +280,12 @@ function review(x) {
             <div>
               <dt>Kernel</dt>
               <dd>${p.kernel}</dd>
+            </div>
+            <div>
+              <dt>Agent profile</dt>
+              <dd>
+                ${c.agent_profile === 'throughput' ? 'Agent throughput · target-verified proposals' : 'Standard'}
+              </dd>
             </div>
             <div>
               <dt>Context and concurrency</dt>
@@ -498,7 +505,8 @@ export async function update(s, ux, el) {
   }
   // Apply dependent fields immediately. A later estimate may arrive after the
   // operator has tabbed away, started typing or pressed Space on a checkbox.
-  if (['intent', 'variant', 'workload'].includes(name)) {
+  if (!c.draft || c.intent !== 'serve') c.agent_profile = 'default';
+  if (['intent', 'variant', 'workload', 'draft'].includes(name)) {
     const focused = document.activeElement === el;
     x.plan = null;
     paint(s, ux);
@@ -537,12 +545,14 @@ export async function action(id, s, ux) {
     Object.assign(x.choice, {
       variant: tip.recommended,
       draft: tip.draft_recommended,
+      agent_profile: 'default',
       kernel: 'auto',
     });
     await price(s, ux);
   }
   if (id === 'setup-download') {
     x.choice.intent = 'download';
+    x.choice.agent_profile = 'default';
     x.step = 'choose';
     await price(s, ux);
   }

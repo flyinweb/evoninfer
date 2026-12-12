@@ -120,6 +120,7 @@ def review(store, conn, request, facts=None):
         "library",
         "source_folder",
         "download_workers",
+        "agent_profile",
     }
     if not isinstance(request, dict) or request.keys() - allowed:
         raise ValueError("Unknown setup option")
@@ -154,6 +155,13 @@ def review(store, conn, request, facts=None):
     ):
         raise ValueError("Choose a currently available kernel")
     archive = archives.get(kernel)
+    agent_profile = request.get("agent_profile", "default")
+    if agent_profile not in ("default", "throughput"):
+        raise ValueError("Choose a supported agent profile.")
+    if agent_profile == "throughput" and (not draft or intent != "serve"):
+        raise ValueError(
+            "The agent throughput profile requires Q4 with DFlash2 and Prepare and start."
+        )
     settings = preferences.read(store)
     preset_context, preset_slots = (
         settings["profile"]["context"],
@@ -291,6 +299,7 @@ def review(store, conn, request, facts=None):
         source_folder=str(source_folder or ""),
         download_workers=download_workers,
         kernel=kernel,
+        agent_profile=agent_profile,
         intent=intent,
         draft=draft,
         workload=workload,

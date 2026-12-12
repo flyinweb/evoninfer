@@ -4,10 +4,12 @@ import argparse
 import json
 import os
 import plistlib
+import shutil
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from check_background_service import check as check_background
 from check_desktop_runtime import check as check_workspace
 from measure_release_site import mounted, serving, utc
 from release_qualification import (
@@ -53,6 +55,13 @@ def qualify(image, tag, target, draft):
                     lambda: None,
                     lambda step, detail: print(step, flush=True),
                 )
+            background = None
+            if version(tag) >= version("v0.3.0"):
+                installed = home / "Installed" / "local-engine"
+                shutil.copytree(engine, installed, symlinks=True)
+                background = check_background(
+                    [installed / "evoninfer"], home, target, draft
+                )
     release = {
         "schema": 1,
         "protocol": PROTOCOL,
@@ -77,6 +86,8 @@ def qualify(image, tag, target, draft):
             PUBLIC, measured, kernel_id(ROOT, measured["source"])
         ),
     }
+    if background is not None:
+        release["background_service"] = background
     check_daily(PUBLIC, release, root=ROOT)
     return release
 

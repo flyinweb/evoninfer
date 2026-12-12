@@ -94,6 +94,8 @@ desktop-toolbar-test:
 	mkdir -p .build
 	xcrun clang -fobjc-arc -mmacosx-version-min=13.0 -framework AppKit -framework WebKit desktop/src-tauri/src/workspace_toolbar.m desktop/tests/workspace_toolbar.m -o .build/toolbar-test
 	.build/toolbar-test
+	xcrun clang -fobjc-arc -mmacosx-version-min=13.0 -framework AppKit -framework WebKit desktop/tests/server_menu.m -o .build/server-menu-test
+	.build/server-menu-test
 
 engine-package: native
 	$(PYTHON) scripts/package_engine.py

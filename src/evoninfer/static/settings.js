@@ -100,7 +100,30 @@ export function settings(s) {
           ${local && s.d.context ? html`<p class="settings-hint">Running context · ${s.d.context.toLocaleString('en-US')} tokens</p>` : ''}
           <div class="settings-group">
             ${['port', 'context', 'max_tokens', 'slots'].map((k) => field(k, p))}${choose('effort', 'Reasoning effort', 'Default for requests without an explicit effort.', ['off', 'low', 'high', 'xhigh'], p)}
-          </div>`
+          </div>
+          ${
+            local && pref.background?.available
+              ? html`<div class="settings-group">
+                  <label class="setting-row" for="background-service">
+                    <span
+                      ><b>Run Server in the background</b
+                      ><small
+                        >Applies at the next start. Keep the API running after
+                        quitting EvonWork, start at login and recover after a
+                        crash. Turning this off stops a managed server.</small
+                      ></span
+                    >
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      class="switch"
+                      id="background-service"
+                      ${pref.background.enabled ? 'checked' : ''}
+                    />
+                  </label>
+                </div>`
+              : ''
+          }`
       : html`<h2>Memory policy</h2>
           <div class="settings-group">
             ${['total_mib', 'metal_limit_mib', 'hot_mib', 'disk_mib'].map((k) => field(k, p))}${choose('prefix_first_tokens', 'First prefix checkpoint', 'Later checkpoints use the 2,048-token grid.', [256, 512, 1024, 2048], p)}${field('idle_seconds', p)}

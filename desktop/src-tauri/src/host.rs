@@ -11,7 +11,7 @@ use std::{
 use tauri::Url;
 
 pub enum Status {
-    Ready(Url),
+    Ready(Url, String),
     Recovering,
     Unavailable,
 }
@@ -92,7 +92,16 @@ fn run_once(
     thread::spawn(move || {
         let mut line = String::new();
         let _ = BufReader::new(stdout).read_line(&mut line);
-        let _ = tx.send(launch_url(&line));
+        let ready = launch_url(&line).and_then(|url| {
+            let record: serde_json::Value = serde_json::from_str(&line).ok()?;
+            let key = record["menu_key"].as_str()?;
+            (key.len() == 43
+                && key
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'))
+            .then(|| (url, key.to_owned()))
+        });
+        let _ = tx.send(ready);
     });
     let start = Instant::now();
     let mut ready = None;
@@ -106,9 +115,9 @@ fn run_once(
         }
         if ready.is_none() {
             match rx.try_recv() {
-                Ok(Some(url)) => {
+                Ok(Some((url, key))) => {
                     ready = Some(Instant::now());
-                    notify(Status::Ready(url));
+                    notify(Status::Ready(url, key));
                 }
                 Err(mpsc::TryRecvError::Empty) if start.elapsed() < Duration::from_secs(45) => {}
                 _ => break,

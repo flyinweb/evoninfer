@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import os
 import queue
 import threading
 import uuid
@@ -140,6 +141,12 @@ class ApiHandler(Handler):
                     result["restart_supported"] = hasattr(
                         self.server, "restart_engine"
                     )
+                    result["stop_supported"] = hasattr(
+                        self.server, "stop_engine"
+                    )
+                    result["background_service"] = (
+                        os.environ.get("EVONINFER_SERVICE_MANAGED") == "1"
+                    )
                 elif method == "GET" and (
                     route == "/nano/usage" or route.startswith("/nano/usage/")
                 ):
@@ -151,6 +158,43 @@ class ApiHandler(Handler):
                     if period not in {str(value) for value in PERIODS}:
                         raise RequestError("Choose a supported usage period")
                     result = self.server.usage.snapshot(int(period))
+                elif method == "GET" and route == "/nano/service-summary":
+                    usage = self.server.usage.snapshot(1)
+                    guard = getattr(self.server.backend, "guard", None)
+                    result = {
+                        "runtime_id": self.server.runtime_id,
+                        "stop_supported": hasattr(self.server, "stop_engine"),
+                        "background_service": os.environ.get(
+                            "EVONINFER_SERVICE_MANAGED"
+                        )
+                        == "1",
+                        "memory_bytes": guard.snapshot().get("accounted_bytes")
+                        if guard
+                        else None,
+                        **{
+                            k: usage[k]
+                            for k in (
+                                "open_connections",
+                                "generating",
+                                "queued",
+                                "totals",
+                                "as_of",
+                            )
+                        },
+                        "keys": [
+                            {"name": k["name"], "requests": k["requests"]}
+                            for k in usage["keys"]
+                            if k["requests"]
+                        ][:5],
+                    }
+                elif method == "POST" and route == "/nano/stop":
+                    command = self.body(1024)
+                    stop = getattr(self.server, "stop_engine", None)
+                    if stop is None:
+                        raise RequestError(
+                            "This engine is managed externally.", 409
+                        )
+                    result = stop(command.get("runtime_id"))
                 elif method == "POST" and route == "/nano/restart":
                     command = self.body(8192)
                     restart = getattr(self.server, "restart_engine", None)

@@ -160,6 +160,29 @@ def test_owner_restart_preserves_the_current_engine_on_refusal(
                 second.json()["endpoint"] == f"http://127.0.0.1:{moved_port}/v1"
             )
             assert store.setting("local_endpoint") == second.json()["endpoint"]
+            with httpx.Client(
+                base_url=second.json()["endpoint"][:-3],
+                trust_env=False,
+                headers={"Authorization": "Bearer " + owner},
+            ) as moved_client:
+
+                def stop(identity):
+                    return moved_client.post(
+                        "/nano/stop", json={"runtime_id": identity}
+                    )
+
+                assert stop(rid).status_code == 409
+                live_id = host.server.runtime_id
+                gate = host.server.backend.gate
+                assert gate.acquire()
+                try:
+                    assert (
+                        stop(live_id).json()["error"]["code"] == "engine_busy"
+                    )
+                finally:
+                    gate.release()
+                assert stop(live_id).json()["stopping"]
+                assert not gate.acquire()
             created[1].close.assert_called_once()
     finally:
         done.set()

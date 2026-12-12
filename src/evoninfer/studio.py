@@ -30,7 +30,7 @@ from evoninfer.config import (
 from evoninfer.connection import Connection
 from evoninfer.evaluation import Runs
 from evoninfer.http import Handler, LoopbackServer, RequestError
-from evoninfer.setup import Setup
+from evoninfer.setup import Setup, local_connection
 from evoninfer.store import Store
 from evoninfer.usage import PERIODS
 
@@ -148,6 +148,13 @@ class StudioHandler(Handler):
                     raise RequestError("Console credential required", 401)
                 self.json(200, {"launch_url": self.server.launch_url()})
                 return
+            if (
+                route == "/api/local-server"
+                and self.server.menu_key
+                and self.bearer(self.server.menu_key)
+            ):
+                self.json(200, self.local_server(method))
+                return
             if method != "GET" and self.headers.get("X-Nano-UI") != "1":
                 raise RequestError("UI request header required", 403)
             if route == "/api/session" and method == "POST":
@@ -219,6 +226,41 @@ class StudioHandler(Handler):
                 error = RequestError("EvonWork operation failed", 500)
             self.error_json(error)
 
+    def local_server(self, method):
+        """Expose only local model lifecycle and redacted usage to the native menu."""
+        server = self.server
+        setup = server.setup if server.setup.local() else server.local_manager
+        if setup is server.local_manager:
+            setup.connection.configure(
+                *local_connection(server.store).credentials()
+            )
+        if method == "GET":
+            from urllib.parse import urlsplit
+
+            policy = setup.background.status()
+            try:
+                result = setup.connection.request(
+                    "/nano/service-summary", timeout=2
+                )
+            except ConnectionError:
+                occupied = urlsplit(setup.connection.credentials()[0]).port
+                from evoninfer import setup_runtime
+
+                return {
+                    "online": False,
+                    "occupied": setup_runtime.occupied(occupied or 80),
+                    "policy": policy,
+                }
+            return {"online": True, "policy": policy, **result}
+        if method != "POST":
+            raise RequestError("Unsupported service action", 405)
+        value = self.body(1024)
+        if value.get("action") == "start":
+            return setup.start_saved()
+        if value.get("action") == "stop":
+            return setup.stop_local(value.get("runtime_id"))
+        raise ValueError("Choose Start or Stop.")
+
     def action(self, method, route):
         store = self.server.store
         conn = self.server.connection
@@ -227,6 +269,12 @@ class StudioHandler(Handler):
             if days not in {str(value) for value in PERIODS}:
                 raise ValueError("Choose a supported usage period")
             return conn.request("/nano/usage/" + days)
+        if route == "/api/local-server":
+            return self.local_server(method)
+        if method == "POST" and route == "/api/engine/background":
+            return self.server.setup.set_background(
+                self.body(1024).get("enabled")
+            )
         if method == "POST" and route == "/api/engine/start":
             self.body(1024)
             return self.server.setup.start_saved()
@@ -333,6 +381,7 @@ class StudioHandler(Handler):
             if method == "GET":
                 return {
                     **preferences.read(store),
+                    "background": self.server.setup.background.status(),
                     "material": store.setting("workspace_material", "system"),
                     "mode": store.setting("studio_mode", "bot"),
                     "workspace_guide_seen": store.setting(
@@ -384,7 +433,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.2.1",
+                version="0.3.0",
             )
         if method == "GET" and route == "/api/diagnostics":
             try:
@@ -499,7 +548,9 @@ class StudioServer(LoopbackServer):
             )
         self.connection = Connection(address, api_key())
         self.bot = Bot(self.store, self.connection, self.server_port)
+        self.menu_key = None
         self.setup = Setup(self.store, self.connection)
+        self.local_manager = Setup(self.store, local_connection(self.store))
         self.runner = Runs(
             self.store, *self.connection.credentials(), allow_code
         )
@@ -530,6 +581,8 @@ class StudioServer(LoopbackServer):
     def server_close(self):
         if hasattr(self, "bot"):
             self.bot.close()
+        if hasattr(self, "local_manager"):
+            self.local_manager.close()
         if hasattr(self, "setup"):
             self.setup.close()
         super().server_close()
