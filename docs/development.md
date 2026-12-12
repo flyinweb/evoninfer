@@ -107,3 +107,21 @@ The native window supervises a single local console child. An unexpected exit tr
 The Sparkle SDK is verified against its pinned release SHA-256. Distribution builds sign the nested updater and ship its license. Give each release a unique, increasing build number in `scripts/desktop_updates.py`. Generate the signed feed from the final stapled disk image with `python scripts/desktop_updates.py dist/distribution/EvonWork-VERSION-arm64.dmg`. Use the existing release signing key in the macOS Keychain. Publish the feed at its configured HTTPS address only after the signed disk image is publicly available. The signed feed and enclosure are verified before installation. Preview 1 users must install an updater-enabled DMG once.
 
 The website release runbook in [the website README](../website/README.md) checks the signed installer’s usability, verifies its GitHub Release and checks the public deployment. Performance studies have a separate evidence workflow.
+
+## Run a shared Mac server
+
+Open **Server → Settings → Engine → Run Server in the background** on the host Mac. The switch applies on the next start. Use **Start Server** in the macOS menu bar. A first start without verified weights opens Model setup. Closing the window keeps the menu available, and quitting EvonWork leaves a managed API running. macOS starts the service in the signed-in user's session at login and retries an unexpected exit with a ten-second throttle. An intentional stop removes the login job until the next start. Switching the setting off stops a managed server. Foreground operation is the initial setting.
+
+The menu shows live connections, generating and queued requests, engine memory, today's requests and input/output tokens, and the most active key names. Open the full Usage view for all keys. Daily totals use UTC. Polling the menu is excluded from usage. The idle weight unload preference still applies while the API is available.
+
+From an installed engine or a provisioned source environment:
+
+```sh
+evoninfer serve --background --agent-profile throughput
+evoninfer service status
+evoninfer service stop
+evoninfer service start
+evoninfer service disable
+```
+
+Select **Agent throughput** in Model setup with the Q4 target and DFlash2 to enable the shipped target-verified proposals and scoped prefix reuse. Standard is the default. Managed and foreground runs use the same model lease, bearer keys and loopback binding. A busy engine refuses a manual stop. An in-flight request may fail after a crash; its caller decides whether to retry. Interrupting the service never automatically replays an agent tool call.

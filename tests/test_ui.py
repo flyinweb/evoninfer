@@ -377,6 +377,7 @@ def test_studio_workflow(system, viewport):
         page.get_by_role("button", name="Response", exact=True).click()
         assert "data: [DONE]" in page.get_by_label("Response body").inner_text()
         page.get_by_role("button", name="New session").click()
+        expect(page.locator(".pg-turn")).to_have_count(0)
         page.get_by_text("Request options", exact=True).click()
         page.get_by_label("API endpoint").select_option("responses")
         page.get_by_label("Stream response").uncheck()
@@ -386,7 +387,9 @@ def test_studio_workflow(system, viewport):
         raw = page.get_by_label("Request JSON")
         assert "What's 6 × 7?" in raw.input_value()
         raw.fill('{"input":"What is 6 × 7?","stream":false}')
-        page.get_by_role("button", name="Send request").click()
+        with page.expect_response("**/api/playground/responses") as reply:
+            page.get_by_role("button", name="Send request").click()
+        assert reply.value.ok, reply.value.text()
         page.locator(".pg-answer").filter(has_text="42").wait_for()
         page.get_by_role("button", name="Response", exact=True).click()
         assert "response" in page.get_by_label("Response body").inner_text()

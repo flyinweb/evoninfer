@@ -55,6 +55,12 @@ const types = {
   long: 'Long horizon',
   custom: 'Custom',
 };
+export function quickSummary(s) {
+  const u = s.localSummary;
+  return u?.online
+    ? `${number(u.open_connections)} connected · ${number(u.totals.requests)} requests today (UTC)`
+    : 'Usage';
+}
 export function navigation(s) {
   const nav = (items) =>
     items.map(
@@ -148,6 +154,8 @@ export function navigation(s) {
         : html`<strong class="bot-context-name">EvonBot</strong>`
     }
     <div class="top-status">
+      ${!bot && s.settings && s.ws.url === s.settings.local_endpoint && s.localSummary?.online ? html`<button class="engine-control server-quick" type="button" data-page="usage" title="Open local Server usage"><span id="server-quick">${quickSummary(s)}</span></button>` : ''}
+      ${!bot && s.settings && s.ws.url === s.settings.local_endpoint && (s.localSummary?.stop_supported || s.localSummary?.policy?.loaded) ? html`<button class="engine-control server-stop" type="button" data-action="stop-local" aria-label="Stop Server" title="Stop Server">${icon('stop')}<span>Stop</span></button>` : ''}
       ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
       ${
         bot

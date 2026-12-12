@@ -4,9 +4,9 @@ import concurrent.futures
 import json
 import socket
 import threading
-import time
 
 import httpx
+from conftest import wait_for_usage
 
 from evoninfer import keys, usage
 from evoninfer.config import MODEL
@@ -14,16 +14,6 @@ from evoninfer.config import MODEL
 
 def auth(secret):
     return {"Authorization": "Bearer " + secret}
-
-
-def wait_for(read, ready):
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline:
-        value = read()
-        if ready(value):
-            return value
-        time.sleep(0.02)
-    raise AssertionError("Usage did not reach its expected state")
 
 
 def test_family_usage_without_request_tracing(system):
@@ -69,7 +59,7 @@ def test_family_usage_without_request_tracing(system):
         assert (
             client.get(system.url + "/models", headers=owner).status_code == 200
         )
-        snapshot = wait_for(
+        snapshot = wait_for_usage(
             read,
             lambda v: (
                 v["totals"]["requests"] == 4 and v["denied_requests"] == 1
@@ -137,7 +127,7 @@ def test_live_connections_queue_and_generation(system):
             try:
                 assert system.backend.entered.wait(3)
                 second = pool.submit(call)
-                live = wait_for(
+                live = wait_for_usage(
                     read, lambda v: v["queued"] == 1 and v["generating"] == 1
                 )
                 assert live["open_connections"] == 3
@@ -151,7 +141,7 @@ def test_live_connections_queue_and_generation(system):
                 system.backend.resume.set()
             assert first.result().is_success and second.result().is_success
         idle.close()
-    done = wait_for(
+    done = wait_for_usage(
         read,
         lambda v: not v["open_connections"] and v["totals"]["requests"] == 2,
     )

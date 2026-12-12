@@ -28,6 +28,7 @@ class EngineHost:
         self.lock = threading.Lock()
         self.pending = None
         self.closed = False
+        self.stop_requested = False
         self.timeout = 0.5
         backend = build(profile)
         self.server = None
@@ -44,6 +45,7 @@ class EngineHost:
         """Expose owner-only control and track the actual listener for Studio."""
         server.timeout = self.timeout
         server.restart_engine = self.restart
+        server.stop_engine = self.stop
         endpoint = self.url(server)
         limits = dict(
             endpoint=endpoint,
@@ -63,12 +65,38 @@ class EngineHost:
     def url(server):
         return f"http://127.0.0.1:{server.server_port}/v1"
 
+    def stop(self, runtime_id):
+        """Close admission before acknowledging a stop for this runtime generation."""
+        with self.lock:
+            if (
+                self.closed
+                or self.pending
+                or runtime_id != self.server.runtime_id
+            ):
+                raise RequestError(
+                    "The engine changed. Refresh and try again.",
+                    409,
+                    "engine_changed",
+                )
+            if (
+                not self.stop_requested
+                and not self.server.backend.gate.pause_if_idle()
+            ):
+                raise RequestError(
+                    "The server has active requests. Try again when they finish.",
+                    409,
+                    "engine_busy",
+                )
+            self.stop_requested = True
+            return {"stopping": True, "runtime_id": runtime_id}
+
     def restart(self, runtime_id, profile):
         """Queue one validated restart only when all admitted work has finished."""
         profile = preferences.validate(profile)
         with self.lock:
             if (
                 self.closed
+                or self.stop_requested
                 or self.pending
                 or runtime_id != self.server.runtime_id
             ):

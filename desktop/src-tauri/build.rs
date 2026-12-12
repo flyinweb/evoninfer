@@ -1,6 +1,7 @@
 fn main() {
     #[cfg(target_os = "macos")]
     {
+        println!("cargo:rerun-if-changed=src/server_menu.m");
         println!("cargo:rerun-if-changed=src/workspace_toolbar.m");
         println!("cargo:rerun-if-changed=src/software_updates.m");
         println!("cargo:rerun-if-env-changed=EVONWORK_SPARKLE_DIR");
@@ -11,6 +12,7 @@ fn main() {
         build
             .file("src/software_updates.m")
             .file("src/workspace_toolbar.m")
+            .file("src/server_menu.m")
             .flag("-fobjc-arc")
             .compile("workspace_toolbar");
         println!("cargo:rustc-link-lib=framework=AppKit");

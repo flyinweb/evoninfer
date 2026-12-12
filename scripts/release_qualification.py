@@ -134,6 +134,24 @@ def reference(public, measured, fingerprint):
 def check_daily(public, release, *, root=None):
     """Verify the usability receipt and original measurements before displaying them."""
     tag = release["tag"]
+    if version(release["tag"]) >= version("v0.3.0"):
+        service = release.get("background_service", {})
+        if not (
+            service.get("launcher_exit_answer")
+            == service.get("recovered_answer")
+            == "42"
+            and service.get("managed_pid_changed") is True
+            and service.get("manual_stop_survived_throttle") is True
+            and service.get("agent_profile") == "throughput"
+            and all(
+                re.fullmatch(r"[0-9a-f]{32}", service.get(k, ""))
+                for k in ("runtime_before", "runtime_after")
+            )
+            and service["runtime_before"] != service["runtime_after"]
+        ):
+            raise ValueError(
+                "Missing signed background service and crash recovery qualification"
+            )
     ref = release["performance_reference"]
     if (
         release["schema"] != 1

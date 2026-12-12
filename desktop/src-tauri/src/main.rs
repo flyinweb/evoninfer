@@ -8,6 +8,8 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 #[cfg(target_os = "macos")]
 extern "C" {
     fn evon_start_updates();
+    fn evon_menu_install(window: *mut std::ffi::c_void, web: *mut std::ffi::c_void);
+    fn evon_menu_connect(port: u16, key: *const std::ffi::c_char);
     fn evon_show_updates(preferences: bool);
     fn evoninfer_install_toolbar(window: *mut std::ffi::c_void, webview: *mut std::ffi::c_void);
 }
@@ -129,8 +131,21 @@ fn main() {
             #[cfg(target_os = "macos")]
             window.with_webview(|webview| {
                 // Tauri supplies the live NSWindow and WKWebView on the UI thread.
-                unsafe { evoninfer_install_toolbar(webview.ns_window(), webview.inner()) }
+                unsafe {
+                    evoninfer_install_toolbar(webview.ns_window(), webview.inner());
+                    evon_menu_install(webview.ns_window(), webview.inner());
+                }
             })?;
+            #[cfg(target_os = "macos")]
+            {
+                let hide = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = hide.hide();
+                    }
+                });
+            }
             let handle = app.handle().clone();
             app.manage(Host::start(host, move |status| {
                 let app = handle.clone();
@@ -140,11 +155,17 @@ fn main() {
                         return;
                     };
                     let address = match status {
-                        Status::Ready(address) => {
+                        Status::Ready(address, key) => {
+                            #[cfg(target_os = "macos")]
+                            if let (Some(port), Ok(token)) = (address.port(), std::ffi::CString::new(key)) {
+                                unsafe { evon_menu_connect(port, token.as_ptr()) };
+                            }
                             *origin.lock().unwrap() = Some(address.origin().ascii_serialization());
                             address
                         }
                         Status::Recovering | Status::Unavailable => {
+                            #[cfg(target_os = "macos")]
+                            unsafe { evon_menu_connect(0, std::ptr::null()) };
                             *origin.lock().unwrap() = None;
                             let page = if matches!(status, Status::Unavailable) {
                                 "startup-error"
@@ -164,6 +185,13 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Could not initialize EvonWork");
     app.run(|handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = event {
+            if let Some(window) = handle.get_webview_window("studio") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }
         if let tauri::RunEvent::Exit = event {
             if let Some(host) = handle.try_state::<Host>() {
                 host.stop();

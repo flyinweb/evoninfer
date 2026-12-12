@@ -1101,3 +1101,12 @@ body[data-mode='bot'] .mobilemenu {
     color: var(--muted);
   }
 }
+
+@media (max-width: 850px) {
+  .top-status .server-quick {
+    display: none;
+  }
+  .top-status .server-stop span {
+    display: none;
+  }
+}

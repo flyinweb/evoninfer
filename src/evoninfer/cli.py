@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import signal
 import subprocess
@@ -34,7 +35,7 @@ def _serve(server, before_close=None, *, owner_pipe=None):
         _watch_owner(owner_pipe)
     server.timeout = 0.5
     try:
-        while not stopping:
+        while not stopping and not getattr(server, "stop_requested", False):
             server.handle_request()
     finally:
         server.server_close()
@@ -48,7 +49,11 @@ def _console(args):
     server = StudioServer(args.port, args.api_url, args.allow_code_tests)
     url = server.launch_url()
     if args.desktop:
-        print(json.dumps({"launch_url": url}), flush=True)
+        server.menu_key = secrets.token_urlsafe(32)
+        print(
+            json.dumps({"launch_url": url, "menu_key": server.menu_key}),
+            flush=True,
+        )
     else:
         print("Open Studio at " + url, flush=True)
         if not args.no_browser:
@@ -312,7 +317,7 @@ def main(argv=None):
         prog="evoninfer",
         description="Local agent inference and evaluation studio",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.2.1")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.3.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
@@ -325,6 +330,11 @@ def main(argv=None):
     )
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p = cmds.add_parser("serve", help="Start the native inference API")
+    p.add_argument(
+        "--background",
+        action="store_true",
+        help="Run the API as a macOS login service with crash recovery.",
+    )
     p.add_argument(
         "--agent-profile",
         choices=("default", "throughput"),
@@ -374,6 +384,12 @@ def main(argv=None):
         help="Size of the first scoped prefix checkpoint. Later checkpoints return to 2,048-token boundaries.",
     )
     p.add_argument("--effort", choices=["off", "low", "high", "xhigh"])
+    policy = cmds.add_parser(
+        "service", help="Manage the per-user macOS background server"
+    )
+    policy.add_argument(
+        "action", choices=("start", "stop", "status", "disable", "run")
+    )
     cmds.add_parser("doctor", help="Inspect local setup")
     cmds.add_parser("selftest", help="Verify the bundled datasets offline")
     cmds.add_parser(
@@ -438,8 +454,57 @@ def main(argv=None):
             _console(args)
         elif args.cmd == "open":
             _open(args.port)
+        elif args.cmd == "service":
+            from evoninfer.background import BackgroundService
+
+            service = BackgroundService(Store())
+            if args.action == "run":
+                return service.run()
+            if args.action == "start":
+                result = service.start()
+            elif args.action in ("stop", "disable"):
+                from evoninfer.setup import stop_managed
+
+                result = stop_managed(service, disable=args.action == "disable")
+            else:
+                result = service.status()
+            print(json.dumps(result))
         elif args.cmd == "serve":
-            _inference(args)
+            if args.background:
+                from evoninfer import setup_runtime
+                from evoninfer.background import BackgroundService, launch_spec
+
+                store = Store()
+                info = setup_runtime.installation()
+                if not info["available"]:
+                    raise ValueError(
+                        "Install the local engine before enabling a background service."
+                    )
+                argv = list(sys.argv[1:] if argv is None else argv)
+                flags = [x for x in argv[1:] if x != "--background"]
+                env = dict(os.environ, **info["env"])
+                for role in ("target", "draft"):
+                    env["NANO_" + role.upper() + "_DIR"] = str(
+                        config.model_path(role)
+                    )
+                if args.qwen4_m2max_bundle:
+                    for i, flag in enumerate(flags):
+                        if flag == "--qwen4-m2max-bundle":
+                            flags[i + 1] = str(
+                                args.qwen4_m2max_bundle.resolve()
+                            )
+                        elif flag.startswith("--qwen4-m2max-bundle="):
+                            flags[i] = "--qwen4-m2max-bundle=" + str(
+                                args.qwen4_m2max_bundle.resolve()
+                            )
+                service = BackgroundService(store)
+                print(
+                    json.dumps(
+                        service.start(launch_spec(info, flags, env, store))
+                    )
+                )
+            else:
+                _inference(args)
         elif args.cmd == "doctor":
             _doctor()
         elif args.cmd == "selftest":

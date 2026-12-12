@@ -28,7 +28,7 @@ const pages = {
   settings,
 };
 const s = {
-  ws: { datasets: [], runs: [], version: '0.2.1' },
+  ws: { datasets: [], runs: [], version: '0.3.0' },
   d: { online: false },
   starting: false,
   restarting: false,
@@ -148,11 +148,12 @@ function render() {
 }
 async function sync(foreground = true) {
   const seq = ++serial;
-  const [ws, d, settings, bot] = await Promise.all([
+  const [ws, d, settings, bot, localSummary] = await Promise.all([
     api('workspace'),
     api('diagnostics'),
     api('settings'),
     api('bot'),
+    api('local-server').catch(() => null),
   ]);
   let traces = [];
   if (d.online && !d.external) {
@@ -172,7 +173,7 @@ async function sync(foreground = true) {
     s.play.controller?.abort();
     s.play = pg.restoreConversation(saved);
   }
-  Object.assign(s, { ws, d, traces, bot });
+  Object.assign(s, { ws, d, traces, bot, localSummary });
   dlg.updateOpenRun(ws.runs);
   if (!foreground && s.page === 'bot') paintBot(s, api, bindLens);
   if (!s.dirty) {
@@ -194,6 +195,13 @@ async function sync(foreground = true) {
         !main.contains(document.activeElement)))
   )
     render();
+  if (!foreground) {
+    const bar = document.getElementById('server-quick');
+    if (bar) {
+      const label = v.quickSummary(s);
+      if (bar.textContent !== label) bar.textContent = label;
+    }
+  }
   if (s.page === 'usage') await refreshUsage();
 }
 let usageSequence = 0;
@@ -280,6 +288,19 @@ async function act(action, id, el) {
     navigate('settings');
     return;
   }
+  if (action === 'stop-local') {
+    el.disabled = true;
+    try {
+      await api('local-server', 'POST', {
+        action: 'stop',
+        runtime_id: s.localSummary?.runtime_id,
+      });
+      notice('Stopping local Server.');
+    } finally {
+      await sync();
+    }
+    return;
+  }
   if (action === 'start-local') {
     if (s.starting) return;
     s.starting = true;
@@ -287,6 +308,11 @@ async function act(action, id, el) {
     render();
     try {
       const job = await api('engine/start', 'POST', {});
+      if (job.background) {
+        notice('Starting the background server.');
+        await sync();
+        return;
+      }
       navigate('setup');
       if (job.review_required)
         notice('Review the local model and engine settings to start.');
@@ -646,6 +672,17 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   try {
+    if (el.id === 'background-service') {
+      el.disabled = true;
+      try {
+        s.settings.background = await api('engine/background', 'POST', {
+          enabled: el.checked,
+        });
+      } finally {
+        await sync();
+      }
+      return;
+    }
     if (el.closest('#setup-options'))
       await onboarding.update(s, { api, render }, el);
     if (el.id === 'category') {
@@ -881,6 +918,7 @@ modal.addEventListener('click', (e) => {
       dlg.close();
   }
 });
+window.addEventListener('evon-model-setup', () => navigate('setup'));
 async function start() {
   const hash = location.hash.slice(1),
     ticket = new URLSearchParams(hash).get('ticket');

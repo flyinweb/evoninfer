@@ -14,8 +14,58 @@ from urllib.parse import urlsplit
 
 from evoninfer import config, model_files, preferences, setup_plan
 from evoninfer import setup_runtime as runtime
+from evoninfer.background import BackgroundService, launch_spec
 from evoninfer.connection import Connection
 from evoninfer.http import RequestError
+
+
+def local_connection(store):
+    """Resolve the Mac owner's endpoint without using a selected remote service."""
+    url = store.setting(
+        "local_endpoint", f"http://127.0.0.1:{config.API_PORT}/v1"
+    )
+    parts = urlsplit(url)
+    if parts.scheme != "http" or parts.hostname not in (
+        "127.0.0.1",
+        "localhost",
+        "::1",
+    ):
+        raise ValueError("The saved local connection must use loopback.")
+    key = (
+        config.local_secret("api.key")
+        if (config.configured_api_url() or "").startswith("https://")
+        else config.api_key()
+    )
+    return Connection(url, key)
+
+
+def request_stop(conn, runtime_id):
+    """Ask the actual model owner to close admission if the model is idle."""
+    try:
+        with conn.open(
+            "/nano/stop", "POST", {"runtime_id": runtime_id}, timeout=4
+        ) as res:
+            return json.load(res)
+    except HTTPError as exc:
+        with exc:
+            error = json.loads(exc.read(16384))
+        raise RequestError(
+            error.get("error", {}).get("message", "Cannot stop the engine."),
+            exc.code,
+        ) from exc
+
+
+def stop_managed(service, *, disable=False):
+    """Gracefully stop an online managed model or remove a recovering login job."""
+    if service.status()["installed"]:
+        conn = local_connection(service.store)
+        try:
+            current = conn.request("/nano/diagnostics", timeout=2)
+        except ConnectionError:
+            current = {}
+        if current.get("background_service"):
+            request_stop(conn, current["runtime_id"])
+    return service.stop(disable=disable)
 
 
 class Setup:
@@ -27,6 +77,8 @@ class Setup:
         self.thread = self.process = self.lifeline = None
         self.mutex = threading.Lock()
         self.lock_path = config.state_dir() / "setup.lock"
+        self.background = BackgroundService(store)
+        self.launch_spec = None
 
     def local(self):
         url = self.connection.credentials()[0]
@@ -141,10 +193,49 @@ class Setup:
                 "endpoint": target,
             }
 
+    def set_background(self, enabled):
+        """Set the launch policy. Enabling applies at the next start."""
+        if not self.local():
+            raise PermissionError(
+                "Select the local engine to change its service policy."
+            )
+        if (
+            type(enabled) is not bool
+            or not self.background.status()["available"]
+        ):
+            raise ValueError("Choose a background service setting on macOS.")
+        with self._lock():
+            if not enabled:
+                return stop_managed(self.background, disable=True)
+            self.store.set("background_enabled", True)
+            return self.background.status()
+
+    def stop_local(self, runtime_id):
+        """Stop only the displayed local runtime, or cancel its pending recovery."""
+        if not self.local():
+            raise PermissionError("Select the local engine to stop it.")
+        with self._lock():
+            conn = self.connection
+            if runtime_id:
+                request_stop(conn, runtime_id)
+                if self.background.status()["installed"]:
+                    self.background.stop()
+            elif self.background.status()["installed"]:
+                stop_managed(self.background)
+            else:
+                return {"stopping": False}
+            return {"stopping": True}
+
     def start_saved(self):
         """Start verified local weights, or return the setup review when choices are needed."""
         if not self.local():
             raise PermissionError("Select the local engine to start it")
+        if (
+            self.background.status()["enabled"]
+            and self.background.config.is_file()
+        ):
+            with self._lock():
+                return {"background": self.background.start()}
         previous = self.store.setting("setup_last_ready", {}) or {}
         choice = previous.get("choice")
         if not choice or choice.get("intent") != "serve":
@@ -338,7 +429,10 @@ class Setup:
                         deadline = time.monotonic() + 600
                         while time.monotonic() < deadline:
                             check()
-                            if launched.poll() is not None:
+                            if (
+                                launched is not self.background
+                                and launched.poll() is not None
+                            ):
                                 raise ValueError(
                                     "Engine launch failed. Inspect the local setup-engine.log and check the selected memory budget."
                                 )
@@ -365,6 +459,12 @@ class Setup:
                             raise ValueError(
                                 "The requested archive recorded no Metal hits during verification"
                             )
+                        if (
+                            launched
+                            and launched is not self.background
+                            and self.launch_spec
+                        ):
+                            self.background.remember(self.launch_spec)
                         self.store.set(
                             "setup_last_ready",
                             dict(
@@ -400,7 +500,11 @@ class Setup:
                     )
                 finally:
                     if launched and job["state"] != "ready":
-                        self._stop(launched)
+                        if launched is self.background:
+                            if not self.closing.is_set():
+                                self.background.stop()
+                        else:
+                            self._stop(launched)
                     self.store.set("setup_job", job)
         finally:
             lock.close()
@@ -424,6 +528,8 @@ class Setup:
             "--total-mib",
             str(c["total_mib"]),
         ]
+        if c.get("agent_profile", "default") == "throughput":
+            args.extend(["--agent-profile", "throughput"])
         env = os.environ.copy()
         env.pop("EVONINFER_QWEN4_M2MAX_BUNDLE", None)
         if plan.get("archive"):
@@ -438,6 +544,12 @@ class Setup:
             env["NANO_DRAFT_DIR"] = str(folders[1])
         else:
             args.append("--no-draft")
+        self.launch_spec = launch_spec(
+            info, args[len(info["command"]) + 1 :], env, self.store
+        )
+        if self.background.status()["enabled"]:
+            self.background.start(self.launch_spec)
+            return self.background
         log = config.state_dir() / "setup-engine.log"
         with self.mutex:
             if self.closing.is_set():

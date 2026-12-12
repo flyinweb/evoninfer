@@ -565,6 +565,15 @@ def test_daily_download_and_dated_measurements_stay_distinct(
             "tool_receipt_verified": True,
         },
         "performance_reference": ref,
+        "background_service": {
+            "launcher_exit_answer": "42",
+            "recovered_answer": "42",
+            "managed_pid_changed": True,
+            "manual_stop_survived_throttle": True,
+            "agent_profile": "throughput",
+            "runtime_before": "1" * 32,
+            "runtime_after": "2" * 32,
+        },
     }
     data = gate.values(measured, release)
     assert (
@@ -596,6 +605,17 @@ def test_daily_download_and_dated_measurements_stay_distinct(
     assert gate.current_record() == measured
     assert "qualification_sha256" in daily.receipt_files(release)
     assert "qualification_sha256" not in daily.receipt_files(measured)
+    background = release["background_service"]
+    for override in (
+        {"recovered_answer": ""},
+        {"runtime_after": background["runtime_before"]},
+        {"manual_stop_survived_throttle": False},
+    ):
+        with pytest.raises(ValueError, match="crash recovery qualification"):
+            daily.check_daily(
+                tmp_path,
+                dict(release, background_service=background | override),
+            )
     for field in release["checks"]:
         bad = dict(release, checks={**release["checks"], field: False})
         with pytest.raises(ValueError, match="Missing successful"):
