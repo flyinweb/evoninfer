@@ -80,6 +80,17 @@ def qualify(engine, library):
                 "--no-draft",
             ),
         ) as conn:
+            fields = (
+                "sampled_at",
+                "pressure",
+                "swap_used_bytes",
+                "compressed_bytes",
+                "wired_bytes",
+            )
+            before = conn.request("/nano/diagnostics", timeout=25)["hardware"]
+            record["system_before"] = {
+                key: before[key] for key in fields if key in before
+            }
             try:
                 record["result"] = setup_runtime.verify(
                     conn,
@@ -90,9 +101,12 @@ def qualify(engine, library):
             except (ValueError, ConnectionError, OSError) as error:
                 record["error"] = str(error)
             with contextlib.suppress(ConnectionError, OSError):
-                record["memory"] = conn.request(
-                    "/nano/diagnostics", timeout=25
-                )["memory_guard"]
+                diagnostics = conn.request("/nano/diagnostics", timeout=25)
+                record["memory"] = diagnostics["memory_guard"]
+                after = diagnostics["hardware"]
+                record["system_after"] = {
+                    key: after[key] for key in fields if key in after
+                }
             stats = record.get("memory", {})
             if (
                 stats.get("blocked", True)
