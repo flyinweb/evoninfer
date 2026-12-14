@@ -196,11 +196,20 @@ if __name__ == "__main__":
     parser.add_argument(
         "--chromium",
         type=Path,
-        help="Use this Chromium executable for the Work check (default: Playwright WebKit)",
+        help="Use this Chromium executable for Work and setup checks (default: Playwright WebKit)",
+    )
+    parser.add_argument(
+        "--setup-gallery",
+        type=Path,
+        help="On a 16 GB system, run the signed setup wizard and save its screenshots here",
     )
     args = parser.parse_args()
-    if args.chromium and not args.with_work:
-        parser.error("--chromium requires --with-work")
+    if args.chromium and not (args.with_work or args.setup_gallery):
+        parser.error("--chromium requires --with-work or --setup-gallery")
+    if args.setup_gallery and hardware.identity()["ram_bytes"] != 16 << 30:
+        parser.error(
+            "--setup-gallery requires a Mac or macOS guest with 16 GiB total memory"
+        )
     engine = args.engine.resolve()
     library = args.library.resolve()
     evidence = qualify(engine, library)
@@ -212,6 +221,21 @@ if __name__ == "__main__":
         except (Error, OSError, ValueError, RuntimeError) as error:
             evidence["passed"] = False
             evidence["error"] = str(error)
+    if args.setup_gallery:
+        from check_small_mac_setup import check
+        from playwright.sync_api import Error
+
+        try:
+            evidence["setup"], evidence["wizard"] = check(
+                engine, library, args.setup_gallery, args.chromium
+            )
+        except (Error, OSError, ValueError, RuntimeError) as error:
+            evidence["passed"] = False
+            evidence["setup_error"] = str(error)
     args.output.write_text(json.dumps(evidence, indent=2) + "\n")
     if not evidence["passed"]:
-        raise SystemExit(evidence.get("error") or evidence["memory_error"])
+        raise SystemExit(
+            evidence.get("error")
+            or evidence.get("setup_error")
+            or evidence["memory_error"]
+        )

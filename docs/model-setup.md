@@ -36,10 +36,11 @@ The setup wizard includes a streaming and tool check. Maintainers can also test 
 uv run --locked playwright install webkit
 uv run --locked python scripts/qualify_paged_model.py \
   --engine /Applications/EvonWork.app/Contents/Resources/local-engine \
-  --library "/path/to/the/model/library" --with-work --output small-mac.json
+  --library "/path/to/the/model/library" --with-work \
+  --setup-gallery small-mac-screens --output small-mac.json
 ```
 
-The report includes installed memory, virtualization status, the engine limit, peak resident memory and system swap samples. Work must answer a greeting and read a newly generated value from its workspace in the same conversation. A larger Mac running with a 12 GiB engine limit is recorded with its actual installed memory.
+The report includes installed memory, virtualization status, the engine limit, peak resident memory and system swap samples. Work must answer a greeting and read a newly generated value from its workspace in the same conversation. The gallery shows the signed wizard's automatic recommendation and its **Engine ready** result after verifying both local shards. On a larger Mac, omit `--setup-gallery` to exercise the same model and 12 GiB engine limit. The report identifies the actual hardware.
 
 ## Run and resume
 
