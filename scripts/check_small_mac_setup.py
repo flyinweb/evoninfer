@@ -74,13 +74,9 @@ def _use_wizard(page, ticket, library, gallery):
         paged_model.VARIANT
     )
     status = page.locator(".setup-readiness")
-    expect(status).to_contain_text("Ready to prepare and test on this Mac")
     expect(status).to_contain_text(
         "16 GiB installed · 12 GiB engine limit · 4 GiB for macOS and apps"
     )
-    status.scroll_into_view_if_needed()
-    page.evaluate("document.fonts.ready")
-    page.screenshot(path=gallery / "setup-16gb.png", animations="disabled")
     # Read the same authenticated recommendation that supplies the visible form.
     overview = page.evaluate("async () => (await fetch('/api/setup')).json()")
     with page.expect_response(
@@ -119,6 +115,12 @@ def _use_wizard(page, ticket, library, gallery):
         has_text="Model download"
     )
     expect(metric.locator("strong")).to_have_text("0 B")
+    expect(status).to_contain_text("Ready to prepare and test on this Mac")
+    page.get_by_text("Model storage and existing weights", exact=True).click()
+    status.scroll_into_view_if_needed()
+    page.evaluate("document.fonts.ready")
+    page.mouse.move(0, 0)
+    page.screenshot(path=gallery / "setup-16gb.png", animations="disabled")
     page.get_by_role("button", name="Review configuration").click()
     trial = page.locator("#setup-trial")
     if trial.count():
