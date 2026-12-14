@@ -202,6 +202,11 @@ def check_small_window(
                 engine_limit_bytes=memory["limit_bytes"],
                 turn_seconds=[turn["visible_after_s"] for turn in turns],
                 kernel=profile["kernel"],
+                work_renderer=browser.browser_type.name,
+                renderer_version=browser.version,
+                browser_reports_online=agent.locator("body").evaluate(
+                    "() => navigator.onLine"
+                ),
             )
         if automation is not None:
             agent.get_by_text("New Session", exact=True).first.click()
