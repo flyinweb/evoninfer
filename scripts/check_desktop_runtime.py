@@ -2,6 +2,7 @@
 
 import argparse
 import http.client
+import json
 import os
 import re
 import signal
@@ -10,9 +11,13 @@ import tempfile
 import time
 from pathlib import Path
 
+from bundle_work_plugins import signed_helper
+
 IMPORT_CHECK = """
 import sys
 from pathlib import Path
+
+from bundle_work_plugins import signed_helper
 from PIL import Image
 from jinja2 import Template
 from tokenizers import Tokenizer, models
@@ -138,6 +143,23 @@ def check(resources):
                 *offline,
                 resources / "harness/evonbot",
                 "--version",
+            ]
+        )
+        modules = resources / "harness/node/node_modules"
+        signed_helper(modules)
+        plugin = modules / "@evoninfer/work-browser/index.js"
+        code = (
+            "const {apply} = await import(" + json.dumps(plugin.as_uri()) + ");"
+            "const names = []; apply({ effect() {}, tools: { register(t) { names.push(t.name) } } });"
+            "if (!names.includes('browser_open') || names.length !== 7) process.exit(1);"
+        )
+        run(
+            [
+                *offline,
+                resources / "harness/bin/node",
+                "--input-type=module",
+                "-e",
+                code,
             ]
         )
         check_bot_workspace(resources, env)

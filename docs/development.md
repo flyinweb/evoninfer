@@ -125,3 +125,7 @@ evoninfer service disable
 ```
 
 Select **Agent throughput** in Model setup with the Q4 target and DFlash2 to enable the shipped target-verified proposals and scoped prefix reuse. Standard is the default. Managed and foreground runs use the same model lease, bearer keys and loopback binding. A busy engine refuses a manual stop. An in-flight request may fail after a crash; its caller decides whether to retry. Interrupting the service never automatically replays an agent tool call.
+
+### Qualify Work automation
+
+With a staged or installed harness and a supported Chromium browser already on the Mac, run `harness/bin/node scripts/check_work_browser.mjs harness`, replacing both harness paths with the actual directory. The test uses local HTTP fixtures and fresh browser state. The signed capture also checks that an 8K Qwen task returns a privately issued form receipt after one submission, enables the Computer use plugin in a disposable workspace, verifies its signed native provider and reads its current permissions. It stores these observations and the two Work screenshots in the versioned release gallery. macOS input needs the operator's own grants to the upstream helper.

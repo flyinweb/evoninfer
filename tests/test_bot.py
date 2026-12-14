@@ -512,3 +512,66 @@ def test_branding_is_limited_to_the_shipped_framework_ui():
         == layout.replace(b"DeepSeek Harness", b"EvonBot") + b"\n" + custom
     )
     assert modules(transcript) == transcript
+
+
+def test_browser_preset_is_optional_and_keeps_the_small_window_default(
+    tmp_path,
+):
+    from types import SimpleNamespace
+
+    from evoninfer import bot, config
+
+    def profile(browser):
+        overlay = bot.configure_model(
+            SimpleNamespace(port=12345),
+            config.MODEL,
+            8192,
+            4096,
+            tmp_path,
+            browser=browser,
+        )
+        presets = [
+            item for change in overlay for item in change.get("insert", [])
+        ]
+        default = next(
+            change
+            for change in overlay
+            if change.get("id") == "agent-preset-registry"
+        )
+        assert default["config"]["default"] == "evon-essentials"
+        return {item["id"]: item for item in presets}
+
+    plain, with_browser = profile(False), profile(True)
+    assert with_browser.keys() - plain.keys() == {"evon-browser"}
+    assert (
+        with_browser["evon-browser"]["config"]["plugins"][-1]["name"]
+        == "@evoninfer/work-browser"
+    )
+    assert with_browser["evonbot-essentials"] == plain["evonbot-essentials"]
+
+
+def test_browser_repeated_reads_require_identical_consecutive_observations():
+    from evoninfer.bot_gateway import repeated_browser_read
+
+    def step(call_id, name, observation):
+        return [
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": call_id, "function": {"name": name}}],
+            },
+            {"role": "tool", "tool_call_id": call_id, "content": observation},
+        ]
+
+    first = step("a", "browser_read", "Ready")
+    assert repeated_browser_read(
+        {"messages": first + step("b", "browser_read", "Ready")}
+    )
+    for following in (
+        step("b", "browser_click", "Ready"),
+        step("b", "browser_read", "Running"),
+        [{"role": "user", "content": "Check again"}],
+    ):
+        assert not repeated_browser_read({"messages": first + following})
+    mismatched = step("b", "browser_read", "Ready")
+    mismatched[-1]["tool_call_id"] = "other"
+    assert not repeated_browser_read({"messages": first + mismatched})

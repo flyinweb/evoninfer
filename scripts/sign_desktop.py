@@ -6,6 +6,8 @@ import plistlib
 import re
 import subprocess
 
+from bundle_work_plugins import signed_helper
+
 MACH_HEADERS = {
     bytes.fromhex(magic)
     for magic in (
@@ -85,8 +87,9 @@ def sign_app(app, identity, stage, run):
             framework,
         ]:
             run([*sign, nested])
+    helper = signed_helper(contents / "Resources/harness/node/node_modules")
     for path in sorted(contents.rglob("*")):
-        if framework in path.parents:
+        if framework in path.parents or helper in path.parents:
             continue
         if not path.is_file() or path.is_symlink():
             continue

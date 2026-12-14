@@ -76,6 +76,18 @@ function welcome(s) {
               </p>
               <pre>uv run --extra bot evoninfer console</pre>`
       }
+      ${
+        state.browser_plugin
+          ? html`<details class="bot-automation">
+              <summary>Browser and Mac control</summary>
+              <p class="sub">
+                For a website, start a new session and choose Browser. Work
+                opens a separate browser and asks for each site. For Mac apps,
+                enable Computer use in Plugins, then choose PTC mode.
+              </p>
+            </details>`
+          : ''
+      }
       <p class="bot-error" role="status">
         ${error || state.error || (state.update_required ? 'Reopen EvonBot to use the current engine settings with your saved conversations.' : state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
       </p>
@@ -92,6 +104,7 @@ export function paintBot(s, api, onLens) {
     : 'landing-' +
       [
         info.available,
+        info.browser_plugin,
         info.conflict,
         info.update_required,
         info.starting,

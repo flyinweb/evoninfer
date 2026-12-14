@@ -1,8 +1,10 @@
 """Verify release signing boundaries without requiring a maintainer's credentials."""
 
 import hashlib
+import io
 import json
 import plistlib
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -34,7 +36,7 @@ def test_select_one_developer_id_application(signing, monkeypatch):
 
 
 def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
-    signing, tmp_path
+    signing, tmp_path, monkeypatch
 ):
     app = tmp_path / "EvonWork.app"
     resources = app / "Contents/Resources"
@@ -49,6 +51,11 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     jit.write_bytes(native.read_bytes())
     manifest = engine / "SHA256SUMS"
     manifest.write_text("0" * 64 + "  bin/nano\n")
+    helper = resources / "harness/node/node_modules/native/Computer Use.app"
+    helper.mkdir(parents=True)
+    original = helper / "native-helper"
+    original.write_bytes(native.read_bytes())
+    monkeypatch.setattr(signing, "signed_helper", lambda modules: helper)
     calls = []
 
     def run(args):
@@ -62,6 +69,7 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
             )
 
     signing.sign_app(app, "team", tmp_path, run)
+    assert not any(command[-1] == original for command in calls)
     with_entitlements = [cmd for cmd in calls if "--entitlements" in cmd]
     assert len(with_entitlements) == 1 and with_entitlements[0][-1] == jit
     assert plistlib.loads(
@@ -85,3 +93,31 @@ def test_rejected_image_cannot_be_stapled_or_released(
     with pytest.raises(ValueError, match="Invalid"):
         signing.notarize(tmp_path / "x.dmg", "team", "profile", commands.append)
     assert len(commands) == 1 and commands[0][0].endswith("codesign")
+
+
+@pytest.mark.parametrize(
+    "entry_name,symlink",
+    [("package/../outside", False), ("package/link", True)],
+)
+def test_locked_work_plugin_extraction_rejects_unsafe_archive_entries(
+    signing, tmp_path, monkeypatch, entry_name, symlink
+):
+    import bundle_work_plugins
+
+    archive = tmp_path / "fixture.tgz"
+    with tarfile.open(archive, "w:gz") as tar:
+        entry = tarfile.TarInfo(entry_name)
+        if symlink:
+            entry.type = tarfile.SYMTYPE
+            entry.linkname = "../outside"
+        else:
+            entry.size = 1
+        tar.addfile(entry, io.BytesIO(b"x"))
+    monkeypatch.setattr(
+        bundle_work_plugins, "verified_download", lambda *args: archive
+    )
+    with pytest.raises(ValueError, match="Unexpected entry"):
+        bundle_work_plugins.extract_package(
+            tmp_path, "sample", "1", "sha", "package", tmp_path / "stage"
+        )
+    assert not (tmp_path / "outside").exists()

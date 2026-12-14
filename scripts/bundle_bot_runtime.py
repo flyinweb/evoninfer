@@ -8,6 +8,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+import bundle_work_plugins
 from deepseek_harness_runtime import bundled_runtime_path
 from desktop_download import verified_download
 
@@ -70,6 +71,7 @@ def bundle(work):
         launcher = stage / "evonbot"
         launcher.write_text(LAUNCHER)
         launcher.chmod(0o755)
+        bundle_work_plugins.bundle(work, stage)
         destination = work / "harness"
         if destination.exists():
             shutil.rmtree(destination)
