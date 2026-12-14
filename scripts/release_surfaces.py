@@ -24,6 +24,7 @@ CLIENT_PATHS = (
     "scripts/build_desktop.py",
     "scripts/bundle_setup_engine.py",
     "scripts/bundle_bot_runtime.py",
+    "scripts/bundle_work_plugins.py",
     "scripts/package_engine.py",
     "scripts/client_host.py",
     "scripts/desktop_updates.py",
@@ -38,6 +39,8 @@ def enabled(tag):
 
 def layout_roles(tag):
     """Add setup and settings to the signed gallery from their first qualified release."""
+    if version(tag) >= version("v0.4.0"):
+        return ("setup", "settings", "browser", "computer-use")
     return ("setup", "settings") if version(tag) >= version("v0.2.1") else ()
 
 
@@ -111,6 +114,25 @@ def local(root, record, home, article):
         ):
             raise ValueError(
                 "The signed client must complete a greeting and file tool round trip at 8K without DFlash2"
+            )
+    if version(tag) >= version("v0.4.0"):
+        browser = small.get("work_browser", {})
+        helper = small.get("computer_use", {})
+        if not (
+            browser.get("preset") == "Browser"
+            and browser.get("origin_approved") is True
+            and browser.get("form_submissions") == 1
+            and browser.get("receipt_verified") is True
+            and helper.get("identifier") == "com.deepseek.harness.computer-use"
+            and helper.get("original_signature_verified") is True
+            and helper.get("components_running") == 3
+            and all(
+                type(helper.get(key)) is bool
+                for key in ("accessibility_granted", "screen_recording_granted")
+            )
+        ):
+            raise ValueError(
+                "Missing signed Work browser or Computer Use qualification"
             )
     if (
         not checks["before_restart"]

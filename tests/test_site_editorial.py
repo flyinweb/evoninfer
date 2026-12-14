@@ -142,6 +142,18 @@ def test_comparison_index_lists_the_visible_articles_in_reading_order(
     ]
 
 
+def test_browser_trial_checks_medians_and_completed_tasks():
+    ledger = PUBLIC / "assets/releases/v0.4.0/browser-resources.json"
+    record = json.loads(ledger.read_bytes())
+    assert "115.1 MiB" in editorial.browser_trial_table(record)
+    record["medians"]["candidate"]["first_page_ms"] += 1
+    with pytest.raises(ValueError, match="median disagrees"):
+        editorial.browser_trial_table(record)
+    record["runs"][0]["receipt_verified"] = False
+    with pytest.raises(ValueError, match="six verified"):
+        editorial.browser_trial_table(record)
+
+
 def test_gate_rejects_missing_evidence_and_bad_search_metadata(
     publication, tmp_path
 ):

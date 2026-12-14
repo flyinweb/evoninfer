@@ -90,6 +90,32 @@ def describe_functions(tools):
             fn["description"] = f"{fn['name']}({signature}). {description}"
 
 
+def repeated_browser_read(payload):
+    """Finish a browser turn when two consecutive reads return the same page."""
+    messages = payload.get("messages")
+    if not isinstance(messages, list) or len(messages) < 4:
+        return False
+    observations = []
+    for call, result in (messages[-4:-2], messages[-2:]):
+        if not isinstance(call, dict) or not isinstance(result, dict):
+            return False
+        calls = call.get("tool_calls")
+        if (
+            call.get("role") != "assistant"
+            or result.get("role") != "tool"
+            or not isinstance(calls, list)
+            or len(calls) != 1
+            or not isinstance(calls[0], dict)
+            or not isinstance(calls[0].get("function"), dict)
+            or calls[0]["function"].get("name") != "browser_read"
+            or not result.get("tool_call_id")
+            or calls[0].get("id") != result["tool_call_id"]
+        ):
+            return False
+        observations.append(result.get("content"))
+    return bool(observations[0]) and observations[0] == observations[1]
+
+
 def reply_budget(payload, maximum):
     """Keep both OpenAI token-limit spellings consistent across legacy retries."""
     fields = [
@@ -337,6 +363,12 @@ class BotGateway:
                     text="Invalid inference JSON"
                 ) from error
             if isinstance(payload, dict):
+                if payload.get("tools") and repeated_browser_read(payload):
+                    # A repeated unchanged snapshot can otherwise keep a local model
+                    # polling and resubmitting earlier steps. Keep the observations
+                    # intact and let this model call compose the answer.
+                    payload.pop("tools")
+                    payload.pop("tool_choice", None)
                 if payload.get("tools"):
                     # Preserve the engine's tool-trained reasoning profile.
                     describe_functions(payload["tools"])

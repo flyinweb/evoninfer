@@ -15,6 +15,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from check_work_automation import (
+    browser_dialog,
+    native_panel,
+    native_permissions,
+)
 from console_layout import (
     REPORTED_SETUP_WIDTH,
     check_settings,
@@ -100,7 +105,9 @@ def open_workspace(page, ticket, folder):
     return agent
 
 
-def check_small_window(engine, home, target, draft, folder, receipt):
+def check_small_window(
+    engine, home, target, draft, folder, receipt, *, automation=None
+):
     """Exercise the legacy 8K configuration with target-only Qwen and real file tools."""
     home.mkdir()
     options = (
@@ -147,8 +154,35 @@ def check_small_window(engine, home, target, draft, folder, receipt):
             for row in reversed(connection.request("/nano/traces")["items"])
             if row["route"] == "/v1/chat/completions"
         ]
+        features = {}
+        if automation is not None:
+            agent.get_by_text("New Session", exact=True).first.click()
+            page.set_viewport_size({"width": 1440, "height": 950})
+            harness = engine.parent / "harness"
+            subprocess.run(
+                [
+                    harness / "bin/node",
+                    Path(__file__).with_name("check_work_browser.mjs"),
+                    harness,
+                ],
+                check=True,
+                timeout=120,
+            )
+            features["work_browser"] = browser_dialog(agent)
+            page.screenshot(
+                path=automation / "browser.png", animations="disabled"
+            )
+            native_panel(agent)
+            page.screenshot(
+                path=automation / "computer-use.png", animations="disabled"
+            )
+            features["computer_use"] = native_permissions(
+                engine.parent / "harness"
+            )
+            features["computer_use"]["components_running"] = 3
         browser.close()
         return {
+            **features,
             "context": profile["context"],
             "maximum_output": profile["max_tokens"],
             "dflash": profile["dflash"],
@@ -340,6 +374,9 @@ def capture(image, tag, target, draft, dest):
                     draft,
                     folder,
                     receipt,
+                    automation=output
+                    if version(tag) >= version("v0.4.0")
+                    else None,
                 )
         dest.mkdir(exist_ok=True, parents=True)
         images = {}
