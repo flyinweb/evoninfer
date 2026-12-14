@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.5.0 · 2026-12-14
+
+- Standard and Workspace essentials both include Browser use and Computer use on supported Macs. Plugin switches let the owner turn either feature off.
+- Work permissions lets the owner add and remove individual sites and find the macOS controls for working with other apps.
+- Model setup shows installed memory, the engine limit, the amount left for macOS and the SSD space used by the selected weights.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.5.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.5.0)
+
 ## v0.4.0 · 2026-12-14
 
 - Choose Browser before the first message of a new Work session to open pages, read controls, fill fields and select options with local Qwen.

@@ -419,7 +419,7 @@
                 <div>
                   <span class="figure-kind">Signed installer · Work</span>
                   <h3>Give EvonBot a file, a web form or a Mac app.</h3>
-                  <p>Here EvonBot read a receipt from a local file. In a separate task, local Qwen filled a form and returned its confirmation. Mac app controls have their own permission settings.</p>
+                  <p>Ask EvonBot to read a file, fill a web form or use an approved Mac app in a regular conversation. In these tasks, local Qwen returned a receipt from a file and a confirmation from a website. Add or remove sites in Work permissions.</p>
                   <p><a href="/assets/releases/{{ tag }}/browser.png">See the browser task</a> · <a href="/assets/releases/{{ tag }}/computer-use.png">See Mac permissions</a></p>
                 </div>
                 <a class="text-link" href="/assets/releases/{{ tag }}/capture.json">Verification record</a>
@@ -465,11 +465,11 @@
               </figcaption>
             </figure>
             <figure id="workspace-setup" data-panel>
-              <a class="capture" href="/assets/model-setup.webp" data-expand
+              <a class="capture" href="/assets/releases/{{ tag }}/setup.png" data-expand
                 ><img
-                  src="/assets/model-setup.webp"
-                  width="1680"
-                  height="1000"
+                  src="/assets/releases/{{ tag }}/setup.png"
+                  width="1280"
+                  height="850"
                   alt="Model setup wizard showing detected hardware, the chosen Qwen weights and the local inference plan."
                   loading="lazy"
                 /><span
@@ -481,9 +481,11 @@
                   <span class="figure-kind">EvonInfer setup</span>
                   <h3>Choose what goes on your machine.</h3>
                   <p>
-                    Compare 12 pinned weight packages, review disk and memory
-                    estimates, and choose a storage location before downloading.
-                    The reference local engine is qualified with 4-bit weights.
+                    See installed memory, the engine limit and what remains for
+                    macOS before downloading. For a Mac with 16 GB total, the
+                    disk-backed Qwen profile uses a 12 GiB engine limit and
+                    19.81 GiB of weight files on your SSD.
+                    <a href="/assets/releases/v0.5.0/macos-16gb.json">Read the 16 GiB macOS guest test.</a>
                   </p>
                 </div>
                 <a
@@ -1436,15 +1438,16 @@
                 connections.
               </li>
               <li>
-                <strong>Give it a real task.</strong> In EvonBot, open a working
-                folder and ask it to read a file.
+                <strong>Give it a real task.</strong> Open Work and ask EvonBot
+                to read a file, visit a website or inspect the current Safari tab.
               </li>
             </ol>
             <p class="requirements">
-              The qualified local engine uses an M2 Max with 96 GiB on macOS
-              26.6.2. A smaller Mac can use an engine on another Mac.
+              A 16 GB Apple silicon Mac can select disk-backed IQ1_S for one
+              conversation. The reference Q4 Metal results use a 96 GiB M2 Max.
+              Check the tested configurations or connect to another Mac.
               <a
-                href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/compatibility.md"
+                href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory"
                 >Hardware requirements</a
               >
             </p>
