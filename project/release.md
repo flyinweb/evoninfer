@@ -31,3 +31,9 @@ For a reported visual defect, reproduce it in the same workspace, engine state a
 `make ui-web-lint` runs WebKit and Chromium at 320, 390, 800, 1024, 1199 and 1280 CSS pixels. Install the browsers once with `uv run playwright install chromium webkit`. Set `EVON_VISUAL_EVIDENCE` to a directory to retain the screenshots. On macOS, `make ui-lint` also opens a real AppKit window and exercises its title bar at two widths. Required pull request checks run both parts.
 
 The release gallery records the signed image digest, measured Model setup geometry and Settings appearance. Releases after 0.2.1 also record the unchecked Q4 row at 1199 CSS pixels from the signed client. Opening the screenshots catches aesthetic issues that fit inside otherwise valid bounds. Daily interface fixes use the signed usability qualification described in [the release rules](../AGENTS.md).
+
+### Qualifying a Mac with 16 GB total
+
+Start the signed installer on the system under test. In **Server → Model setup**, record the detected installed memory, the recommended model, the engine limit, the SSD weight size and the memory left for macOS and apps. Run the [disk-backed model and Work check](../docs/model-setup.md) with the pinned IQ1_S files. Keep the per-call status, both Work turn times, peak API and worker resident memory and the system swap samples.
+
+The qualification record names the exact installer and identifies a physical Mac, a macOS guest or a larger Mac with an engine limit. When publishing a whole-system 16 GB result, attach the measured report and setup capture to the release gallery. The publisher verifies their digests. A physical hardware claim also requires the nonvirtual hardware identifier from the machine that ran the checks.

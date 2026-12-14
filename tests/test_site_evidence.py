@@ -581,6 +581,98 @@ def test_memory_evidence_rejects_a_mislabeled_16gb_host(
         daily.check_daily(tmp_path, dict(tag="v0.5.0", paged_model=report))
 
 
+def test_whole_system_record_binds_the_machine_installer_and_work(tmp_path):
+    import release_qualification as daily
+
+    tag = "v0.5.0"
+    gallery = json.loads(
+        (gate.PUBLIC / "assets/releases" / tag / "capture.json").read_bytes()
+    )
+    release = dict(
+        tag=tag,
+        source=gallery["source"],
+        sha256=gallery["dmg_sha256"],
+        paged_model={
+            "model_revision": "a" * 40,
+            "files": [{"digest": "b" * 64, "size": 20 << 30}],
+        },
+    )
+    qualification = dict(
+        **release["paged_model"],
+        reader="test reader",
+        variant="GGUF UD-IQ1_S",
+        budget_bytes=12 << 30,
+        memory=dict(
+            limit_bytes=12 << 30, peak_resident_bytes=10 << 30, blocked=False
+        ),
+        result=dict(
+            text="42",
+            tool_requests=2,
+            agent="Verified tool, status and receipt",
+            profile={"kernel": "test reader"},
+        ),
+        passed=True,
+        context=16384,
+        slots=1,
+        model_identifier="VirtualMac2,1",
+        virtual_mac=True,
+        physical_16gb=False,
+        work=gallery["checks"]["paged_work"],
+    )
+    host = qualification["host"] = {"ram_bytes": 16 << 30}
+    report = dict(
+        tag=tag,
+        source=release["source"],
+        image_sha256=release["sha256"],
+        qualification=qualification,
+        wizard=dict(
+            host=host,
+            passed=True,
+            stage="Engine ready",
+            used_recommended_profile=True,
+            result=qualification["result"],
+        ),
+        setup=dict(
+            host=host,
+            variant=qualification["variant"],
+            recommended=qualification["variant"],
+            engine_limit_bytes=12 << 30,
+            available_to_system=4 << 30,
+            disk_weight_bytes=20 << 30,
+            slots=1,
+            context=16384,
+            paged_reader=True,
+            blocks=[],
+        ),
+    )
+    entry = release["whole_machine_16gb"] = {"system": "macOS guest"}
+    path = tmp_path / daily.receipt_files(release)["small_mac_sha256"]
+    path.parent.mkdir(parents=True)
+
+    def write_record():
+        path.write_text(json.dumps(report))
+        entry["report_sha256"] = daily.sha256(path)
+
+    write_record()
+    daily.check_whole_machine(tmp_path, release)
+    entry["system"] = "physical Mac"
+    with pytest.raises(ValueError, match="virtualization label"):
+        daily.check_whole_machine(tmp_path, release)
+    entry["system"] = "macOS guest"
+    host["ram_bytes"] = 96 << 30
+    write_record()
+    with pytest.raises(ValueError, match="hardware"):
+        daily.check_whole_machine(tmp_path, release)
+    host["ram_bytes"] = 16 << 30
+    qualification["work"]["calls"][0]["status"] = 499
+    write_record()
+    with pytest.raises(ValueError, match="Work session"):
+        daily.check_whole_machine(tmp_path, release)
+    path.write_bytes(b"{}")
+    with pytest.raises(ValueError, match="report changed"):
+        daily.check_whole_machine(tmp_path, release)
+
+
 def test_daily_download_and_dated_measurements_stay_distinct(
     tmp_path, monkeypatch
 ):
