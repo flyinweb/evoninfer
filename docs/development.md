@@ -52,7 +52,7 @@ The browser suite accepts `CHROMIUM_PATH` for an existing local browser. The liv
 | `serve --prefix-first-tokens` / `NANO_PREFIX_FIRST_TOKENS` | 2,048 | First exact prefix checkpoint. Choose 256, 512, 1,024 or 2,048 tokens. Later checkpoints fall on multiples of 2,048. |
 | `NANO_PREFIX_DISK_MIB` | 12,288 | APFS prefix budget, 0 disables the disk tier, maximum 65,536 MiB |
 | `serve --slots` | 8 | Maximum resident conversation owners, within native headroom |
-| `serve --context` / `--max-tokens` | 16,384 / 4,096 | Context and output caps |
+| `serve --context` / `--max-tokens` | 16,384, 32,768 or 65,536 / 4,096 | Hardware- and budget-dependent context, with a separate output cap. [Context sizing](operator-guide.md#set-a-memory-budget) |
 | `console --allow-code-tests` | Off | Authorize bundled code grading for the session |
 
 ## Portable engine distribution

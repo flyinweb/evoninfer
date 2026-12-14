@@ -169,7 +169,9 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
     from evoninfer.bot_gateway import BotGateway
     from evoninfer.config import MODEL
 
-    gateway = BotGateway(system.studio.connection, MODEL, maximum=1024)
+    gateway = BotGateway(
+        system.studio.connection, MODEL, maximum=1024, context=8192
+    )
     sent = []
     budget_error = "prompt plus reserved committed output exceeds context"
 
@@ -218,6 +220,23 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
             budget_error = "invalid template"
             assert client.post(url, json=body).status_code == 400
             assert sent == [1024] and not system.backend.entered.is_set()
+            from evoninfer.vendor.qwen4_adapter import ContextLengthExceeded
+
+            def input_overflow(body):
+                sent.append(body["max_tokens"])
+                raise ContextLengthExceeded(8192, 12112, body["max_tokens"])
+
+            monkeypatch.setattr(system.backend, "prepare", input_overflow)
+            sent.clear()
+            response = client.post(url, json=body)
+            assert response.status_code == 400 and sent == [1024]
+            error = response.json()["error"]
+            assert error["code"] == "context_length_exceeded"
+            assert (
+                "12112" in error["message"]
+                and "Workspace essentials" in error["message"]
+            )
+            assert "Save and restart" in error["message"]
             assert (
                 client.post(
                     url, json={**body, "tools": ["malformed"]}
@@ -287,6 +306,7 @@ def test_harness_reads_workspace_and_restores_thread(
     pytest.importorskip("aiohttp")
     if executable() is None:
         pytest.skip("Install the Bot extra")
+    monkeypatch.setattr(system.backend, "context", 8192)
     receipt = "ev-" + os.urandom(5).hex()
     (tmp_path / "receipt.txt").write_text(receipt)
     execute = system.backend.execute
@@ -297,6 +317,8 @@ def test_harness_reads_workspace_and_restores_thread(
         result = execute(body)
         if not body.get("tools"):
             return result
+        names = {tool["function"]["name"] for tool in body["tools"]}
+        assert "read" in names and "bash" not in names
         budgets.append(body["max_tokens"])
         seen = [
             m.get("content", "")

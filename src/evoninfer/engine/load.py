@@ -39,12 +39,15 @@ def create(context, maximum, effort, slots, use_draft=True):
         raise ValueError(
             "Install inference dependencies with uv sync --extra inference"
         ) from exc
+    # The native target-only path exposes one resident sequence. Its checkpoint
+    # snapshots and extra sequences require paired target and DFlash2 state.
+    resident_slots = slots if use_draft else 1
     os.environ.update(
         HF_HUB_OFFLINE="1",
         TOKENIZERS_PARALLELISM="false",
         NANO_FUSED_RUNTIME="1",
-        NANO_SESSION_SLOTS=str(slots),
-        NANO_PREFIX_CACHE="1",
+        NANO_SESSION_SLOTS=str(resident_slots),
+        NANO_PREFIX_CACHE="1" if use_draft else "0",
     )
     os.environ.setdefault("NANO_DFLASH_FIRST_TOOL_EXACT", "1")
     if not getattr(protocol.protocol, "_evoninfer_normalized", False):
@@ -62,10 +65,12 @@ def create(context, maximum, effort, slots, use_draft=True):
         binary, target, context, knobs=config.DATA / "qwen4.json", draft=draft
     )
     eos = data.get("eos_token_id", text.get("eos_token_id", [248046, 248044]))
-    factory = partial(backend.LocalBackend, reasoning_effort=effort)
+    factory = partial(
+        backend.LocalBackend, reasoning_effort=effort, use_draft=use_draft
+    )
     return sessions.ConversationPool(
         factory,
-        slots,
+        resident_slots,
         tokenizer,
         command,
         context,
