@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.3.1 · 2026-12-14
+
+- Workspace essentials is the initial preset for new Qwen tasks below 32,768 tokens. It supports conversation and local text file reads, searches and edits.
+- Q4 target-only serving now uses the native operations available without draft weights, including across consecutive tool calls.
+- On eligible Apple silicon Macs, automatic setup chooses 32,768 or 65,536 tokens according to physical memory and configured budgets. Saved choices remain available.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.3.1/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.3.1)
+
 ## v0.3.0 · 2026-12-12
 
 - Open the server icon in the macOS menu bar to start or stop local inference and inspect live usage.
