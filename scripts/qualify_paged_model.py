@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import secrets
 import subprocess
 import tempfile
 from datetime import UTC, datetime
@@ -124,6 +125,54 @@ def qualify(engine, library):
     return record
 
 
+def qualify_work(engine, library, chromium=None):
+    """Grade the bundled Work conversation without loading the Q4 reference profile."""
+    from capture_mac_release import check_small_window
+
+    before = hardware.sample()
+    with tempfile.TemporaryDirectory(prefix="evon-small-mac-work-") as temp:
+        folder = Path(temp)
+        workspace = folder / "Work"
+        workspace.mkdir()
+        receipt = "EV-" + secrets.token_hex(6).upper()
+        (workspace / "release.txt").write_text(
+            "Verification receipt: " + receipt
+        )
+        result = check_small_window(
+            engine,
+            folder / "state",
+            library,
+            library,
+            workspace,
+            receipt,
+            paged_library=library,
+            chromium=chromium,
+            turn_timeout_s=1100,
+        )
+    calls = result["calls"]
+    if (
+        len(calls) < 3
+        or not any(call.get("finish") == "tool_calls" for call in calls)
+        or any(call.get("status") != 200 for call in calls)
+    ):
+        raise ValueError(
+            "Work did not complete its greeting and graded file read."
+        )
+    stats = (
+        "sampled_at",
+        "ram_bytes",
+        "pressure",
+        "swap_used_bytes",
+        "compressed_bytes",
+    )
+    for label, sample in (
+        ("system_before", before),
+        ("system_after", hardware.sample()),
+    ):
+        result[label] = {key: sample[key] for key in stats if key in sample}
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -139,8 +188,30 @@ if __name__ == "__main__":
         help="Snapshot root containing UD-IQ1_S",
     )
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument(
+        "--with-work",
+        action="store_true",
+        help="Also open normal Work, ask a question and verify a fresh file receipt",
+    )
+    parser.add_argument(
+        "--chromium",
+        type=Path,
+        help="Use this Chromium executable for the Work check (default: Playwright WebKit)",
+    )
     args = parser.parse_args()
-    evidence = qualify(args.engine.resolve(), args.library.resolve())
+    if args.chromium and not args.with_work:
+        parser.error("--chromium requires --with-work")
+    engine = args.engine.resolve()
+    library = args.library.resolve()
+    evidence = qualify(engine, library)
+    if args.with_work and evidence["passed"]:
+        from playwright.sync_api import Error
+
+        try:
+            evidence["work"] = qualify_work(engine, library, args.chromium)
+        except (Error, OSError, ValueError, RuntimeError) as error:
+            evidence["passed"] = False
+            evidence["error"] = str(error)
     args.output.write_text(json.dumps(evidence, indent=2) + "\n")
     if not evidence["passed"]:
         raise SystemExit(evidence.get("error") or evidence["memory_error"])

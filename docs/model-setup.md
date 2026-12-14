@@ -16,7 +16,7 @@ On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF 
 
 The native worker can serve the pinned MLX Q4 target. DFlash2 is optional. Choose a workload preset or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
 
-Standard Q4 Metal is the automatic kernel. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
+Automatic selects the bundled disk-backed CPU reader for IQ1_S and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
 
 ## Review storage and memory
 
@@ -27,6 +27,19 @@ The review shows remaining model network bytes, installation storage allowance, 
 Local chat, workspace file tools, tracing and bundled tests use the installed runtimes and local files. Web searches, remote connectors and optional tools such as the upstream Office kit need their own service or resources. [Harness optional resources](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk-runtime/README.md)
 
 The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,384 tokens with up to eight slots. A different context, draft, workload or precision can change that peak. The native n-gram tables retain their resident mapping. SSD row caching and local Q3/Q6/Q8 execution remain qualification work. [Precision evidence and Mac coverage](qwen4-precision.md)
+
+### Verify a 16 GB Mac from a source checkout
+
+The setup wizard includes a streaming and tool check. Maintainers can also test the installed application's Work interface with the same disk-backed model. Stop the local Server first to release its model lease. Set the library path to the folder containing `UD-IQ1_S`. The first command provisions the test browser and requires a connection. Once the weights and test dependencies are installed, the check runs locally.
+
+```sh
+uv run --locked playwright install webkit
+uv run --locked python scripts/qualify_paged_model.py \
+  --engine /Applications/EvonWork.app/Contents/Resources/local-engine \
+  --library "/path/to/the/model/library" --with-work --output small-mac.json
+```
+
+The report includes installed memory, virtualization status, the engine limit, peak resident memory and system swap samples. Work must answer a greeting and read a newly generated value from its workspace in the same conversation. A larger Mac running with a 12 GiB engine limit is recorded with its actual installed memory.
 
 ## Run and resume
 

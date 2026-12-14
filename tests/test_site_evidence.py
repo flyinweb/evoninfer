@@ -15,6 +15,30 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
 
 
+def test_browser_qualification_counts_form_submissions_and_allows_repeated_reads():
+    from urllib.error import HTTPError
+    from urllib.request import ProxyHandler, build_opener
+
+    from check_work_automation import local_form
+
+    client = build_opener(ProxyHandler({}))
+    with local_form() as (origin, receipt, submissions):
+        with pytest.raises(HTTPError, match="404"):
+            client.open(origin + "/receipt")
+        with pytest.raises(HTTPError, match="400"):
+            client.open(origin + "/verify", data=b"code=RED")
+        assert submissions == []
+        with client.open(origin + "/verify", data=b"code=GREEN") as first:
+            assert receipt in first.read().decode()
+        for _ in range(2):
+            with client.open(origin + "/receipt") as read:
+                assert receipt in read.read().decode()
+        assert len(submissions) == 1
+        with client.open(origin + "/verify", data=b"code=GREEN") as second:
+            assert second.status == 200
+        assert len(submissions) == 2
+
+
 def test_promotion_waits_for_the_public_release_list_without_accepting_stale_data():
     from publish_mac_site import wait_for_public_listing
 
@@ -532,6 +556,29 @@ def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
             original[0]["runbook_sha256"],
             True,
         )
+
+
+@pytest.mark.parametrize(
+    ("gib", "guest", "physical", "identifier"),
+    [
+        (96, False, True, "Mac14,5"),
+        (16, True, True, "VirtualMac2,1"),
+        (16, False, True, "VirtualMac2,1"),
+    ],
+)
+def test_memory_evidence_rejects_a_mislabeled_16gb_host(
+    tmp_path, gib, guest, physical, identifier
+):
+    import release_qualification as daily
+
+    report = dict(
+        host={"ram_bytes": gib << 30},
+        virtual_mac=guest,
+        physical_16gb=physical,
+        model_identifier=identifier,
+    )
+    with pytest.raises(ValueError, match="physical 16 GB Mac"):
+        daily.check_daily(tmp_path, dict(tag="v0.5.0", paged_model=report))
 
 
 def test_daily_download_and_dated_measurements_stay_distinct(

@@ -8,13 +8,15 @@ Run the planner from the source checkout. It works offline and reads pinned file
 
 ```sh
 uv run --locked evoninfer models precisions
+uv run --locked evoninfer models precisions --ram-gib 16
 uv run --locked evoninfer models precisions --ram-gib 32
 uv run --locked evoninfer models precisions --ram-gib 64 --total-mib 40960 --json
 ```
 
 | Representation | Weight files only | Product status |
 | --- | ---: | --- |
-| GGUF UD-IQ1_S / UD-IQ2_XXS / Q2_K | 19.81 / 21.79 / 25.95 GiB | Separate GGUF candidates with different per-tensor policies |
+| GGUF UD-IQ1_S | 19.81 GiB | The disk-backed CPU reader in EvonWork 0.5.0 starts with a 12 GiB engine limit on a 16 GB Mac. |
+| GGUF UD-IQ2_XXS / Q2_K | 21.79 / 25.95 GiB | Downloadable packages with separate per-tensor policies. |
 | MLX affine Q3, text only / with vision | 22.65 / 23.49 GiB | Candidate for memory-constrained Macs |
 | MLX affine Q4, text only / with vision | 29.11 / 29.95 GiB | The 29.95 GiB target is the qualified release representation |
 | GGUF UD-Q5_K_M | 39.47 GiB | Intermediate mixed-precision candidate |
@@ -27,7 +29,8 @@ Each entry totals the indicated weight shards at a specific revision. The origin
 
 | Target hardware | First configuration to qualify | Limiting measurement |
 | --- | --- | --- |
-| 8–24 GiB Apple silicon, including Air, mini and Neo configurations | An explicit remote connection can use the same Qwen4 today. Local experiments need partial weight residency or a more compact independently graded representation. | The default 6–18 GiB budgets are below every complete target in the catalog. Measure storage reads and p95 inter-token delay under sustained use. |
+| Below 16 GB total unified memory | Connect Work to an inference server. | The local disk-backed reader needs 12 GiB for the engine and at least 4 GiB for the rest of the Mac. |
+| 16–24 GiB Apple silicon | Select the disk-backed IQ1_S profile with one conversation, up to 16,384 tokens and target-only decoding. | Setup runs a streamed answer and a graded tool call. The release record includes measured memory and the host used. Long-running agent quality and latency need separate measurements on each Mac. |
 | 32–36 GiB Apple silicon | Q3 text, one slot, short context, target-only decoding first. Compare against Q4 with exact lookup-table paging. | At 32 GiB, Q3 text leaves 1.35 GiB under the default budget. Reserving the draft's weight bytes leaves 0.61 GiB for every other allocation. |
 | 48–64 GiB Apple silicon | Q4 text with one slot. Increase context and then slots independently. Trial DFlash2 once the target-only workload fits. | Record cold-load peak, verified tool completions per minute and system swap growth. The 96 GiB machine reached 61.08 GiB in its serving profile. |
 | 96 GiB Max and larger Max or Ultra systems | Keep Q4 + DFlash2 as the control. Compare Q6 and Q8 at matched context, concurrency and reasoning effort. | Q8 plus the same draft files would occupy 56.51 GiB. Workspace needs and draft acceptance require new measurements for each precision. |

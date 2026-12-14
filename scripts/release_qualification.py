@@ -138,6 +138,23 @@ def check_daily(public, release, *, root=None):
         paged = release.get("paged_model", {})
         guard = paged.get("memory", {})
         answered = paged.get("result", {})
+        installed = paged.get("host", {}).get("ram_bytes")
+        guest = paged.get("virtual_mac")
+        physical_16gb = paged.get("physical_16gb")
+        if (
+            type(installed) is not int
+            or installed < 16 << 30
+            or type(guest) is not bool
+            or type(physical_16gb) is not bool
+            or (physical_16gb and (installed != 16 << 30 or guest))
+            or (
+                paged.get("model_identifier", "").startswith("VirtualMac")
+                and not guest
+            )
+        ):
+            raise ValueError(
+                "Record the installed memory and distinguish a physical 16 GB Mac from a capped host or guest"
+            )
         if not (
             paged.get("passed") is True
             and paged.get("budget_bytes") == 12 << 30

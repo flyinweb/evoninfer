@@ -15,7 +15,7 @@ The December 9, 2026 snapshot of EvonInfer 0.1.0 includes the native local engin
 
 The Preview 1 disk image targets Apple silicon on macOS 15 and later. EvonBot, the Metal worker, the Python interpreter, tokenizer and code grader are included. Only model weights are downloaded during setup. You can also select complete local snapshots. Model capacity depends on the weights, context and available unified memory.
 
-## Choose how to run EvonInfer
+### Components in the 0.1.0 preview
 
 | Component | Hardware and OS | Qualification |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ The app bundle and the main executable inside the disk image both report macOS 1
 
 The DeepSeek Harness runtime wheel bundled with EvonBot targets macOS 14 or later on Apple silicon. Its main standalone binary declares a 13.5 deployment target. Use the wheel's supported target when planning an installation. The full EvonBot and EvonInfer integration has been exercised on the reference Mac. Web source installs without the optional runtime can use the EvonInfer workspace.
 
-## Size a local inference host
+## Size a Q4 Metal host
 
 The table below covers the shipped Q4 target and DFlash2. The source checkout also includes an offline planner for other precisions of the same 35B model, a baseline arm64 build option and measured expert-projection errors. [Precision variants and hardware qualification order](qwen4-precision.md)
 
@@ -36,7 +36,7 @@ The target has seven weight shards totaling 32,154,957,785 bytes. The draft adds
 
 | Unified memory | Default engine budget | Guidance for the pinned model |
 | --- | ---: | --- |
-| 8–36 GiB | 6–27 GiB | The default budget is smaller than the weight files alone. Use EvonWork with a separate inference server. |
+| 8–36 GiB | 6–27 GiB | The Q4 files exceed the default budget. From 16 GB, choose the disk-backed IQ1_S profile for local inference, or connect Work to a Q4 server. |
 | 48 GiB | 36 GiB | Fits the weight-file size check on paper. A local generation workload on this configuration has yet to pass qualification. |
 | 64 GiB | 48 GiB | Below the 61.08 GiB reference peak. A short-context, single-slot run would be a useful next hardware test. |
 | 96 GiB | 72 GiB | Qualified on the 38-core M2 Max. The recorded serving configuration used a 16,384-token context and up to eight conversation slots, subject to memory headroom. |

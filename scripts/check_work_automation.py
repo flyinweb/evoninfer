@@ -19,16 +19,33 @@ def local_form():
     submissions = []
 
     class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length", "0"))
+            if (
+                self.path != "/verify"
+                or size != len(b"code=GREEN")
+                or self.rfile.read(size) != b"code=GREEN"
+            ):
+                self.send_error(400)
+                return
+            submissions.append(self.path)
+            self.send_response(303)
+            self.send_header("Location", "/receipt")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
         def do_GET(self):
-            if self.path == "/verify?code=GREEN":
-                submissions.append(self.path)
+            if self.path == "/receipt" and submissions:
                 body = f"<h1>Verification receipt {marker}</h1>"
-            else:
+            elif self.path == "/":
                 body = (
-                    '<title>Local form</title><form action="/verify">'
+                    '<title>Local form</title><form method="post" action="/verify">'
                     '<label>Code <input name="code"></label>'
                     "<button>Show receipt</button></form>"
                 )
+            else:
+                self.send_error(404)
+                return
             content = body.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -49,7 +66,7 @@ def local_form():
             thread.join()
 
 
-def browser_dialog(agent, *, ordinary=True):
+def browser_dialog(agent, *, ordinary=True, timeout_s=120):
     """Ask local Qwen to submit a form, review the exact origin and grade its reply."""
     chooser = agent.get_by_title("Choose the agent preset for your new task")
     if not ordinary:
@@ -67,17 +84,19 @@ def browser_dialog(agent, *, ordinary=True):
         # Consent is valid only for this run's disposable loopback origin.
         expect(
             agent.get_by_text("on " + url + "?", exact=False).last
-        ).to_be_visible(timeout=90000)
+        ).to_be_visible(timeout=timeout_s * 1000)
         agent.get_by_role("button", name="Allow once", exact=True).click()
         agent.locator('[data-turn-tail="1"][data-actions-reveal]').wait_for(
-            timeout=120000
+            timeout=timeout_s * 1000
         )
         replies = agent.locator(
             '[data-chat-turn="1"][data-chat-flow-kind="assistant-step"]'
         ).all_inner_texts()
-        if marker not in " ".join(replies) or len(submissions) != 1:
+        answer = " ".join(replies)
+        if marker not in answer or len(submissions) != 1:
             raise ValueError(
-                "Work must return the receipt after exactly one submission"
+                f"The local form received {len(submissions)} valid submissions. "
+                f"Expected one and receipt {marker}. Work replied: {answer[-600:]}"
             )
         return {
             "preset": preset,
@@ -87,7 +106,7 @@ def browser_dialog(agent, *, ordinary=True):
         }
 
 
-def native_dialog(agent, home, harness):
+def native_dialog(agent, home, harness, *, timeout_s=150):
     """Prove that a normal conversation actually used the signed helper."""
     agent.get_by_text("New Session", exact=True).first.click()
     chooser = agent.get_by_title("Choose the agent preset for your new task")
@@ -99,7 +118,7 @@ def native_dialog(agent, home, harness):
     )
     editor.press("Enter")
     agent.locator('[data-turn-tail="1"][data-actions-reveal]').wait_for(
-        timeout=150000
+        timeout=timeout_s * 1000
     )
     for ledger in home.rglob("session.v4.jsonl.zstd"):
         raw = subprocess.check_output(

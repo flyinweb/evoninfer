@@ -117,6 +117,8 @@ def check_small_window(
     automation=None,
     ordinary=True,
     paged_library=None,
+    chromium=None,
+    turn_timeout_s=None,
 ):
     """Exercise ordinary Work with the 8K Metal or disk-backed local model."""
     home.mkdir()
@@ -147,7 +149,11 @@ def check_small_window(
                 "The signed engine did not start in the requested target-only profile"
             )
         connection.request("/nano/tracing", "PUT", {"enabled": True})
-        browser = pw.webkit.launch()
+        browser = (
+            pw.chromium.launch(executable_path=str(chromium))
+            if chromium
+            else pw.webkit.launch()
+        )
         page = browser.new_page(locale="en-US")
         agent = open_workspace(page, ticket, folder)
         expect(
@@ -158,12 +164,20 @@ def check_small_window(
             agent.locator("[contenteditable=true]").first,
             "small-window",
             receipt,
-            turn_timeout_s=600 if paged_library else 180,
+            turn_timeout_s=turn_timeout_s or (600 if paged_library else 180),
         )
         calls = [
             {
                 key: row[key]
-                for key in ("status", "input_tokens", "output_tokens", "finish")
+                for key in (
+                    "status",
+                    "input_tokens",
+                    "output_tokens",
+                    "finish",
+                    "tool_count",
+                    "error",
+                )
+                if key in row
             }
             for row in reversed(connection.request("/nano/traces")["items"])
             if row["route"] == "/v1/chat/completions"

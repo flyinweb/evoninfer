@@ -1,13 +1,12 @@
 # Operating EvonInfer
 
-
 ## Set up a Mac with 16 GB of total memory
 
 Open **Server → Model setup** and review the detected Mac, the engine limit and the amount left for macOS. On Apple silicon with the bundled disk-backed reader, choose **GGUF UD-IQ1_S**, **Prepare and start**, **Automatic**, and one conversation. An engine budget of zero uses the hardware default. On a 16 GB Mac that is **12 GiB for the engine and 4 GiB for macOS and other applications**. The profile supports up to 16,384 context tokens.
 
 The two pinned weight files use **19.81 GiB of storage**. The CPU maps the quantized weights and loads rows of the large per-layer tables on demand from the local SSD. This profile uses target-only decoding. The wizard verifies a complete streamed answer and a fresh graded tool result before marking the engine ready. Precision and SSD speed affect results on larger tasks. The memory limit covers both the API and worker, including resident mapped pages.
 
-The CPU reader requires macOS 13.3 or later on Apple silicon. Computer use requires macOS 14.0 or later. The private Lightpanda browser requires macOS 15.8.3 or later. Each supported plugin appears in ordinary Work conversations.
+The complete Mac installer requires Apple silicon and macOS 15 or later. The standalone CPU reader runs from macOS 13.3. Computer use requires macOS 14.0 or later. The private Lightpanda browser requires macOS 15.8.3 or later. Each supported plugin appears in ordinary Work conversations.
 
 
 ## Move between Work and Server
@@ -37,7 +36,7 @@ Open the macOS client or run `evoninfer console` for the same workspace in a bro
 
 Use **Server → Model setup** for a local model or **Server → Connection** for an existing endpoint. Select **Work**, choose an existing working folder or leave the field empty for a private one, then select **Open workspace**. The first launch introduces EvonBot’s file access and preview status. A DeepSeek account and global Node installation are optional when using EvonInfer's inference connection.
 
-Start a **New Session** and enter your message. For the bundled Qwen model, Work chooses **Workspace essentials** below 32,768 tokens and **Standard mode** at larger windows. Essentials supports chat and workspace file reads, searches and edits. Choose **Standard mode** for shell commands and the full tool catalog, or **Chat** for conversation. You can choose a preset before the first message. Saved threads keep their preset.
+Start a **New Session** and enter your message. For the bundled Qwen model, Work chooses **Workspace essentials** below 32,768 tokens and **Standard mode** at larger windows. Essentials supports chat, workspace file operations and the available Browser use and Computer use plugins. Choose **Standard mode** for shell commands and the full tool catalog, or **Chat** for conversation. You can choose a preset before the first message. Saved threads keep their preset.
 
 Ask about a file in the chosen folder and follow up in the same thread. Expand the completed step to inspect the tool result, or switch to **Trajectory**. Use the EvonBot sidebar to reopen conversations, add workspaces, manage plugins and open automation tasks. **Workspace Write** applies the upstream approval policy. Review requested actions in the agent UI. Starting an upstream plugin or enabling another provider can require its own credentials or dependencies.
 

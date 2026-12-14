@@ -105,7 +105,7 @@ def local(root, record, home, article):
             and 0 < paged.get("peak_resident_bytes", 0) <= 12 << 30
             and len(paged.get("turn_seconds", [])) == 2
             and len(calls) >= 3
-            and any(call["finish"] == "tool_calls" for call in calls)
+            and any(call.get("finish") == "tool_calls" for call in calls)
             and all(call["status"] == 200 for call in calls)
         ):
             raise ValueError(
@@ -122,7 +122,7 @@ def local(root, record, home, article):
             and small.get("answered_greeting") is True
             and small.get("verified_workspace_file") is True
             and len(calls) >= 3
-            and any(c["finish"] == "tool_calls" for c in calls)
+            and any(c.get("finish") == "tool_calls" for c in calls)
             and all(
                 c["status"] == 200
                 and 0 < c["input_tokens"]
