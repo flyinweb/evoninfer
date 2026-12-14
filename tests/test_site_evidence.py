@@ -655,6 +655,13 @@ def test_whole_system_record_binds_the_machine_installer_and_work(tmp_path):
 
     write_record()
     daily.check_whole_machine(tmp_path, release)
+    entry["ready_image_sha256"] = "0" * 64
+    ready = tmp_path / daily.receipt_files(release)["small_mac_ready_sha256"]
+    ready.write_bytes(b"changed capture")
+    with pytest.raises(ValueError, match="setup-16gb-ready.png"):
+        daily.check_whole_machine(tmp_path, release)
+    entry["ready_image_sha256"] = daily.sha256(ready)
+    daily.check_whole_machine(tmp_path, release)
     entry["system"] = "physical Mac"
     with pytest.raises(ValueError, match="virtualization label"):
         daily.check_whole_machine(tmp_path, release)

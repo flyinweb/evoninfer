@@ -514,6 +514,51 @@ def test_branding_is_limited_to_the_shipped_framework_ui():
     assert modules(transcript) == transcript
 
 
+def test_local_work_uses_its_socket_when_the_browser_reports_offline():
+    from evoninfer import bot_brand
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("This browser module check uses Node.js")
+    watch = (
+        b"function watchBrowserNetwork(controller){"
+        b"controller.setNetworkAvailable(window.navigator.onLine);"
+        b"return()=>{}}"
+    )
+    header = b"window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-connection`,"
+    module = (
+        header + b"factory:()=>{" + watch + b";return watchBrowserNetwork}});"
+    )
+    unrelated = module.replace(
+        b"@deepseek-ai/dsh-client-connection", b"external"
+    )
+    adapted = bot_brand.modules(module + b"\n" + unrelated)
+    assert adapted.endswith(unrelated)
+    assert bot_brand.modules(adapted) == adapted
+    script = (
+        b"""
+        let watch;
+        globalThis.window = {navigator: {onLine: false}, __ModuleLoader__: {
+          load(module) {
+            if (module.id === '@deepseek-ai/dsh-client-connection') watch = module.factory();
+          }
+        }};
+    """
+        + adapted
+        + b"""
+        for (const [hostname, expected] of [
+          ['localhost', true], ['127.0.0.1', true], ['[::1]', true], ['example.org', false],
+        ]) {
+          globalThis.location = {hostname};
+          let available;
+          watch({setNetworkAvailable(value) { available = value; }})();
+          if (available !== expected) process.exit(1);
+        }
+    """
+    )
+    subprocess.run([node], input=script, check=True)
+
+
 @pytest.mark.parametrize("disk_backed", [False, True])
 def test_work_tools_use_the_ordinary_small_window_preset(tmp_path, disk_backed):
     from types import SimpleNamespace

@@ -9,6 +9,10 @@ from datetime import datetime, timedelta, timezone
 from desktop_download import digest as sha256
 
 PROTOCOL = "mac-usability-v1"
+SMALL_MAC_CAPTURES = {
+    "setup_image_sha256": ("small_mac_setup_sha256", "setup-16gb.png"),
+    "ready_image_sha256": ("small_mac_ready_sha256", "setup-16gb-ready.png"),
+}
 KERNEL_INPUTS = (
     "native/nanoattention/src",
     "native/nanoattention/include",
@@ -101,8 +105,9 @@ def receipt_files(release):
     if "whole_machine_16gb" in release:
         folder = f"assets/releases/{tag}"
         files["small_mac_sha256"] = f"{folder}/macos-16gb.json"
-        if "setup_image_sha256" in release["whole_machine_16gb"]:
-            files["small_mac_setup_sha256"] = f"{folder}/setup-16gb.png"
+        for field, (receipt, name) in SMALL_MAC_CAPTURES.items():
+            if field in release["whole_machine_16gb"]:
+                files[receipt] = f"{folder}/{name}"
     return files
 
 
@@ -134,12 +139,9 @@ def check_whole_machine(public, release):
     path = public / files["small_mac_sha256"]
     if sha256(path) != entry.get("report_sha256"):
         raise ValueError("The 16 GB Mac qualification report changed")
-    if (
-        "setup_image_sha256" in entry
-        and sha256(public / files["small_mac_setup_sha256"])
-        != entry["setup_image_sha256"]
-    ):
-        raise ValueError("The 16 GB Mac setup screenshot changed")
+    for field, (receipt, name) in SMALL_MAC_CAPTURES.items():
+        if field in entry and sha256(public / files[receipt]) != entry[field]:
+            raise ValueError(f"The 16 GB Mac capture {name} changed")
     report = json.loads(path.read_bytes())
     run = report["qualification"]
     host = run["host"]
