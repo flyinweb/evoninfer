@@ -25,7 +25,7 @@ from console_layout import (
 )
 from measure_release_site import mounted, serving, utc
 from playwright.sync_api import expect, sync_playwright
-from release_qualification import sha256
+from release_qualification import sha256, version
 from release_surfaces import layout_roles
 from verify_bot import check_conversation
 
@@ -89,6 +89,76 @@ def activate(button):
     button.press("Enter")
 
 
+def open_workspace(page, ticket, folder):
+    """Open the bundled Work interface through its normal first-run controls."""
+    page.set_default_timeout(45000)
+    page.goto(ticket)
+    page.get_by_label("Working folder", exact=True).fill(str(folder))
+    activate(page.get_by_role("button", name="Open workspace", exact=True))
+    agent = page.frame_locator("#bot-client").frame_locator("iframe")
+    activate(agent.get_by_role("button", name="Continue", exact=True))
+    return agent
+
+
+def check_small_window(engine, home, target, draft, folder, receipt):
+    """Exercise the legacy 8K configuration with target-only Qwen and real file tools."""
+    home.mkdir()
+    options = (
+        "--context",
+        "8192",
+        "--max-tokens",
+        "4096",
+        "--slots",
+        "4",
+        "--no-draft",
+    )
+    with (
+        serving(engine, target, draft, home, options) as connection,
+        console(engine, home, connection) as ticket,
+        sync_playwright() as pw,
+    ):
+        profile = connection.request("/nano/diagnostics")["engine_profile"]
+        if (profile["context"], profile["max_tokens"], profile["dflash"]) != (
+            8192,
+            4096,
+            False,
+        ):
+            raise ValueError(
+                "The signed engine did not start in the requested 8K target-only profile"
+            )
+        connection.request("/nano/tracing", "PUT", {"enabled": True})
+        browser = pw.webkit.launch()
+        page = browser.new_page(locale="en-US")
+        agent = open_workspace(page, ticket, folder)
+        expect(
+            agent.get_by_title("Choose the agent preset for your new task")
+        ).to_have_text("Workspace essentials")
+        check_conversation(
+            agent,
+            agent.locator("[contenteditable=true]").first,
+            "small-window",
+            receipt,
+        )
+        calls = [
+            {
+                key: row[key]
+                for key in ("status", "input_tokens", "output_tokens", "finish")
+            }
+            for row in reversed(connection.request("/nano/traces")["items"])
+            if row["route"] == "/v1/chat/completions"
+        ]
+        browser.close()
+        return {
+            "context": profile["context"],
+            "maximum_output": profile["max_tokens"],
+            "dflash": profile["dflash"],
+            "preset": "Workspace essentials",
+            "answered_greeting": True,
+            "verified_workspace_file": True,
+            "calls": calls,
+        }
+
+
 def capture(image, tag, target, draft, dest):
     """Write screenshots only after a live file read, owner restart and key usage."""
     with (
@@ -147,22 +217,7 @@ def capture(image, tag, target, draft, dest):
                         color_scheme="dark",
                         reduced_motion="reduce",
                     )
-                    page.set_default_timeout(45000)
-                    page.goto(ticket)
-                    page.get_by_label("Working folder", exact=True).fill(
-                        str(folder)
-                    )
-                    activate(
-                        page.get_by_role(
-                            "button", name="Open workspace", exact=True
-                        )
-                    )
-                    agent = page.frame_locator("#bot-client").frame_locator(
-                        "iframe"
-                    )
-                    activate(
-                        agent.get_by_role("button", name="Continue", exact=True)
-                    )
+                    agent = open_workspace(page, ticket, folder)
                     check_conversation(
                         agent,
                         agent.locator("[contenteditable=true]").first,
@@ -277,6 +332,15 @@ def capture(image, tag, target, draft, dest):
                         check_settings(layout["settings"])
                         screen("settings")
                     browser.close()
+            if version(tag) >= version("v0.3.1"):
+                layout["small_window_work"] = check_small_window(
+                    engine,
+                    home / "small-window",
+                    target,
+                    draft,
+                    folder,
+                    receipt,
+                )
         dest.mkdir(exist_ok=True, parents=True)
         images = {}
         for path in sorted(output.glob("*.png")):

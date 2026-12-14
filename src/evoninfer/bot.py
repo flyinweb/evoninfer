@@ -18,12 +18,13 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from evoninfer import config
 from evoninfer.client import NoRedirect
 from evoninfer.http import RequestError
 
 VERSION = "0.2.2rc2"
 # An older live workspace can own the same library and model credential.
-WORKSPACE_PROTOCOL = 3
+WORKSPACE_PROTOCOL = 4
 LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 
 
@@ -50,9 +51,58 @@ def binding(token, address, key):
 
 def configure_model(gateway, model, context, maximum, documents):
     """Build a Cordis profile overlay consumed by the complete web application."""
-    return [
+    # Register this preset at every size so its saved sessions can be reopened
+    # after a model or window change. Only the default for new tasks changes.
+    essentials = {
+        "id": "evon-essentials",
+        "name": "Workspace essentials",
+        "description": "Chat, read, search and edit workspace files with a small context window.",
+        "order": 2,
+        "plugins": [
+            {
+                "name": "@deepseek-ai/dsh-persona",
+                "config": {
+                    "prefix": "You are EvonBot in Workspace essentials. Answer in the user's language. "
+                    "You can chat, read, search, write and edit text files in the workspace. "
+                    "Describe only tools available in this session. Shell commands and web tools "
+                    "require a new task in Standard mode."
+                },
+            },
+            {
+                "name": "@deepseek-ai/dsh-agent-instructions",
+                "config": {"maxBytes": 65536},
+            },
+            {
+                "name": "@deepseek-ai/dsh-tool-fs",
+                "config": {"readImage": False, "readMaxBytes": 4096},
+            },
+            {
+                "name": "@deepseek-ai/dsh-tool-fs-search",
+                "config": {"sampleOverCapGlobResults": False},
+            },
+            {
+                "name": "cordis:group",
+                "group": True,
+                "isolate": {"compaction": True},
+                "config": [
+                    {"name": "@deepseek-ai/dsh-compaction-basic"},
+                    {"name": "@deepseek-ai/dsh-command-compact"},
+                ],
+            },
+        ],
+    }
+    overlay = [
         {"id": "ui-brand-official", "disabled": True},
         {"insert": [{"id": "evonbot-ui", "name": "@evoninfer/evonbot-ui"}]},
+        {
+            "insert": [
+                {
+                    "id": "evonbot-essentials",
+                    "name": "@deepseek-ai/dsh-agent-preset",
+                    "config": essentials,
+                }
+            ]
+        },
         {
             "insert": [
                 {
@@ -118,11 +168,25 @@ def configure_model(gateway, model, context, maximum, documents):
         },
         {
             "id": "session-title-llm",
-            "config": {"maxOutputTokens": min(128, maximum)},
+            "config": {
+                "targetWords": 5,
+                "targetCjkCharacters": 10,
+                "maxInputBytes": 4096,
+                "maxOutputTokens": min(128, maximum),
+                "timeoutMs": 60000,
+            },
         },
         {"id": "locale", "config": {"preference": "en"}},
         {"id": "ui-theme", "config": {"preference": "dark"}},
     ]
+    if model == config.MODEL and context < config.STANDARD_BOT_CONTEXT:
+        overlay.append(
+            {
+                "id": "agent-preset-registry",
+                "config": {"default": "evon-essentials"},
+            }
+        )
+    return overlay
 
 
 class Bot:

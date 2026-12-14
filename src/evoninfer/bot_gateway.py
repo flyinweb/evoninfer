@@ -22,7 +22,7 @@ from aiohttp import (
 
 from evoninfer import bot_brand
 from evoninfer.bot import WORKSPACE_PROTOCOL, binding
-from evoninfer.config import validate_secret
+from evoninfer.config import STANDARD_BOT_CONTEXT, validate_secret
 
 LIMIT = 300 * 1024**2  # Matches the Harness document upload limit.
 STATIC = Path(__file__).parent / "static"
@@ -365,11 +365,15 @@ class BotGateway:
                         # pre-generation rejection is safe to replay.
                         try:
                             envelope = json.loads(detail)
-                            legacy_overflow = envelope["error"]["message"] == (
-                                "prompt plus reserved committed output exceeds context"
-                            )
+                            fault = envelope["error"]
+                            message = fault["message"]
+                            code = fault.get("code")
                         except (ValueError, KeyError, TypeError):
-                            legacy_overflow = False
+                            message, code = None, None
+                        legacy_overflow = (
+                            message
+                            == "prompt plus reserved committed output exceeds context"
+                        )
                         fields, budget = fitted
                         if legacy_overflow and budget > 1:
                             budget = max(1, budget // 4)
@@ -379,11 +383,24 @@ class BotGateway:
                                 payload, ensure_ascii=False
                             ).encode()
                             continue
-                        if legacy_overflow:
-                            envelope["error"].update(
+                        if legacy_overflow or (
+                            code == "context_length_exceeded"
+                            and isinstance(message, str)
+                        ):
+                            if legacy_overflow:
+                                message = "The prompt fills the engine context window."
+                            hint = (
+                                " For a new task, choose Workspace essentials or Chat."
+                                if self.context
+                                and self.context < STANDARD_BOT_CONTEXT
+                                else ""
+                            )
+                            fault.update(
                                 code="context_length_exceeded",
-                                message="The prompt fills the engine context window. "
-                                "Compact the thread or increase Context window in EvonInfer Settings.",
+                                message=message
+                                + hint
+                                + " To keep this conversation, increase Context window "
+                                "in Server > Settings > Engine, select Save and restart, then reopen Work.",
                             )
                             detail = json.dumps(envelope).encode()
                         response = web.Response(

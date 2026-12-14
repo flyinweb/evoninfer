@@ -53,14 +53,26 @@ def test_defaults_respect_the_mac_and_configured_budget(tmp_path, monkeypatch):
     )
     identity["ram_bytes"] = 48 * 2**30
     assert preferences.read(store)["profile"]["context"] == 16384
+    identity["ram_bytes"] = 64 * 2**30
+    assert preferences.read(store)["profile"]["context"] == 32768
+    assert (
+        preferences.launch(store, SimpleNamespace(metal_limit_mib=40000))[
+            "context"
+        ]
+        == 16384
+    )
+    assert (
+        preferences.launch(store, SimpleNamespace(context=8192))["context"]
+        == 8192
+    )
     profile = preferences.read(store)
-    profile["profile"]["context"] = 32768
+    profile["profile"]["context"] = 8192
     preferences.save(store, profile)
     assert (
         preferences.launch(store, SimpleNamespace(total_mib=32 * 1024))[
             "context"
         ]
-        == 32768
+        == 8192
     )
 
 

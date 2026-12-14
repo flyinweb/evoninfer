@@ -42,7 +42,8 @@ class LoggedSession(qwen4_adapter.NativeSession):
 class LocalBackend(qwen4_adapter.Qwen4Backend):
     """Prepare and verify proposals using the active conversation history."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, use_draft=True, **kwargs):
+        self.use_draft = use_draft
         kwargs.setdefault("worker_factory", LoggedSession)
         super().__init__(*args, **kwargs)
 
@@ -68,12 +69,16 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 payload, messages=[instruction, *payload["messages"]]
             )
         phase = False
-        proposals_enabled = os.environ.get("EVONINFER_REQUEST_PROPOSALS") == "1"
+        proposals_enabled = (
+            self.use_draft
+            and os.environ.get("EVONINFER_REQUEST_PROPOSALS") == "1"
+        )
         request_proposals = (
             proposals_enabled and json_output.greedy_tool_document(payload)
         )
         if (
-            isinstance(payload, dict)
+            self.use_draft
+            and isinstance(payload, dict)
             and payload.get("tools")
             and os.environ.get("NANO_FUSED_RUNTIME") == "1"
         ):
@@ -157,6 +162,13 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                         )
                     )
         plan = super().prepare(payload)
+        if not self.use_draft and any(
+            plan["decode_options"].get(k)
+            for k in ("verify_cap", "hint_width", "lookup_width")
+        ):
+            raise qwen4_adapter.AdapterError(
+                "Speculative decoding options require DFlash2."
+            )
         if request_proposals and not plan["decode_options"]:
             proposal = request_proposal(plan)
             if proposal:
@@ -240,7 +252,8 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             first = super().execute(plan)
         except NonFiniteGeneration:
             if (
-                self.closed
+                not self.use_draft
+                or self.closed
                 or plan.get("decode_options", {}).get("verify_cap") == 1
                 or (live is not None and live.published)
             ):

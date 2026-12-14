@@ -89,6 +89,29 @@ def local(root, record, home, article):
             "Release screenshots belong to a different signed installer"
         )
     checks = receipt["checks"]
+    if version(tag) >= version("v0.3.1"):
+        small = checks.get("small_window_work", {})
+        calls = small.get("calls", [])
+        if not (
+            small.get("context") == 8192
+            and small.get("maximum_output") == 4096
+            and small.get("dflash") is False
+            and small.get("preset") == "Workspace essentials"
+            and small.get("answered_greeting") is True
+            and small.get("verified_workspace_file") is True
+            and len(calls) >= 3
+            and any(c["finish"] == "tool_calls" for c in calls)
+            and all(
+                c["status"] == 200
+                and 0 < c["input_tokens"]
+                and 0 < c["output_tokens"]
+                and c["input_tokens"] + c["output_tokens"] <= 8192
+                for c in calls
+            )
+        ):
+            raise ValueError(
+                "The signed client must complete a greeting and file tool round trip at 8K without DFlash2"
+            )
     if (
         not checks["before_restart"]
         or not checks["after_restart"]

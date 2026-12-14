@@ -2,9 +2,13 @@
 
 import json
 import os
+import sys
 import threading
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+import pytest
 
 from evoninfer.engine import backend as service
 from evoninfer.engine import proposals
@@ -31,6 +35,54 @@ def completion(message, tokens, reason="stop"):
         ),
         nanoattention=native,
     )
+
+
+@pytest.mark.parametrize("draft, resident", [(False, 1), (True, 4)])
+def test_native_profile_uses_only_supported_slot_and_prefix_operations(
+    tmp_path, monkeypatch, draft, resident
+):
+    from evoninfer import config
+    from evoninfer.engine import admission, load
+
+    binary = tmp_path / "native/bin/nano"
+    binary.parent.mkdir(parents=True)
+    binary.touch()
+    (tmp_path / "config.json").write_text('{"vocab_size": 256}')
+    (tmp_path / "chat_template.jinja").touch()
+    monkeypatch.setattr(config, "build_dir", lambda: tmp_path)
+    monkeypatch.setattr(config, "native_library", lambda: binary)
+    monkeypatch.setattr(config, "model_path", lambda role: tmp_path)
+    monkeypatch.setattr(admission, "FusedGate", Mock())
+    tokenizer = Mock()
+    tokenizer.encode.return_value = [1, 2, 3]
+    monkeypatch.setitem(
+        sys.modules,
+        "transformers",
+        SimpleNamespace(
+            AutoTokenizer=SimpleNamespace(
+                from_pretrained=lambda *a, **kw: tokenizer
+            )
+        ),
+    )
+    with patch.dict(os.environ):
+        pool = load.create(8192, 4096, "low", 4, use_draft=draft)
+        assert len(pool.slots) == resident and pool.prefix_cache is draft
+        assert os.environ["NANO_SESSION_SLOTS"] == str(resident)
+        slot = pool.slots[0]
+        assert slot.use_draft is draft
+        request = {
+            "model": config.MODEL,
+            "messages": [{"role": "user", "content": "Hello"}],
+            "max_tokens": 8,
+            "nanoattention_options": {"verify_cap": 1},
+        }
+        if draft:
+            assert slot.prepare(request)["decode_options"] == {"verify_cap": 1}
+        else:
+            with pytest.raises(
+                service.qwen4_adapter.AdapterError, match="require DFlash2"
+            ):
+                slot.prepare(request)
 
 
 class ServiceChecks(unittest.TestCase):
@@ -70,6 +122,7 @@ class ServiceChecks(unittest.TestCase):
         self,
     ):
         backend = object.__new__(service.LocalBackend)
+        backend.use_draft = True
         first = [
             {"role": "user"},
             {"role": "assistant"},
@@ -651,6 +704,7 @@ class ServiceChecks(unittest.TestCase):
 
     def test_followup_keeps_system_prefix_and_explicit_effort(self):
         backend = object.__new__(service.LocalBackend)
+        backend.use_draft = True
         backend.context = 128
         backend.tokenizer = Mock()
         backend.tokenizer.encode.return_value = [42]

@@ -10,6 +10,7 @@ from evoninfer.vendor.qwen4_adapter import Qwen4Backend
 
 def test_one_retry_replays_exact_tokens_with_a_fresh_worker():
     backend = object.__new__(LocalBackend)
+    backend.use_draft = True
     backend.closed = False
     backend.epoch = 3
     plan = dict(
@@ -36,8 +37,12 @@ def test_one_retry_replays_exact_tokens_with_a_fresh_worker():
     assert result["nanoattention"]["numerical_retries"] == 1
 
 
-def test_second_failure_propagates_without_a_third_attempt():
+@pytest.mark.parametrize("use_draft, attempts", [(True, 2), (False, 1)])
+def test_numerical_failure_respects_the_worker_capabilities(
+    use_draft, attempts
+):
     backend = object.__new__(LocalBackend)
+    backend.use_draft = use_draft
     backend.closed = False
     backend.epoch = 2
     with (
@@ -47,4 +52,4 @@ def test_second_failure_propagates_without_a_third_attempt():
         pytest.raises(NonFiniteGeneration),
     ):
         backend.execute(dict(ids=[1], epoch=1, tools=[], decode_options={}))
-    assert run.call_count == 2
+    assert run.call_count == attempts

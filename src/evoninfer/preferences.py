@@ -61,7 +61,7 @@ def validate(profile):
 
 
 def defaults(saved=None):
-    """Use the tested larger Bot window when the Mac and its budgets allow it."""
+    """Leave room for the Standard agent on Macs with sufficient memory."""
     saved = saved or {}
     host = hardware.identity()
     physical = host.get("ram_bytes") or 0
@@ -70,13 +70,13 @@ def defaults(saved=None):
         (saved.get("total_mib") or 0) * 2**20 or physical * 3 // 4,
         (saved.get("metal_limit_mib") or 0) * 2**20 or physical,
     )
-    large = (
-        host.get("arch") == "arm64"
-        and host.get("os", "").startswith("macOS ")
-        and physical >= 96 * 2**30
-        and budget >= 72 * 2**30
-    )
-    return DEFAULTS | {"context": 65536 if large else config.CONTEXT}
+    context = config.CONTEXT
+    if host.get("arch") == "arm64" and host.get("os", "").startswith("macOS "):
+        if physical >= 96 * 2**30 and budget >= 72 * 2**30:
+            context = 65536
+        elif physical >= 64 * 2**30 and budget >= 48 * 2**30:
+            context = config.STANDARD_BOT_CONTEXT
+    return DEFAULTS | {"context": context}
 
 
 def read(store):

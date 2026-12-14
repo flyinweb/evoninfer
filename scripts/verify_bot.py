@@ -25,15 +25,16 @@ def check_conversation(agent, editor, scenario, receipt):
     if scenario == "chat":
         agent.get_by_title("Choose the agent preset for your new task").click()
         agent.get_by_text("Chat", exact=True).last.click()
-    prompts = (
-        [
-            (
-                "Read release.txt in this workspace using the file tool. What is its verification receipt? Reply with the receipt from the file.",
-                receipt,
-            )
-        ]
-        if scenario == "tools"
-        else [
+    file_prompt = (
+        "Read release.txt in this workspace using the file tool. What is its verification receipt? Reply with the receipt from the file.",
+        receipt,
+    )
+    if scenario == "small-window":
+        prompts = [("你能做什么？", None), file_prompt]
+    elif scenario == "tools":
+        prompts = [file_prompt]
+    else:
+        prompts = [
             (
                 "What is the capital of France? Give just the city name.",
                 "Paris",
@@ -43,7 +44,6 @@ def check_conversation(agent, editor, scenario, receipt):
                 "Seine",
             ),
         ]
-    )
     turns = []
     for number, (prompt, expected) in enumerate(prompts, 1):
         start = time.monotonic()
@@ -53,7 +53,11 @@ def check_conversation(agent, editor, scenario, receipt):
             agent.locator(
                 f'[data-chat-turn="{number}"][data-chat-flow-kind="assistant-step"]'
             )
-            .get_by_text(re.compile(re.escape(expected), re.I))
+            .get_by_text(
+                re.compile(re.escape(expected), re.I)
+                if expected
+                else re.compile(r"[\u3400-\u9fff]")
+            )
             .last
         )
         answer.wait_for(timeout=180_000)
@@ -63,7 +67,7 @@ def check_conversation(agent, editor, scenario, receipt):
         turns.append(
             {
                 "turn": number,
-                "expected": expected,
+                "expected": expected or "Visible Chinese reply",
                 "visible_after_s": round(time.monotonic() - start, 2),
             }
         )
@@ -159,7 +163,7 @@ def verify(options):
                     "turns": turns,
                     **(
                         {"receipt": receipt, "receipt_read_from_file": True}
-                        if options.scenario == "tools"
+                        if options.scenario in ("tools", "small-window")
                         else {}
                     ),
                     "mode_switch_restored": True,
@@ -184,7 +188,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api-url", default="http://127.0.0.1:18767/v1")
     parser.add_argument(
-        "--scenario", choices=("tools", "chat", "agent-chat"), default="tools"
+        "--scenario",
+        choices=("tools", "chat", "agent-chat", "small-window"),
+        default="tools",
     )
     parser.add_argument("--chromium", default=os.environ.get("CHROMIUM_PATH"))
     parser.add_argument("--output", type=Path)

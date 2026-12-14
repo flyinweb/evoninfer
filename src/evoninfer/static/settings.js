@@ -12,7 +12,7 @@ const controls = {
   port: ['API port', 'Loopback listener for the local engine.', 1, 65535],
   context: [
     'Context window',
-    'Token budget shared by messages, tool definitions and the model reply.',
+    'Shared by messages, tool definitions and the reply. Allow 32,768 or more for Standard mode in Work.',
     128,
     1048576,
   ],
