@@ -1,12 +1,12 @@
 {
   "tag": "v0.5.0",
-  "source": "71ef50afd1b22ea9d14ea060586253f1ed67cfa9",
-  "dmg_sha256": "74edb2def47b880f108c7019cf49e2b8ff09e6ec33d4262b9cdb61c0afcefbf9",
-  "captured_at": "2026-12-14T10:17:05+00:00",
+  "source": "21017f67a12103f82f99dfbdd06aa1be336f802e",
+  "dmg_sha256": "c5296b580f8b0be7c8add064903cae158751418840083a9c1c1a7d6529a16856",
+  "captured_at": "2026-12-14T12:25:29+00:00",
   "renderer": "WebKit, signed client sidecar, one image pixel per CSS pixel",
   "checks": {
-    "before_restart": "67804e32e3774581b06cf0e2ab9756c3",
-    "after_restart": "57b0d96762bf4651aefb21cab3aa2d7a",
+    "before_restart": "f4496771ea2f448ab1217ed2879a0f22",
+    "after_restart": "397c48e62d6a4b9083094e37f2dacfc4",
     "workspace_file_verified": true,
     "usage_keys_seen": 2,
     "setup": {
@@ -78,6 +78,13 @@
       "calls": [
         {
           "status": 200,
+          "input_tokens": 3103,
+          "output_tokens": 325,
+          "finish": "stop",
+          "tool_count": 14
+        },
+        {
+          "status": 200,
           "input_tokens": 166,
           "output_tokens": 4,
           "finish": "stop",
@@ -85,35 +92,31 @@
         },
         {
           "status": 200,
-          "input_tokens": 3102,
-          "output_tokens": 256,
-          "finish": "stop",
-          "tool_count": 14
-        },
-        {
-          "status": 200,
-          "input_tokens": 3394,
-          "output_tokens": 45,
+          "input_tokens": 3464,
+          "output_tokens": 46,
           "finish": "tool_calls",
           "tool_count": 14
         },
         {
           "status": 200,
-          "input_tokens": 3543,
-          "output_tokens": 38,
+          "input_tokens": 3616,
+          "output_tokens": 42,
           "finish": "stop",
           "tool_count": 14
         }
       ]
     },
     "paged_work": {
-      "peak_resident_bytes": 11408441344,
+      "peak_resident_bytes": 11410571264,
       "engine_limit_bytes": 12884901888,
       "turn_seconds": [
-        191.21,
-        360.03
+        108.26,
+        201.51
       ],
       "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+      "work_renderer": "webkit",
+      "renderer_version": "27.2",
+      "browser_reports_online": true,
       "context": 16384,
       "maximum_output": 4096,
       "dflash": false,
@@ -123,8 +126,8 @@
       "calls": [
         {
           "status": 200,
-          "input_tokens": 3102,
-          "output_tokens": 205,
+          "input_tokens": 3103,
+          "output_tokens": 204,
           "finish": "stop",
           "tool_count": 14
         },
@@ -137,8 +140,8 @@
         },
         {
           "status": 200,
-          "input_tokens": 3497,
-          "output_tokens": 70,
+          "input_tokens": 3499,
+          "output_tokens": 73,
           "finish": "stop",
           "tool_count": 14
         }
@@ -147,7 +150,7 @@
   },
   "images": {
     "browser": {
-      "sha256": "cfb8a5b1e6f2bf0b0c57755a82d42fda2db50795d3bff9e9cddb442686835e17",
+      "sha256": "c84bec4a9ad5108a94fb26d1f056a7f9ab21d63f9b5519aac328ca6776e71756",
       "width": 1440,
       "height": 950
     },
@@ -157,12 +160,12 @@
       "height": 950
     },
     "server": {
-      "sha256": "be6188a0420d2bcd2fe928a9683a52b60d12b4f845aefb13ef44a970da3d6e08",
+      "sha256": "208ba551d4e0cff1a3802e6c8136da148f735c3faf59678fe6f92e70eafee83c",
       "width": 1440,
       "height": 950
     },
     "settings": {
-      "sha256": "9846b08058b630c8dca0496606c9fcdd8876b7c09d40cbbccb01d6948fbfb32a",
+      "sha256": "9d8e0568fd71cad0fff763306a384d1ecd60059722292057fb6f3443f4db34a5",
       "width": 1280,
       "height": 850
     },
@@ -172,17 +175,17 @@
       "height": 850
     },
     "usage-mobile": {
-      "sha256": "4258a6b959b94ef5766c21afdd3f87414ba31b1ad4617984d275265ddfffe1bd",
+      "sha256": "91a39a01d9c4c317f8f139148f43e39c4e0903ac7aac501ccb8ab4835e07971c",
       "width": 390,
       "height": 844
     },
     "usage": {
-      "sha256": "07f7e9a84097a78210f9adc13b2b0ad1231f82781156240a46a84e14e9ecf63c",
+      "sha256": "3fdd4a70ca9efa7bdb03c73782df514f5cb0272aed4ed3512ef38b7d03d75f3a",
       "width": 1440,
       "height": 950
     },
     "work": {
-      "sha256": "fa7a1550da3c712d18efffc9dc95292e6d5f12c8589728c6b39b63293a2ee4c2",
+      "sha256": "c9cac8f39b7343ea2121de2d97ec68b16aa1889ab55995b3356ade585e933304",
       "width": 1440,
       "height": 950
     }
