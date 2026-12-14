@@ -514,14 +514,24 @@ def test_branding_is_limited_to_the_shipped_framework_ui():
     assert modules(transcript) == transcript
 
 
-def test_work_tools_use_the_ordinary_small_window_preset(tmp_path):
+@pytest.mark.parametrize("disk_backed", [False, True])
+def test_work_tools_use_the_ordinary_small_window_preset(tmp_path, disk_backed):
     from types import SimpleNamespace
 
     from evoninfer import bot, config
 
     overlay = bot.configure_model(
-        SimpleNamespace(port=12345), config.MODEL, 8192, 4096, tmp_path
+        SimpleNamespace(port=12345),
+        config.MODEL,
+        8192,
+        4096,
+        tmp_path,
+        disk_backed=disk_backed,
     )
+    title = next(
+        change for change in overlay if change.get("id") == "session-title-llm"
+    )
+    assert title.get("disabled", False) is disk_backed
     default = next(
         change
         for change in overlay

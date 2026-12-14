@@ -1,6 +1,8 @@
 # Set up Qwen4 on a Mac
 
-Open **Model setup** in the sidebar. An offline Playground also offers **Set up local inference**. The same wizard serves the macOS app and the web console. It inspects the machine running the local EvonWork host. A EvonWork connected to a remote endpoint offers an explicit **Set up this Mac** action.
+Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
+
+On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The CPU reader maps them from disk and loads rows on demand. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 

@@ -93,6 +93,24 @@ def local(root, record, home, article):
             "Release screenshots belong to a different signed installer"
         )
     checks = receipt["checks"]
+    if tag == "v0.5.0":
+        paged = checks.get("paged_work", {})
+        calls = paged.get("calls", [])
+        if not (
+            paged.get("context") == 16384
+            and paged.get("preset") == "Workspace essentials"
+            and paged.get("answered_greeting") is True
+            and paged.get("verified_workspace_file") is True
+            and paged.get("engine_limit_bytes") == 12 << 30
+            and 0 < paged.get("peak_resident_bytes", 0) <= 12 << 30
+            and len(paged.get("turn_seconds", [])) == 2
+            and len(calls) >= 3
+            and any(call["finish"] == "tool_calls" for call in calls)
+            and all(call["status"] == 200 for call in calls)
+        ):
+            raise ValueError(
+                "The disk-backed Work session must answer and read its workspace file within the 12 GiB engine limit"
+            )
     if version(tag) >= version("v0.3.1"):
         small = checks.get("small_window_work", {})
         calls = small.get("calls", [])

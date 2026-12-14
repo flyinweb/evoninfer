@@ -19,7 +19,7 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from evoninfer import config
+from evoninfer import config, paged_model
 from evoninfer.client import NoRedirect
 from evoninfer.http import RequestError
 
@@ -90,7 +90,9 @@ def binding(token, address, key):
     ).hex()
 
 
-def configure_model(gateway, model, context, maximum, documents):
+def configure_model(
+    gateway, model, context, maximum, documents, *, disk_backed=False
+):
     """Build a Cordis profile overlay consumed by the complete web application."""
     # Register this preset at every size so its saved sessions can be reopened
     # after a model or window change. Only the default for new tasks changes.
@@ -214,6 +216,9 @@ def configure_model(gateway, model, context, maximum, documents):
         },
         {
             "id": "session-title-llm",
+            # The disk-backed reader has one slot. Work already derives a title
+            # from the first message, so it can spend that slot on the answer.
+            **({"disabled": True} if disk_backed else {}),
             "config": {
                 "targetWords": 5,
                 "targetCjkCharacters": 10,
@@ -433,6 +438,7 @@ class Bot:
                         context,
                         maximum,
                         documents,
+                        disk_backed=profile.get("kernel") == paged_model.KERNEL,
                     )
                 )
             )

@@ -1,5 +1,16 @@
 # Mac compatibility
 
+## Current local configurations
+
+| Configuration | What setup uses | How to check it |
+| --- | --- | --- |
+| 16 GB total unified memory on Apple silicon | The disk-backed IQ1_S reader uses a 12 GiB engine limit and leaves 4 GiB for macOS, Work and other apps. The pinned Qwen4-35B-A3B files occupy 19.81 GiB on SSD. Use one conversation and up to 16,384 tokens. | Choose **Server → Model setup → Prepare and start** and wait for the streaming and graded tool checks. The [release evidence](https://evonwork.vercel.app/releases/v0.5.0.json) identifies the test host and the observed resident peak. |
+| Q4 Metal and DFlash2 on the reference Mac | Published agent performance runs use a 38-core GPU M2 Max with 96 GiB and the pinned Q4 weights. | The [case ledgers](performance/README.md) give the build, workload and denominator for each result. |
+
+The signed client requires Apple silicon and macOS 15 or later. The private browser requires macOS 15.8.3 or later. For a signed-in Safari tab, use Computer use and grant access to Safari. [Work permissions and setup](operator-guide.md#use-websites-and-mac-apps)
+
+## Earlier hardware qualification
+
 The December 9, 2026 snapshot of EvonInfer 0.1.0 includes the native local engine in the desktop app and also provides a standalone engine archive. The only Mac with recorded end-to-end model, tool-call and performance tests is an Apple M2 Max with 12 CPU cores, 38 GPU cores and 96 GiB of unified memory running macOS 26.6.2, build `25G83`. [Qualification results](qualification.md)
 
 The Preview 1 disk image targets Apple silicon on macOS 15 and later. EvonBot, the Metal worker, the Python interpreter, tokenizer and code grader are included. Only model weights are downloaded during setup. You can also select complete local snapshots. Model capacity depends on the weights, context and available unified memory.

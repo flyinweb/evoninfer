@@ -35,7 +35,7 @@ from release_qualification import sha256, version
 from release_surfaces import layout_roles
 from verify_bot import check_conversation
 
-from evoninfer import keys, preferences
+from evoninfer import keys, paged_model, preferences
 from evoninfer.connection import Connection
 from evoninfer.store import Store
 
@@ -116,18 +116,22 @@ def check_small_window(
     *,
     automation=None,
     ordinary=True,
+    paged_library=None,
 ):
-    """Exercise the legacy 8K configuration with target-only Qwen and real file tools."""
+    """Exercise ordinary Work with the 8K Metal or disk-backed local model."""
     home.mkdir()
+    context = paged_model.MAX_CONTEXT if paged_library else 8192
     options = (
         "--context",
-        "8192",
+        str(context),
         "--max-tokens",
         "4096",
         "--slots",
-        "4",
+        "1" if paged_library else "4",
         "--no-draft",
     )
+    if paged_library:
+        options += ("--gguf", str(paged_library), "--total-mib", "12288")
     with (
         serving(engine, target, draft, home, options) as connection,
         console(engine, home, connection) as ticket,
@@ -135,12 +139,12 @@ def check_small_window(
     ):
         profile = connection.request("/nano/diagnostics")["engine_profile"]
         if (profile["context"], profile["max_tokens"], profile["dflash"]) != (
-            8192,
+            context,
             4096,
             False,
         ):
             raise ValueError(
-                "The signed engine did not start in the requested 8K target-only profile"
+                "The signed engine did not start in the requested target-only profile"
             )
         connection.request("/nano/tracing", "PUT", {"enabled": True})
         browser = pw.webkit.launch()
@@ -149,11 +153,12 @@ def check_small_window(
         expect(
             agent.get_by_title("Choose the agent preset for your new task")
         ).to_have_text("Workspace essentials")
-        check_conversation(
+        turns, _ = check_conversation(
             agent,
             agent.locator("[contenteditable=true]").first,
             "small-window",
             receipt,
+            turn_timeout_s=600 if paged_library else 180,
         )
         calls = [
             {
@@ -164,6 +169,26 @@ def check_small_window(
             if row["route"] == "/v1/chat/completions"
         ]
         features = {}
+        if paged_library:
+            diagnostics = connection.request("/nano/diagnostics")
+            memory = diagnostics["memory_guard"]
+            if (
+                memory["blocked"]
+                or memory["limit_bytes"] != paged_model.MIN_BUDGET
+                or not 0
+                < memory["peak_resident_bytes"]
+                <= memory["limit_bytes"]
+                or profile["kernel"] != paged_model.KERNEL
+            ):
+                raise ValueError(
+                    "The signed Work session exceeded its disk-backed profile."
+                )
+            features.update(
+                peak_resident_bytes=memory["peak_resident_bytes"],
+                engine_limit_bytes=memory["limit_bytes"],
+                turn_seconds=[turn["visible_after_s"] for turn in turns],
+                kernel=profile["kernel"],
+            )
         if automation is not None:
             agent.get_by_text("New Session", exact=True).first.click()
             page.set_viewport_size({"width": 1440, "height": 950})
@@ -208,7 +233,7 @@ def check_small_window(
         }
 
 
-def capture(image, tag, target, draft, dest):
+def capture(image, tag, target, draft, dest, *, paged_library=None):
     """Write screenshots only after a live file read, owner restart and key usage."""
     with (
         tempfile.TemporaryDirectory() as tmp,
@@ -394,6 +419,16 @@ def capture(image, tag, target, draft, dest):
                     else None,
                     ordinary=version(tag) > version("v0.4.0"),
                 )
+            if paged_library:
+                layout["paged_work"] = check_small_window(
+                    engine,
+                    home / "paged-work",
+                    paged_library,
+                    paged_library,
+                    folder,
+                    receipt,
+                    paged_library=paged_library,
+                )
         dest.mkdir(exist_ok=True, parents=True)
         images = {}
         for path in sorted(output.glob("*.png")):
@@ -430,11 +465,19 @@ if __name__ == "__main__":
     parser.add_argument("--tag", required=True)
     for flag in ("image", "target", "draft", "output"):
         parser.add_argument("--" + flag, type=Path, required=True)
+    parser.add_argument("--paged-library", type=Path)
     args = parser.parse_args()
+    if args.tag == "v0.5.0" and not args.paged_library:
+        parser.error(
+            "--paged-library is required to qualify the first disk-backed Work release"
+        )
     capture(
         args.image.resolve(),
         args.tag,
         args.target.resolve(),
         args.draft.resolve(),
         args.output,
+        paged_library=args.paged_library.resolve()
+        if args.paged_library
+        else None,
     )
