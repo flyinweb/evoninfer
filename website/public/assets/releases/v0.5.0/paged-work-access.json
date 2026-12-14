@@ -1,8 +1,12 @@
 {
   "protocol": "work-access-usability-v1",
   "tag": "v0.5.0",
-  "source": "71ef50afd1b22ea9d14ea060586253f1ed67cfa9",
-  "image_sha256": "74edb2def47b880f108c7019cf49e2b8ff09e6ec33d4262b9cdb61c0afcefbf9",
+  "engine_limit_bytes": 12884901888,
+  "context": 16384,
+  "preset": "Workspace essentials",
+  "fixture": "Disposable loopback form. The fixture accepts GREEN by POST, redirects to a receipt page, and issues a fresh code per run. The Mac test reads permission status without opening any app.",
+  "source": "21017f67a12103f82f99dfbdd06aa1be336f802e",
+  "image_sha256": "c5296b580f8b0be7c8add064903cae158751418840083a9c1c1a7d6529a16856",
   "host": {
     "chip": "Apple M2 Max",
     "os": "macOS 26.6.2",
@@ -12,122 +16,10 @@
     "ram_bytes": 103079215104
   },
   "profile": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
-  "engine_limit_bytes": 12884901888,
-  "context": 16384,
-  "preset": "Workspace essentials",
-  "fixture": "Disposable loopback form. The fixture accepts GREEN by POST, redirects to a receipt page, and issues a fresh code per run. The Mac test reads permission status without opening any app.",
   "runs": [
     {
-      "started_at": "2026-12-14T10:17:24+00:00",
-      "completed_at": "2026-12-14T10:37:38+00:00",
-      "passed": false,
-      "browser": {
-        "passed": false,
-        "wall_seconds": 909.8,
-        "ui_deadline_after_consent_seconds": 750,
-        "ui_failure": "Timed out waiting for the completed Work turn after site approval.",
-        "session_completed": true,
-        "session_seconds": 986.83,
-        "tool_sequence": [
-          "browser_open",
-          "browser_type",
-          "browser_click",
-          "browser_read"
-        ],
-        "receipt_returned_by_assistant": "EV-C5223682",
-        "receipt_on_page": "EV-C5223682"
-      },
-      "computer": {
-        "result": "getCapabilities",
-        "passed": true,
-        "wall_seconds": 279.1
-      },
-      "calls": [
-        {
-          "status": 200,
-          "input_tokens": 3154,
-          "output_tokens": 104,
-          "tool_count": 14,
-          "finish": "tool_calls",
-          "total_ms": 159105.268
-        },
-        {
-          "status": 200,
-          "input_tokens": 3332,
-          "output_tokens": 72,
-          "tool_count": 14,
-          "finish": "tool_calls",
-          "total_ms": 154219.813
-        },
-        {
-          "status": 200,
-          "input_tokens": 3482,
-          "output_tokens": 31,
-          "tool_count": 14,
-          "finish": "tool_calls",
-          "total_ms": 174846.723
-        },
-        {
-          "status": 200,
-          "input_tokens": 3565,
-          "output_tokens": 52,
-          "tool_count": 14,
-          "finish": "tool_calls",
-          "total_ms": 233165.12
-        },
-        {
-          "status": 200,
-          "input_tokens": 3669,
-          "output_tokens": 90,
-          "tool_count": 14,
-          "finish": "stop",
-          "total_ms": 263913.331
-        },
-        {
-          "status": 200,
-          "input_tokens": 3139,
-          "output_tokens": 100,
-          "tool_count": 14,
-          "finish": "tool_calls",
-          "total_ms": 174716.93
-        },
-        {
-          "status": 200,
-          "input_tokens": 3293,
-          "output_tokens": 164,
-          "tool_count": 14,
-          "finish": "stop",
-          "total_ms": 103438.199
-        }
-      ],
-      "engine_memory": {
-        "limit_bytes": 12884901888,
-        "accounted_bytes": 11463016448,
-        "peak_bytes": 11463098368,
-        "peak_resident_bytes": 11463098368,
-        "peak_footprint_bytes": 1072235296,
-        "blocked": false,
-        "last_unload": null,
-        "idle_seconds": 900
-      },
-      "system_before": {
-        "sampled_at": 1797243445074,
-        "pressure": "Normal",
-        "swap_used_bytes": 6421416509,
-        "compressed_bytes": 2382626816,
-        "ram_bytes": 103079215104
-      },
-      "system_after": {
-        "sampled_at": 1797244658795,
-        "pressure": "Normal",
-        "swap_used_bytes": 6404639293,
-        "compressed_bytes": 2139193344,
-        "ram_bytes": 103079215104
-      }
-    },
-    {
-      "started_at": "2026-12-14T10:38:06+00:00",
-      "completed_at": "2026-12-14T10:50:41+00:00",
+      "started_at": "2026-12-14T12:25:29+00:00",
+      "completed_at": "2026-12-14T12:37:45+00:00",
       "passed": true,
       "browser": {
         "result": {
@@ -137,96 +29,97 @@
           "receipt_verified": true
         },
         "passed": true,
-        "wall_seconds": 505.1,
+        "wall_seconds": 514.6,
         "ui_deadline_after_consent_seconds": 1500
       },
       "computer": {
         "result": "getCapabilities",
         "passed": true,
-        "wall_seconds": 225.6
+        "wall_seconds": 195.9
       },
       "calls": [
         {
           "status": 200,
           "input_tokens": 3151,
-          "output_tokens": 104,
+          "output_tokens": 103,
           "tool_count": 14,
           "finish": "tool_calls",
-          "total_ms": 92957.014
+          "total_ms": 93197.343
         },
         {
           "status": 200,
-          "input_tokens": 3329,
+          "input_tokens": 3328,
           "output_tokens": 72,
           "tool_count": 14,
           "finish": "tool_calls",
-          "total_ms": 96632.847
+          "total_ms": 96300.725
         },
         {
           "status": 200,
-          "input_tokens": 3479,
+          "input_tokens": 3478,
           "output_tokens": 31,
           "tool_count": 14,
           "finish": "tool_calls",
-          "total_ms": 99575.012
+          "total_ms": 101724.373
         },
         {
           "status": 200,
-          "input_tokens": 3563,
+          "input_tokens": 3561,
           "output_tokens": 53,
           "tool_count": 14,
           "finish": "tool_calls",
-          "total_ms": 105110.439
+          "total_ms": 107226.255
         },
         {
           "status": 200,
-          "input_tokens": 3669,
-          "output_tokens": 108,
+          "input_tokens": 3666,
+          "output_tokens": 92,
           "tool_count": 14,
           "finish": "stop",
-          "total_ms": 109055.32
+          "total_ms": 114243.817
         },
         {
           "status": 200,
           "input_tokens": 3136,
-          "output_tokens": 450,
+          "output_tokens": 84,
           "tool_count": 14,
           "finish": "tool_calls",
-          "total_ms": 111480.73
+          "total_ms": 94030.641
         },
         {
           "status": 200,
-          "input_tokens": 3640,
-          "output_tokens": 209,
+          "input_tokens": 3274,
+          "output_tokens": 155,
           "tool_count": 14,
           "finish": "stop",
-          "total_ms": 113686.793
+          "total_ms": 101228.345
         }
       ],
       "engine_memory": {
         "limit_bytes": 12884901888,
-        "accounted_bytes": 11527749632,
-        "peak_bytes": 11527749632,
-        "peak_resident_bytes": 11527749632,
-        "peak_footprint_bytes": 1070990136,
+        "accounted_bytes": 11472306176,
+        "peak_bytes": 11472388096,
+        "peak_resident_bytes": 11472388096,
+        "peak_footprint_bytes": 1071842128,
         "blocked": false,
         "last_unload": null,
         "idle_seconds": 900
       },
       "system_before": {
-        "sampled_at": 1797244687196,
+        "sampled_at": 1797251130121,
         "pressure": "Normal",
-        "swap_used_bytes": 6396250685,
-        "compressed_bytes": 2138406912,
+        "swap_used_bytes": 6355681280,
+        "compressed_bytes": 1958002688,
         "ram_bytes": 103079215104
       },
       "system_after": {
-        "sampled_at": 1797245441778,
+        "sampled_at": 1797251865000,
         "pressure": "Normal",
-        "swap_used_bytes": 6396250685,
-        "compressed_bytes": 2096365568,
+        "swap_used_bytes": 6296961024,
+        "compressed_bytes": 1932853248,
         "ram_bytes": 103079215104
       }
     }
-  ]
+  ],
+  "previous_candidate_record": "https://github.com/flyinweb/evoninfer/blob/d9df83f57477e9814823e6eba656f3871774230b/website/public/assets/releases/v0.5.0/paged-work-access.json"
 }
