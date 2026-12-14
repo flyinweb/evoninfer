@@ -17,12 +17,28 @@ const marker = randomUUID();
 let foreignLoads = 0;
 const other = createServer((_req, response) => {
   foreignLoads++;
-  response.end('Second test site');
+  response.setHeader('content-type', 'text/html; charset=utf-8');
+  response.end('<h1>Second test site</h1>');
 });
 await new Promise((ready) => other.listen(0, '127.0.0.1', ready));
 const second = 'http://127.0.0.1:' + other.address().port;
 const site = createServer((req, res) => {
   res.setHeader('content-type', 'text/html; charset=utf-8');
+  if (req.url === '/handoff') {
+    res.writeHead(302, { Location: second + '/' });
+    res.end();
+    return;
+  }
+  if (req.url === '/scripted') {
+    res.end(
+      '<title>Plan</title><label>Plan<select id="plan"><option value="day">Day</option><option value="week">Week</option></select></label>' +
+        '<button id="preview">Preview plan</button><output id="status">Ready</output><a href="/handoff">Handoff</a>' +
+        '<script>document.getElementById("preview").onclick=()=>{document.getElementById("status").textContent=document.getElementById("plan").value+" ' +
+        marker +
+        '"}</script>',
+    );
+    return;
+  }
   res.end(
     req.url === '/verify?code=GREEN'
       ? '<h1>Receipt ' + marker + '</h1>'
@@ -48,7 +64,9 @@ apply({
   },
   approval: {
     async request(request) {
-      assert.ok(request.reason.includes(url));
+      assert.ok(
+        [url, second].some((origin) => request.reason.endsWith(origin + '?')),
+      );
       prompts++;
       return grant ? 'allowed-once' : 'rejected';
     },
@@ -122,6 +140,30 @@ try {
   grant = false;
   await assert.rejects(invoke('browser_open', { url }), /not approved/);
   assert.equal(prompts, 3);
+  if (!process.argv.includes('--measure')) {
+    grant = true;
+    let plan = await invoke('browser_open', { url: url + '/scripted' });
+    plan = await invoke('browser_select', {
+      ref: ref(plan, 'combobox'),
+      value: 'week',
+    });
+    plan = await invoke('browser_click', { ref: ref(plan, 'Preview plan') });
+    assert.ok(plan.includes('week ' + marker));
+    try {
+      const denied = await invoke('browser_click', {
+        ref: ref(plan, 'Handoff'),
+      });
+      assert.match(denied, /Navigation failed[\s\S]*UrlBlocked/);
+    } catch (error) {
+      if (error.code === 'ERR_ASSERTION') throw error;
+      assert.match(error.message, /approval/);
+    }
+    assert.equal(foreignLoads, 0);
+    const approved = await invoke('browser_open', { url: second });
+    assert.ok(approved.includes('Second test site'));
+    assert.equal(prompts, 5);
+    await invoke('browser_close', {});
+  }
   if (process.argv.includes('--measure')) {
     process.stdout.write(
       JSON.stringify({

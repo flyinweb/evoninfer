@@ -5,23 +5,25 @@
 EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for conversations, tools and files. **Server** runs EvonInfer for local Qwen inference, shared API access, evaluations and request traces. Both workspaces are also available in the browser.
 
 <!-- current Mac release -->
-## EvonWork 0.3.1 for Mac
+## EvonWork 0.4.0 for Mac
 
-[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.3.1/EvonWork-0.3.1-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.3.1/) · [Changelog](https://evonwork.vercel.app/changelog/)
+[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.4.0/EvonWork-0.4.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.4.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
 
-On a Qwen server with a context window below 32,768 tokens, new tasks open in **Workspace essentials** for chat, file reads, searches and edits. For the full tool catalog, select **Standard mode**. Change the running window in **Server → Settings → Engine → Save and restart**. [Small-window verification](https://evonwork.vercel.app/assets/releases/v0.3.1/capture.json)
+Choose **Work → New Session → Browser** to give local Qwen a web task. The client includes Lightpanda 1.0.8 on Apple silicon with macOS 15.8.3 or later. It starts headlessly, requests approval for each origin and discards the task’s browser data on close. For native Mac applications, enable **Computer use** in **Plugins → Experimental plugins → More**, review its permissions and select **PTC mode**. [Browser task and Mac permissions](https://evonwork.vercel.app/blog/releases/v0.4.0/)
+
+On a Qwen server with a context window below 32,768 tokens, new tasks open in **Workspace essentials** for chat, file reads, searches and edits. For the full tool catalog, select **Standard mode**. Change the running window in **Server → Settings → Engine → Save and restart**. [Small-window verification](https://evonwork.vercel.app/assets/releases/v0.4.0/capture.json)
 
 Click the server icon in the macOS menu bar to start or stop local inference, check active requests and see today's usage by key (UTC). To keep serving after quitting the client, enable **Server → Settings → Engine → Run Server in the background**, save and start the engine.
 
 Choose **Agent throughput** in Model setup with Q4 and DFlash2. The [optional M2 Max research archive](https://github.com/flyinweb/evoninfer/releases/download/v0.3.0/EvonInfer-M2-Max-Research-v0.3.0.tar.gz) includes the frozen four-client pilot and its original cases.
 
-![Work showing a completed EvonBot file read](website/public/assets/releases/v0.3.1/work.png)
+![Work showing a completed EvonBot file read](website/public/assets/releases/v0.4.0/work.png)
 
 | Server controls after an engine restart | Usage by API key |
 | --- | --- |
-| ![Server overview and restart control](website/public/assets/releases/v0.3.1/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.3.1/usage.png) |
+| ![Server overview and restart control](website/public/assets/releases/v0.4.0/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.4.0/usage.png) |
 
-These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.3.1/setup.png) and [Settings](website/public/assets/releases/v0.3.1/settings.png) show the signed Mac layout at 1280 CSS pixels. [Capture and functional checks](website/public/assets/releases/v0.3.1/capture.json)
+These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.4.0/setup.png) and [Settings](website/public/assets/releases/v0.4.0/settings.png) show the signed Mac layout at 1280 CSS pixels. See a [completed browser form](website/public/assets/releases/v0.4.0/browser.png) and the [native Mac permissions](website/public/assets/releases/v0.4.0/computer-use.png). [Signed gallery and checks](website/public/assets/releases/v0.4.0/capture.json) · [Browser resource measurements](website/public/assets/releases/v0.4.0/browser-resources.json)
 <!-- end current Mac release -->
 
 ## Quick start

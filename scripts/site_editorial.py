@@ -1,10 +1,12 @@
 """Build the static engineering blog, version history and their homepage entries."""
 
+import json
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import date
 from html import escape
+from statistics import median
 from string import Template
 
 import site_casebook
@@ -300,6 +302,57 @@ def study_tables(studies):
     return tables
 
 
+def browser_trial_table(record):
+    """Render the paired local form trial from the verified individual runs."""
+    runs = record["runs"]
+    if [run["backend"] for run in runs] != [
+        "control",
+        "candidate",
+        "candidate",
+        "control",
+        "control",
+        "candidate",
+    ] or not all(
+        run.get("receipt_verified") is True and run.get("max_processes", 0) >= 2
+        for run in runs
+    ):
+        raise ValueError(
+            "The paired browser trial requires six verified sampled runs"
+        )
+
+    columns = []
+    metrics = (
+        ("first_page_ms", "First readable page", 2, "ms"),
+        ("form_ms", "Complete form and receipt", 2, "ms"),
+        ("peak_tree_rss_mib", "Peak process-tree RSS", 1, "MiB"),
+        ("max_processes", "Peak process count", 0, ""),
+    )
+    for arm in ("control", "candidate"):
+        measurements = [r for r in runs if r["backend"] == arm]
+        values = []
+        for key, _, precision, unit in metrics:
+            value = round(median(r[key] for r in measurements), precision)
+            if value != record["medians"][arm][key]:
+                raise ValueError(
+                    f"Browser trial median disagrees with runs: {arm}/{key}"
+                )
+            values.append(f"{value:,.{precision}f} {unit}".strip())
+        columns.append(values)
+
+    rows = "".join(
+        f'<tr><th scope="row">{label}</th><td>{control}</td><td>{candidate}</td></tr>'
+        for (_, label, _, _), control, candidate in zip(
+            metrics, *columns, strict=True
+        )
+    )
+    return (
+        '<div class="study-table"><table><caption>Local form on M2 Max · median of three fresh processes per backend</caption>'
+        '<thead><tr><th scope="col">Measurement</th>'
+        f'<th scope="col">{escape(record["control"])}</th><th scope="col">{escape(record["candidate"])}</th></tr></thead>'
+        f"<tbody>{rows}</tbody></table></div>"
+    )
+
+
 def category_nav(active):
     """Generate ordinary links so category selection works without JavaScript."""
     choices = {
@@ -398,6 +451,16 @@ def article_content(post, tables, charts):
         if node.tag == "figure" and "data-study" in node.attrib:
             sections.append(tables[node.attrib["data-study"]])
             continue
+        if node.tag == "div" and node.get("data-browser-trial"):
+            if (
+                post.category != "releases"
+                or node.get("data-browser-trial") != post.slug
+            ):
+                raise ValueError(
+                    f"Browser trial and release tag differ on {post.url}"
+                )
+            sections.append(tables["browser-resources/" + post.slug])
+            continue
         if node.tag == "div" and node.get("data-cases"):
             sections.append(tables["cases/" + node.attrib["data-cases"]])
             continue
@@ -446,6 +509,11 @@ def pages(root, posts):
     )
     studies = study_data(root)
     tables = study_tables(studies)
+    gallery = root / "website/public/assets/releases"
+    for trial in sorted(gallery.glob("*/browser-resources.json")):
+        tables["browser-resources/" + trial.parent.name] = browser_trial_table(
+            json.loads(trial.read_bytes())
+        )
     for key, (caption, arms) in studies.items():
         tables["cases/" + key] = site_casebook.casebook(key, caption, arms)
     charts = {

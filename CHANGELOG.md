@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.4.0 · 2026-12-14
+
+- Choose Browser before the first message of a new Work session to open pages, read controls, fill fields and select options with local Qwen.
+- Each browser task runs a native arm64 Lightpanda process on demand and prompts for the origins it may operate. A repeated unchanged page read lets the local model finish its reply.
+- The optional Computer use plugin ships with its matching upstream-signed Mac helper and a permission panel for application access.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.4.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.4.0)
+
 ## v0.3.1 · 2026-12-14
 
 - Workspace essentials is the initial preset for new Qwen tasks below 32,768 tokens. It supports conversation and local text file reads, searches and edits.

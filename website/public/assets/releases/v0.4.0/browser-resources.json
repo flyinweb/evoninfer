@@ -1,0 +1,161 @@
+{
+  "started_at": "2026-12-14T05:00:15.678573+00:00",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "architecture": "arm64",
+  "control": "Playwright MCP 0.0.87, Google Chrome 158.0.8127.108",
+  "candidate": "Lightpanda 1.0.8 arm64",
+  "runs": [
+    {
+      "backend": "control",
+      "first_page_ms": 5025.902792,
+      "form_ms": 5893.3396250000005,
+      "receipt_verified": true,
+      "peak_tree_rss_mib": 964.7,
+      "max_processes": 9,
+      "samples": 144
+    },
+    {
+      "backend": "candidate",
+      "first_page_ms": 37.36970800000002,
+      "form_ms": 40.790041000000016,
+      "receipt_verified": true,
+      "peak_tree_rss_mib": 115.1,
+      "max_processes": 2,
+      "samples": 12
+    },
+    {
+      "backend": "candidate",
+      "first_page_ms": 38.01295800000001,
+      "form_ms": 41.41433300000001,
+      "receipt_verified": true,
+      "peak_tree_rss_mib": 115.3,
+      "max_processes": 2,
+      "samples": 12
+    },
+    {
+      "backend": "control",
+      "first_page_ms": 3873.1302499999997,
+      "form_ms": 4778.5858339999995,
+      "receipt_verified": true,
+      "peak_tree_rss_mib": 964.8,
+      "max_processes": 9,
+      "samples": 125
+    },
+    {
+      "backend": "control",
+      "first_page_ms": 5162.454625,
+      "form_ms": 6161.292,
+      "receipt_verified": true,
+      "peak_tree_rss_mib": 963.6,
+      "max_processes": 9,
+      "samples": 150
+    },
+    {
+      "backend": "candidate",
+      "first_page_ms": 38.950542,
+      "form_ms": 42.178250000000006,
+      "receipt_verified": true,
+      "peak_tree_rss_mib": 114.8,
+      "max_processes": 2,
+      "samples": 12
+    }
+  ],
+  "inputs": {
+    "machine": "Apple M2 Max",
+    "memory_bytes": 103079215104,
+    "grader_sha256": "c8bef3bd64e25bd8934e801e27f65893de52207292cf6c3a02bcd05b2b392eb4",
+    "candidate_binary_sha256": "578eb55965017feace732b29dbdab4071cddaadb2b6c45e38a0b86421044f774",
+    "adapter_sha256": {
+      "control": {
+        "browser.js": "1fd4080089b04adb396a99cba86f4e2a3889e154403e8b8e2fb475885de8c664",
+        "index.js": "71efc56968f074ade7b2e35debb9dea9eb0e4a0a36e95616ee03575b9091f91c"
+      },
+      "candidate": {
+        "browser.js": "6a47fab58d635af191ff00b0338ed010917b2e1389bd93433ef9477103bb5f2a",
+        "index.js": "74c406fb8d4e60b35d064152f5f109e6440c9b6b8f10b5dbff2970650ff69330"
+      }
+    }
+  },
+  "protocol": "work-browser-loopback-form-v1",
+  "build_type": "Source adapter with official native binary",
+  "plan_commit": "4b2f588",
+  "instrumentation_amendment": "c03998b",
+  "candidate_source": "dd9b5176e1d9ea8145d53a79583365f74a65101f",
+  "control_source": "5a22445175c42d7a4eb151861ad1f27b1d62b19b",
+  "sample_interval_ms": 50,
+  "post_measurement_hold_ms": 500,
+  "scope": "One isolated browser task, warm OS files, no inference model. Peak sums RSS of the driver and its descendant processes and can count shared pages more than once. Timing ends at the verified form receipt before the sampling hold.",
+  "excluded_pilot": {
+    "reason": "Before introducing the sampling hold, two candidate runs completed without a sample of the native child. These six runs are excluded from the acceptance statistics.",
+    "runs": [
+      {
+        "backend": "control",
+        "first_page_ms": 3917.6522080000004,
+        "form_ms": 4718.615833,
+        "receipt_verified": true,
+        "peak_tree_rss_mib": 963.7,
+        "max_processes": 9,
+        "samples": 147
+      },
+      {
+        "backend": "candidate",
+        "first_page_ms": 29.655124999999998,
+        "form_ms": 33.371792,
+        "receipt_verified": true,
+        "peak_tree_rss_mib": 83.9,
+        "max_processes": 1,
+        "samples": 4
+      },
+      {
+        "backend": "candidate",
+        "first_page_ms": 30.11958299999999,
+        "form_ms": 33.75987500000001,
+        "receipt_verified": true,
+        "peak_tree_rss_mib": 83.9,
+        "max_processes": 1,
+        "samples": 3
+      },
+      {
+        "backend": "control",
+        "first_page_ms": 5447.099083,
+        "form_ms": 6042.717125,
+        "receipt_verified": true,
+        "peak_tree_rss_mib": 963.4,
+        "max_processes": 9,
+        "samples": 139
+      },
+      {
+        "backend": "control",
+        "first_page_ms": 6065.994291999999,
+        "form_ms": 6674.86175,
+        "receipt_verified": true,
+        "peak_tree_rss_mib": 962.6,
+        "max_processes": 9,
+        "samples": 147
+      },
+      {
+        "backend": "candidate",
+        "first_page_ms": 44.754458,
+        "form_ms": 53.283541000000014,
+        "receipt_verified": true,
+        "peak_tree_rss_mib": 115.6,
+        "max_processes": 2,
+        "samples": 5
+      }
+    ]
+  },
+  "medians": {
+    "control": {
+      "first_page_ms": 5025.9,
+      "form_ms": 5893.34,
+      "peak_tree_rss_mib": 964.7,
+      "max_processes": 9
+    },
+    "candidate": {
+      "first_page_ms": 38.01,
+      "form_ms": 41.41,
+      "peak_tree_rss_mib": 115.1,
+      "max_processes": 2
+    }
+  }
+}

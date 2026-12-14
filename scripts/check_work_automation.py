@@ -97,8 +97,17 @@ def native_panel(agent):
     expect(agent.get_by_text("3 total · 3 running", exact=True)).to_be_visible(
         timeout=45000
     )
-    expect(agent.get_by_text("Screen Recording", exact=True)).to_be_visible()
-    expect(agent.get_by_text("Accessibility", exact=True)).to_be_visible()
+    permissions = agent.locator("[data-cua-settings]")
+    expect(permissions).to_have_attribute("aria-busy", "false", timeout=45_000)
+    recording = permissions.get_by_text("Screen Recording", exact=True)
+    expect(recording).to_be_visible()
+    recording.evaluate(
+        "el => el.scrollIntoView({block: 'center', behavior: 'instant'})"
+    )
+    expect(recording).to_be_in_viewport(ratio=1)
+    expect(agent.get_by_text("Accessibility", exact=True)).to_be_in_viewport(
+        ratio=1
+    )
 
 
 def native_permissions(harness):
