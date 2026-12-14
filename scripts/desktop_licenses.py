@@ -53,7 +53,7 @@ def assemble(target):
         "llama.cpp and ggml",
         "b13104",
         "MIT",
-        [TARGET.parent / "local-engine/libexec/llama/LICENSE"],
+        [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE"],
     )
     add(
         "CPython",
