@@ -46,3 +46,13 @@ independent reviewed crossover ledgers. Compare each development and holdout
 cohort to both the frozen EvonInfer control and its fresh matched control.
 All 64 candidate tickets must pass and P95 must stay within both controls.
 The broad workload gate and signed-artifact checks apply separately.
+
+For the 16 GB Mac profile, report total physical memory, the engine cap,
+the macOS reserve and SSD storage separately. Run the two pinned IQ1_S shards
+through `scripts/qualify_paged_model.py`. Preserve the streamed answer, graded
+tool result and peak resident memory. Identify physical Macs, virtual Macs and
+larger hosts running under a cap in each report.
+
+Qualify built-in Browser use and Computer use from a regular Work conversation.
+Exercise first-use consent and website revocation. Record an actual native tool
+call and the signed helper's macOS permission state.

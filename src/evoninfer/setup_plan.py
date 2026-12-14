@@ -9,6 +9,7 @@ from evoninfer import (
     memory,
     model_files,
     model_transfer,
+    paged_model,
     precision,
     preferences,
 )
@@ -26,20 +27,39 @@ def _version(text):
         return (0, 0, 0)
 
 
-def _recommend(variants, native, budget, reference, arch):
+def _recommend(
+    variants, native, budget, reference, arch, paged=False, physical=0
+):
     weights = {v["name"]: v["weight_bytes"] for v in variants}
-    if native and budget >= weights[RELEASE]:
+    if native and budget > weights[RELEASE]:
         selected = RELEASE
         reason = (
             "This installed Metal engine supports the pinned affine Q4 weights."
         )
+    elif (
+        paged
+        and budget >= paged_model.MIN_BUDGET
+        and physical - budget >= 4 * precision.GIB
+    ):
+        selected = paged_model.VARIANT
+        reason = (
+            f"This Mac gives Qwen4 {budget / precision.GIB:g} GiB and leaves "
+            f"{(physical - budget) / precision.GIB:g} GiB for macOS and apps. "
+            "The CPU reads selected weights from SSD for one conversation."
+        )
+    elif paged:
+        selected = paged_model.VARIANT
+        reason = (
+            f"This Mac has {physical / precision.GIB:g} GiB installed and a {budget / precision.GIB:g} GiB engine limit. "
+            "Disk-backed Qwen4 needs 12 GiB for the engine and 4 GiB for macOS and apps. Adjust the limit, download files only or connect to another Mac."
+        )
     elif arch in ("x86_64", "i386", "AMD64"):
-        gguf = sorted(
+        formats = sorted(
             (v for v in variants if v["reader"] == "libllama"),
             key=lambda v: v["weight_bytes"],
         )
-        fits = [v for v in gguf if v["weight_bytes"] < budget]
-        selected = (fits[-1] if fits else gguf[0])["name"]
+        fits = [v for v in formats if v["weight_bytes"] < budget]
+        selected = (fits[-1] if fits else formats[0])["name"]
         reason = "GGUF can be prepared for a separate CPU reader. This release has no Intel inference worker."
     elif budget >= weights["MLX Q3 text"]:
         selected = "MLX Q3 text"
@@ -82,7 +102,15 @@ def overview(store):
         and physical == 96 * precision.GIB
         and host["os"] == "macOS 26.6.2"
     )
-    suggestion = _recommend(variants, native, budget, reference, host["arch"])
+    paged = bool(
+        host["arch"] == "arm64"
+        and host["os"].startswith("macOS ")
+        and _version(host["os"].removeprefix("macOS ")) >= (13, 3, 0)
+        and runtime_info.get("gguf_available")
+    )
+    suggestion = _recommend(
+        variants, native, budget, reference, host["arch"], paged, physical
+    )
     return dict(
         host=host,
         workloads={
@@ -92,6 +120,7 @@ def overview(store):
         variants=variants,
         **suggestion,
         native=native,
+        paged=paged,
         reference=reference,
         kernels=runtime.kernel_profiles(reference),
         runtime_minimum=runtime_info["minimum"],
@@ -127,7 +156,14 @@ def review(store, conn, request, facts=None):
     variant = request.get("variant", facts["recommended"])
     intent = request.get(
         "intent",
-        "serve" if variant == RELEASE and facts["native"] else "download",
+        "serve"
+        if (variant == RELEASE and facts["native"])
+        or (
+            variant == paged_model.VARIANT
+            and facts.get("paged")
+            and facts["budget_bytes"] >= paged_model.MIN_BUDGET
+        )
+        else "download",
     )
     workload = request.get("workload", "agent")
     variants = {v["name"]: v for v in facts["variants"]}
@@ -168,8 +204,14 @@ def review(store, conn, request, facts=None):
         WORKLOADS[workload],
     )
     total = request.get("total_mib", settings["profile"]["total_mib"])
+    paged = variant == paged_model.VARIANT and facts.get("paged", False)
     ctx, slots = (
-        request.get("context", preset_context),
+        request.get(
+            "context",
+            min(preset_context, paged_model.MAX_CONTEXT)
+            if paged
+            else preset_context,
+        ),
         request.get("slots", preset_slots),
     )
     if (
@@ -239,6 +281,7 @@ def review(store, conn, request, facts=None):
         blocks.append(
             "The model volume has insufficient free space for these files."
         )
+    storage_ready = not blocks
     from urllib.parse import urlsplit
 
     port = urlsplit(url).port or 80
@@ -248,17 +291,34 @@ def review(store, conn, request, facts=None):
             blocks.append(
                 "The compiled M2 Max profile requires its matched DFlash2 draft."
             )
-        if spec["name"] != RELEASE:
+        if paged:
+            if budget < paged_model.MIN_BUDGET:
+                blocks.append(
+                    f"Disk-backed IQ1_S needs a 12 GiB engine budget. Your budget is {budget / precision.GIB:g} GiB. Choose Download files only or connect to a Mac with at least 16 GB of unified memory."
+                )
+            if physical - budget < 4 * precision.GIB:
+                blocks.append(
+                    "Leave at least 4 GiB for macOS and apps. On a 16 GB Mac, choose the automatic 12 GiB engine budget."
+                )
+            if slots != 1 or ctx > paged_model.MAX_CONTEXT:
+                blocks.append(
+                    "Choose one conversation and at most 16,384 context tokens for disk-backed inference."
+                )
+            if archive or kernel != "auto":
+                blocks.append(
+                    "Select Automatic to use the disk-backed CPU kernel."
+                )
+        elif spec["name"] != RELEASE:
             blocks.append(
-                "This release can download these weights. Its native serving kernel requires MLX Q4."
+                f"This installation can download {variant}. It has no local serving kernel for that format. Select a supported package to run Qwen on this Mac."
             )
-        if not facts["native"]:
+        elif not facts["native"]:
             blocks.append(
-                "Local activation needs the arm64 Metal worker and a compatible macOS version."
+                f"MLX Q4 needs the Apple silicon Metal runtime. Detected {facts['host']['arch']} on {facts['host'].get('os', 'an unknown OS')}. Choose Download files only or connect to a running server."
             )
-        if weight >= budget:
+        if not paged and weight >= budget:
             blocks.append(
-                "The resident weights exhaust the engine budget before context and scratch space."
+                f"The weight files need {weight / precision.GIB:.2f} GiB before context and working memory. Your engine budget is {budget / precision.GIB:g} GiB."
             )
         if listening:
             blocks.append(
@@ -268,7 +328,7 @@ def review(store, conn, request, facts=None):
             blocks.append(
                 "macOS reports critical memory pressure. Review again when pressure eases."
             )
-        experimental = not (
+        experimental = not blocks and not (
             facts["reference"]
             and draft
             and budget >= PEAK
@@ -278,9 +338,10 @@ def review(store, conn, request, facts=None):
             notes.append(
                 "The full serving peak and agent quality for this combination need a local trial."
             )
-        notes.append(
-            "The native worker keeps the n-gram tables in its mapped weight buffers. A bounded SSD row cache is not available in this build."
-        )
+        if not blocks and not paged:
+            notes.append(
+                "The native worker keeps the n-gram tables in its mapped weight buffers. A bounded SSD row cache is not available in this build."
+            )
     elif intent == "verify" and not listening:
         blocks.append(
             "Start a local evoninfer engine or select Prepare and start."
@@ -323,16 +384,36 @@ def review(store, conn, request, facts=None):
         ],
         archive=archive,
         native=facts["native"],
+        paged=paged,
         reference=facts["reference"],
         budget=budget,
     )
     stamp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+    launch_key = {
+        "choice": choice,
+        "host": [
+            facts["host"].get(k)
+            for k in ("os", "arch", "chip", "gpu_cores", "ram_bytes")
+        ],
+        "budget": budget,
+        "kernel": paged_model.KERNEL if paged else archive or spec["reader"],
+        "endpoint": url,
+        "snapshots": [
+            (p["repository"], p["revision"], p["directory"]) for p in packs
+        ],
+        "max_tokens": min(settings["profile"]["max_tokens"], ctx - 1),
+    }
     return dict(
         choice=choice,
         token=stamp,
+        settings_revision=settings["revision"],
+        launch_fingerprint=hashlib.sha256(
+            json.dumps(launch_key, sort_keys=True).encode()
+        ).hexdigest(),
         endpoint=url,
         snapshots=packs,
         blocks=blocks,
+        download_available=storage_ready and intent == "serve",
         notes=notes,
         experimental=experimental,
         suggested=_recommend(
@@ -341,11 +422,14 @@ def review(store, conn, request, facts=None):
             budget,
             facts["reference"],
             facts["host"]["arch"],
+            facts.get("paged", False),
+            physical,
         ),
         prefix_disk_bytes=settings["profile"]["disk_mib"] * memory.MIB,
         weights=weight,
         budget=budget,
-        headroom=budget - weight,
+        paged=paged,
+        headroom=budget - (paged_model.MIN_BUDGET if paged else weight),
         download=need,
         disk_needed=sum(v["needed"] for v in volumes.values()),
         volumes=list(volumes.values()),
@@ -355,6 +439,8 @@ def review(store, conn, request, facts=None):
         if archive
         else "NanoAttention Metal · affine Q4"
         if variant == RELEASE
+        else paged_model.KERNEL
+        if paged
         else spec["reader"],
         listening=listening,
         max_tokens=min(settings["profile"]["max_tokens"], ctx - 1),

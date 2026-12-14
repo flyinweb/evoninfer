@@ -36,7 +36,31 @@ function field(label, name, choices, value) {
   >`;
 }
 function messages(p) {
-  return html`${p.blocks.map((msg) => html`<p class="note warn">${msg}</p>`)}${p.notes.map((msg) => html`<p class="setup-note">${msg}</p>`)}`;
+  return html`${p.notes.map((msg) => html`<p class="setup-note">${msg}</p>`)}`;
+}
+const lowMemory = 'GGUF UD-IQ1_S';
+function readiness(p, o) {
+  if (!p) return html`<p role="status">Checking this Mac…</p>`;
+  const blocked = p.blocks.length > 0;
+  const serving = p.choice.intent === 'serve';
+  const title = blocked
+    ? serving
+      ? 'Cannot start this configuration'
+      : 'Action needed'
+    : serving
+      ? 'Ready to prepare and test on this Mac'
+      : p.choice.intent === 'download'
+        ? 'Download only · files stay on this Mac'
+        : 'Ready to test the running server';
+  return html`<div
+    class="setup-readiness ${blocked ? 'blocked' : ''}"
+    role="status"
+  >
+    <strong>${title}</strong>
+    ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
+    ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
+    ${serving && p.paged && !blocked ? html`<p>One conversation. Qwen4 reads selected weights from SSD. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
+  </div>`;
 }
 function estimate(p) {
   if (p.choice.intent === 'verify')
@@ -53,8 +77,8 @@ function estimate(p) {
   return html`<div class="setup-stats">
     ${metric('Model download', gib(p.download), `${saved ? gib(saved) + ' saved · ' : ''}Up to ${p.choice.download_workers} connections`)}
     ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
-    ${metric('Weight files', gib(p.weights), p.choice.draft ? 'Target and DFlash2' : 'Target only')}
-    ${metric('Engine budget', gib(p.budget), gib(p.headroom) + ' after weight files')}
+    ${metric('Weight files on disk', gib(p.weights), p.paged ? 'Read on demand from SSD' : p.choice.draft ? 'Target and DFlash2' : 'Target only')}
+    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'CPU worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
   </div>`;
 }
 function variants(o, c) {
@@ -78,7 +102,7 @@ function variants(o, c) {
                 <td>${gib(v.weight_bytes)}</td>
                 <td>${v.reader}</td>
                 <td>
-                  ${v.status === 'release' ? 'Native Q4 worker' : v.status === 'reference' ? 'Numerical reference · download' : 'Candidate · download'}
+                  ${v.name === lowMemory && o.paged ? 'Local · disk-backed CPU' : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
                 </td>
               </tr>`,
           )}
@@ -165,7 +189,7 @@ function estimateContent(x) {
           </p>`
         : ''
     }
-    ${p ? html`${estimate(p)}${p.blocks.map((m) => html`<p class="note warn">${m}</p>`)}` : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}`;
+    ${p ? estimate(p) : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}`;
 }
 function options(x) {
   const o = x.data,
@@ -183,6 +207,7 @@ function options(x) {
         </p>
       </div>
     </div>
+    <div class="setup-readiness-host">${readiness(p, o)}</div>
     <div class="setup-columns">
       <form id="setup-options">
         <h3>Configuration</h3>
@@ -194,7 +219,7 @@ function options(x) {
           ${
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}
-                  ${field('Inference kernel', 'kernel', { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
+                  ${field('Inference kernel', 'kernel', c.variant === lowMemory && o.paged ? { auto: 'Automatic · disk-backed CPU' } : c.variant !== 'MLX Q4' ? { auto: 'Download only' } : { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
                   ${c.draft ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
                   <label class="field"
                     >Context window (tokens)<input
@@ -256,7 +281,7 @@ function options(x) {
         type="button"
         class="btn"
         data-action="setup-download"
-        ${c.intent === 'serve' && p?.blocks.length ? '' : 'hidden'}
+        ${p?.download_available && p.blocks.length ? '' : 'hidden'}
       >
         Switch to download only
       </button>
@@ -273,7 +298,7 @@ function review(x) {
       ${c.intent === 'verify' ? 'Verify the running engine' : c.variant + (c.draft ? ' + DFlash2' : '')}
     </h2>
     <p class="sub">${intents[c.intent]}</p>
-    ${estimate(p)}
+    ${readiness(p, o)} ${estimate(p)}
     ${
       c.intent === 'serve'
         ? html`<dl class="setup-facts">
@@ -307,17 +332,21 @@ function review(x) {
           </dl>`
         : ''
     }
-    ${c.intent === 'serve' ? html`<p class="setup-note">Disk prefix cache growth limit · ${gib(p.prefix_disk_bytes)}. This allowance is separate from the installation size.</p>` : ''}
+    ${c.intent === 'serve' && !p.paged && !p.blocks.length ? html`<p class="setup-note">Disk prefix cache growth limit · ${gib(p.prefix_disk_bytes)}. This allowance is separate from the installation size.</p>` : ''}
     ${messages(p)}${files(p)}
-    ${p.experimental ? html`<label class="checkbox-field"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
+    ${p.experimental && !p.blocks.length ? html`<label class="checkbox-field"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
     <div class="actions">
-      ${btn('Back to choices', 'setup-back', null, '')}<button
-        class="btn primary"
-        data-action="setup-confirm"
-        ${p.blocks.length || x.pending ? 'disabled' : ''}
-      >
-        ${c.intent === 'verify' ? 'Run verification' : c.intent === 'serve' ? (p.download ? 'Download and start' : 'Use existing weights and start') : p.download ? 'Download ' + gib(p.download) : 'Verify existing files'}
-      </button>
+      ${btn('Back to choices', 'setup-back', null, '')}${
+        c.intent === 'serve' && p.blocks.length
+          ? html`${p.download_available ? btn('Review download only', 'setup-download', null, 'primary') : ''}${btn('Connection settings', 'navigate', null, 'flat', 'connection')}`
+          : html`<button
+              class="btn primary"
+              data-action="setup-confirm"
+              ${p.blocks.length || x.pending ? 'disabled' : ''}
+            >
+              ${c.intent === 'verify' ? 'Run verification' : c.intent === 'serve' ? (p.download ? 'Download and start' : 'Use existing weights and start') : p.download ? 'Download ' + gib(p.download) : 'Verify existing files'}
+            </button>`
+      }
     </div>
   </section>`;
 }
@@ -402,10 +431,13 @@ function paint(s, ux) {
 function paintEstimate(x) {
   const card = document.getElementById('setup-options')?.closest('.setup-card');
   if (!card) return;
+  card.querySelector('.setup-readiness-host').innerHTML = String(
+    readiness(x.plan, x.data),
+  );
   card.querySelector('.setup-summary').innerHTML = String(estimateContent(x));
   card.querySelector('[data-action="setup-review"]').disabled = !x.plan;
   card.querySelector('[data-action="setup-download"]').hidden = !(
-    x.choice.intent === 'serve' && x.plan?.blocks.length
+    x.plan?.download_available && x.plan.blocks.length
   );
 }
 async function price(s, ux, keepForm = false) {
@@ -461,13 +493,19 @@ export async function open(s, ux) {
         variant: selected,
         intent: s.d.online
           ? 'verify'
-          : data.native && selected === 'MLX Q4'
+          : (data.native && selected === 'MLX Q4') ||
+              (data.paged &&
+                selected === lowMemory &&
+                data.budget_bytes >= 12 * 2 ** 30)
             ? 'serve'
             : 'download',
         draft: data.draft_recommended,
         kernel: 'auto',
         workload: 'agent',
-        context: data.workloads.agent[0],
+        context:
+          selected === lowMemory
+            ? Math.min(16384, data.workloads.agent[0])
+            : data.workloads.agent[0],
         slots: data.workloads.agent[1],
         total_mib: data.budget_mib,
       };
@@ -502,6 +540,10 @@ export async function update(s, ux, el) {
   if (name === 'variant' && c.variant !== 'MLX Q4') {
     c.draft = false;
     c.kernel = 'auto';
+    if (c.variant === lowMemory && x.data.paged) {
+      c.slots = 1;
+      c.context = Math.min(c.context, 16384);
+    }
   }
   // Apply dependent fields immediately. A later estimate may arrive after the
   // operator has tabbed away, started typing or pressed Space on a checkbox.
@@ -544,6 +586,9 @@ export async function action(id, s, ux) {
     const tip = x.plan.suggested;
     Object.assign(x.choice, {
       variant: tip.recommended,
+      ...(tip.recommended === lowMemory && x.data.paged
+        ? { slots: 1, context: Math.min(x.choice.context, 16384) }
+        : {}),
       draft: tip.draft_recommended,
       agent_profile: 'default',
       kernel: 'auto',
@@ -553,7 +598,6 @@ export async function action(id, s, ux) {
   if (id === 'setup-download') {
     x.choice.intent = 'download';
     x.choice.agent_profile = 'default';
-    x.step = 'choose';
     await price(s, ux);
   }
   if (id === 'setup-back' || id === 'setup-resume') {

@@ -1,4 +1,4 @@
-"""Qualify the optional Work presets against a private form and macOS permissions."""
+"""Qualify the installed Work plugins against a private form and macOS permissions."""
 
 import json
 import plistlib
@@ -49,12 +49,14 @@ def local_form():
             thread.join()
 
 
-def browser_dialog(agent):
+def browser_dialog(agent, *, ordinary=True):
     """Ask local Qwen to submit a form, review the exact origin and grade its reply."""
     chooser = agent.get_by_title("Choose the agent preset for your new task")
-    chooser.click()
-    agent.get_by_text("Browser", exact=True).last.click()
-    expect(chooser).to_have_text("Browser")
+    if not ordinary:
+        chooser.click()
+        agent.get_by_text("Browser", exact=True).last.click()
+    preset = "Workspace essentials" if ordinary else "Browser"
+    expect(chooser).to_have_text(preset)
     with local_form() as (url, marker, submissions):
         editor = agent.locator("[contenteditable=true]").first
         editor.fill(
@@ -78,21 +80,66 @@ def browser_dialog(agent):
                 "Work must return the receipt after exactly one submission"
             )
         return {
-            "preset": "Browser",
+            "preset": preset,
             "origin_approved": True,
             "form_submissions": 1,
             "receipt_verified": True,
         }
 
 
-def native_panel(agent):
-    """Open the real opt-in plugin and verify that its permission controls mount."""
+def native_dialog(agent, home, harness):
+    """Prove that a normal conversation actually used the signed helper."""
+    agent.get_by_text("New Session", exact=True).first.click()
+    chooser = agent.get_by_title("Choose the agent preset for your new task")
+    expect(chooser).to_have_text("Workspace essentials")
+    editor = agent.locator("[contenteditable=true]").first
+    editor.fill(
+        "Use the computer tool to check whether macOS Accessibility is enabled. "
+        "Report the permission state. Do not open an application or request permission."
+    )
+    editor.press("Enter")
+    agent.locator('[data-turn-tail="1"][data-actions-reveal]').wait_for(
+        timeout=150000
+    )
+    for ledger in home.rglob("session.v4.jsonl.zstd"):
+        raw = subprocess.check_output(
+            [
+                harness / "bin/node",
+                "-e",
+                "process.stdout.write(require('node:zlib').zstdDecompressSync(require('node:fs').readFileSync(process.argv[1])))",
+                ledger,
+            ],
+            timeout=10,
+        )
+        for line in raw.splitlines():
+            event = json.loads(line)
+            call = event.get("data", {})
+            if (
+                event.get("type") == "tool/call"
+                and call.get("name") == "computer_use"
+                and json.loads(call["arguments"]).get("method")
+                == "getCapabilities"
+            ):
+                return "getCapabilities"
+    raise ValueError(
+        "The default conversation did not call the macOS permissions helper."
+    )
+
+
+def native_panel(agent, *, ordinary=True):
+    """Inspect native permissions and verify the installed plugin's default."""
     agent.get_by_role("button", name="Plugins", exact=True).click()
-    group = agent.get_by_text("Experimental plugins", exact=True).locator("..")
-    group.get_by_role("button", name="More", exact=True).click()
+    if not ordinary:
+        group = agent.get_by_text("Experimental plugins", exact=True).locator(
+            ".."
+        )
+        group.get_by_role("button", name="More", exact=True).click()
     toggle = agent.get_by_role("switch", name="Enable Computer use", exact=True)
-    expect(toggle).not_to_be_checked()
-    toggle.click()
+    if ordinary:
+        expect(toggle).to_be_checked()
+    else:
+        expect(toggle).not_to_be_checked()
+        toggle.click()
     agent.get_by_role("button", name="View Computer use", exact=True).click()
     expect(agent.get_by_text("3 total · 3 running", exact=True)).to_be_visible(
         timeout=45000

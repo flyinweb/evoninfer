@@ -1,0 +1,132 @@
+"""Verify streaming, a graded tool call and resident memory for the 16 GB Mac profile."""
+
+import argparse
+import contextlib
+import hashlib
+import json
+import subprocess
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from measure_release_site import serving
+
+from evoninfer import hardware, model_files, paged_model, setup_runtime
+from evoninfer.store import Store
+
+
+def qualify(engine, library):
+    """Run the exact local engine with pinned files and the small Mac's memory cap."""
+    catalog = model_files.catalog()[paged_model.VARIANT]
+    for item in catalog["files"]:
+        with (library / item["path"]).open("rb") as stream:
+            if (
+                "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+                != item["digest"]
+            ):
+                raise ValueError(
+                    "The model files do not match the reviewed snapshot."
+                )
+    host = hardware.identity()
+    model_identifier = subprocess.check_output(
+        ["/usr/sbin/sysctl", "-n", "hw.model"], text=True
+    ).strip()
+    hypervisor = subprocess.run(
+        ["/usr/sbin/sysctl", "-n", "kern.hv_vmm_present"],
+        capture_output=True,
+        text=True,
+    )
+    guest = hypervisor.stdout.strip() == "1" or model_identifier.startswith(
+        "VirtualMac"
+    )
+    record = dict(
+        measured_at=datetime.now(UTC).isoformat(),
+        host=host,
+        model_identifier=model_identifier,
+        os_build=hardware.os_build(),
+        virtual_mac=guest,
+        physical_16gb=host["ram_bytes"] == 16 << 30
+        and not guest
+        and hypervisor.stdout.strip() == "0",
+        model_revision=catalog["revision"],
+        files=[
+            {k: item[k] for k in ("path", "size", "digest")}
+            for item in catalog["files"]
+        ],
+        variant=paged_model.VARIANT,
+        reader=paged_model.KERNEL,
+        context=paged_model.MAX_CONTEXT,
+        slots=1,
+        budget_bytes=paged_model.MIN_BUDGET,
+    )
+    with tempfile.TemporaryDirectory(prefix="evon-paging-check-") as folder:
+        home = Path(folder)
+        with serving(
+            engine,
+            library,
+            library,
+            home,
+            (
+                "--gguf",
+                str(library),
+                "--context",
+                str(paged_model.MAX_CONTEXT),
+                "--max-tokens",
+                "4096",
+                "--slots",
+                "1",
+                "--total-mib",
+                "12288",
+                "--no-draft",
+            ),
+        ) as conn:
+            try:
+                record["result"] = setup_runtime.verify(
+                    conn,
+                    Store(home / "check.db"),
+                    lambda: None,
+                    lambda stage, _: print(stage, flush=True),
+                )
+            except (ValueError, ConnectionError, OSError) as error:
+                record["error"] = str(error)
+            with contextlib.suppress(ConnectionError, OSError):
+                record["memory"] = conn.request(
+                    "/nano/diagnostics", timeout=25
+                )["memory_guard"]
+            stats = record.get("memory", {})
+            if (
+                stats.get("blocked", True)
+                or not 0
+                < stats["peak_resident_bytes"]
+                <= stats["limit_bytes"]
+                == paged_model.MIN_BUDGET
+            ):
+                record["memory_error"] = (
+                    "The combined API and worker resident memory check failed."
+                )
+            record["passed"] = (
+                "result" in record and "memory_error" not in record
+            )
+    return record
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--engine",
+        required=True,
+        type=Path,
+        help="Directory containing the evoninfer launcher",
+    )
+    parser.add_argument(
+        "--library",
+        required=True,
+        type=Path,
+        help="Snapshot root containing UD-IQ1_S",
+    )
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    evidence = qualify(args.engine.resolve(), args.library.resolve())
+    args.output.write_text(json.dumps(evidence, indent=2) + "\n")
+    if not evidence["passed"]:
+        raise SystemExit(evidence.get("error") or evidence["memory_error"])

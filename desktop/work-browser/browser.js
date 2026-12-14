@@ -26,7 +26,7 @@ export function siteURL(value) {
 
 /** Serialize one task's actions and keep only its current origin in memory. */
 export class BrowserTask {
-  approved = new Set();
+  approved = new Map();
   refs = new Map();
   history = [];
   revision = 0;
@@ -177,10 +177,7 @@ export class BrowserTask {
   async act(name, args, signal, authorize) {
     if (name === 'browser_open') {
       const url = siteURL(args.url);
-      if (!this.approved.has(url.origin)) {
-        await authorize(url.origin);
-        this.approved.add(url.origin);
-      }
+      await authorize(url.origin);
       await this.open(url.origin);
       await this.invoke(
         'goto',
@@ -189,6 +186,7 @@ export class BrowserTask {
       );
     } else {
       if (!this.client) throw new Error('Open a page with browser_open first.');
+      await authorize(this.origin);
       const location = await this.location(signal);
       if (name === 'browser_back') {
         if (this.history.length < 2)

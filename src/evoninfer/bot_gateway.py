@@ -363,6 +363,7 @@ class BotGateway:
                     text="Invalid inference JSON"
                 ) from error
             if isinstance(payload, dict):
+                fitted = reply_budget(payload, self.maximum)
                 if payload.get("tools") and repeated_browser_read(payload):
                     # A repeated unchanged snapshot can otherwise keep a local model
                     # polling and resubmitting earlier steps. Keep the observations
@@ -375,7 +376,6 @@ class BotGateway:
                 else:
                     # A direct Chat or title request needs a visible answer.
                     payload.setdefault("reasoning_effort", "off")
-                fitted = reply_budget(payload, self.maximum)
                 headers["X-EvonInfer-Fit-Output"] = "1"
                 body = json.dumps(payload, ensure_ascii=False).encode()
         started = time.monotonic()

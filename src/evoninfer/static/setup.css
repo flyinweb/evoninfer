@@ -31,6 +31,25 @@
   margin: 0.3rem 0 0;
   color: var(--muted, #606878);
 }
+.setup-readiness {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--tint);
+  border-radius: 0.45rem;
+}
+.setup-readiness.blocked {
+  border-color: var(--warn, #d49248);
+  background: color-mix(in srgb, var(--warn, #d49248) 12%, transparent);
+}
+.setup-readiness strong,
+.setup-readiness span {
+  display: block;
+}
+.setup-readiness span,
+.setup-readiness p {
+  margin: 0.25rem 0 0;
+}
 .setup-glyph {
   color: var(--accent);
   background: var(--tint);

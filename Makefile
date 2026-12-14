@@ -6,7 +6,7 @@ setup:
 
 .PHONY: ui-web-lint ui-lint
 ui-web-lint:
-	uv run --locked pytest -q tests/test_console_layout.py
+	uv run --locked pytest -q tests/test_console_layout.py tests/test_setup_browser.py
 
 ui-lint: ui-web-lint
 ifeq ($(shell uname -s),Darwin)

@@ -41,14 +41,19 @@ def _reader():
     return fn
 
 
-def footprint(pid):
-    """Return the macOS physical footprint charged to one process."""
+def usage_bytes(pid):
+    """Read the charged footprint and resident pages from the same kernel sample."""
     if not pid or sys.platform != "darwin":
-        return None
+        return None, None
     data = Usage()
     if _reader()(pid, 0, ctypes.byref(data)) != 0:
-        return None
-    return data.footprint
+        return None, None
+    return data.footprint, data.resident
+
+
+def footprint(pid):
+    """Return the macOS physical footprint charged to one process."""
+    return usage_bytes(pid)[0]
 
 
 @functools.lru_cache(maxsize=1)
@@ -100,6 +105,8 @@ class MemoryGuard:
         self.last_active = time.monotonic()
         self.blocked = False
         self.weight_bytes = 0
+        self.peak_resident = 0
+        self.peak_footprint = 0
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self._watch, daemon=True)
         self.thread.start()
@@ -130,13 +137,25 @@ class MemoryGuard:
         transport = self.backend.native
         proc = getattr(transport, "process", None)
         pid = proc.pid if proc and proc.poll() is None else None
-        host = footprint(os.getpid())
-        native = footprint(pid)
+        count_resident = getattr(self.backend, "include_resident", False)
+        if count_resident:
+            host, host_rss = usage_bytes(os.getpid())
+            native, worker_rss = usage_bytes(pid)
+        else:
+            host = footprint(os.getpid())
+            native = footprint(pid)
         metal = (
             self.backend.memory.get("metal_allocated_bytes", 0) if pid else 0
         )
         if host is not None:
             self.last_total = host + max(native or 0, metal)
+            if count_resident:
+                # Reclaimable, clean mappings may count towards RSS without
+                # being charged to phys_footprint. Budget for both measures.
+                resident = (host_rss or 0) + (worker_rss or 0)
+                self.peak_resident = max(self.peak_resident, resident)
+                self.peak_footprint = max(self.peak_footprint, self.last_total)
+                self.last_total = max(self.last_total, resident)
             self.peak = max(self.peak, self.last_total)
         return proc if pid else None
 
@@ -170,6 +189,14 @@ class MemoryGuard:
             limit_bytes=self.limit,
             accounted_bytes=self.last_total,
             peak_bytes=self.peak,
+            **(
+                {
+                    "peak_resident_bytes": self.peak_resident,
+                    "peak_footprint_bytes": self.peak_footprint,
+                }
+                if getattr(self.backend, "include_resident", False)
+                else {}
+            ),
             blocked=self.blocked,
             last_unload=self.last_reason,
             idle_seconds=self.idle_seconds,

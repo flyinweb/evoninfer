@@ -1,8 +1,22 @@
 {
   "name": "@evoninfer/work-browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "Use a private local browser in a Work conversation. Each site requires your approval.",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "exports": "./index.js"
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "darwin"
+      ]
+    }
+  }
 }

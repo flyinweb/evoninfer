@@ -1,5 +1,13 @@
 # Operating EvonInfer
 
+
+## Set up a Mac with 16 GB of total memory
+
+Open **Server → Model setup** and review the detected Mac, the engine limit and the amount left for macOS. On Apple silicon with the bundled disk-backed reader, choose **GGUF UD-IQ1_S**, **Prepare and start**, **Automatic**, and one conversation. An engine budget of zero uses the hardware default. On a 16 GB Mac that is **12 GiB for the engine and 4 GiB for macOS and other applications**. The profile supports up to 16,384 context tokens.
+
+The two pinned weight files use **19.81 GiB of storage**. The CPU maps the quantized weights and loads rows of the large per-layer tables on demand from the local SSD. This profile uses target-only decoding. The wizard verifies a complete streamed answer and a fresh graded tool result before marking the engine ready. Precision and SSD speed affect results on larger tasks. The memory limit covers both the API and worker, including resident mapped pages.
+
+
 ## Move between Work and Server
 
 The two controls in the upper left stay in place throughout EvonWork.
@@ -37,9 +45,11 @@ If you change the inference connection, **Reconnect workspace** starts the agent
 
 ### Use websites and Mac apps
 
-In **Work → New Session**, open the preset picker above the composer and choose **Browser**. Give EvonBot a URL and a task, such as “Open my local dashboard and read the status of the last build.” The signed client includes the native arm64 Lightpanda 1.0.8 engine on macOS 15.8.3 or later. It runs headlessly and starts after you approve the site's origin. It reads accessible page text, enters field values, selects options and clicks controls. The active site has private cookies. Moving to another origin starts a fresh browser process. Close the browser or leave it idle for ten minutes to discard session data. Work disables upstream telemetry. Sites can load their ordinary network resources. A loopback page works entirely offline. External websites, login pop-ups, visual canvases and complex web apps can behave differently from your desktop browser. Review the requested site and treat submissions as real actions.
+In a regular **Work** conversation, ask “Open https://example.org and read the title.” **Browser use** runs a private local browser. The first visit to a website prompts for its exact origin. To remember a site, open **Plugins → Browser use → Manage allowed websites**, enter the hostname and choose **Add website**. You can remove it in the same panel. An explicit port and each subdomain have their own approval. Closing a task forgets its one-task approvals. Websites can load their normal network resources.
 
-For **Mac apps**, open **Plugins → Experimental plugins → More**, enable **Computer use**, and choose **PTC mode** for the task. The plugin’s permissions page shows whether macOS has granted **Accessibility** and **Screen Recording** to **DSH Computer Use**. Use its links to System Settings and choose which apps EvonBot may operate. Review application access on the plugin page. The native helper runs on the Mac hosting the Work session. Page or app observations are sent to the model connection selected in Server. Choose the local inference engine to keep them on that Mac. With the bundled text Qwen model, choose controls with accessibility labels. A canvas or a control that can only be recognized in an image needs a vision-capable configuration. The full PTC tool catalog works best with a context window of at least 32,768 tokens.
+For an already signed-in tab, ask “Read the current tab in Safari.” **Computer use** operates the named Mac app using its existing session. Open **Plugins → Computer use** to request **Accessibility** for app control and **Screen Recording** for screenshots. Confirm the named **DSH Computer Use** helper in macOS System Settings. Work also asks which application the agent may use. You can review and revoke that grant in the plugin. Work enables the bundled plugins once on first launch or upgrade. Later changes to either plugin switch are retained. macOS and per-app permissions always require separate approval. The isolated browser requires Apple silicon and macOS 15.8.3 or later.
+
+The helper operates on the Mac hosting Work. Page and app observations go to the inference server selected in Server. The bundled text Qwen model uses accessible controls and text. Canvas-only visual tasks need a vision-capable configuration.
 
 Both adapters are included in the Apple silicon client. A source console can reuse the installed client’s plugin bundle by setting `EVONINFER_BOT_RUNTIME` to the absolute path of `EvonWork.app/Contents/Resources/harness/evonbot` before running `uv run --locked --extra bot evoninfer console`. [Lightpanda 1.0.8](https://github.com/lightpanda-io/browser/releases/tag/1.0.8) · [Computer Use provider](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.2.2-rc.2/packages/experimental/cua-macos)
 

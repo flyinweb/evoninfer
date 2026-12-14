@@ -25,6 +25,7 @@ CLIENT_PATHS = (
     "scripts/bundle_setup_engine.py",
     "scripts/bundle_bot_runtime.py",
     "scripts/bundle_work_plugins.py",
+    "scripts/configure_work_harness.py",
     "scripts/package_engine.py",
     "scripts/client_host.py",
     "scripts/desktop_updates.py",
@@ -119,13 +120,22 @@ def local(root, record, home, article):
         browser = small.get("work_browser", {})
         helper = small.get("computer_use", {})
         if not (
-            browser.get("preset") == "Browser"
+            browser.get("preset")
+            == (
+                "Browser"
+                if version(tag) == version("v0.4.0")
+                else "Workspace essentials"
+            )
             and browser.get("origin_approved") is True
             and browser.get("form_submissions") == 1
             and browser.get("receipt_verified") is True
             and helper.get("identifier") == "com.deepseek.harness.computer-use"
             and helper.get("original_signature_verified") is True
             and helper.get("components_running") == 3
+            and (
+                version(tag) == version("v0.4.0")
+                or helper.get("work_method") == "getCapabilities"
+            )
             and all(
                 type(helper.get(key)) is bool
                 for key in ("accessibility_granted", "screen_recording_granted")

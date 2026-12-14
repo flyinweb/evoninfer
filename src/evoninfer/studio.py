@@ -282,6 +282,18 @@ class StudioHandler(Handler):
             return self.server.setup.restart(self.body(2048))
         if route == "/api/bot" and method == "GET":
             return self.server.bot.status()
+        if route == "/api/bot/sites" and method in ("GET", "POST"):
+            from evoninfer import work_access
+
+            path = self.server.bot.root / "allowed-sites.json"
+            if method == "GET":
+                return work_access.read(path)
+            data = self.body(2048)
+            return work_access.edit(path, data.get("action"), data.get("site"))
+        if route == "/api/bot/mac-permission" and method == "POST":
+            from evoninfer import work_access
+
+            return work_access.open_permissions(self.body(1024).get("pane"))
         if route == "/api/bot/reconnect" and method == "POST":
             self.body(1024)
             return self.server.bot.reconnect()
@@ -433,7 +445,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.4.0",
+                version="0.5.0",
             )
         if method == "GET" and route == "/api/diagnostics":
             try:

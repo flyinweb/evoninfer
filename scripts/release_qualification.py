@@ -134,6 +134,24 @@ def reference(public, measured, fingerprint):
 def check_daily(public, release, *, root=None):
     """Verify the usability receipt and original measurements before displaying them."""
     tag = release["tag"]
+    if tag == "v0.5.0" or "paged_model" in release:
+        paged = release.get("paged_model", {})
+        guard = paged.get("memory", {})
+        answered = paged.get("result", {})
+        if not (
+            paged.get("passed") is True
+            and paged.get("budget_bytes") == 12 << 30
+            and guard.get("blocked") is False
+            and 0 < guard.get("peak_resident_bytes", 0) <= paged["budget_bytes"]
+            and answered.get("text") == "42"
+            and answered.get("tool_requests") == 2
+            and answered.get("agent") == "Verified tool, status and receipt"
+            and paged.get("variant") == "GGUF UD-IQ1_S"
+            and re.fullmatch(r"[0-9a-f]{64}", paged.get("reader_sha256", ""))
+        ):
+            raise ValueError(
+                "Missing signed disk-backed model, resident memory or agent qualification"
+            )
     if version(release["tag"]) >= version("v0.3.0"):
         service = release.get("background_service", {})
         if not (

@@ -83,9 +83,22 @@ def read(store):
     """Read the desired next-start profile and its optimistic concurrency version."""
     value = store.setting("engine_preferences", {})
     saved = value.get("profile", {})
+    revision = value.get("revision", 0)
+    profile = defaults(saved) | saved
+    ready = store.setting("setup_last_ready", {}) or {}
+    if ready.get("settings_revision") == revision:
+        # The setup wizard supplied these launch settings explicitly. Show the
+        # values that actually passed until the operator saves a new profile.
+        choice = ready["choice"]
+        profile.update(
+            {key: choice[key] for key in ("context", "slots", "total_mib")}
+        )
+        profile["max_tokens"] = min(
+            profile["max_tokens"], profile["context"] - 1
+        )
     return {
-        "revision": value.get("revision", 0),
-        "profile": validate(defaults(saved) | saved),
+        "revision": revision,
+        "profile": validate(profile),
     }
 
 

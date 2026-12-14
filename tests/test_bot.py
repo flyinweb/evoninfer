@@ -514,40 +514,31 @@ def test_branding_is_limited_to_the_shipped_framework_ui():
     assert modules(transcript) == transcript
 
 
-def test_browser_preset_is_optional_and_keeps_the_small_window_default(
-    tmp_path,
-):
+def test_work_tools_use_the_ordinary_small_window_preset(tmp_path):
     from types import SimpleNamespace
 
     from evoninfer import bot, config
 
-    def profile(browser):
-        overlay = bot.configure_model(
-            SimpleNamespace(port=12345),
-            config.MODEL,
-            8192,
-            4096,
-            tmp_path,
-            browser=browser,
-        )
-        presets = [
-            item for change in overlay for item in change.get("insert", [])
-        ]
-        default = next(
-            change
-            for change in overlay
-            if change.get("id") == "agent-preset-registry"
-        )
-        assert default["config"]["default"] == "evon-essentials"
-        return {item["id"]: item for item in presets}
-
-    plain, with_browser = profile(False), profile(True)
-    assert with_browser.keys() - plain.keys() == {"evon-browser"}
-    assert (
-        with_browser["evon-browser"]["config"]["plugins"][-1]["name"]
-        == "@evoninfer/work-browser"
+    overlay = bot.configure_model(
+        SimpleNamespace(port=12345), config.MODEL, 8192, 4096, tmp_path
     )
-    assert with_browser["evonbot-essentials"] == plain["evonbot-essentials"]
+    default = next(
+        change
+        for change in overlay
+        if change.get("id") == "agent-preset-registry"
+    )
+    assert default["config"]["default"] == "evon-essentials"
+    presets = [
+        item["config"]["id"]
+        for change in overlay
+        for item in change.get("insert", [])
+        if item.get("name") == "@deepseek-ai/dsh-agent-preset"
+    ]
+    assert "evon-essentials" in presets and "evon-browser" not in presets
+    instructions = next(
+        change for change in overlay if change.get("id") == "system-prompt"
+    )
+    assert "computer_use" in instructions["config"]["personaSuffix"]
 
 
 def test_browser_repeated_reads_require_identical_consecutive_observations():

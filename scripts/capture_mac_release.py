@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from check_work_automation import (
     browser_dialog,
+    native_dialog,
     native_panel,
     native_permissions,
 )
@@ -106,7 +107,15 @@ def open_workspace(page, ticket, folder):
 
 
 def check_small_window(
-    engine, home, target, draft, folder, receipt, *, automation=None
+    engine,
+    home,
+    target,
+    draft,
+    folder,
+    receipt,
+    *,
+    automation=None,
+    ordinary=True,
 ):
     """Exercise the legacy 8K configuration with target-only Qwen and real file tools."""
     home.mkdir()
@@ -164,15 +173,19 @@ def check_small_window(
                     harness / "bin/node",
                     Path(__file__).with_name("check_work_browser.mjs"),
                     harness,
+                    *([] if ordinary else ["--legacy"]),
                 ],
                 check=True,
                 timeout=120,
             )
-            features["work_browser"] = browser_dialog(agent)
+            features["work_browser"] = browser_dialog(agent, ordinary=ordinary)
             page.screenshot(
                 path=automation / "browser.png", animations="disabled"
             )
-            native_panel(agent)
+            native_method = (
+                native_dialog(agent, home, harness) if ordinary else None
+            )
+            native_panel(agent, ordinary=ordinary)
             page.screenshot(
                 path=automation / "computer-use.png", animations="disabled"
             )
@@ -180,6 +193,8 @@ def check_small_window(
                 engine.parent / "harness"
             )
             features["computer_use"]["components_running"] = 3
+            if ordinary:
+                features["computer_use"]["work_method"] = native_method
         browser.close()
         return {
             **features,
@@ -377,6 +392,7 @@ def capture(image, tag, target, draft, dest):
                     automation=output
                     if version(tag) >= version("v0.4.0")
                     else None,
+                    ordinary=version(tag) > version("v0.4.0"),
                 )
         dest.mkdir(exist_ok=True, parents=True)
         images = {}

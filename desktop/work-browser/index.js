@@ -1,8 +1,24 @@
+import { readFile } from 'node:fs/promises';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { BrowserTask } from './browser.js';
 
 export const name = 'evon-work-browser';
-export const inject = ['tools', 'approval'];
+export const inject = ['tools', 'approval', 'agentPresets'];
+
+async function sitePolicy() {
+  try {
+    if (process.env.EVONWORK_SITE_POLICY)
+      return JSON.parse(
+        await readFile(process.env.EVONWORK_SITE_POLICY, 'utf8'),
+      );
+  } catch (error) {
+    if (error.code !== 'ENOENT')
+      throw new Error(
+        'Cannot read website permissions. Open Work permissions and try again.',
+      );
+  }
+  return { revision: 'initial', sites: [] };
+}
 
 const ref = {
   type: 'string',
@@ -12,7 +28,7 @@ const ref = {
 const actions = [
   [
     'browser_open',
-    'Open an HTTP(S) page in the task browser. Work asks permission for each new site.',
+    'Open an HTTP(S) page in a private browser after site approval. For an existing signed-in browser window use computer_use.',
     {
       url: { type: 'string', required: true, description: 'Full page URL.' },
     },
@@ -54,6 +70,7 @@ const actions = [
 
 export function apply(ctx) {
   const tasks = new Map();
+  ctx.on('agent/disposed', ({ agent }) => tasks.get(agent.id)?.close());
   ctx.effect(
     () => () => Promise.all([...tasks.values()].map((task) => task.close())),
   );
@@ -91,6 +108,12 @@ export function apply(ctx) {
           try {
             return await task.dispatch(() =>
               task.act(name, args, exec.signal, async (origin) => {
+                const policy = await sitePolicy();
+                if (
+                  policy.sites.includes(origin) ||
+                  task.approved.get(origin) === policy.revision
+                )
+                  return;
                 const outcome = await ctx.approval.request({
                   agent,
                   toolName: name,
@@ -103,6 +126,7 @@ export function apply(ctx) {
                 });
                 if (outcome !== 'allowed-once')
                   throw new Error('The site was not approved.');
+                task.approved.set(origin, policy.revision);
               }),
             );
           } finally {
@@ -113,6 +137,12 @@ export function apply(ctx) {
           }
         },
       }),
+      {
+        when: ({ agent }) =>
+          ['standard', 'evon-essentials', 'ptc'].includes(
+            ctx.agentPresets.composedPreset(agent.ctx),
+          ),
+      },
     );
   }
 }

@@ -12,6 +12,7 @@ from pathlib import Path
 from check_background_service import check as check_background
 from check_desktop_runtime import check as check_workspace
 from measure_release_site import mounted, serving, utc
+from qualify_paged_model import qualify as qualify_paged
 from release_qualification import (
     PROTOCOL,
     check_daily,
@@ -27,7 +28,7 @@ from evoninfer import config, setup_runtime
 from evoninfer.store import Store
 
 
-def qualify(image, tag, target, draft):
+def qualify(image, tag, target, draft, paged_library=None):
     """Read artifact identity from the sealed bundle and verify the packaged engine."""
     started = utc()
     measured = prior_measurement(PUBLIC, tag, datetime.fromisoformat(started))
@@ -62,6 +63,12 @@ def qualify(image, tag, target, draft):
                 background = check_background(
                     [installed / "evoninfer"], home, target, draft
                 )
+            paged = None
+            if paged_library:
+                paged = qualify_paged(engine, paged_library)
+                paged["reader_sha256"] = sha256(
+                    engine / "libexec/llama/llama-server"
+                )
     release = {
         "schema": 1,
         "protocol": PROTOCOL,
@@ -88,6 +95,8 @@ def qualify(image, tag, target, draft):
     }
     if background is not None:
         release["background_service"] = background
+    if paged is not None:
+        release["paged_model"] = paged
     check_daily(PUBLIC, release, root=ROOT)
     return release
 
@@ -99,14 +108,24 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--tag", required=True)
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--paged-library",
+        type=Path,
+        help="Snapshot root containing the pinned UD-IQ1_S shards",
+    )
     args = parser.parse_args()
     version(args.tag)
+    if args.tag == "v0.5.0" and not args.paged_library:
+        parser.error(
+            "--paged-library is required for the first disk-backed release"
+        )
     output = args.output or PUBLIC / "releases" / (args.tag + ".json")
     release = qualify(
         args.image.resolve(strict=True),
         args.tag,
         args.target.resolve(strict=True),
         args.draft.resolve(strict=True),
+        args.paged_library.resolve(strict=True) if args.paged_library else None,
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(

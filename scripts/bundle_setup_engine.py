@@ -20,6 +20,29 @@ PYTHON_SHA256 = (
 STDLIB = "lib/python3.12"
 
 
+def install_gguf(stage, work, temp):
+    """Install the pinned, offline arm64 reader and its versioned dylinks."""
+    name = "llama-b13104-bin-macos-arm64.tar.gz"
+    archive = verified_download(
+        work,
+        name,
+        f"https://github.com/ggml-org/llama.cpp/releases/download/b13104/{name}",
+        "559333ba5472d4fad64994eb354db987545db9347bb1cf30948b400c6effd009",
+    )
+    with tarfile.open(archive) as bundle:
+        bundle.extractall(temp, filter="data")
+    root = temp / "llama-b13104"
+    destination = stage / "libexec/llama"
+    destination.mkdir(parents=True)
+    for path in root.iterdir():
+        if path.name in {
+            "llama-server",
+            "LICENSE",
+            "libllama-server-impl.dylib",
+        } or (path.suffix == ".dylib" and "-impl." not in path.name):
+            shutil.copy2(path, destination / path.name, follow_symlinks=False)
+
+
 def python_archive(work):
     """Return the pinned CPython distribution and its redistribution notices."""
     return verified_download(
@@ -128,9 +151,10 @@ def bundle(resources, work):
             pkg.extractall(temp, filter="data")
         (stage,) = temp.iterdir()
         install_runtime(stage, work, temp)
+        install_gguf(stage, work, temp)
         (stage / "START-HERE.txt").write_text(
-            "EvonWork includes its Python and Metal runtimes. Open EvonInfer → Model setup "
-            "to choose existing local weights or download them. From this folder run "
+            "EvonWork includes its Python, Metal and disk-backed CPU runtimes. Open Server → Model setup "
+            "to choose, download or verify local weights. From this folder run "
             "./evoninfer selftest to check the bundled evaluation datasets.\n"
         )
         shutil.copyfile(stage / "START-HERE.txt", stage / "README.md")

@@ -7,7 +7,7 @@ import * as pg from './playground.js';
 import * as onboarding from './setup.js';
 import { setTone } from './signal.js';
 import { attachLens } from './lens.js';
-import { paintBot, openBot } from './bot.js';
+import { paintBot, openBot, permissions } from './bot.js';
 
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
@@ -28,7 +28,7 @@ const pages = {
   settings,
 };
 const s = {
-  ws: { datasets: [], runs: [], version: '0.4.0' },
+  ws: { datasets: [], runs: [], version: '0.5.0' },
   d: { online: false },
   starting: false,
   restarting: false,
@@ -283,6 +283,30 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (
+    ['work-permissions', 'work-site-add', 'work-site-remove'].includes(action)
+  ) {
+    const data =
+      action === 'work-permissions'
+        ? await api('bot/sites')
+        : await api('bot/sites', 'POST', {
+            action: action === 'work-site-add' ? 'add' : 'remove',
+            site:
+              action === 'work-site-add'
+                ? document.getElementById('work-site').value
+                : id,
+          });
+    dlg.show(
+      'Work permissions',
+      permissions(data, s.ws.host?.os?.startsWith('macOS')),
+    );
+    document.getElementById('work-site')?.focus();
+    return;
+  }
+  if (action === 'work-system-access') {
+    await api('bot/mac-permission', 'POST', { pane: id });
+    return;
+  }
   if (action === 'engine-settings' || (action === 'quick-restart' && s.dirty)) {
     s.pane = 'engine';
     navigate('settings');
@@ -635,6 +659,14 @@ ${raw}</textarea>
     );
   }
 }
+window.addEventListener('message', (event) => {
+  if (
+    event.origin === location.origin &&
+    event.source === document.getElementById('bot-client')?.contentWindow &&
+    event.data === 'evonwork-show-permissions'
+  )
+    act('work-permissions').catch(errors);
+});
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action],[data-page]');
   if (!el) {

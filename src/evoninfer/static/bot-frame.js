@@ -15,6 +15,12 @@ new MutationObserver(appearance).observe(parent.document.documentElement, {
 
 window.addEventListener('message', (e) => {
   if (
+    e.origin === destination &&
+    e.source === frame.contentWindow &&
+    e.data === 'evonwork-show-permissions'
+  )
+    parent.postMessage('evonwork-show-permissions', location.origin);
+  if (
     e.origin === location.origin &&
     e.source === parent &&
     e.data === 'evoninfer-sidebar'
