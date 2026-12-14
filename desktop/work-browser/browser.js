@@ -1,177 +1,52 @@
-import { constants, accessSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { createConnection } from '@playwright/mcp';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { chromium } from 'playwright-core';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
+const binary = fileURLToPath(new URL('./bin/lightpanda', import.meta.url));
 const IDLE_MS = 10 * 60 * 1000;
 const PAGE_CHARS = 3600;
-const browserApps = [
-  'Google Chrome.app/Contents/MacOS/Google Chrome',
-  'Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-  'Chromium.app/Contents/MacOS/Chromium',
-];
-
-function browserPath() {
-  const candidates = [
-    '/Applications',
-    path.join(homedir(), 'Applications'),
-  ].flatMap((dir) => browserApps.map((app) => path.join(dir, app)));
-  candidates.push(chromium.executablePath());
-  for (const candidate of candidates) {
-    try {
-      accessSync(candidate, constants.X_OK);
-      return candidate;
-    } catch {
-      // Try the next supported installation.
-    }
-  }
-  throw new Error(
-    'Install Chrome, Chromium or Microsoft Edge on the Mac running Work, then reopen this Browser task.',
-  );
-}
+const nativeTools = 'goto,tree,click,fill,selectOption,getUrl';
 
 export function siteURL(value) {
   const url = new URL(value);
   if (
     !['http:', 'https:'].includes(url.protocol) ||
     url.username ||
-    url.password
+    url.password ||
+    url.hostname.includes('*')
   ) {
     throw new Error('Enter an HTTP or HTTPS URL without credentials.');
   }
   return url;
 }
 
-/** One isolated browser and in-process MCP connection per Work task. */
+/** Serialize one task's actions and keep only its current origin in memory. */
 export class BrowserTask {
-  origins = new Set();
-  blocked = new Set();
+  approved = new Set();
+  refs = new Map();
+  history = [];
+  revision = 0;
+  currentURL = '';
+  origin = '';
+  queue = Promise.resolve();
   idle;
-  starting;
-  browser;
-  context;
   client;
-  server;
+  transport;
   directory;
-  closing;
 
   constructor(onClose) {
     this.onClose = onClose;
   }
 
-  start() {
-    this.starting ??= this.launch();
-    return this.starting;
-  }
-
-  async launch() {
-    const executablePath = browserPath();
-    this.directory = await mkdtemp(path.join(tmpdir(), 'evonwork-browser-'));
-    try {
-      this.browser = await chromium.launch({
-        executablePath,
-        headless: false,
-        chromiumSandbox: true,
-      });
-      this.context = await this.browser.newContext({
-        acceptDownloads: false,
-        serviceWorkers: 'block',
-      });
-      await this.context.route('**/*', (route) => {
-        const request = route.request();
-        const origin = new URL(request.url()).origin;
-        if (request.isNavigationRequest() && !this.origins.has(origin)) {
-          if (request.frame() === request.frame().page().mainFrame())
-            this.blocked.add(origin);
-          return route.abort('blockedbyclient');
-        }
-        return route.continue();
-      });
-      // Incoming pages cannot acquire a second interactive surface.
-      this.context.on('page', (page) => {
-        if (this.context.pages()[0] !== page) void page.close().catch(() => {});
-      });
-      this.server = await createConnection(
-        {
-          browser: { browserName: 'chromium' },
-          codegen: 'none',
-          imageResponses: 'omit',
-          outputDir: this.directory,
-          snapshot: { mode: 'none' },
-          ignoreRoots: true,
-        },
-        async () => this.context,
-      );
-      this.client = new Client({ name: 'EvonWork', version: '1' });
-      const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-      await this.server.connect(serverSide);
-      await this.client.connect(clientSide);
-      this.browser.once('disconnected', () => {
-        void this.close().catch(() => {});
-      });
-    } catch (error) {
-      await this.release();
-      throw error;
-    }
-  }
-
-  assertPageAccess() {
-    for (const page of this.context.pages()) {
-      for (const frame of page.frames()) {
-        const value = frame.url();
-        if (['about:blank', 'about:srcdoc'].includes(value)) continue;
-        if (
-          frame !== page.mainFrame() &&
-          value === 'chrome-error://chromewebdata/'
-        )
-          continue;
-        const url = new URL(value);
-        if (!this.origins.has(url.origin)) {
-          throw new Error(
-            'Use browser_open to request access to the destination site before reading or interacting with it.',
-          );
-        }
-      }
-    }
-  }
-
-  async call(name, args, signal, offset = 0) {
-    if (!this.client) throw new Error('Open a page with browser_open first.');
-    this.blocked.clear();
-    if (name !== 'browser_navigate') this.assertPageAccess();
-    const invoke = (tool, input) =>
-      this.client.callTool({ name: tool, arguments: input }, undefined, {
-        signal,
-      });
-    let result = await invoke(name, args);
-    if (this.blocked.size) {
-      throw new Error(
-        'Navigation requires approval. Use browser_open for ' +
-          [...this.blocked].join(', '),
-      );
-    }
-    this.assertPageAccess();
-    if (!result.isError && name !== 'browser_snapshot') {
-      result = await invoke('browser_snapshot', {});
-      this.assertPageAccess();
-    }
-    const text = result.content
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text)
-      .join('\n');
-    if (result.isError) throw new Error(text.slice(0, 600));
-    const next = offset + PAGE_CHARS;
-    return (
-      text.slice(offset, next) +
-      (text.length > next
-        ? '\nContinue with browser_read at offset ' + next + '.'
-        : '')
-    );
+  dispatch(operation) {
+    clearTimeout(this.idle);
+    const result = this.queue.then(operation);
+    this.queue = result.catch(() => {});
+    return result;
   }
 
   scheduleClose() {
@@ -182,32 +57,196 @@ export class BrowserTask {
     this.idle.unref();
   }
 
-  close() {
-    if (!this.closing) {
-      this.onClose();
-      clearTimeout(this.idle);
-      this.origins.clear();
-      this.closing = (async () => {
-        try {
-          await this.starting;
-        } catch {
-          /* launch released partial resources */
-        }
-        await this.release();
-      })();
+  async open(origin) {
+    if (this.client && this.origin === origin) return;
+    await this.release();
+    this.directory = await mkdtemp(path.join(tmpdir(), 'evonwork-browser-'));
+    try {
+      const rules = path.join(this.directory, 'sites.txt');
+      // Lightpanda applies document and iframe rules at request time, including redirects.
+      // Escape each origin as a literal regexp; never interpolate URL text into a filter.
+      const escaped = origin.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+      await writeFile(
+        rules,
+        '*$document,subdocument\n@@/^' +
+          escaped +
+          '\\//$document,subdocument\n',
+        { mode: 0o600 },
+      );
+      this.transport = new StdioClientTransport({
+        command: '/usr/bin/sandbox-exec',
+        args: [
+          '-D',
+          'ENGINE=' + binary,
+          '-D',
+          'TASK_DIR=' + this.directory,
+          '-p',
+          '(version 1)(allow default)(deny file-read-data file-write* (subpath "/Users"))' +
+            '(allow file-read-data (literal (param "ENGINE")))' +
+            '(allow file-read* file-write* (subpath (param "TASK_DIR")))(deny network-inbound)',
+          binary,
+          'mcp',
+          '--tools',
+          nativeTools,
+          '--adblock-lists',
+          rules,
+          '--log-level',
+          'error',
+        ],
+        cwd: this.directory,
+        env: {
+          HOME: this.directory,
+          TMPDIR: this.directory,
+          XDG_CACHE_HOME: this.directory,
+          LIGHTPANDA_DISABLE_TELEMETRY: 'true',
+          LIGHTPANDA_DISABLE_CORE_DUMP: '1',
+        },
+        stderr: 'ignore',
+      });
+      this.client = new Client({ name: 'EvonWork', version: '1' });
+      await this.client.connect(this.transport);
+      this.origin = origin;
+    } catch (error) {
+      await this.release();
+      throw error;
     }
-    return this.closing;
+  }
+
+  async invoke(name, args, signal) {
+    const result = await this.client.callTool(
+      { name, arguments: args },
+      undefined,
+      { signal, timeout: 30_000 },
+    );
+    const text = result.content
+      .filter((part) => part.type === 'text')
+      .map((part) => part.text)
+      .join('\n');
+    if (result.isError) {
+      if (text.includes('UrlBlocked'))
+        throw new Error(
+          'Navigation requires approval. Open the destination with browser_open.',
+        );
+      throw new Error(text.slice(0, 600));
+    }
+    return text;
+  }
+
+  async location(signal) {
+    const url = siteURL((await this.invoke('getUrl', {}, signal)).trim());
+    if (url.origin !== this.origin)
+      throw new Error(
+        'Navigation requires approval. Use browser_open for ' +
+          url.origin +
+          '.',
+      );
+    return url.href;
+  }
+
+  async snapshot(signal, offset) {
+    const url = await this.location(signal);
+    const tree = await this.invoke('tree', { maxBytes: 32768 }, signal);
+    if ((await this.location(signal)) !== url)
+      throw new Error('The page changed. Read its current controls again.');
+    if (url !== this.currentURL) {
+      this.revision++;
+      this.currentURL = url;
+      this.history.push(url);
+      if (this.history.length > 64) this.history.shift();
+    }
+    this.refs.clear();
+    const content = tree.replace(
+      /^(\s*)(\d+) (\[i\] )?([^\n]*)/gm,
+      (_line, indent, id, interactive, label) => {
+        if (!interactive) return indent + label;
+        const ref = 'f' + this.revision + 'e' + id;
+        this.refs.set(ref, Number(id));
+        return indent + label + ' [ref=' + ref + ']';
+      },
+    );
+    const text = 'Page URL: ' + url + '\n' + content;
+    const next = offset + PAGE_CHARS;
+    return (
+      text.slice(offset, next) +
+      (next < text.length
+        ? '\nContinue with browser_read at offset ' + next + '.'
+        : '')
+    );
+  }
+
+  async act(name, args, signal, authorize) {
+    if (name === 'browser_open') {
+      const url = siteURL(args.url);
+      if (!this.approved.has(url.origin)) {
+        await authorize(url.origin);
+        this.approved.add(url.origin);
+      }
+      await this.open(url.origin);
+      await this.invoke(
+        'goto',
+        { url: url.href, waitUntil: 'domcontentloaded' },
+        signal,
+      );
+    } else {
+      if (!this.client) throw new Error('Open a page with browser_open first.');
+      const location = await this.location(signal);
+      if (name === 'browser_back') {
+        if (this.history.length < 2)
+          throw new Error('There is no earlier page on this site.');
+        const previous = this.history.at(-2);
+        await this.invoke(
+          'goto',
+          { url: previous, waitUntil: 'domcontentloaded' },
+          signal,
+        );
+        this.history.splice(-2);
+      } else if (name !== 'browser_read') {
+        const backendNodeId = this.refs.get(args.ref);
+        if (location !== this.currentURL || !backendNodeId)
+          throw new Error('Use a current element ref from browser_read.');
+        if (name === 'browser_click')
+          await this.invoke(
+            'click',
+            { backendNodeId, waitForPopup: false },
+            signal,
+          );
+        if (name === 'browser_type')
+          await this.invoke(
+            'fill',
+            { backendNodeId, value: args.text },
+            signal,
+          );
+        if (name === 'browser_select')
+          await this.invoke(
+            'selectOption',
+            { backendNodeId, value: args.value },
+            signal,
+          );
+      }
+    }
+    return this.snapshot(signal, args.offset ?? 0);
+  }
+
+  close() {
+    this.onClose();
+    clearTimeout(this.idle);
+    this.approved.clear();
+    return this.dispatch(() => this.release());
   }
 
   async release() {
     try {
-      await this.client?.close();
+      if (this.client) await this.client.close();
     } finally {
       try {
-        await this.browser?.close();
+        await this.transport?.close();
       } finally {
         if (this.directory)
           await rm(this.directory, { recursive: true, force: true });
+        this.client = this.transport = this.directory = undefined;
+        this.currentURL = this.origin = '';
+        this.history = [];
+        this.refs.clear();
       }
     }
   }

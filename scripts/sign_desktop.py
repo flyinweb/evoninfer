@@ -98,7 +98,12 @@ def sign_app(app, identity, stage, run):
         if magic in MACH_HEADERS:
             extra = (
                 ["--entitlements", jit]
-                if path == contents / "Resources/harness/bin/node"
+                if path
+                in (
+                    contents / "Resources/harness/bin/node",
+                    contents
+                    / "Resources/harness/node/node_modules/@evoninfer/work-browser/bin/lightpanda",
+                )
                 else []
             )
             run([*sign, *extra, path])

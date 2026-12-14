@@ -6,6 +6,7 @@ import hmac
 import importlib.util
 import json
 import os
+import platform
 import re
 import signal
 import subprocess
@@ -49,6 +50,20 @@ def executable():
         return bundled_runtime_path()
     except (ImportError, FileNotFoundError, RuntimeError):
         return None
+
+
+def browser_plugin(runtime):
+    """Return the packaged arm64 browser only on its supported macOS versions."""
+    if not runtime or sys.platform != "darwin" or platform.machine() != "arm64":
+        return None
+    plugin = runtime.parent / "node/node_modules/@evoninfer/work-browser"
+    if not (plugin / "bin/lightpanda").is_file():
+        return None
+    version = platform.mac_ver()[0]
+    if not re.fullmatch(r"\d+(?:\.\d+){0,2}", version):
+        return None
+    parts = tuple(int(part) for part in version.split("."))
+    return plugin if (parts + (0, 0))[:3] >= (15, 8, 3) else None
 
 
 def binding(token, address, key):
@@ -200,7 +215,7 @@ def configure_model(
                         "config": {
                             "id": "evon-browser",
                             "name": "Browser",
-                            "description": "Open a separate browser, read pages and interact with forms on sites you approve.",
+                            "description": "Use the local Lightpanda headless browser to read and operate sites you approve.",
                             "order": 3,
                             "plugins": [
                                 {
@@ -292,13 +307,7 @@ class Bot:
         )
         cmd = executable()
         return {
-            "browser_plugin": bool(
-                cmd
-                and (
-                    cmd.parent
-                    / "node/node_modules/@evoninfer/work-browser/package.json"
-                ).is_file()
-            ),
+            "browser_plugin": browser_plugin(cmd) is not None,
             "available": cmd is not None
             and importlib.util.find_spec("aiohttp") is not None,
             "version": VERSION,
@@ -411,9 +420,8 @@ class Bot:
                 Path(__file__).with_name("evonbot_ui"), target_is_directory=True
             )
             link.replace(plugins / "evonbot-ui")
-            browser = cmd.parent / "node/node_modules/@evoninfer/work-browser"
-            has_browser = (browser / "package.json").is_file()
-            if has_browser:
+            browser = browser_plugin(cmd)
+            if browser:
                 link = plugins / "work-browser.next"
                 link.unlink(missing_ok=True)
                 link.symlink_to(browser, target_is_directory=True)
@@ -438,7 +446,7 @@ class Bot:
                         context,
                         maximum,
                         documents,
-                        browser=has_browser,
+                        browser=browser is not None,
                     )
                 )
             )

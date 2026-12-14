@@ -11,13 +11,12 @@ import tempfile
 import time
 from pathlib import Path
 
-from bundle_work_plugins import signed_helper
+from bundle_work_plugins import LIGHTPANDA_VERSION, signed_helper
 
 IMPORT_CHECK = """
 import sys
 from pathlib import Path
 
-from bundle_work_plugins import signed_helper
 from PIL import Image
 from jinja2 import Template
 from tokenizers import Tokenizer, models
@@ -148,6 +147,15 @@ def check(resources):
         modules = resources / "harness/node/node_modules"
         signed_helper(modules)
         plugin = modules / "@evoninfer/work-browser/index.js"
+        actual = subprocess.check_output(
+            [*offline, plugin.parent / "bin/lightpanda", "version"],
+            env={**env, "LIGHTPANDA_DISABLE_TELEMETRY": "true"},
+            cwd=home,
+            text=True,
+            timeout=20,
+        ).strip()
+        if actual != LIGHTPANDA_VERSION:
+            raise RuntimeError("Unexpected packaged Lightpanda version")
         code = (
             "const {apply} = await import(" + json.dumps(plugin.as_uri()) + ");"
             "const names = []; apply({ effect() {}, tools: { register(t) { names.push(t.name) } } });"

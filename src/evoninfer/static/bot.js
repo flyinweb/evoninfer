@@ -81,8 +81,8 @@ function welcome(s) {
           ? html`<details class="bot-automation">
               <summary>Browser and Mac control</summary>
               <p class="sub">
-                For a website, start a new session and choose Browser. Work
-                opens a separate browser and asks for each site. For Mac apps,
+                For a website, start a new session and choose Browser. Work uses
+                a local headless browser and asks for each site. For Mac apps,
                 enable Computer use in Plugins, then choose PTC mode.
               </p>
             </details>`

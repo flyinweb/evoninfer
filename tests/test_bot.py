@@ -575,3 +575,28 @@ def test_browser_repeated_reads_require_identical_consecutive_observations():
     mismatched = step("b", "browser_read", "Ready")
     mismatched[-1]["tool_call_id"] = "other"
     assert not repeated_browser_read({"messages": first + mismatched})
+
+
+def test_native_browser_checks_the_installed_arm64_minimum(
+    tmp_path, monkeypatch
+):
+    from evoninfer import bot
+
+    runtime = tmp_path / "evonbot"
+    plugin = tmp_path / "node/node_modules/@evoninfer/work-browser"
+    monkeypatch.setattr(bot.sys, "platform", "darwin")
+    monkeypatch.setattr(bot.platform, "machine", lambda: "arm64")
+    (plugin / "bin").mkdir(parents=True)
+    (plugin / "bin/lightpanda").touch()
+    for version, available in (
+        ("15.8.2", False),
+        ("15.8.3", True),
+        ("26.6.2", True),
+        ("", False),
+    ):
+        monkeypatch.setattr(
+            bot.platform,
+            "mac_ver",
+            lambda version=version: (version, None, None),
+        )
+        assert bool(bot.browser_plugin(runtime)) == available

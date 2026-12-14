@@ -51,6 +51,12 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     jit.write_bytes(native.read_bytes())
     manifest = engine / "SHA256SUMS"
     manifest.write_text("0" * 64 + "  bin/nano\n")
+    browser = (
+        resources
+        / "harness/node/node_modules/@evoninfer/work-browser/bin/lightpanda"
+    )
+    browser.parent.mkdir(parents=True)
+    browser.write_bytes(native.read_bytes())
     helper = resources / "harness/node/node_modules/native/Computer Use.app"
     helper.mkdir(parents=True)
     original = helper / "native-helper"
@@ -71,7 +77,7 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     signing.sign_app(app, "team", tmp_path, run)
     assert not any(command[-1] == original for command in calls)
     with_entitlements = [cmd for cmd in calls if "--entitlements" in cmd]
-    assert len(with_entitlements) == 1 and with_entitlements[0][-1] == jit
+    assert {command[-1] for command in with_entitlements} == {jit, browser}
     assert plistlib.loads(
         (tmp_path / "v8-entitlements.plist").read_bytes()
     ) == {"com.apple.security.cs.allow-jit": True}

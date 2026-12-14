@@ -1,5 +1,5 @@
 import { defineTool } from '@deepseek-ai/dsh-tools';
-import { BrowserTask, siteURL } from './browser.js';
+import { BrowserTask } from './browser.js';
 
 export const name = 'evon-work-browser';
 export const inject = ['tools', 'approval'];
@@ -16,7 +16,6 @@ const actions = [
     {
       url: { type: 'string', required: true, description: 'Full page URL.' },
     },
-    'browser_navigate',
   ],
   [
     'browser_read',
@@ -27,14 +26,8 @@ const actions = [
         description: 'Starting character for a long snapshot.',
       },
     },
-    'browser_snapshot',
   ],
-  [
-    'browser_click',
-    'Click a referenced page control.',
-    { ref },
-    'browser_click',
-  ],
+  ['browser_click', 'Click a referenced page control.', { ref }],
   [
     'browser_type',
     'Fill a referenced text field.',
@@ -42,7 +35,6 @@ const actions = [
       ref,
       text: { type: 'string', required: true, description: 'Text to enter.' },
     },
-    'browser_type',
   ],
   [
     'browser_select',
@@ -52,23 +44,12 @@ const actions = [
       value: {
         type: 'string',
         required: true,
-        description: 'Option label or value.',
+        description: 'Option value.',
       },
     },
-    'browser_select_option',
   ],
-  [
-    'browser_back',
-    'Go back to the previous page.',
-    {},
-    'browser_navigate_back',
-  ],
-  [
-    'browser_close',
-    'Close this browser and forget the approved sites.',
-    {},
-    null,
-  ],
+  ['browser_back', 'Reopen the previous URL on this site.', {}],
+  ['browser_close', 'Close this browser and forget the approved sites.', {}],
 ];
 
 export function apply(ctx) {
@@ -76,7 +57,7 @@ export function apply(ctx) {
   ctx.effect(
     () => () => Promise.all([...tasks.values()].map((task) => task.close())),
   );
-  for (const [name, description, parameters, upstream] of actions) {
+  for (const [name, description, parameters] of actions) {
     ctx.tools.register(
       defineTool({
         name,
@@ -102,17 +83,14 @@ export function apply(ctx) {
             task = new BrowserTask(() => tasks.delete(key));
             tasks.set(key, task);
           }
-          clearTimeout(task.idle);
+          if (
+            args.offset !== undefined &&
+            (!Number.isSafeInteger(args.offset) || args.offset < 0)
+          )
+            throw new Error('Use a nonnegative character offset.');
           try {
-            let input = {};
-            if (
-              args.offset !== undefined &&
-              (!Number.isSafeInteger(args.offset) || args.offset < 0)
-            )
-              throw new Error('Use a nonnegative character offset.');
-            if (name === 'browser_open') {
-              const url = siteURL(args.url);
-              if (!task.origins.has(url.origin)) {
+            return await task.dispatch(() =>
+              task.act(name, args, exec.signal, async (origin) => {
                 const outcome = await ctx.approval.request({
                   agent,
                   toolName: name,
@@ -120,27 +98,12 @@ export function apply(ctx) {
                   signal: exec.signal,
                   reason:
                     'Allow this Browser task to read pages, fill forms and click controls on ' +
-                    url.origin +
+                    origin +
                     '?',
                 });
                 if (outcome !== 'allowed-once')
                   throw new Error('The site was not approved.');
-                task.origins.add(url.origin);
-              }
-              await task.start();
-              input = { url: url.href };
-            } else if (args.ref !== undefined) {
-              if (!/^(?:f\d+)*e\d+$/.test(args.ref))
-                throw new Error('Use an element ref from browser_read.');
-              input = { target: args.ref };
-              if (name === 'browser_type') input.text = args.text;
-              if (name === 'browser_select') input.values = [args.value];
-            }
-            return await task.call(
-              upstream,
-              input,
-              exec.signal,
-              args.offset ?? 0,
+              }),
             );
           } finally {
             if (tasks.get(key) === task) {

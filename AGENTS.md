@@ -34,7 +34,7 @@ and read a random file receipt in that conversation on an 8,192-token,
 target-only server with a 4,096-token output cap. Include the effective
 profile and model call token counts in the capture manifest.
 
-From 0.4.0, the signed Work check also opens the Browser preset on the 8K target-only profile. Approve only its disposable loopback origin, submit once and grade the visible Qwen reply against a private server-issued receipt. Verify the Computer Use helper’s original Developer ID and query its actual macOS permissions. Record permission status separately from native input.
+From 0.4.0, verify the bundled Lightpanda version under network denial. The signed Work check also opens the Browser preset on the 8K target-only profile. Approve only its disposable loopback origin, submit once and grade the visible Qwen reply against a private server-issued receipt. Verify the Computer Use helper’s original Developer ID and query its actual macOS permissions. Record permission status separately from native input.
 
 Maintain one English release deep dive in `website/posts/releases/<tag>.html` for every public Mac version, including previews. Use its actual GitHub publication date in UTC and include the user-visible changes and a link to the tagged release. The same source feeds the homepage, Blog, web changelog and repository changelog. A missing entry or stale generated page fails `make site-lint`. Dated comparisons identify the workload, build and limitations and link to the measured cases. Best practices must work entirely on the user's Mac after provisioning, explain any connected staging step and provide a locally observable acceptance check. [Editorial workflow](website/README.md#publish-an-article-or-release-note)
 

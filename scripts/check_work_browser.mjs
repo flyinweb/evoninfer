@@ -59,7 +59,11 @@ const invoke = (name, args, id = 'test-task') =>
 function ref(page, label) {
   const element = page
     .split('\n')
-    .find((line) => line.includes(label) && /\[ref=[^\]]+\]/.test(line));
+    .find(
+      (line) =>
+        line.replaceAll("'", '"').includes(label) &&
+        /\[ref=[^\]]+\]/.test(line),
+    );
   assert.ok(element, 'Missing accessible element ' + label);
   return element.match(/\[ref=([^\]]+)\]/)[1];
 }
@@ -81,7 +85,9 @@ try {
   await assert.rejects(invoke('browser_open', { url }), /not approved/);
   await assert.rejects(invoke('browser_read', {}), /browser_open first/);
   grant = true;
+  const started = performance.now();
   const first = await invoke('browser_open', { url });
+  const firstPageMs = performance.now() - started;
   assert.ok(!first.includes(marker));
   await invoke('browser_type', {
     ref: ref(first, 'textbox "Code"'),
@@ -91,6 +97,9 @@ try {
   const submitted = await invoke('browser_click', {
     ref: ref(form, 'button "Show receipt"'),
   });
+  const formMs = performance.now() - started;
+  if (process.argv.includes('--measure'))
+    await new Promise((resolve) => setTimeout(resolve, 500));
   assert.ok(
     submitted.includes(marker),
     'Receipt must come from the submitted form.',
@@ -113,9 +122,18 @@ try {
   grant = false;
   await assert.rejects(invoke('browser_open', { url }), /not approved/);
   assert.equal(prompts, 3);
-  process.stdout.write(
-    'Browser passed consent, form entry, receipt, history, isolation and cleanup.\n',
-  );
+  if (process.argv.includes('--measure')) {
+    process.stdout.write(
+      JSON.stringify({
+        first_page_ms: firstPageMs,
+        form_ms: formMs,
+        receipt_verified: true,
+      }) + '\n',
+    );
+  } else
+    process.stdout.write(
+      'Browser passed consent, form entry, receipt, history, isolation and cleanup.\n',
+    );
 } finally {
   await dispose();
   other.closeAllConnections();

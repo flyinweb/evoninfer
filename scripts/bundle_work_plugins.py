@@ -17,23 +17,13 @@ CUA_REQUIREMENT = (
     'anchor apple generic and identifier "com.deepseek.harness.computer-use" '
     'and certificate leaf[subject.OU] = "NAN929V4UM"'
 )
-PLAYWRIGHT_VERSION = "1.66.0-alpha-2026-12-10"
-BROWSER_PACKAGES = (
-    (
-        "@playwright/mcp",
-        "0.0.87",
-        "f5edce9e8ec1bc03bf6450f2923fba1749e4ce9681969a3426a721fcb7fa3033",
-    ),
-    (
-        "playwright",
-        PLAYWRIGHT_VERSION,
-        "8d783bbf329087a36d56608bdc9271e0b78ea9816569f88af3cbf145a7153e0c",
-    ),
-    (
-        "playwright-core",
-        PLAYWRIGHT_VERSION,
-        "fed0d4e44b6381507d35b68212f3de445c8b1a2d764de83337c8a01404e13075",
-    ),
+LIGHTPANDA_VERSION = "1.0.8"
+LIGHTPANDA_COMMIT = "dc2af9568ce3860c927df39872cf098c0b3f7cc9"
+LIGHTPANDA_SHA = (
+    "578eb55965017feace732b29dbdab4071cddaadb2b6c45e38a0b86421044f774"
+)
+LIGHTPANDA_SOURCE_SHA = (
+    "0dd982a36acd7943d5dd9084cd7c8691c7ee2e5b70166dc87debf9aef09eb114"
 )
 
 
@@ -80,7 +70,7 @@ def signed_helper(modules):
 
 
 def bundle(cache, harness):
-    """Keep browser dependencies private to the plugin and preserve the helper signature."""
+    """Stage a native headless browser and preserve the Mac helper signature."""
     modules = harness / "node/node_modules"
     provider = modules / CUA
     if (
@@ -105,11 +95,27 @@ def bundle(cache, harness):
     signed_helper(modules)
     plugin = modules / "@evoninfer/work-browser"
     shutil.copytree(ROOT / "desktop/work-browser", plugin)
-    for package, version, checksum in BROWSER_PACKAGES:
-        target = plugin / "node_modules" / package
-        extract_package(cache, package, version, checksum, "package", target)
-        info = json.loads((target / "package.json").read_bytes())
-        if (info["name"], info["version"]) != (package, version):
-            raise ValueError(
-                "The packaged Playwright dependency differs from its lock"
-            )
+    native = verified_download(
+        cache,
+        f"lightpanda-{LIGHTPANDA_VERSION}-arm64",
+        f"https://github.com/lightpanda-io/browser/releases/download/{LIGHTPANDA_VERSION}/lightpanda-aarch64-macos",
+        LIGHTPANDA_SHA,
+    )
+    (plugin / "bin").mkdir()
+    executable = plugin / "bin/lightpanda"
+    shutil.copyfile(native, executable)
+    executable.chmod(0o755)
+    source = verified_download(
+        cache,
+        f"lightpanda-{LIGHTPANDA_VERSION}-source.tar.gz",
+        f"https://codeload.github.com/lightpanda-io/browser/tar.gz/{LIGHTPANDA_COMMIT}",
+        LIGHTPANDA_SOURCE_SHA,
+    )
+    upstream = plugin / "upstream"
+    upstream.mkdir()
+    # Ship the source and build instructions for the exact separate native program.
+    shutil.copyfile(source, upstream / source.name)
+    with tarfile.open(source, "r:gz") as tar:
+        (upstream / "Lightpanda-LICENSE").write_bytes(
+            tar.extractfile(f"browser-{LIGHTPANDA_COMMIT}/LICENSE").read()
+        )
