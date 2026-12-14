@@ -52,18 +52,35 @@ def executable():
         return None
 
 
-def browser_plugin(runtime):
-    """Return the packaged arm64 browser only on its supported macOS versions."""
-    if not runtime or sys.platform != "darwin" or platform.machine() != "arm64":
-        return None
-    plugin = runtime.parent / "node/node_modules/@evoninfer/work-browser"
-    if not (plugin / "bin/lightpanda").is_file():
-        return None
+def supported_mac(minimum):
+    """Check the local host that will execute the Work plugin."""
+    if sys.platform != "darwin" or platform.machine() != "arm64":
+        return False
     version = platform.mac_ver()[0]
     if not re.fullmatch(r"\d+(?:\.\d+){0,2}", version):
-        return None
+        return False
     parts = tuple(int(part) for part in version.split("."))
-    return plugin if (parts + (0, 0))[:3] >= (15, 8, 3) else None
+    return (parts + (0, 0))[:3] >= minimum
+
+
+def browser_plugin(runtime):
+    """Return the packaged browser when its binary can run on this Mac."""
+    if not runtime or not supported_mac((15, 8, 3)):
+        return None
+    plugin = runtime.parent / "node/node_modules/@evoninfer/work-browser"
+    return plugin if (plugin / "bin/lightpanda").is_file() else None
+
+
+def computer_plugin(runtime):
+    """Use the minimum OS of the signed native Mac app helper."""
+    return bool(
+        runtime
+        and supported_mac((14, 0, 0))
+        and (
+            runtime.parent
+            / "node/node_modules/@deepseek-ai/dsh-cua/lib/work-computer.js"
+        ).is_file()
+    )
 
 
 def binding(token, address, key):
@@ -282,14 +299,7 @@ class Bot:
         cmd = executable()
         return {
             "browser_plugin": browser_plugin(cmd) is not None,
-            "computer_plugin": bool(
-                cmd
-                and sys.platform == "darwin"
-                and (
-                    cmd.parent
-                    / "node/node_modules/@deepseek-ai/dsh-cua/lib/work-computer.js"
-                ).is_file()
-            ),
+            "computer_plugin": computer_plugin(cmd),
             "available": cmd is not None
             and importlib.util.find_spec("aiohttp") is not None,
             "version": VERSION,
@@ -452,6 +462,9 @@ class Bot:
                 LANG="en_US.UTF-8",
                 DSH_PERMISSION_MODE="workspace-write",
                 EVONWORK_BROWSER_AVAILABLE="1" if browser else "0",
+                EVONWORK_COMPUTER_AVAILABLE="1"
+                if computer_plugin(cmd)
+                else "0",
                 EVONWORK_SITE_POLICY=str(self.root / "allowed-sites.json"),
                 EVONINFER_BOT_MODEL_TOKEN=gateway.model_token,
             )

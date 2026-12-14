@@ -7,6 +7,8 @@ Open **Server → Model setup** and review the detected Mac, the engine limit an
 
 The two pinned weight files use **19.81 GiB of storage**. The CPU maps the quantized weights and loads rows of the large per-layer tables on demand from the local SSD. This profile uses target-only decoding. The wizard verifies a complete streamed answer and a fresh graded tool result before marking the engine ready. Precision and SSD speed affect results on larger tasks. The memory limit covers both the API and worker, including resident mapped pages.
 
+The CPU reader requires macOS 13.3 or later on Apple silicon. Computer use requires macOS 14.0 or later. The private Lightpanda browser requires macOS 15.8.3 or later. Each supported plugin appears in ordinary Work conversations.
+
 
 ## Move between Work and Server
 

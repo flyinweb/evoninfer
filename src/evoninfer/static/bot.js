@@ -78,7 +78,7 @@ function welcome(s) {
               <pre>uv run --extra bot evoninfer console</pre>`
       }
       ${
-        state.browser_plugin || state.computer_plugin
+        state.available || state.browser_plugin || state.computer_plugin
           ? html`<div class="bot-automation">
               ${btn('Work permissions', 'work-permissions', 'plug', 'flat')}
               <p class="sub">
@@ -96,9 +96,10 @@ function welcome(s) {
     </div>
   </section>`;
 }
-export function permissions(data, mac) {
+export function permissions(data, plugins = {}) {
   return html`<section>
       <h3>Websites</h3>
+      ${plugins.browser_plugin ? '' : html`<p class="notice">Private browsing requires the bundled Apple silicon client on macOS 15.8.3 or later. You can prepare website permissions here.</p>`}
       <p>
         EvonBot asks before opening a new site in its private browser. Add a
         site to allow future visits on this Mac. Each subdomain needs its own
@@ -121,7 +122,7 @@ export function permissions(data, mac) {
       }
     </section>
     ${
-      mac
+      plugins.computer_plugin
         ? html`<section>
             <h3>Mac apps and signed-in tabs</h3>
             <p>
@@ -139,7 +140,10 @@ export function permissions(data, mac) {
               ${btn('Open Accessibility', 'work-system-access', null, '', 'accessibility')}${btn('Open Screen Recording', 'work-system-access', null, '', 'screen')}
             </div>
           </section>`
-        : ''
+        : html`<p class="sub">
+            Mac app control requires the bundled Computer use helper on Apple
+            silicon and macOS 14 or later.
+          </p>`
     }`;
 }
 export function paintBot(s, api, onLens) {

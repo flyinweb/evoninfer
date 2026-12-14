@@ -46,7 +46,7 @@ def configure(modules):
         "\tremoveLinkProjections(dir);\n\tnormalizeShippedProfile(name,",
         '\tif (name === "web" && process.platform === "darwin") {\n'
         "\t\tconst manifest = readProfileManifest(binName, dir);\n"
-        '\t\tconst updated = initializeWorkPlugins(manifest, process.env.EVONWORK_BROWSER_AVAILABLE === "1");\n'
+        '\t\tconst updated = initializeWorkPlugins(manifest, process.env.EVONWORK_BROWSER_AVAILABLE === "1", process.env.EVONWORK_COMPUTER_AVAILABLE === "1");\n'
         "\t\tif (updated !== manifest) writeProfileManifest(dir, updated);\n"
         "\t}\n\tremoveLinkProjections(dir);\n\tnormalizeShippedProfile(name,",
     )

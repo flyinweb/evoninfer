@@ -25,7 +25,7 @@ if (!process.argv.includes('--legacy')) {
     )
   );
   const existing = { dsh: { profile: { bundles: ['custom-plugin'] } } };
-  const upgraded = initializeWorkPlugins(existing, true);
+  const upgraded = initializeWorkPlugins(existing, true, true);
   assert.deepEqual(
     new Set(upgraded.dsh.profile.bundles),
     new Set([
@@ -35,9 +35,9 @@ if (!process.argv.includes('--legacy')) {
     ]),
   );
   upgraded.dsh.profile.bundles = ['custom-plugin'];
-  assert.equal(initializeWorkPlugins(upgraded, true), upgraded);
-  const onOlderMacOS = initializeWorkPlugins(existing, false);
-  const afterOSUpgrade = initializeWorkPlugins(onOlderMacOS, true);
+  assert.equal(initializeWorkPlugins(upgraded, true, true), upgraded);
+  const onOlderMacOS = initializeWorkPlugins(existing, false, true);
+  const afterOSUpgrade = initializeWorkPlugins(onOlderMacOS, true, true);
   assert.ok(
     afterOSUpgrade.dsh.profile.bundles.includes('@evoninfer/work-browser'),
   );

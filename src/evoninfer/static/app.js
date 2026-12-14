@@ -296,10 +296,7 @@ async function act(action, id, el) {
                 ? document.getElementById('work-site').value
                 : id,
           });
-    dlg.show(
-      'Work permissions',
-      permissions(data, s.ws.host?.os?.startsWith('macOS')),
-    );
+    dlg.show('Work permissions', permissions(data, s.bot));
     document.getElementById('work-site')?.focus();
     return;
   }
