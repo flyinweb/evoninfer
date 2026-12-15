@@ -8,7 +8,7 @@ import * as pg from './playground.js';
 import * as onboarding from './setup.js';
 import { setTone } from './signal.js';
 import { attachLens } from './lens.js';
-import { paintBot, openBot, permissions } from './bot.js';
+import { paintBot, openBot, permissions, updateMacPermissions } from './bot.js';
 
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
@@ -354,24 +354,44 @@ wideWorkspace.addEventListener('change', (e) => {
 });
 async function act(action, id, el) {
   if (
-    ['work-permissions', 'work-site-add', 'work-site-remove'].includes(action)
+    [
+      'work-permissions',
+      'work-site-add',
+      'work-site-remove',
+      'work-site-mode',
+    ].includes(action)
   ) {
-    const data =
-      action === 'work-permissions'
-        ? await api('bot/sites')
-        : await api('bot/sites', 'POST', {
-            action: action === 'work-site-add' ? 'add' : 'remove',
-            site:
-              action === 'work-site-add'
-                ? document.getElementById('work-site').value
-                : id,
-          });
-    dlg.show('Work permissions', permissions(data, s.bot));
-    document.getElementById('work-site')?.focus();
+    let data;
+    if (action === 'work-permissions') data = await api('bot/sites');
+    else if (action === 'work-site-mode') {
+      if (el.getAttribute('aria-pressed') === 'true') return;
+      data = await api('bot/sites', 'POST', { action: 'mode', mode: id });
+    } else {
+      const add = action === 'work-site-add';
+      data = await api('bot/sites', 'POST', {
+        action: add ? 'add' : 'remove',
+        site: add ? document.getElementById('work-site').value : id,
+      });
+    }
+    dlg.show(
+      'Work permissions',
+      permissions(data, s.bot, action === 'work-permissions' ? id : ''),
+    );
+    const selected = modal.querySelector(
+      '.website-modes [aria-pressed="true"]',
+    );
+    (document.getElementById('work-site') || selected)?.focus();
+    await updateMacPermissions(api);
     return;
   }
-  if (action === 'work-system-access') {
-    await api('bot/mac-permission', 'POST', { pane: id });
+  if (['work-refresh', 'work-request', 'work-settings'].includes(action)) {
+    if (action === 'work-refresh') await updateMacPermissions(api);
+    else
+      await updateMacPermissions(
+        api,
+        action === 'work-request' ? 'request' : 'settings',
+        id,
+      );
     return;
   }
   if (action === 'engine-settings' || (action === 'quick-restart' && s.dirty)) {
@@ -726,13 +746,28 @@ ${raw}</textarea>
     );
   }
 }
+window.addEventListener('focus', () => updateMacPermissions(api));
 window.addEventListener('message', (event) => {
   if (
     event.origin === location.origin &&
     event.source === document.getElementById('bot-client')?.contentWindow &&
-    event.data === 'evonwork-show-permissions'
-  )
-    act('work-permissions').catch(errors);
+    (event.data === 'evonwork-show-permissions' ||
+      event.data?.type === 'evonwork-show-permissions')
+  ) {
+    let site = '';
+    if (
+      typeof event.data.site === 'string' &&
+      /^https?:\/\//.test(event.data.site)
+    ) {
+      try {
+        const url = new URL(event.data.site);
+        if (url.origin === event.data.site) site = url.origin;
+      } catch {
+        /* A malformed suggestion never becomes a permission. */
+      }
+    }
+    act('work-permissions', site).catch(errors);
+  }
 });
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action],[data-page]');

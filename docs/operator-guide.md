@@ -46,9 +46,16 @@ If you change the inference connection, **Reconnect workspace** starts the agent
 
 ### Use websites and Mac apps
 
-In a regular **Work** conversation, ask “Open https://example.org and read the title.” **Browser use** runs a private local browser. The first visit to a website prompts for its exact origin. To remember a site, open **Plugins → Browser use → Manage allowed websites**, enter the hostname and choose **Add website**. You can remove it in the same panel. An explicit port and each subdomain have their own approval. Closing a task forgets its one-task approvals. Websites can load their normal network resources.
+In a regular **Work** conversation, ask “Open https://example.org and read the title.” **Browser use** starts a private local browser. Open **Plugins → Browser use → Work permissions** to choose a policy.
 
-For an already signed-in tab, ask “Read the current tab in Safari.” **Computer use** operates the named Mac app using its existing session. Open **Plugins → Computer use** to request **Accessibility** for app control and **Screen Recording** for screenshots. Confirm the named **DSH Computer Use** helper in macOS System Settings. Work also asks which application the agent may use. You can review and revoke that grant in the plugin. Work enables the bundled plugins once on first launch or upgrade. Later changes to either plugin switch are retained. macOS and per-app permissions always require separate approval. The isolated browser requires Apple silicon and macOS 15.8.3 or later.
+- **All websites** is the default for new profiles. Work can open HTTP and HTTPS sites, follow redirects and fill forms without asking about each site. The browser shares its session across visits in this task. Closing it or leaving it idle for ten minutes clears the session.
+- **Ask first** asks before visiting each new origin. Choose **Add website** to remember an address on this Mac. A port or subdomain can have its own permission. After a refusal, **Review website** fills the address for review. You must save the change and ask Work to retry. Saved rules survive switching modes. Profiles with existing website rules start in Ask first.
+
+Websites receive requests and can load resources from other domains. Disable Browser use in Plugins for offline work. This switch is independent of workspace file permissions.
+
+For a signed-in tab, ask “Read the current tab in Safari.” **Computer use** operates the named app without importing its cookies. In **Work permissions → Mac apps and signed-in tabs**, select **Request** beside **Accessibility** for app control or **Screen Recording** for screenshots. Only the selected permission is requested. If macOS has already recorded a choice, use **Open Settings** and enable **EvonWork Computer Use**. Follow any restart instruction and return to Work to refresh the status. Existing grants for the older DSH helper do not transfer to the new app identity.
+
+Review or revoke access to individual apps in **Plugins → Computer use**. Work enables bundled plugins once on first launch or upgrade and retains subsequent choices. The private browser requires Apple silicon and macOS 15.8.3 or later.
 
 The helper operates on the Mac hosting Work. Page and app observations go to the inference server selected in Server. The bundled text Qwen model uses accessible controls and text. Canvas-only visual tasks need a vision-capable configuration.
 

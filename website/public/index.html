@@ -38,7 +38,7 @@
     <link rel="alternate" type="application/rss+xml" title="EvonWork Blog" href="/blog/feed.xml"/>
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://evonwork.vercel.app/#project","name":"EvonWork","url":"https://evonwork.vercel.app/","sameAs":["https://github.com/flyinweb/evoninfer"]},{"@type":"WebSite","@id":"https://evonwork.vercel.app/#website","name":"EvonWork","url":"https://evonwork.vercel.app/","inLanguage":"en","publisher":{"@id":"https://evonwork.vercel.app/#project"}},{"@type":"WebPage","@id":"https://evonwork.vercel.app/#page","url":"https://evonwork.vercel.app/","name":"EvonWork for Mac","description":"Local Qwen inference and a workspace agent for Apple silicon.","inLanguage":"en","isPartOf":{"@id":"https://evonwork.vercel.app/#website"},"mainEntity":{"@id":"https://evonwork.vercel.app/#evonwork"}},{"@type":"SoftwareApplication","@id":"https://evonwork.vercel.app/#evonwork","name":"EvonWork","url":"https://evonwork.vercel.app/","applicationCategory":"DeveloperApplication","operatingSystem":"macOS 15 or later on Apple silicon","softwareVersion":"0.5.0","downloadUrl":"https://github.com/flyinweb/evoninfer/releases/download/v0.5.0/EvonWork-0.5.0-arm64.dmg","featureList":["EvonBot local file tools","EvonInfer local inference API","Per-request performance traces"],"publisher":{"@id":"https://evonwork.vercel.app/#project"},"image":"https://evonwork.vercel.app/assets/evonwork-local-and-shared.jpg"},{"@type":"SoftwareSourceCode","@id":"https://evonwork.vercel.app/#source-code","name":"EvonInfer","codeRepository":"https://github.com/flyinweb/evoninfer","license":"https://github.com/flyinweb/evoninfer/blob/main/LICENSE","targetProduct":{"@id":"https://evonwork.vercel.app/#evonwork"}}]}</script>
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/assets/evonwork.svg" type="image/svg+xml" />
+    <link rel="icon" href="/assets/evonwork.png" type="image/png" />
     <link
       rel="preload"
       href="/assets/geist.woff2"
@@ -97,7 +97,7 @@
       <div class="shell nav-inner">
         <a class="brand" href="#main" aria-label="EvonWork home"
           ><img
-            src="/assets/evonwork.svg"
+            src="/assets/evonwork.png"
             alt=""
             width="32"
             height="32"
@@ -597,6 +597,24 @@
                       href="https://github.com/flyinweb/evoninfer/blob/main/docs/evidence/macos-agent-peers.json"
                       >Other peer runs · 2026-12-10</a>
                   </div>
+                  <aside class="edit-study" aria-label="Signed file edit checks">
+                    <span class="figure-kind">Signed v0.5.0 · Apple M2 Max · 2026-12-15</span>
+                    <h4>What shipped for file edits</h4>
+                    <p>
+                      With MLX Q4, DFlash2 and the optional <strong>Agent throughput</strong>
+                      profile, the target model accepted proposals for
+                      <strong>90 of 102 output tokens</strong>
+                      across a code change and a rename. Both answers matched exactly.
+                      A short lookup used the target alone.
+                    </p>
+                    <p>
+                      Functional check only. We have no paired installer speed measurement for these edits.
+                    </p>
+                    <div class="sources">
+                      <a href="/assets/releases/v0.5.0/edit-routing.json">Signed test cases</a>
+                      <a href="https://github.com/flyinweb/evoninfer/blob/845f2dbc393e6c7c1d9f0a9214d04c40154458e8/docs/performance/experiments/m2max-first-file-ablation/review.json">Source experiment and limits</a>
+                    </div>
+                  </aside>
                   <p>
                     On 2026-12-11, the M2 Max throughput source build passed 3/4 tool tasks,
                     7/8 GSM8K problems, 0/3 coding exercises,
@@ -1591,7 +1609,7 @@ open dist</code></pre>
       <div class="shell footer-inner">
         <a class="brand" href="#main"
           ><img
-            src="/assets/evonwork.svg"
+            src="/assets/evonwork.png"
             alt=""
             width="29"
             height="29"

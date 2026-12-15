@@ -913,6 +913,19 @@ def test_whole_system_record_binds_the_machine_installer_and_work(tmp_path):
         daily.check_whole_machine(tmp_path, release)
 
 
+def test_signed_edit_counts_are_not_a_speed_measurement():
+    record = gate.current_release()
+    edits = gate.edit_verification(record)
+    assert edits["edit_tag"] == record["tag"]
+    assert (
+        edits["edit_cases"]
+        == f"/assets/releases/{record['tag']}/edit-routing.json"
+    )
+    assert 0 < edits["edit_accepted"] <= edits["edit_tokens"]
+    with pytest.raises(ValueError, match="same signed installer"):
+        gate.edit_verification(dict(record, sha256="0" * 64))
+
+
 def test_daily_download_and_dated_measurements_stay_distinct(
     tmp_path, monkeypatch
 ):
@@ -954,7 +967,25 @@ def test_daily_download_and_dated_measurements_stay_distinct(
             "runtime_after": "2" * 32,
         },
     }
+    # A future daily build needs its own signed routing receipt as well.
+    original_load = gate.load
+    example = original_load(
+        gate.PUBLIC / "assets/releases/v0.5.0/edit-routing.json"
+    )
+
+    def load_fixture(path):
+        if path == gate.PUBLIC / "assets/releases/v99.0.0/edit-routing.json":
+            return dict(
+                example,
+                tag=release["tag"],
+                source=release["source"],
+                image_sha256=release["sha256"],
+            )
+        return original_load(path)
+
+    monkeypatch.setattr(gate, "load", load_fixture)
     data = gate.values(measured, release)
+    assert data["edit_tag"] == release["tag"]
     assert (
         data["tag"] == release["tag"]
         and data["measured_tag"] == measured["tag"]

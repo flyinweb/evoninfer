@@ -4,8 +4,10 @@ import contextlib
 import json
 import mimetypes
 import os
+import plistlib
 import re
 import secrets
+import sys
 import threading
 import time
 from http.cookies import SimpleCookie
@@ -58,10 +60,24 @@ ASSETS = {
     "bot-frame.js",
     "lens.js",
     "style.css",
-    "brand.svg",
+    "brand.png",
     "geist.woff2",
     "startup-error.html",
 }
+
+
+def client_build():
+    """Read the actual desktop build, including same-version installer rebuilds."""
+    if not getattr(sys, "frozen", False):
+        return None
+    try:
+        info = Path(sys.executable).resolve().parents[1] / "Info.plist"
+        bundle = plistlib.loads(info.read_bytes())
+        if bundle.get("CFBundleIdentifier") == "app.evoninfer.studio":
+            return bundle.get("CFBundleVersion")
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
+    return None
 
 
 class Sessions:
@@ -289,11 +305,17 @@ class StudioHandler(Handler):
             if method == "GET":
                 return work_access.read(path)
             data = self.body(2048)
-            return work_access.edit(path, data.get("action"), data.get("site"))
+            action = data.get("action")
+            return work_access.edit(
+                path, action, data.get("mode" if action == "mode" else "site")
+            )
         if route == "/api/bot/mac-permission" and method == "POST":
             from evoninfer import work_access
 
-            return work_access.open_permissions(self.body(1024).get("pane"))
+            data = self.body(1024)
+            return work_access.mac_permission(
+                data.get("action"), data.get("pane")
+            )
         if route == "/api/bot/reconnect" and method == "POST":
             self.body(1024)
             return self.server.bot.reconnect()
@@ -446,6 +468,7 @@ class StudioHandler(Handler):
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
                 version="0.5.0",
+                build=client_build(),
             )
         if method == "GET" and route == "/api/diagnostics":
             try:

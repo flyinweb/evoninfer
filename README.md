@@ -34,6 +34,11 @@ These captures come from the WebKit console bundled in the signed disk image. [M
 
 ## Quick start
 
+**Building from source?** New profiles use **All websites** in the private Work browser.
+Choose **Work permissions → Ask first** to approve individual sites. Existing site
+rules stay in effect. The signed 0.5.0 download above still asks by site.
+See [Work permissions](docs/operator-guide.md#work-in-evonbot) for Mac access and signed-in tabs.
+
 Download the signed installer from the [Mac download page](https://evonwork.vercel.app/#start) for Apple silicon on macOS 15 or later. Open it and drag **EvonWork** into Applications. The app includes EvonBot, EvonInfer and their runtimes. Model setup can download the selected weights or reuse a local copy.
 
 To run the web client from source, install [uv](https://docs.astral.sh/uv/) and use a source checkout.

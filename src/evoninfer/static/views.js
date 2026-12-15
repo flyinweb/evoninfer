@@ -76,7 +76,7 @@ export function navigation(s) {
         </button>`,
     );
   const side = html`<div class="brand">
-      <img src="/brand.svg" alt="" />
+      <img src="/brand.png" alt="" />
       <div><b>EvonWork</b><small>EvonInfer</small></div>
     </div>
     ${groups.slice(0, -1).map(

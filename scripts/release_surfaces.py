@@ -195,9 +195,14 @@ def local(root, record, home, article):
                     f"Stale disk-backed Work measurement in {tag} article: {claim}"
                 )
         routing = folder + "edit-routing.json"
-        check_edit_routing(
-            record, json.loads((public / routing[1:]).read_bytes())
-        )
+        report = json.loads((public / routing[1:]).read_bytes())
+        check_edit_routing(record, report)
+        if version(tag) > version("v0.5.0") and (
+            not receipt.get("build") or receipt["build"] != report.get("build")
+        ):
+            raise ValueError(
+                "The client and first-edit checks must identify the same build"
+            )
         if f'href="{routing}"' not in article:
             raise ValueError(
                 "Link the signed first-edit checks in the release article"
@@ -238,8 +243,19 @@ def local(root, record, home, article):
             and browser.get("origin_approved") is True
             and browser.get("form_submissions") == 1
             and browser.get("receipt_verified") is True
-            and helper.get("identifier") == "com.deepseek.harness.computer-use"
-            and helper.get("original_signature_verified") is True
+            and (
+                (
+                    helper.get("identifier")
+                    == "com.deepseek.harness.computer-use"
+                    and helper.get("original_signature_verified") is True
+                )
+                if version(tag) <= version("v0.5.0")
+                else (
+                    helper.get("identifier")
+                    == "app.evoninfer.studio.computer-use"
+                    and helper.get("signing_team_verified") is True
+                )
+            )
             and helper.get("components_running") == 3
             and (
                 version(tag) == version("v0.4.0")
@@ -256,6 +272,14 @@ def local(root, record, home, article):
         if version(tag) >= version("v0.5.0"):
             check_work_boundaries(browser, helper)
             standard = checks.get("standard_browser", {})
+            if version(tag) > version("v0.5.0") and any(
+                result.get("default_site_policy") != "all"
+                or result.get("tested_site_policy") != "ask"
+                for result in (browser, standard)
+            ):
+                raise ValueError(
+                    "Verify All websites and Ask first in both Work profiles"
+                )
             check_work_boundaries(
                 standard,
                 checks.get("standard_computer_use", {}),

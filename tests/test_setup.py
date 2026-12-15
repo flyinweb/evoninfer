@@ -289,8 +289,12 @@ def test_failed_agent_check_never_marks_ready(system, monkeypatch):
     assert system.store.setting("setup_last_ready", None) is None
 
 
+@pytest.mark.parametrize(
+    ("draft", "profile"),
+    [(False, "default"), (True, "default"), (True, "throughput")],
+)
 def test_managed_start_applies_options_and_shuts_down_only_owned_api(
-    library, monkeypatch
+    library, monkeypatch, draft, profile
 ):
     import os
     import socket
@@ -330,11 +334,15 @@ parser = argparse.ArgumentParser()
 for arg in ("port","context","max-tokens","slots","total-mib"):
     parser.add_argument("--"+arg,type=int)
 parser.add_argument("--no-draft",action="store_true")
+parser.add_argument("--agent-profile", default="default")
 a = parser.parse_args(sys.argv[2:])
-assert a.no_draft and a.slots == 2 and a.context == 2048
+assert a.slots == 2 and a.context == 2048
+assert a.agent_profile == os.environ["EXPECTED_PROFILE"]
+if not a.no_draft:
+    assert os.path.isfile(os.path.join(os.environ["NANO_DRAFT_DIR"],"model.safetensors"))
 assert os.path.isfile(os.path.join(os.environ["NANO_TARGET_DIR"],"model.safetensors"))
 b = ContractBackend()
-b.profile = dict(dflash=False,slots=a.slots,context=a.context)
+b.profile = dict(dflash=not a.no_draft,slots=a.slots,context=a.context)
 cli._serve(create_server(a.port,b,config.api_key(),Store()))
 """
     info = dict(
@@ -343,12 +351,13 @@ cli._serve(create_server(a.port,b,config.api_key(),Store()))
         dependencies=False,
         command=[sys.executable, "-c", program],
         env={
+            "EXPECTED_PROFILE": profile,
             "PYTHONPATH": os.pathsep.join(
                 [
                     str(Path(__file__).resolve().parent),
                     str(Path(config.__file__).resolve().parents[1]),
                 ]
-            )
+            ),
         },
     )
     monkeypatch.setattr(setup_runtime, "installation", lambda: info)
@@ -359,24 +368,32 @@ cli._serve(create_server(a.port,b,config.api_key(),Store()))
         dict(
             intent="serve",
             variant="MLX Q4",
-            draft=False,
+            draft=draft,
+            agent_profile=profile,
             context=2048,
             slots=2,
             kernel="standard",
         ),
     )
-    assert plan["experimental"] and not plan["blocks"]
+    assert not plan["blocks"]
+    assert plan["experimental"] == (not draft)
     req = dict(choice=plan["choice"], token=plan["token"])
-    with pytest.raises(ValueError, match="acknowledgment"):
-        service.start(req)
+    if plan["experimental"]:
+        with pytest.raises(ValueError, match="acknowledgment"):
+            service.start(req)
     try:
-        service.start(dict(req, accept_trial=True))
+        service.start(dict(req, accept_trial=plan["experimental"]))
         service.thread.join(45)
         job = service.status()
         assert job["state"] == "ready", job
         assert job["result"]["profile"] == dict(
-            dflash=False, slots=2, context=2048
+            dflash=draft, slots=2, context=2048
         )
+        saved = store.setting("setup_last_ready")["choice"]
+        assert saved["agent_profile"] == profile and saved["draft"] is draft
+        args = service.launch_spec["args"]
+        assert ("--agent-profile" in args) == (profile == "throughput")
+        assert ("--no-draft" in args) == (not draft)
         assert service.process.poll() is None
     finally:
         service.close()

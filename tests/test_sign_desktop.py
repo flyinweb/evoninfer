@@ -115,6 +115,9 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
             )
 
     signing.sign_app(app, "team", tmp_path, run)
+    assert any(
+        command[-1] == helper and "--sign" in command for command in calls
+    )
     assert not any(command[-1] == original for command in calls)
     with_entitlements = [cmd for cmd in calls if "--entitlements" in cmd]
     assert {command[-1] for command in with_entitlements} == {jit, browser}

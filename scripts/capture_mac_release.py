@@ -118,6 +118,7 @@ def check_small_window(
     *,
     automation=None,
     ordinary=True,
+    all_websites=False,
     paged_library=None,
     chromium=None,
     turn_timeout_s=None,
@@ -220,11 +221,14 @@ def check_small_window(
                     Path(__file__).with_name("check_work_browser.mjs"),
                     harness,
                     *([] if ordinary else ["--legacy"]),
+                    *([] if all_websites else ["--ask-only"]),
                 ],
                 check=True,
                 timeout=120,
             )
-            features["work_browser"] = browser_dialog(agent, ordinary=ordinary)
+            features["work_browser"] = browser_dialog(
+                agent, ordinary=ordinary, page=page if all_websites else None
+            )
             page.screenshot(
                 path=automation / "browser.png", animations="disabled"
             )
@@ -359,7 +363,12 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                             "engine_profile"
                         ]
                         standard = browser_dialog(
-                            agent, preset="Standard mode", timeout_s=200
+                            agent,
+                            preset="Standard mode",
+                            timeout_s=200,
+                            page=page
+                            if version(tag) > version("v0.5.0")
+                            else None,
                         )
                         print("Standard browser receipt verified.", flush=True)
                         standard.update(
@@ -482,6 +491,13 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                         ).to_be_visible()
                         layout["settings"] = settings_surface(page)
                         check_settings(layout["settings"])
+                        if version(tag) > version("v0.5.0"):
+                            expect(
+                                page.get_by_text(
+                                    f"EvonWork {info['CFBundleShortVersionString']} · Build {info['CFBundleVersion']}",
+                                    exact=True,
+                                )
+                            ).to_be_visible()
                         screen("settings")
                     browser.close()
             if version(tag) >= version("v0.3.1"):
@@ -496,6 +512,7 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                     if version(tag) >= version("v0.4.0")
                     else None,
                     ordinary=version(tag) > version("v0.4.0"),
+                    all_websites=version(tag) > version("v0.5.0"),
                 )
             if paged_library:
                 layout["paged_work"] = check_small_window(
@@ -520,6 +537,7 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
             (dest / path.name).write_bytes(raw)
         manifest = dict(
             tag=tag,
+            build=info["CFBundleVersion"],
             source=info["EvonSourceCommit"],
             dmg_sha256=sha256(image),
             captured_at=utc(),

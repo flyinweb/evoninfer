@@ -1,3 +1,102 @@
+/* Website access and macOS permissions have independent owners. */
+.work-access + .work-access {
+  border-top: 1px solid var(--line);
+  margin-top: 19px;
+  padding-top: 16px;
+}
+.work-access h3,
+.work-access .field {
+  margin: 0;
+  min-width: 0;
+}
+.dialog-body .work-access p {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  line-height: 1.48;
+  font-size: 13px;
+}
+.website-entry,
+.access-title,
+.permission-row,
+.allowed-sites li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.website-entry {
+  align-items: flex-end;
+}
+.website-entry .field,
+.permission-row > div {
+  flex: 1;
+}
+.work-access .btn {
+  flex: none;
+}
+.website-modes {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  margin-top: 10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+.website-modes .btn {
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--muted);
+  padding: 4px 12px;
+  min-height: 28px;
+}
+.website-modes .btn[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: var(--rim);
+}
+.allowed-sites {
+  padding: 0;
+  margin: 8px 0;
+}
+.allowed-sites code {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.permission-rows {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.permission-row {
+  padding: 12px 14px;
+}
+.permission-row + .permission-row {
+  border-top: 1px solid var(--line);
+}
+.permission-row [role='status'] {
+  display: inline-block;
+  color: var(--muted);
+  margin-inline-start: 6px;
+  font-size: 12px;
+}
+.permission-row[data-granted='true'] [role='status'] {
+  color: var(--good);
+}
+.dialog-body .permission-row p {
+  margin: 2px 0 0;
+}
+@media (max-width: 530px) {
+  .website-entry,
+  .permission-row {
+    flex-wrap: wrap;
+  }
+  .website-entry .field,
+  .permission-row > div {
+    flex-basis: 100%;
+  }
+}
 /* Shared optical material. Text and code have a separate reading surface. */
 :root[data-tone='dark'] {
   color-scheme: dark;

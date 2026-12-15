@@ -25,7 +25,7 @@ from evoninfer.http import RequestError
 
 VERSION = "0.2.2rc2"
 # An older live workspace can own the same library and model credential.
-WORKSPACE_PROTOCOL = 6
+WORKSPACE_PROTOCOL = 7
 LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 
 
