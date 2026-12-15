@@ -7,8 +7,8 @@ import time
 from evoninfer import telemetry
 from evoninfer.engine import json_output
 from evoninfer.engine.proposals import (
-    code_lookup,
     edit_proposal,
+    is_file_edit,
     request_proposal,
 )
 from evoninfer.engine.text_stream import CommittedText
@@ -87,12 +87,6 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
         request_proposals = (
             proposals_enabled and json_output.greedy_tool_document(payload)
         )
-        lookup = (
-            proposals_enabled
-            and "--draft" in self.command
-            and not request_proposals
-            and code_lookup(payload)
-        )
         if (
             self.use_draft
             and isinstance(payload, dict)
@@ -134,15 +128,27 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                     not recurring
                     and os.environ.get("NANO_DFLASH_FIRST_TOOL_EXACT") == "1"
                     and not request_proposals
-                    and not lookup
                     and "verify_cap" not in options
                     and not options.get("lookup_width")
                 ):
-                    # A history hint has no previous tool result to draw from on this turn.
-                    payload = dict(
-                        payload,
-                        nanoattention_options=dict(options, verify_cap=1),
+                    # The first file edit can reuse the read result through
+                    # DFlash2's history copy. Keep the cap for short receipts.
+                    draft_edit = (
+                        proposals_enabled
+                        and payload.get("temperature", 0) == 0
+                        and not payload.get("response_format")
+                        and not (
+                            options.keys()
+                            - {"fit_output_to_context", "route_probe"}
+                        )
+                        and is_file_edit(messages)
+                        and "--draft" in self.command
                     )
+                    if not draft_edit:
+                        payload = dict(
+                            payload,
+                            nanoattention_options=dict(options, verify_cap=1),
+                        )
         if (
             isinstance(payload, dict)
             and payload.get("tools")
@@ -236,10 +242,6 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             else:
                 options.pop("hint_width")
             plan["decode_options"] = options
-        if lookup and not (plan["decode_options"].keys() - {"route_probe"}):
-            # A verified history edit takes priority. The native engine falls
-            # back to DFlash2 on each round without a reusable span.
-            plan["decode_options"]["lookup_width"] = 16
         if (
             phase
             and plan["thinking_prefilled"]

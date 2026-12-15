@@ -4,36 +4,24 @@ import difflib
 import json
 import re
 
+_EDIT_REQUEST = re.compile(
+    r"\b(?:change|edit|fix|modify|patch|refactor|rename|replace|rewrite|update)\b"
+    r"|修改|改成|改为|重命名|替换|修复|重构|重写",
+    re.IGNORECASE,
+)
 
-def code_lookup(payload):
-    """Route multiline code, patches and file observations to exact span lookup."""
-    messages = payload.get("messages")
-    tuning = payload.get("nanoattention_options", {})
-    if (
-        not isinstance(messages, list)
-        or not messages
-        or not isinstance(messages[-1], dict)
-        or not isinstance(tuning, dict)
-        or tuning.keys() - {"fit_output_to_context", "route_probe"}
-        or payload.get("temperature", 0) != 0
-        or payload.get("response_format")
-    ):
+
+def is_file_edit(messages):
+    """Match an edit instruction in the user turn that led to this file read."""
+    text = messages[-1].get("content")
+    if not isinstance(text, str) or text.count("\n") < 3:
         return False
-    last = messages[-1]
-    text = last.get("content")
-    if last.get("role") not in ("tool", "user") or not isinstance(text, str):
-        return False
-    sample = text[-16384:]
-    if sample.count("\n") < 3:
-        return False
-    if sample.count("```") >= 2 or "\n@@ " in sample:
-        return True
-    if last["role"] != "tool":
-        return False
-    name = last.get("name")
-    if not name and last.get("tool_call_id"):
-        _, _, _, name = workflow_step(messages, len(messages) - 1)
-    return name in ("read_file", "read", "get_file_contents")
+    _, request, _, name = workflow_step(messages, len(messages) - 1)
+    return (
+        name in ("read_file", "read", "get_file_contents")
+        and isinstance(request, str)
+        and _EDIT_REQUEST.search(request) is not None
+    )
 
 
 def workflow_step(messages, position):

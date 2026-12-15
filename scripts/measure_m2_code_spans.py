@@ -125,6 +125,8 @@ def request(pool, sample, arm, number):
         payload["nanoattention_options"] = {"lookup_width": 0}
     elif arm == "draft":
         payload["nanoattention_options"] = {"lookup_width": 0, "verify_cap": 0}
+    elif arm == "indexed":
+        payload["nanoattention_options"] = {"lookup_width": 16}
     chunks = []
     start = time.perf_counter()
     plan = pool.stream_plan(
