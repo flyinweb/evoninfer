@@ -249,7 +249,7 @@ class NativeSession:
             raise
         return self
 
-    def request(self, payload, *, on_token=None):
+    def request(self, payload, *, on_token=None, on_source=None):
         if self.process is None or self.process.poll() is not None:
             raise ProtocolError("native session is not running")
         result = queue.Queue(maxsize=1)
@@ -274,6 +274,8 @@ class NativeSession:
                             type(token) is not int or token < 0 or len(committed) >= payload["max_tokens"]):
                         raise ProtocolError("invalid native token event")
                     committed.append(token)
+                    if on_source is not None and not frame.get("eos"):
+                        on_source(frame.get("source"), frame.get("experts"))
                     on_token(token)
             except BaseException as error:
                 result.put((False, error))

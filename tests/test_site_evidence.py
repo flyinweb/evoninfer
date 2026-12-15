@@ -15,6 +15,30 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
 
 
+def test_browser_qualification_counts_form_submissions_and_allows_repeated_reads():
+    from urllib.error import HTTPError
+    from urllib.request import ProxyHandler, build_opener
+
+    from check_work_automation import local_form
+
+    client = build_opener(ProxyHandler({}))
+    with local_form() as (origin, receipt, submissions):
+        with pytest.raises(HTTPError, match="404"):
+            client.open(origin + "/receipt")
+        with pytest.raises(HTTPError, match="400"):
+            client.open(origin + "/verify", data=b"code=RED")
+        assert submissions == []
+        with client.open(origin + "/verify", data=b"code=GREEN") as first:
+            assert receipt in first.read().decode()
+        for _ in range(2):
+            with client.open(origin + "/receipt") as read:
+                assert receipt in read.read().decode()
+        assert len(submissions) == 1
+        with client.open(origin + "/verify", data=b"code=GREEN") as second:
+            assert second.status == 200
+        assert len(submissions) == 2
+
+
 def test_promotion_waits_for_the_public_release_list_without_accepting_stale_data():
     from publish_mac_site import wait_for_public_listing
 
@@ -56,6 +80,124 @@ def test_vercel_upload_includes_signed_release_inputs(tmp_path):
         text=True,
     )
     assert result.returncode == 1, result.stdout or result.stderr
+
+
+def test_work_access_evidence_rejects_leaked_visits_and_unrelated_errors():
+    from release_surfaces import check_browser_boundaries, check_work_boundaries
+
+    browser = {
+        "preset": "Workspace essentials",
+        "visit_tool": "browser_open",
+        "requests_before_approval": 0,
+        "origin_approved": True,
+        "form_submissions": 1,
+        "receipt_verified": True,
+        "saved_site_reference_verified": True,
+        "approval_after_removal": "rejected",
+        "requests_after_removal": 0,
+    }
+    denial = dict(
+        app="Calculator", method="getApp", reason="SESSION_LOCKED", tool_calls=1
+    )
+    helper = {"denial": denial, "work_method": "getCapabilities"}
+    check_browser_boundaries(
+        dict(browser, preset="Standard mode"), "Standard mode"
+    )
+    with pytest.raises(ValueError, match="Standard mode"):
+        check_browser_boundaries(browser, "Standard mode")
+    check_work_boundaries(browser, helper)
+    check_work_boundaries(
+        browser, dict(helper, denial=dict(denial, reason="APP_ACCESS_DENIED"))
+    )
+    for change in (
+        dict(visit_tool="web_fetch"),
+        dict(requests_before_approval=1),
+        dict(form_submissions=2),
+        dict(form_submissions=True),
+        dict(receipt_verified=False),
+        dict(saved_site_reference_verified=False),
+        dict(requests_after_removal=1),
+        dict(approval_after_removal="allowed"),
+    ):
+        with pytest.raises(ValueError, match="revocation"):
+            check_work_boundaries(browser | change, helper)
+    for change in (
+        dict(reason="TIMEOUT"),
+        dict(method="getCapabilities"),
+        dict(tool_calls=2),
+    ):
+        with pytest.raises(ValueError, match="refusal"):
+            check_work_boundaries(browser, dict(helper, denial=denial | change))
+    with pytest.raises(ValueError, match="refusal"):
+        check_work_boundaries(browser, {"denial": denial})
+
+
+def test_signed_edits_require_shipped_source_and_both_routes():
+    import release_surfaces
+
+    tag = "v0.5.0"
+    release = gate.load(gate.PUBLIC / "releases" / (tag + ".json"))
+    report = gate.load(
+        gate.PUBLIC / "assets/releases" / tag / "edit-routing.json"
+    )
+    release_surfaces.check_edit_routing(release, report)
+    with pytest.raises(ValueError, match="same signed installer"):
+        release_surfaces.check_edit_routing(
+            release, dict(report, source="f" * 40)
+        )
+    for index, change in (
+        (0, dict(speculative_accepted=0)),
+        (
+            0,
+            dict(recent_sources="?" + report["cases"][0]["recent_sources"][1:]),
+        ),
+        (1, dict(exact_answer=False)),
+        (2, dict(speculative_accepted=1)),
+        (2, dict(recent_sources="")),
+        (0, dict(expert_rows=0)),
+    ):
+        broken = copy.deepcopy(report)
+        broken["cases"][index].update(change)
+        with pytest.raises(ValueError, match="routing or trace"):
+            release_surfaces.check_edit_routing(release, broken)
+
+
+def test_signed_edit_rejects_wrong_text_partial_stream_and_bad_trace():
+    from check_signed_edits import check_case
+
+    connection = MagicMock()
+    response = connection.open.return_value.__enter__.return_value
+    response.headers = {"X-Request-ID": "req_check"}
+    events = [
+        b'data: {"choices":[{"delta":{"content":"0.07"}}]}',
+        b'data: {"usage":{"completion_tokens":2}}',
+        b"data: [DONE]",
+    ]
+    response.__iter__.return_value = events
+    row = dict(
+        status=200,
+        native={},
+        output_tokens=2,
+        token_path="TT",
+        expert_path=[list(range(8)), None],
+    )
+    connection.request.return_value = row
+    case = check_case(connection, "read-rate", {}, "0.07")
+    assert case["expert_rows"] == 1 and case["speculative_accepted"] == 0
+    connection.request.assert_called_once_with("/evoninfer/traces/req_check")
+    with pytest.raises(ValueError, match="incorrect streamed"):
+        check_case(connection, "read-rate", {}, "0.09")
+    response.__iter__.return_value = events[:-1]
+    with pytest.raises(ValueError, match="incomplete"):
+        check_case(connection, "read-rate", {}, "0.07")
+    response.__iter__.return_value = events
+    with pytest.raises(ValueError, match="unexpected route"):
+        check_case(connection, "read-edit", {}, "0.07")
+    del row["expert_path"]
+    assert check_case(connection, "read-rate", {}, "0.07")["expert_rows"] == 0
+    row["token_path"] = "TD"
+    with pytest.raises(ValueError, match="unexpected route"):
+        check_case(connection, "read-rate", {}, "0.07")
 
 
 def test_signed_setup_capture_rejects_an_internal_overlap():
@@ -145,6 +287,19 @@ def test_shipping_gallery_rejects_wrong_dmg_and_stale_readme(tmp_path):
     home = (public / "index.html").read_text()
     article = (public / f"blog/releases/{tag}/index.html").read_text()
     release_surfaces.local(tmp_path, record, home, article)
+    if tag == "v0.5.0":
+        for phrase in (
+            "seconds to answer a greeting",
+            "seconds to read a file",
+            "Peak resident memory reached",
+        ):
+            with pytest.raises(ValueError, match="Stale disk-backed Work"):
+                release_surfaces.local(
+                    tmp_path,
+                    record,
+                    home,
+                    article.replace(phrase, "unverified"),
+                )
     with pytest.raises(ValueError, match="different signed installer"):
         release_surfaces.local(
             tmp_path, {**record, "sha256": "0" * 64}, home, article
@@ -172,7 +327,7 @@ def test_github_rejects_stale_default_branch_image_and_missing_release_image():
     base = "/assets/releases/" + tag
     body = "\n".join(
         f"![{r}]({release_surfaces.ORIGIN}{base}/{r}.png)"
-        for r in release_surfaces.ROLES
+        for r in release_surfaces.featured_roles(tag)
     )
     release = dict(tag_name=tag, draft=False, prerelease=False, body=body)
     repo = {"default_branch": "trunk"}
@@ -188,6 +343,14 @@ def test_github_rejects_stale_default_branch_image_and_missing_release_image():
         }
 
     release_surfaces.github(record, repo, release, content)
+    for role in ("browser", "computer-use"):
+        with pytest.raises(ValueError, match=f"lacks its {role} screenshot"):
+            release_surfaces.github(
+                record,
+                repo,
+                {**release, "body": body.replace(f"![{role}]", f"[{role}]")},
+                content,
+            )
     with pytest.raises(ValueError, match="different server screenshot"):
         release_surfaces.github(
             record,
@@ -532,6 +695,128 @@ def test_peak_is_the_best_fully_correct_pair_and_never_an_individual_seed():
             original[0]["runbook_sha256"],
             True,
         )
+
+
+@pytest.mark.parametrize(
+    ("gib", "guest", "physical", "identifier"),
+    [
+        (96, False, True, "Mac14,5"),
+        (16, True, True, "VirtualMac2,1"),
+        (16, False, True, "VirtualMac2,1"),
+    ],
+)
+def test_memory_evidence_rejects_a_mislabeled_16gb_host(
+    tmp_path, gib, guest, physical, identifier
+):
+    import release_qualification as daily
+
+    report = dict(
+        host={"ram_bytes": gib << 30},
+        virtual_mac=guest,
+        physical_16gb=physical,
+        model_identifier=identifier,
+    )
+    with pytest.raises(ValueError, match="physical 16 GB Mac"):
+        daily.check_daily(tmp_path, dict(tag="v0.5.0", paged_model=report))
+
+
+def test_whole_system_record_binds_the_machine_installer_and_work(tmp_path):
+    import release_qualification as daily
+
+    tag = "v0.5.0"
+    gallery = json.loads(
+        (gate.PUBLIC / "assets/releases" / tag / "capture.json").read_bytes()
+    )
+    release = dict(
+        tag=tag,
+        source=gallery["source"],
+        sha256=gallery["dmg_sha256"],
+        paged_model={
+            "model_revision": "a" * 40,
+            "files": [{"digest": "b" * 64, "size": 20 << 30}],
+        },
+    )
+    qualification = dict(
+        **release["paged_model"],
+        reader="test reader",
+        variant="GGUF UD-IQ1_S",
+        budget_bytes=12 << 30,
+        memory=dict(
+            limit_bytes=12 << 30, peak_resident_bytes=10 << 30, blocked=False
+        ),
+        result=dict(
+            text="42",
+            tool_requests=2,
+            agent="Verified tool, status and receipt",
+            profile={"kernel": "test reader"},
+        ),
+        passed=True,
+        context=16384,
+        slots=1,
+        model_identifier="VirtualMac2,1",
+        virtual_mac=True,
+        physical_16gb=False,
+        work=gallery["checks"]["paged_work"],
+    )
+    host = qualification["host"] = {"ram_bytes": 16 << 30}
+    report = dict(
+        tag=tag,
+        source=release["source"],
+        image_sha256=release["sha256"],
+        qualification=qualification,
+        wizard=dict(
+            host=host,
+            passed=True,
+            stage="Engine ready",
+            used_recommended_profile=True,
+            result=qualification["result"],
+        ),
+        setup=dict(
+            host=host,
+            variant=qualification["variant"],
+            recommended=qualification["variant"],
+            engine_limit_bytes=12 << 30,
+            available_to_system=4 << 30,
+            disk_weight_bytes=20 << 30,
+            slots=1,
+            context=16384,
+            paged_reader=True,
+            blocks=[],
+        ),
+    )
+    entry = release["whole_machine_16gb"] = {"system": "macOS guest"}
+    path = tmp_path / daily.receipt_files(release)["small_mac_sha256"]
+    path.parent.mkdir(parents=True)
+
+    def write_record():
+        path.write_text(json.dumps(report))
+        entry["report_sha256"] = daily.sha256(path)
+
+    write_record()
+    daily.check_whole_machine(tmp_path, release)
+    entry["ready_image_sha256"] = "0" * 64
+    ready = tmp_path / daily.receipt_files(release)["small_mac_ready_sha256"]
+    ready.write_bytes(b"changed capture")
+    with pytest.raises(ValueError, match="setup-16gb-ready.png"):
+        daily.check_whole_machine(tmp_path, release)
+    entry["ready_image_sha256"] = daily.sha256(ready)
+    daily.check_whole_machine(tmp_path, release)
+    entry["system"] = "physical Mac"
+    with pytest.raises(ValueError, match="virtualization label"):
+        daily.check_whole_machine(tmp_path, release)
+    entry["system"] = "macOS guest"
+    host["ram_bytes"] = 96 << 30
+    write_record()
+    with pytest.raises(ValueError, match="hardware"):
+        daily.check_whole_machine(tmp_path, release)
+    host["ram_bytes"] = 16 << 30
+    qualification["work"]["calls"][0]["status"] = 499
+    write_record()
+    with pytest.raises(ValueError, match="Work session"):
+        daily.check_whole_machine(tmp_path, release)
+    path.write_bytes(b"{}")
+    with pytest.raises(ValueError, match="report changed"):
+        daily.check_whole_machine(tmp_path, release)
 
 
 def test_daily_download_and_dated_measurements_stay_distinct(

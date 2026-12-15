@@ -207,9 +207,9 @@
             </figure>
             <div class="hero-details">
               <p class="intro">
-                Let EvonBot draft your release notes for you. EvonInfer runs
-                Qwen on your MacBook, so your prompts and replies stay on this
-                Mac. <a href="#family-team">Share one Mac with your family or team.</a>
+                EvonInfer runs Qwen on your MacBook. Let EvonBot work with
+                your files, <a href="#work-tools">websites and Mac apps</a>.
+                <a href="#family-team">Share one Mac with your family or team.</a>
               </p>
               <a class="hero-result" href="#single">
                 <strong>{{ peak_rate }}</strong>
@@ -418,9 +418,8 @@
               <figcaption>
                 <div>
                   <span class="figure-kind">Signed installer · Work</span>
-                  <h3>Give EvonBot a file, a web form or a Mac app.</h3>
-                  <p>Here EvonBot read a receipt from a local file. In a separate task, local Qwen filled a form and returned its confirmation. Mac app controls have their own permission settings.</p>
-                  <p><a href="/assets/releases/{{ tag }}/browser.png">See the browser task</a> · <a href="/assets/releases/{{ tag }}/computer-use.png">See Mac permissions</a></p>
+                  <h3>Start with a file in your workspace.</h3>
+                  <p>Ask EvonBot for a detail from a project file. Here it read <code>release.txt</code> and returned the unique receipt inside. You can also <a href="#work-tools">use a website or check Mac permissions</a> in the same conversation.</p>
                 </div>
                 <a class="text-link" href="/assets/releases/{{ tag }}/capture.json">Verification record</a>
               </figcaption>
@@ -465,11 +464,11 @@
               </figcaption>
             </figure>
             <figure id="workspace-setup" data-panel>
-              <a class="capture" href="/assets/model-setup.webp" data-expand
+              <a class="capture" href="/assets/releases/{{ tag }}/setup.png" data-expand
                 ><img
-                  src="/assets/model-setup.webp"
-                  width="1680"
-                  height="1000"
+                  src="/assets/releases/{{ tag }}/setup.png"
+                  width="1280"
+                  height="850"
                   alt="Model setup wizard showing detected hardware, the chosen Qwen weights and the local inference plan."
                   loading="lazy"
                 /><span
@@ -481,9 +480,11 @@
                   <span class="figure-kind">EvonInfer setup</span>
                   <h3>Choose what goes on your machine.</h3>
                   <p>
-                    Compare 12 pinned weight packages, review disk and memory
-                    estimates, and choose a storage location before downloading.
-                    The reference local engine is qualified with 4-bit weights.
+                    See installed memory, the engine limit and what remains for
+                    macOS before downloading. For a Mac with 16 GB total, the
+                    disk-backed Qwen profile uses a 12 GiB engine limit and
+                    19.81 GiB of weight files on your SSD.
+                    <a href="/assets/releases/v0.5.0/macos-16gb.json">See the earlier build 11 test in a 16 GiB macOS guest.</a>
                   </p>
                 </div>
                 <a
@@ -500,6 +501,46 @@
                 <a class="text-link" href="#shared-setup">Set up sharing</a>
               </figcaption>
             </figure>
+          </div>
+        </div>
+      </section>
+      <section id="work-tools" class="section work-tools" aria-labelledby="tools-heading">
+        <div class="shell">
+          <p class="kicker"><span class="rule"></span>Built into Work</p>
+          <h2 id="tools-heading">Websites and Mac apps, right in your chat.</h2>
+          <p class="section-lede wide">
+            Ask EvonBot to take the next step, then choose what it can access.
+            Qwen runs on your Mac. Web requests and form data go to the sites you visit.
+          </p>
+          <div class="tools-pair">
+            <figure id="browser-use">
+              <figcaption>
+                <span class="figure-kind">Browser use</span>
+                <h3>Fill a form and bring back the receipt.</h3>
+                <p>Approve a site once or save it in Work permissions. EvonBot uses a private browser with its own sign-ins. Both Work presets returned a unique receipt after one submission each.</p>
+              </figcaption>
+              <a class="capture" href="/assets/releases/{{ tag }}/browser.png" data-expand>
+                <img src="/assets/releases/{{ tag }}/browser.png" width="1440" height="950" alt="EvonBot returns the one-time receipt from a local test form after approval in Work." loading="lazy" />
+                <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
+              </a>
+              <p class="tools-result"><strong>0 requests</strong> reached the test sites before approval or after we removed access and declined the next visit.</p>
+            </figure>
+            <figure id="computer-use">
+              <figcaption>
+                <span class="figure-kind">Computer use</span>
+                <h3>See what EvonBot can access.</h3>
+                <p>Check Accessibility and Screen Recording in Plugins → Computer use. Open System Settings from Work permissions. You decide which apps EvonBot can use.</p>
+              </figcaption>
+              <a class="capture" href="/assets/releases/{{ tag }}/computer-use.png" data-expand>
+                <img src="/assets/releases/{{ tag }}/computer-use.png" width="1440" height="950" alt="The Computer use plugin shows separate permission requests for Accessibility and Screen Recording." loading="lazy" />
+                <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
+              </a>
+              <p class="tools-result"><strong>Access blocked.</strong> The locked Mac refused a Calculator request. EvonBot stopped there. This check covers guidance and refusal only.</p>
+            </figure>
+          </div>
+          <div class="tools-links">
+            <a class="text-link" href="/blog/releases/{{ tag }}/">How to use both tools</a>
+            <a class="text-link" href="/assets/releases/{{ tag }}/capture.json">Signed installer checks · {{ tag }}</a>
           </div>
         </div>
       </section>
@@ -1436,15 +1477,16 @@
                 connections.
               </li>
               <li>
-                <strong>Give it a real task.</strong> In EvonBot, open a working
-                folder and ask it to read a file.
+                <strong>Give it a real task.</strong> Open Work and ask EvonBot
+                to read a file, visit a website or inspect the current Safari tab.
               </li>
             </ol>
             <p class="requirements">
-              The qualified local engine uses an M2 Max with 96 GiB on macOS
-              26.6.2. A smaller Mac can use an engine on another Mac.
+              A 16 GB Apple silicon Mac can select disk-backed IQ1_S for one
+              conversation. The reference Q4 Metal results use a 96 GiB M2 Max.
+              Check the tested configurations or connect to another Mac.
               <a
-                href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/compatibility.md"
+                href="https://github.com/flyinweb/evoninfer/blob/{{ tag }}/docs/operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory"
                 >Hardware requirements</a
               >
             </p>

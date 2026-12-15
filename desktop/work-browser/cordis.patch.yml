@@ -1,0 +1,4 @@
+- insert:
+    - id: evon-work-browser
+      name: '@evoninfer/work-browser'
+      disabled: !!js process.env.EVONWORK_BROWSER_AVAILABLE !== '1'

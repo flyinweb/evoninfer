@@ -15,7 +15,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from evoninfer import config, datasets
+from evoninfer import config, datasets, paged_model
 from evoninfer.client import NoRedirect, endpoint
 from evoninfer.store import Store
 
@@ -108,6 +108,33 @@ def _build_backend(args, profile):
     from evoninfer.hardware import identity
     from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
 
+    physical = identity()["ram_bytes"]
+    total = effective_limit(profile["total_mib"], physical)
+    if getattr(args, "gguf", None):
+        from evoninfer.engine import gguf
+
+        if not physical or physical - total < 4 << 30:
+            raise ValueError(
+                "Leave 4 GiB for macOS and apps. On a 16 GB Mac use a 12 GiB engine limit."
+            )
+        if args.qwen4_m2max_bundle or args.agent_profile != "default":
+            raise ValueError(
+                "Disk-backed IQ1_S uses its own target-only runtime."
+            )
+        model, _ = paged_model.files(args.gguf)
+        backend = gguf.GgufBackend(
+            config.build_dir() / "llama/llama-server", model, profile, total
+        )
+        guard = MemoryGuard(backend, total, profile["idle_seconds"])
+        guard.weight_bytes = model.stat().st_size
+        backend.guard = guard
+        backend.profile = dict(
+            profile,
+            dflash=False,
+            agent_profile="default",
+            kernel=paged_model.KERNEL,
+        )
+        return backend
     backend = create(
         profile["context"],
         profile["max_tokens"],
@@ -115,7 +142,6 @@ def _build_backend(args, profile):
         profile["slots"],
         not args.no_draft,
     )
-    total = effective_limit(profile["total_mib"], identity()["ram_bytes"])
     remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
     os.environ["EVONINFER_METAL_LIMIT_MIB"] = str(
         min(remaining, profile["metal_limit_mib"] or remaining)
@@ -148,6 +174,18 @@ def _inference(args):
 
     _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
+    if getattr(args, "gguf", None):
+        saved = preferences.read(store)["profile"]
+        if args.slots is None:
+            args.slots = 1
+        if args.context is None:
+            args.context = min(saved["context"], paged_model.MAX_CONTEXT)
+        if args.max_tokens is None:
+            args.max_tokens = min(saved["max_tokens"], args.context - 1)
+        if args.total_mib is None:
+            args.total_mib = saved["total_mib"] or (
+                paged_model.MIN_BUDGET >> 20
+            )
     profile = preferences.launch(store, args)
     with model_lease(config.model_path("target")):
         if args.agent_profile == "throughput":
@@ -317,7 +355,7 @@ def main(argv=None):
         prog="evoninfer",
         description="Local agent inference and evaluation studio",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.4.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.5.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
@@ -354,6 +392,12 @@ def main(argv=None):
     )
     p.add_argument("--port", type=int)
     p.add_argument("--context", type=int)
+    p.add_argument(
+        "--gguf",
+        type=Path,
+        metavar="MODEL_DIRECTORY",
+        help="Use the pinned Qwen4 IQ1_S shards for a 16 GB Mac (one slot, 12 GiB engine budget).",
+    )
     p.add_argument("--max-tokens", type=int)
     p.add_argument("--slots", type=int, choices=range(1, 9))
     p.add_argument(

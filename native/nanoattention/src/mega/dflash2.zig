@@ -164,10 +164,24 @@ pub const PrefillResult = struct {
     forwards: usize,
 };
 
+pub const TokenSource = enum { target, draft, lookup, hint, history, forced };
+const Experts = [8]u8;
+
+pub const TokenMetadata = struct {
+    source: TokenSource = .target,
+    experts: ?Experts = null,
+};
+
 pub const StreamHook = struct {
     ctx: *anyopaque,
     on_token: *const fn (ctx: *anyopaque, tok: u32, is_eos: bool) anyerror!void,
     should_stop: ?*const fn (ctx: *anyopaque) bool = null,
+    metadata: ?*TokenMetadata = null,
+
+    fn emit(self: StreamHook, tok: u32, eos: bool, source: TokenSource, experts: ?Experts) !void {
+        if (self.metadata) |dest| dest.* = .{ .source = source, .experts = experts };
+        try self.on_token(self.ctx, tok, eos);
+    }
 };
 
 pub const DecodeOptions = struct {
@@ -220,15 +234,33 @@ pub const RouteStats = struct {
     consecutive_overlap: usize = 0,
 };
 
+const RouteRows = struct {
+    // The B4 table holds at most 128 pairs, eight per Qwen4 row.
+    values: [16]Experts = undefined,
+    len: usize = 0,
+
+    fn get(self: *const RouteRows, row: usize) ?Experts {
+        return if (row < self.len) self.values[row] else null;
+    }
+};
+
 /// Inspect the final MoE layer's already completed GPU routing table. Its four
 /// lists group (expert, row) pairs in batches of 1, 2, 3 or 4 for weight reuse.
-fn observeRoutes(engine: *const exec.Engine, s: *RouteStats, previous: *[4]u64) void {
+fn observeRoutes(engine: *const exec.Engine, s: *RouteStats, previous: *[4]u64, rows: usize, out: *RouteRows) void {
     const expected = engine.last_bucket_pairs;
     if (expected == 0) {
         previous.* = @splat(0);
         return;
     }
     const table = (engine.moe_group_buf orelse return).structs(u32);
+    readRoutes(table, expected, s, previous, rows, out);
+}
+
+fn readRoutes(table: []const u32, expected: usize, s: *RouteStats, previous: *[4]u64, rows: usize, out: *RouteRows) void {
+    out.len = 0;
+    if (table.len < 28 or expected > 128) return;
+    var slots: [16]u8 = @splat(0);
+    var complete = rows <= slots.len and expected == rows * 8;
     var seen: [4]u64 = @splat(0);
     var pairs: usize = 0;
     var groups: usize = 0;
@@ -236,14 +268,35 @@ fn observeRoutes(engine: *const exec.Engine, s: *RouteStats, previous: *[4]u64) 
         const count = table[24 + bucket];
         if (count > expected or base + count * 6 > table.len) return;
         for (0..count) |i| {
-            const expert = table[base + i * 6];
+            const group = table[base + i * 6 ..][0..6];
+            const expert = group[0];
             if (expert >= 256) return;
             seen[expert / 64] |= @as(u64, 1) << @intCast(expert % 64);
+            if (!complete) continue;
+            // mk_group_bucket4_tasks_tg packs the input row above the top-k slot.
+            if (group[1] != bucket + 1) return;
+            for (group[2..][0 .. bucket + 1]) |pair| {
+                const row = pair >> 8;
+                const slot = pair & 0xff;
+                if (row >= rows or slot >= 8) {
+                    complete = false;
+                    break;
+                }
+                const bit = @as(u8, 1) << @intCast(slot);
+                if (slots[row] & bit != 0) {
+                    complete = false;
+                    break;
+                }
+                slots[row] |= bit;
+                out.values[row][slot] = @intCast(expert);
+            }
         }
         groups += count;
         pairs += count * (bucket + 1);
     }
     if (pairs != expected) return;
+    // Publish only complete, collision-free rows. Rejected rows are never emitted.
+    if (complete) out.len = rows;
     var distinct: usize = 0;
     var overlap: usize = 0;
     for (seen, previous.*) |now, old| {
@@ -261,47 +314,101 @@ fn observeRoutes(engine: *const exec.Engine, s: *RouteStats, previous: *[4]u64) 
     previous.* = seen;
 }
 
-/// Search only the current request's rendered prompt and its irrevocably emitted tokens.
-/// The known anchor is the last token of the query, never a source of future tokens.
-fn lookupBlock(prompt: []const u32, emitted: []const u32, anchor: u32, dst: []u32) usize {
-    const History = struct {
-        fn token(p: []const u32, e: []const u32, at: usize) u32 {
-            return if (at < p.len) p[at] else e[at - p.len];
-        }
-    };
-    const n = prompt.len + emitted.len;
-    if (n < 5 or dst.len < 3) return 0;
-    const floor = n -| 8192;
-    var best_match: usize = 2;
-    var best_end: usize = 0;
-    var i = n - 2;
-    while (i > floor) {
-        i -= 1;
-        if (History.token(prompt, emitted, i) != anchor) continue;
-        var match: usize = 1;
-        while (match < 32 and match <= i - floor and
-            History.token(prompt, emitted, i - match) == History.token(prompt, emitted, n - match)) : (match += 1) {}
-        if (match > best_match) {
-            best_match = match;
-            best_end = i + 1;
-            if (match == 32) break;
-        }
+test "DFlash routes unpack by input row and top-k slot, omit incomplete observations" {
+    var table: [1664]u32 = @splat(0);
+    table[25] = 8;
+    for (0..8) |i| {
+        const k: u32 = @intCast(i);
+        @memcpy(table[800 + 6 * i ..][0..4], &[_]u32{ 10 + k, 2, k, 256 + 7 - k });
     }
-    if (best_end == 0) return 0;
-    dst[0] = anchor;
-    // Long suffix matches justify the cost of a wider target pass. Short matches
-    // commonly end at a varying number, name or argument.
-    const max_rows: usize = if (best_match < 6) 8 else if (best_match < 12) 16 else 32;
-    const extras = @min(@min(dst.len, max_rows) - 1, n - best_end);
-    for (dst[1..][0..extras], 0..) |*tok, off| tok.* = History.token(prompt, emitted, best_end + off);
-    return extras + 1;
+    var stats = RouteStats{};
+    var previous: [4]u64 = @splat(0);
+    var out = RouteRows{};
+    readRoutes(&table, 16, &stats, &previous, 2, &out);
+    try std.testing.expectEqual(Experts{ 10, 11, 12, 13, 14, 15, 16, 17 }, out.get(0).?);
+    try std.testing.expectEqual(Experts{ 17, 16, 15, 14, 13, 12, 11, 10 }, out.get(1).?);
+    try std.testing.expect(out.get(2) == null);
+    for ([_]u32{ 1, 8, 512 }) |invalid| {
+        table[802] = invalid;
+        readRoutes(&table, 16, &stats, &previous, 2, &out);
+        try std.testing.expect(out.get(0) == null);
+    }
 }
+
+/// Request-local, append-only index of confirmed trigrams with two known successors.
+/// Unlike the draft history's short buckets, chains retain every match in the window.
+const PromptLookup = struct {
+    const window = 8192;
+    const buckets = 2048;
+    heads: [buckets]u32 = @splat(0),
+    distances: [window]u16 = undefined,
+    next: usize = 2,
+
+    fn token(p: []const u32, e: []const u32, at: usize) u32 {
+        return if (at < p.len) p[at] else e[at - p.len];
+    }
+
+    fn bucket(prompt: []const u32, emitted: []const u32, end: usize, last: u32) usize {
+        return HistoryMatcher.hash3(token(prompt, emitted, end - 2), token(prompt, emitted, end - 1), last) % buckets;
+    }
+
+    fn lookupBlock(self: *PromptLookup, prompt: []const u32, emitted: []const u32, anchor: u32, dst: []u32) usize {
+        const n = prompt.len + emitted.len;
+        if (n < 5 or dst.len < 3) return 0;
+        const floor = n -| window;
+        self.next = @max(self.next, floor + 2);
+        while (self.next < n - 2) : (self.next += 1) {
+            const i = self.next;
+            const head = &self.heads[bucket(prompt, emitted, i, token(prompt, emitted, i))];
+            self.distances[i % window] = @intCast(@min(i - head.*, window));
+            head.* = @intCast(i);
+        }
+
+        var best_match: usize = 2;
+        var best_end: usize = 0;
+        var i: usize = self.heads[bucket(prompt, emitted, n, anchor)];
+        while (i >= floor + 2) : (i -= self.distances[i % window]) {
+            if (token(prompt, emitted, i) != anchor) continue;
+            var match: usize = 1;
+            while (match < 32 and match <= i - floor and
+                token(prompt, emitted, i - match) == token(prompt, emitted, n - match)) : (match += 1) {}
+            if (match > best_match) {
+                best_match = match;
+                best_end = i + 1;
+                if (match == 32) break;
+            }
+        }
+        if (best_end == 0) return 0;
+        dst[0] = anchor;
+        // Short matches commonly end at a varying number, name or argument.
+        const max_rows: usize = if (best_match < 6) 8 else if (best_match < 12) 16 else 32;
+        const extras = @min(@min(dst.len, max_rows) - 1, n - best_end);
+        for (dst[1..][0..extras], 0..) |*tok, off| tok.* = token(prompt, emitted, best_end + off);
+        return extras + 1;
+    }
+};
 
 test "lookup uses only confirmed continuation across the prompt and response" {
     var block: [8]u32 = undefined;
-    const n = lookupBlock(&.{ 2, 3, 4, 5, 6 }, &.{ 7, 2, 3 }, 4, &block);
+    var index = PromptLookup{};
+    const n = index.lookupBlock(&.{ 2, 3, 4, 5, 6 }, &.{ 7, 2, 3 }, 4, &block);
     try std.testing.expectEqualSlices(u32, &.{ 4, 5, 6, 7, 2, 3 }, block[0..n]);
-    try std.testing.expectEqual(@as(usize, 0), lookupBlock(&.{ 2, 3, 4, 5 }, &.{ 9, 3 }, 4, &block));
+    var separate = PromptLookup{};
+    try std.testing.expectEqual(@as(usize, 0), separate.lookupBlock(&.{ 2, 3, 4, 5 }, &.{ 9, 3 }, 4, &block));
+}
+
+test "indexed lookup preserves longest and newest matches and expires overwritten rows" {
+    var index = PromptLookup{};
+    var block: [8]u32 = undefined;
+    const prompt = [_]u32{ 9, 1, 2, 3, 4, 5, 1, 2, 3, 6, 7 };
+    var emitted: [PromptLookup.window + 3]u32 = @splat(0);
+    @memcpy(emitted[0..5], &[_]u32{ 9, 1, 2, 1, 2 });
+    try std.testing.expectEqual(@as(usize, 8), index.lookupBlock(&prompt, emitted[0..3], 3, &block));
+    try std.testing.expectEqual(@as(u32, 4), block[1]);
+    try std.testing.expectEqual(@as(usize, 8), index.lookupBlock(&prompt, emitted[0..5], 3, &block));
+    try std.testing.expectEqual(@as(u32, 6), block[1]);
+    @memcpy(emitted[emitted.len - 2 ..], &[_]u32{ 1, 2 });
+    try std.testing.expectEqual(@as(usize, 0), index.lookupBlock(&prompt, &emitted, 3, &block));
 }
 
 fn hintBlock(hint: []const u32, emitted: []const u32, anchor: u32, dst: []u32) usize {
@@ -2462,6 +2569,9 @@ pub const Draft = struct {
         var accepted_total: usize = 0;
         var lookup_rounds: usize = 0;
         var lookup_accepted: usize = 0;
+        const lookup = if (opts.lookup_width >= 3 and opts.sampler == null) try self.gpa.create(PromptLookup) else null;
+        defer if (lookup) |index| self.gpa.destroy(index);
+        if (lookup) |index| index.* = .{};
         var hint_rounds: usize = 0;
         var hint_accepted: usize = 0;
         var hint_started = !opts.hint_after_start;
@@ -2505,7 +2615,7 @@ pub const Draft = struct {
                 out_tokens[count] = anchor;
                 count += 1;
                 eos = anchor_eos;
-                if (opts.stream) |sh| try sh.on_token(sh.ctx, anchor, anchor_eos);
+                if (opts.stream) |sh| try sh.emit(anchor, anchor_eos, .target, null);
                 if (avail_ctx == 0) {
                     if (!eos) context_full = true;
                     if (opts.commit_all and pending_commit > 0) {
@@ -2562,7 +2672,7 @@ pub const Draft = struct {
             const width = if (hint_misses == 1) @min(opts.hint_width, 8) else opts.hint_width;
             const hint_capacity = if (opts.sampler != null) 0 else @min(max_lookup_rows, width, self.capture_cap, target.batch, remaining, avail_ctx);
             const hint_len = if (hint_started and hint_misses < 2) hintBlock(opts.hint_ids, out_tokens[hint_origin..count], anchor, block[0..hint_capacity]) else 0;
-            const lookup_len = if (hint_len > 0) hint_len else if (lookup_capacity >= 3) lookupBlock(opts.lookup_prompt, out_tokens[0..count], anchor, block[0..lookup_capacity]) else 0;
+            const lookup_len = if (hint_len > 0) hint_len else if (lookup_capacity >= 3) lookup.?.lookupBlock(opts.lookup_prompt, out_tokens[0..count], anchor, block[0..lookup_capacity]) else 0;
             const from_lookup = lookup_len > 0;
             if (from_lookup) propose_size = @intCast(lookup_len);
             const copy_cap: u32 = @intCast(@min(@as(usize, exec.Engine.default_gdn_tape_rows), @min(@as(usize, self.commit_chunk), @min(@as(usize, target.batch), @min(remaining, avail_ctx)))));
@@ -2678,6 +2788,7 @@ pub const Draft = struct {
             const pos_before = target.position;
             const do_pipe = !used_copy and (opts.sampler == null) and (opts.stop_token == null) and pending_commit == 0 and self.canPipeline() and target.tap == null and (propose_size > 1) and (verify_size >= 2) and (remaining >= verify_size + 2) and (avail_ctx >= verify_size + max_block);
 
+            var routes = RouteRows{};
             if (do_pipe) {
                 const old_ctx_pos = self.ctx_pos;
                 const t_pipe0 = try io.now();
@@ -2729,7 +2840,7 @@ pub const Draft = struct {
                     try gpu.finishWaitSplit(target.ctx, self.d2_spin, split_count, &v_gpu, &d_gpu);
                 }
                 const pipe_dt = (try io.now()) - t_pipe0;
-                if (opts.route_probe) observeRoutes(target, &route_stats, &previous_experts);
+                if (opts.route_probe) observeRoutes(target, &route_stats, &previous_experts, verify_size, &routes);
 
                 var acc: u32 = 0;
                 while (acc + 1 < verify_size) : (acc += 1) {
@@ -2770,7 +2881,7 @@ pub const Draft = struct {
                 out_tokens[count] = anchor;
                 count += 1;
                 try self.history.append(self.gpa, anchor);
-                if (opts.stream) |sh| try sh.on_token(sh.ctx, anchor, false);
+                if (opts.stream) |sh| try sh.emit(anchor, false, .target, routes.get(0));
                 var kept: u32 = 1;
                 for (0..acc) |k| {
                     const tok = block[1 + k];
@@ -2779,7 +2890,7 @@ pub const Draft = struct {
                     kept += 1;
                     try self.history.append(self.gpa, tok);
                     const tok_eos = opts.stop_on_eos and isEos(target, tok);
-                    if (opts.stream) |sh| try sh.on_token(sh.ctx, tok, tok_eos);
+                    if (opts.stream) |sh| try sh.emit(tok, tok_eos, .draft, routes.get(k + 1));
                     if (tok_eos) {
                         eos = true;
                         break;
@@ -2831,7 +2942,7 @@ pub const Draft = struct {
                 verify_gpu_seconds += target.last.gpu_seconds;
                 const verify_dt = (try io.now()) - tv0;
                 verify_seconds += verify_dt;
-                if (opts.route_probe) observeRoutes(target, &route_stats, &previous_experts);
+                if (opts.route_probe) observeRoutes(target, &route_stats, &previous_experts, verify_size, &routes);
 
                 var acc: u32 = 0;
                 var rejected_bonus: ?u32 = null;
@@ -2884,7 +2995,8 @@ pub const Draft = struct {
                 out_tokens[count] = anchor;
                 count += 1;
                 try self.history.append(self.gpa, anchor);
-                if (opts.stream) |sh| try sh.on_token(sh.ctx, anchor, false);
+                if (opts.stream) |sh| try sh.emit(anchor, false, .target, routes.get(0));
+                const source: TokenSource = if (hint_len > 0) .hint else if (from_lookup) .lookup else if (used_copy) .history else .draft;
                 var kept: u32 = 1;
                 var stopped_on_tok = false;
                 for (0..acc) |k| {
@@ -2895,7 +3007,7 @@ pub const Draft = struct {
                     try self.history.append(self.gpa, tok);
                     const tok_eos = opts.stop_on_eos and isEos(target, tok);
                     const tok_stop = tok_eos or (opts.stop_token != null and tok == opts.stop_token.?);
-                    if (opts.stream) |sh| try sh.on_token(sh.ctx, tok, tok_eos);
+                    if (opts.stream) |sh| try sh.emit(tok, tok_eos, source, routes.get(k + 1));
                     if (tok_stop) {
                         if (tok_eos) eos = true else stopped_on_tok = true;
                         break;

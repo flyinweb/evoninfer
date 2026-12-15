@@ -1,10 +1,21 @@
 # Mac compatibility
 
+## Current local configurations
+
+| Configuration | What setup uses | How to check it |
+| --- | --- | --- |
+| 16 GB total unified memory on Apple silicon | The disk-backed IQ1_S reader gives the engine 12 GiB and leaves 4 GiB for macOS, Work and other apps. The two Qwen4-35B-A3B files occupy 19.81 GiB on SSD. Use one conversation and up to 16,384 tokens. | Choose **Server → Model setup → Prepare and start**. In a six-vCPU macOS 15.7.7 guest with 16 GiB total, an earlier notarized candidate (build 11) answered a greeting in 138 s and read a workspace file in 271 s. Peak API and worker resident memory was 10.18 GiB. Physical 16 GB hardware qualification is pending. [Signed installer and whole-system samples](../website/public/assets/releases/v0.5.0/macos-16gb.json) |
+| Q4 Metal and DFlash2 on the reference Mac | Published agent performance runs use a 38-core GPU M2 Max with 96 GiB and the pinned Q4 weights. | The [case ledgers](performance/README.md) give the build, workload and denominator for each result. |
+
+The signed client requires Apple silicon and macOS 15 or later. The private browser requires macOS 15.8.3 or later. For a signed-in Safari tab, use Computer use and grant access to Safari. [Work permissions and setup](operator-guide.md#use-websites-and-mac-apps)
+
+## Earlier hardware qualification
+
 The December 9, 2026 snapshot of EvonInfer 0.1.0 includes the native local engine in the desktop app and also provides a standalone engine archive. The only Mac with recorded end-to-end model, tool-call and performance tests is an Apple M2 Max with 12 CPU cores, 38 GPU cores and 96 GiB of unified memory running macOS 26.6.2, build `25G83`. [Qualification results](qualification.md)
 
 The Preview 1 disk image targets Apple silicon on macOS 15 and later. EvonBot, the Metal worker, the Python interpreter, tokenizer and code grader are included. Only model weights are downloaded during setup. You can also select complete local snapshots. Model capacity depends on the weights, context and available unified memory.
 
-## Choose how to run EvonInfer
+### Components in the 0.1.0 preview
 
 | Component | Hardware and OS | Qualification |
 | --- | --- | --- |
@@ -17,7 +28,7 @@ The app bundle and the main executable inside the disk image both report macOS 1
 
 The DeepSeek Harness runtime wheel bundled with EvonBot targets macOS 14 or later on Apple silicon. Its main standalone binary declares a 13.5 deployment target. Use the wheel's supported target when planning an installation. The full EvonBot and EvonInfer integration has been exercised on the reference Mac. Web source installs without the optional runtime can use the EvonInfer workspace.
 
-## Size a local inference host
+## Size a Q4 Metal host
 
 The table below covers the shipped Q4 target and DFlash2. The source checkout also includes an offline planner for other precisions of the same 35B model, a baseline arm64 build option and measured expert-projection errors. [Precision variants and hardware qualification order](qwen4-precision.md)
 
@@ -25,7 +36,7 @@ The target has seven weight shards totaling 32,154,957,785 bytes. The draft adds
 
 | Unified memory | Default engine budget | Guidance for the pinned model |
 | --- | ---: | --- |
-| 8–36 GiB | 6–27 GiB | The default budget is smaller than the weight files alone. Use EvonWork with a separate inference server. |
+| 8–36 GiB | 6–27 GiB | The Q4 files exceed the default budget. From 16 GB, choose the disk-backed IQ1_S profile for local inference, or connect Work to a Q4 server. |
 | 48 GiB | 36 GiB | Fits the weight-file size check on paper. A local generation workload on this configuration has yet to pass qualification. |
 | 64 GiB | 48 GiB | Below the 61.08 GiB reference peak. A short-context, single-slot run would be a useful next hardware test. |
 | 96 GiB | 72 GiB | Qualified on the 38-core M2 Max. The recorded serving configuration used a 16,384-token context and up to eight conversation slots, subject to memory headroom. |

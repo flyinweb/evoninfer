@@ -17,6 +17,9 @@ from urllib.parse import urlsplit
 
 from check_work_automation import (
     browser_dialog,
+    check_native_denial,
+    check_revocation,
+    native_dialog,
     native_panel,
     native_permissions,
 )
@@ -34,7 +37,7 @@ from release_qualification import sha256, version
 from release_surfaces import layout_roles
 from verify_bot import check_conversation
 
-from evoninfer import keys, preferences
+from evoninfer import keys, paged_model, preferences
 from evoninfer.connection import Connection
 from evoninfer.store import Store
 
@@ -106,19 +109,33 @@ def open_workspace(page, ticket, folder):
 
 
 def check_small_window(
-    engine, home, target, draft, folder, receipt, *, automation=None
+    engine,
+    home,
+    target,
+    draft,
+    folder,
+    receipt,
+    *,
+    automation=None,
+    ordinary=True,
+    paged_library=None,
+    chromium=None,
+    turn_timeout_s=None,
 ):
-    """Exercise the legacy 8K configuration with target-only Qwen and real file tools."""
+    """Exercise ordinary Work with the 8K Metal or disk-backed local model."""
     home.mkdir()
+    context = paged_model.MAX_CONTEXT if paged_library else 8192
     options = (
         "--context",
-        "8192",
+        str(context),
         "--max-tokens",
         "4096",
         "--slots",
-        "4",
+        "1" if paged_library else "4",
         "--no-draft",
     )
+    if paged_library:
+        options += ("--gguf", str(paged_library), "--total-mib", "12288")
     with (
         serving(engine, target, draft, home, options) as connection,
         console(engine, home, connection) as ticket,
@@ -126,35 +143,73 @@ def check_small_window(
     ):
         profile = connection.request("/nano/diagnostics")["engine_profile"]
         if (profile["context"], profile["max_tokens"], profile["dflash"]) != (
-            8192,
+            context,
             4096,
             False,
         ):
             raise ValueError(
-                "The signed engine did not start in the requested 8K target-only profile"
+                "The signed engine did not start in the requested target-only profile"
             )
         connection.request("/nano/tracing", "PUT", {"enabled": True})
-        browser = pw.webkit.launch()
+        browser = (
+            pw.chromium.launch(executable_path=str(chromium))
+            if chromium
+            else pw.webkit.launch()
+        )
         page = browser.new_page(locale="en-US")
         agent = open_workspace(page, ticket, folder)
         expect(
             agent.get_by_title("Choose the agent preset for your new task")
         ).to_have_text("Workspace essentials")
-        check_conversation(
+        turns, _ = check_conversation(
             agent,
             agent.locator("[contenteditable=true]").first,
             "small-window",
             receipt,
+            turn_timeout_s=turn_timeout_s or (600 if paged_library else 180),
         )
         calls = [
             {
                 key: row[key]
-                for key in ("status", "input_tokens", "output_tokens", "finish")
+                for key in (
+                    "status",
+                    "input_tokens",
+                    "output_tokens",
+                    "finish",
+                    "tool_count",
+                    "error",
+                )
+                if key in row
             }
             for row in reversed(connection.request("/nano/traces")["items"])
             if row["route"] == "/v1/chat/completions"
         ]
         features = {}
+        if paged_library:
+            diagnostics = connection.request("/nano/diagnostics")
+            memory = diagnostics["memory_guard"]
+            if (
+                memory["blocked"]
+                or memory["limit_bytes"] != paged_model.MIN_BUDGET
+                or not 0
+                < memory["peak_resident_bytes"]
+                <= memory["limit_bytes"]
+                or profile["kernel"] != paged_model.KERNEL
+            ):
+                raise ValueError(
+                    "The signed Work session exceeded its disk-backed profile."
+                )
+            features.update(
+                peak_resident_bytes=memory["peak_resident_bytes"],
+                engine_limit_bytes=memory["limit_bytes"],
+                turn_seconds=[turn["visible_after_s"] for turn in turns],
+                kernel=profile["kernel"],
+                work_renderer=browser.browser_type.name,
+                renderer_version=browser.version,
+                browser_reports_online=agent.locator("body").evaluate(
+                    "() => navigator.onLine"
+                ),
+            )
         if automation is not None:
             agent.get_by_text("New Session", exact=True).first.click()
             page.set_viewport_size({"width": 1440, "height": 950})
@@ -164,15 +219,34 @@ def check_small_window(
                     harness / "bin/node",
                     Path(__file__).with_name("check_work_browser.mjs"),
                     harness,
+                    *([] if ordinary else ["--legacy"]),
                 ],
                 check=True,
                 timeout=120,
             )
-            features["work_browser"] = browser_dialog(agent)
+            features["work_browser"] = browser_dialog(agent, ordinary=ordinary)
             page.screenshot(
                 path=automation / "browser.png", animations="disabled"
             )
-            native_panel(agent)
+            if ordinary:
+                features["work_browser"].update(
+                    check_revocation(page, agent, home, harness)
+                )
+                print(
+                    "Saved site, revocation and denied visit verified.",
+                    flush=True,
+                )
+            native_method = (
+                native_dialog(agent, home, harness) if ordinary else None
+            )
+            if ordinary:
+                refusal = check_native_denial(agent, home, harness)
+                print(
+                    "Computer use refused access:",
+                    refusal["reason"],
+                    flush=True,
+                )
+            native_panel(agent, ordinary=ordinary)
             page.screenshot(
                 path=automation / "computer-use.png", animations="disabled"
             )
@@ -180,6 +254,9 @@ def check_small_window(
                 engine.parent / "harness"
             )
             features["computer_use"]["components_running"] = 3
+            if ordinary:
+                features["computer_use"]["work_method"] = native_method
+                features["computer_use"]["denial"] = refusal
         browser.close()
         return {
             **features,
@@ -193,7 +270,7 @@ def check_small_window(
         }
 
 
-def capture(image, tag, target, draft, dest):
+def capture(image, tag, target, draft, dest, *, paged_library=None):
     """Write screenshots only after a live file read, owner restart and key usage."""
     with (
         tempfile.TemporaryDirectory() as tmp,
@@ -273,6 +350,48 @@ def capture(image, tag, target, draft, dest):
                         )
 
                     screen("work")
+                    layout = {}
+                    if version(tag) >= version("v0.5.0"):
+                        agent.get_by_text(
+                            "New Session", exact=True
+                        ).first.click()
+                        profile = connection.request("/nano/diagnostics")[
+                            "engine_profile"
+                        ]
+                        standard = browser_dialog(
+                            agent, preset="Standard mode", timeout_s=200
+                        )
+                        print("Standard browser receipt verified.", flush=True)
+                        standard.update(
+                            check_revocation(
+                                page,
+                                agent,
+                                home,
+                                engine.parent / "harness",
+                                timeout_s=200,
+                            )
+                        )
+                        layout["standard_browser"] = dict(
+                            standard,
+                            context=profile["context"],
+                            dflash=profile["dflash"],
+                        )
+                        print(
+                            "Standard browser revocation verified.", flush=True
+                        )
+                        helper = engine.parent / "harness"
+                        layout["standard_computer_use"] = {
+                            "work_method": native_dialog(
+                                agent, home, helper, preset="Standard mode"
+                            ),
+                            "denial": check_native_denial(
+                                agent, home, helper, preset="Standard mode"
+                            ),
+                        }
+                        print(
+                            "Standard Mac permissions and denial verified.",
+                            flush=True,
+                        )
                     activate(
                         page.get_by_role("button", name="Server", exact=True)
                     )
@@ -321,7 +440,6 @@ def capture(image, tag, target, draft, dest):
                         "heading", name="Usage by key"
                     ).scroll_into_view_if_needed()
                     screen("usage-mobile")
-                    layout = {}
                     if layout_roles(tag):
                         page.set_viewport_size({"width": 1280, "height": 850})
                         activate(page.locator('#sidebar [data-page="setup"]'))
@@ -377,6 +495,17 @@ def capture(image, tag, target, draft, dest):
                     automation=output
                     if version(tag) >= version("v0.4.0")
                     else None,
+                    ordinary=version(tag) > version("v0.4.0"),
+                )
+            if paged_library:
+                layout["paged_work"] = check_small_window(
+                    engine,
+                    home / "paged-work",
+                    paged_library,
+                    paged_library,
+                    folder,
+                    receipt,
+                    paged_library=paged_library,
                 )
         dest.mkdir(exist_ok=True, parents=True)
         images = {}
@@ -414,11 +543,19 @@ if __name__ == "__main__":
     parser.add_argument("--tag", required=True)
     for flag in ("image", "target", "draft", "output"):
         parser.add_argument("--" + flag, type=Path, required=True)
+    parser.add_argument("--paged-library", type=Path)
     args = parser.parse_args()
+    if args.tag == "v0.5.0" and not args.paged_library:
+        parser.error(
+            "--paged-library is required to qualify the first disk-backed Work release"
+        )
     capture(
         args.image.resolve(),
         args.tag,
         args.target.resolve(),
         args.draft.resolve(),
         args.output,
+        paged_library=args.paged_library.resolve()
+        if args.paged_library
+        else None,
     )

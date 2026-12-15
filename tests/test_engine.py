@@ -654,6 +654,78 @@ class ServiceChecks(unittest.TestCase):
             )
             self.assertIn("optional", schema["properties"]["flag"])
 
+    def test_interrupted_browser_read_cannot_repeat_a_submission(self):
+        backend = object.__new__(service.LocalBackend)
+        call = {"id": "c", "function": {"name": "browser_click"}}
+        history = [
+            dict(
+                role="user", content="Submit once and report the confirmation."
+            ),
+            dict(role="assistant", tool_calls=[call]),
+            dict(
+                role="tool",
+                tool_call_id="c",
+                content="Page URL: http://localhost/result\nReceipt B",
+            ),
+        ]
+        plan = dict(
+            tools=[{"function": {"name": "browser_read"}}],
+            budget=96,
+            payload=dict(messages=history, max_completion_tokens=96),
+        )
+        raw = "\n<tool_call> <function=browser_read> </function>"
+        stopped = completion(
+            dict(content=raw, reasoning_content="Checking."), 24
+        )
+        base = service.qwen4_adapter.Qwen4Backend
+        with (
+            patch.object(
+                base,
+                "execute",
+                side_effect=[stopped, completion(dict(content="Receipt B"), 5)],
+            ),
+            patch.object(base, "prepare", return_value={}) as prepare,
+        ):
+            response = backend.execute(plan)
+        retry = prepare.call_args.args[0]
+        self.assertEqual(retry["tools"], [])
+        self.assertEqual(retry["tool_choice"], "none")
+        self.assertEqual(retry["messages"][:-1], history)
+        self.assertEqual(retry["max_tokens"], 72)
+        self.assertEqual(retry["max_completion_tokens"], 72)
+        self.assertEqual(response["usage"]["completion_tokens"], 29)
+        reply = response["choices"][0]["message"]
+        self.assertEqual(reply["content"], "\nReceipt B")
+        self.assertEqual(reply["reasoning_content"], "Checking.")
+        self.assertEqual(response["nanoattention"]["browser_answer_repair"], 1)
+        for text in (
+            raw.replace("read", "click"),
+            "Example " + raw,
+            raw + "</tool_call>",
+        ):
+            self.assertFalse(
+                service.unfinished_browser_read(
+                    plan["payload"],
+                    completion(dict(content=text), 24)["choices"][0],
+                )
+            )
+        choice = stopped["choices"][0]
+        self.assertFalse(
+            service.unfinished_browser_read(
+                plan["payload"], dict(choice, finish_reason="length")
+            )
+        )
+        with patch.object(base, "execute", return_value=stopped) as execute:
+            with self.assertRaisesRegex(
+                service.qwen4_adapter.AdapterError, "reply was incomplete"
+            ):
+                backend.execute(dict(plan, budget=30))
+            self.assertEqual(execute.call_count, 1)
+        history[-1]["tool_call_id"] = "different"
+        self.assertFalse(
+            service.unfinished_browser_read(plan["payload"], choice)
+        )
+
     def test_retry_honors_budget_and_reports_both_native_attempts(self):
         backend = object.__new__(service.LocalBackend)
         schema = dict(
@@ -737,6 +809,103 @@ class ServiceChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_only_first_file_edits_lift_the_greedy_tool_cap(monkeypatch):
+    backend = object.__new__(service.LocalBackend)
+    backend.use_draft = True
+    backend.command = ["nano", "--draft", "checkpoint"]
+    messages = [
+        {"role": "user", "content": "Rename the variable in the file"},
+        {
+            "role": "assistant",
+            "tool_calls": [{"id": "a", "function": {"name": "read_file"}}],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "a",
+            "content": "```py\nx = 1\ny = 2\n```",
+        },
+    ]
+    base = service.qwen4_adapter.Qwen4Backend
+    monkeypatch.setattr(
+        base,
+        "prepare",
+        lambda self, payload: {
+            "decode_options": dict(payload.get("nanoattention_options", {}))
+        },
+    )
+    monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "1")
+    monkeypatch.setenv("NANO_FUSED_RUNTIME", "1")
+    monkeypatch.setenv("NANO_DFLASH_FIRST_TOOL_EXACT", "1")
+    payload = {"messages": messages, "temperature": 0, "tools": [{}]}
+    assert backend.prepare(payload)["decode_options"] == {}
+    private = {**payload, "nanoattention_options": {"route_probe": False}}
+    assert backend.prepare(private)["decode_options"] == {"route_probe": False}
+    for explicit in ({"lookup_width": 16}, {"verify_cap": 4}):
+        custom = {**payload, "nanoattention_options": explicit}
+        assert backend.prepare(custom)["decode_options"] == explicit
+    for override in (
+        {"temperature": 0.8},
+        {"nanoattention_options": {"lookup_width": 0}},
+        {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "What value does the file contain?",
+                },
+                *messages[1:],
+            ]
+        },
+        {
+            "messages": [
+                *messages[:-1],
+                dict(messages[-1], content="File missing"),
+            ]
+        },
+    ):
+        assert (
+            backend.prepare({**payload, **override})["decode_options"][
+                "verify_cap"
+            ]
+            == 1
+        )
+    direct = {
+        "messages": [
+            {"role": "user", "content": "Edit this:\n```py\nx = 1\ny = 2\n```"}
+        ]
+    }
+    assert backend.prepare(direct)["decode_options"] == {}
+    monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "0")
+    assert backend.prepare(payload)["decode_options"] == {"verify_cap": 1}
+    monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "1")
+    backend.command = ["nano"]
+    assert backend.prepare(payload)["decode_options"] == {"verify_cap": 1}
+    backend.use_draft = False
+    assert backend.prepare(payload)["decode_options"] == {}
+
+
+def test_file_edit_resolves_the_correct_parallel_file_observation():
+    messages = [
+        {"role": "user", "content": "Edit these files"},
+        {
+            "role": "assistant",
+            "tool_calls": [
+                {"id": "a", "function": {"name": "read_file"}},
+                {"id": "b", "function": {"name": "list_directory"}},
+            ],
+        },
+        {"role": "tool", "tool_call_id": "b", "content": "a\nb\nc\nd"},
+    ]
+    assert not proposals.is_file_edit(messages)
+    messages.append(
+        {"role": "tool", "tool_call_id": "a", "content": "a\nb\nc\nd"}
+    )
+    assert proposals.is_file_edit(messages)
+    messages[0]["content"] = "把变量重命名为 total"
+    assert proposals.is_file_edit(messages)
+    messages[1]["tool_calls"] = [None]
+    assert not proposals.is_file_edit(messages)
 
 
 def test_request_proposals_contain_only_generic_protocol_or_supplied_observation():

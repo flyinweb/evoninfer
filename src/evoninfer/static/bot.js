@@ -38,7 +38,8 @@ function activity(s) {
             ${info.recording ? 'Completed model calls appear here as you work.' : 'Timing recording is off.'}
           </p>`
     }
-    ${btn('Open request traces', 'navigate', 'trace', '', 'traces')}`;
+    ${btn('Open request traces', 'navigate', 'trace', '', 'traces')}
+    ${btn('Work permissions', 'work-permissions', 'plug', 'flat')}`;
 }
 function welcome(s) {
   const state = s.bot || {},
@@ -77,15 +78,13 @@ function welcome(s) {
               <pre>uv run --extra bot evoninfer console</pre>`
       }
       ${
-        state.browser_plugin
-          ? html`<details class="bot-automation">
-              <summary>Browser and Mac control</summary>
+        state.available || state.browser_plugin || state.computer_plugin
+          ? html`<div class="bot-automation">
+              ${btn('Work permissions', 'work-permissions', 'plug', 'flat')}
               <p class="sub">
-                For a website, start a new session and choose Browser. Work uses
-                a local headless browser and asks for each site. For Mac apps,
-                enable Computer use in Plugins, then choose PTC mode.
+                Choose which websites and Mac apps EvonBot can use.
               </p>
-            </details>`
+            </div>`
           : ''
       }
       <p class="bot-error" role="status">
@@ -97,6 +96,56 @@ function welcome(s) {
     </div>
   </section>`;
 }
+export function permissions(data, plugins = {}) {
+  return html`<section>
+      <h3>Websites</h3>
+      ${plugins.browser_plugin ? '' : html`<p class="notice">Private browsing requires the bundled Apple silicon client on macOS 15.8.3 or later. You can prepare website permissions here.</p>`}
+      <p>
+        EvonBot asks before opening a new site in its private browser. Add a
+        site to allow future visits on this Mac. Each subdomain needs its own
+        entry.
+      </p>
+      <label class="field"
+        >Website<input
+          id="work-site"
+          type="text"
+          autocomplete="off"
+          placeholder="https://example.com"
+      /></label>
+      ${btn('Add website', 'work-site-add', 'plus')}
+      ${
+        data.sites.length
+          ? html`<ul>
+              ${data.sites.map((site) => html`<li><code>${site}</code> ${btn('Remove', 'work-site-remove', null, 'flat', site)}</li>`)}
+            </ul>`
+          : html`<p class="sub">Every website currently requires approval.</p>`
+      }
+    </section>
+    ${
+      plugins.computer_plugin
+        ? html`<section>
+            <h3>Mac apps and signed-in tabs</h3>
+            <p>
+              Open Work → Plugins → Computer use. Select
+              <strong>Request permission</strong> for Accessibility to control
+              an app, or Screen Recording to take a screenshot. In System
+              Settings, enable the DSH Computer Use helper, then return to Work.
+            </p>
+            <p>
+              Tell EvonBot which app to use, for example “Read the current tab
+              in Safari.” Work asks before granting access to that app. Its
+              website access follows your Mac app grant.
+            </p>
+            <div class="actions">
+              ${btn('Open Accessibility', 'work-system-access', null, '', 'accessibility')}${btn('Open Screen Recording', 'work-system-access', null, '', 'screen')}
+            </div>
+          </section>`
+        : html`<p class="sub">
+            Mac app control requires the bundled Computer use helper on Apple
+            silicon and macOS 14 or later.
+          </p>`
+    }`;
+}
 export function paintBot(s, api, onLens) {
   const info = s.bot || {};
   const key = info.ready
@@ -105,6 +154,7 @@ export function paintBot(s, api, onLens) {
       [
         info.available,
         info.browser_plugin,
+        info.computer_plugin,
         info.conflict,
         info.update_required,
         info.starting,

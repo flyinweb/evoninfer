@@ -18,6 +18,32 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        ctx.slots.inject('plugins.bundle.config', () =>
+          ctx.slots.register(
+            { name: 'plugins.bundle.config', key: '@evoninfer/work-browser' },
+            () =>
+              h(
+                'section',
+                null,
+                h(
+                  'p',
+                  null,
+                  'Use a private browser from any Work conversation. Approve a site once or add it to your allowed websites.',
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    onClick: () => {
+                      // Only a request to display the dialog crosses the frame.
+                      parent.postMessage('evonwork-show-permissions', '*');
+                    },
+                  },
+                  'Manage allowed websites',
+                ),
+              ),
+          ),
+        );
         for (const [slot, component] of [
           ['sidebar.brand.mark', mark],
           ['sidebar.brand.name', name],

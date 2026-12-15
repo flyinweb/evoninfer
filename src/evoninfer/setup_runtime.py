@@ -104,6 +104,11 @@ def installation():
     )
     return dict(
         available=available,
+        gguf_available=bool(
+            command
+            and os.access(build / "llama/llama-server", os.X_OK)
+            and (build / "fusion/release/libnano_inferd_core.dylib").is_file()
+        ),
         minimum=minimum,
         command=command,
         env=env,

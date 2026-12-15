@@ -9,6 +9,10 @@ from datetime import datetime, timedelta, timezone
 from desktop_download import digest as sha256
 
 PROTOCOL = "mac-usability-v1"
+SMALL_MAC_CAPTURES = {
+    "setup_image_sha256": ("small_mac_setup_sha256", "setup-16gb.png"),
+    "ready_image_sha256": ("small_mac_ready_sha256", "setup-16gb-ready.png"),
+}
 KERNEL_INPUTS = (
     "native/nanoattention/src",
     "native/nanoattention/include",
@@ -94,7 +98,134 @@ def receipt_files(release):
         files = ledger_files(tag)
     if version(tag) >= version("v0.2.0"):
         files["capture_sha256"] = f"assets/releases/{tag}/capture.json"
+    if tag == "v0.5.0":
+        files["edit_routing_sha256"] = (
+            f"assets/releases/{tag}/edit-routing.json"
+        )
+    if "paged_work_access_sha256" in release:
+        files["paged_work_access_sha256"] = (
+            f"assets/releases/{tag}/paged-work-access.json"
+        )
+    if "whole_machine_16gb" in release:
+        folder = f"assets/releases/{tag}"
+        files["small_mac_sha256"] = f"{folder}/macos-16gb.json"
+        for field, (receipt, name) in SMALL_MAC_CAPTURES.items():
+            if field in release["whole_machine_16gb"]:
+                files[receipt] = f"{folder}/{name}"
     return files
+
+
+def check_paged_work(work):
+    """Require the ordinary greeting and file read to finish within the engine cap."""
+    calls = work.get("calls", [])
+    if not (
+        work.get("context") == 16384
+        and work.get("preset") == "Workspace essentials"
+        and work.get("answered_greeting") is True
+        and work.get("verified_workspace_file") is True
+        and work.get("engine_limit_bytes") == 12 << 30
+        and 0 < work.get("peak_resident_bytes", 0) <= 12 << 30
+        and len(work.get("turn_seconds", [])) == 2
+        and all(seconds > 0 for seconds in work["turn_seconds"])
+        and len(calls) >= 3
+        and any(call.get("finish") == "tool_calls" for call in calls)
+        and all(call.get("status") == 200 for call in calls)
+    ):
+        raise ValueError(
+            "The disk-backed Work session must answer and read its workspace file within the 12 GiB engine limit"
+        )
+
+
+def check_whole_machine(public, release):
+    """Tie an optional 16 GB system claim to measured hardware, setup and Work."""
+    entry = release["whole_machine_16gb"]
+    files = receipt_files(release)
+    path = public / files["small_mac_sha256"]
+    if sha256(path) != entry.get("report_sha256"):
+        raise ValueError("The 16 GB Mac qualification report changed")
+    for field, (receipt, name) in SMALL_MAC_CAPTURES.items():
+        if field in entry and sha256(public / files[receipt]) != entry[field]:
+            raise ValueError(f"The 16 GB Mac capture {name} changed")
+    report = json.loads(path.read_bytes())
+    run = report["qualification"]
+    host = run["host"]
+    setup = report["setup"]
+    guard = run["memory"]
+    result = run["result"]
+    if (
+        report.get("tag") != release["tag"]
+        or report.get("source") != release["source"]
+        or report.get("image_sha256") != release["sha256"]
+    ):
+        raise ValueError(
+            "The 16 GB Mac report belongs to a different installer"
+        )
+    system = entry.get("system")
+    if (
+        host.get("ram_bytes") != 16 << 30
+        or setup.get("host") != host
+        or system not in ("macOS guest", "physical Mac")
+        or run.get("virtual_mac") is not (system == "macOS guest")
+        or run.get("physical_16gb") is not (system == "physical Mac")
+        or (
+            system == "physical Mac"
+            and run["model_identifier"].startswith("VirtualMac")
+        )
+    ):
+        raise ValueError(
+            "The 16 GB Mac hardware or virtualization label is incorrect"
+        )
+    if not (
+        setup.get("variant")
+        == setup.get("recommended")
+        == run.get("variant")
+        == "GGUF UD-IQ1_S"
+        and setup.get("engine_limit_bytes")
+        == run.get("budget_bytes")
+        == guard.get("limit_bytes")
+        == 12 << 30
+        and setup.get("available_to_system") == 4 << 30
+        and setup.get("disk_weight_bytes")
+        == sum(item["size"] for item in run["files"])
+        and setup["disk_weight_bytes"] > host["ram_bytes"]
+        and setup.get("context") == run.get("context") == 16384
+        and setup.get("slots") == run.get("slots") == 1
+        and setup.get("paged_reader") is True
+        and setup.get("blocks") == []
+    ):
+        raise ValueError(
+            "The 16 GB Mac setup must select a usable 12 GiB, single-conversation profile"
+        )
+    wizard = report["wizard"]
+    if not (
+        wizard.get("passed") is True
+        and wizard.get("host") == host
+        and wizard.get("stage") == "Engine ready"
+        and wizard.get("used_recommended_profile") is True
+        and wizard.get("result", {}).get("text") == "42"
+        and wizard["result"].get("tool_requests") == 2
+        and wizard["result"].get("agent") == "Verified tool, status and receipt"
+        and wizard["result"].get("profile", {}).get("kernel")
+        == run.get("reader")
+    ):
+        raise ValueError(
+            "The signed 16 GB setup wizard did not verify its recommended engine"
+        )
+    reference = release["paged_model"]
+    if not (
+        run.get("model_revision") == reference["model_revision"]
+        and run.get("files") == reference["files"]
+        and run.get("passed") is True
+        and guard.get("blocked") is False
+        and 0 < guard.get("peak_resident_bytes", 0) <= 12 << 30
+        and result.get("text") == "42"
+        and result.get("tool_requests") == 2
+        and result.get("agent") == "Verified tool, status and receipt"
+    ):
+        raise ValueError(
+            "The 16 GB Mac did not verify the pinned model, memory limit and agent result"
+        )
+    check_paged_work(run.get("work", {}))
 
 
 def prior_measurement(public, tag, available_at):
@@ -134,6 +265,65 @@ def reference(public, measured, fingerprint):
 def check_daily(public, release, *, root=None):
     """Verify the usability receipt and original measurements before displaying them."""
     tag = release["tag"]
+    if "whole_machine_16gb" in release:
+        check_whole_machine(public, release)
+    if "paged_work_access_sha256" in release:
+        path = public / receipt_files(release)["paged_work_access_sha256"]
+        record = json.loads(path.read_bytes())
+        if (
+            sha256(path) != release["paged_work_access_sha256"]
+            or record["source"] != release["source"]
+            or record["image_sha256"] != release["sha256"]
+            or not any(
+                run["passed"] is True
+                and run["browser"]["result"]["form_submissions"] == 1
+                and run["browser"]["result"]["receipt_verified"] is True
+                and run["computer"]["result"] == "getCapabilities"
+                and 0
+                < run["engine_memory"]["peak_resident_bytes"]
+                <= record["engine_limit_bytes"]
+                == 12 << 30
+                for run in record["runs"]
+            )
+        ):
+            raise ValueError(
+                "Invalid signed, disk-backed Work permissions record"
+            )
+    if tag == "v0.5.0" or "paged_model" in release:
+        paged = release.get("paged_model", {})
+        guard = paged.get("memory", {})
+        answered = paged.get("result", {})
+        installed = paged.get("host", {}).get("ram_bytes")
+        guest = paged.get("virtual_mac")
+        physical_16gb = paged.get("physical_16gb")
+        if (
+            type(installed) is not int
+            or installed < 16 << 30
+            or type(guest) is not bool
+            or type(physical_16gb) is not bool
+            or (physical_16gb and (installed != 16 << 30 or guest))
+            or (
+                paged.get("model_identifier", "").startswith("VirtualMac")
+                and not guest
+            )
+        ):
+            raise ValueError(
+                "Record the installed memory and distinguish a physical 16 GB Mac from a capped host or guest"
+            )
+        if not (
+            paged.get("passed") is True
+            and paged.get("budget_bytes") == 12 << 30
+            and guard.get("blocked") is False
+            and 0 < guard.get("peak_resident_bytes", 0) <= paged["budget_bytes"]
+            and answered.get("text") == "42"
+            and answered.get("tool_requests") == 2
+            and answered.get("agent") == "Verified tool, status and receipt"
+            and paged.get("variant") == "GGUF UD-IQ1_S"
+            and re.fullmatch(r"[0-9a-f]{64}", paged.get("reader_sha256", ""))
+        ):
+            raise ValueError(
+                "Missing signed disk-backed model, resident memory or agent qualification"
+            )
     if version(release["tag"]) >= version("v0.3.0"):
         service = release.get("background_service", {})
         if not (

@@ -1,0 +1,125 @@
+{
+  "protocol": "work-access-usability-v1",
+  "tag": "v0.5.0",
+  "engine_limit_bytes": 12884901888,
+  "context": 16384,
+  "preset": "Workspace essentials",
+  "fixture": "Disposable loopback form. The fixture accepts GREEN by POST, redirects to a receipt page, and issues a fresh code per run. The Mac test reads permission status without opening any app.",
+  "source": "21017f67a12103f82f99dfbdd06aa1be336f802e",
+  "image_sha256": "c5296b580f8b0be7c8add064903cae158751418840083a9c1c1a7d6529a16856",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "profile": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+  "runs": [
+    {
+      "started_at": "2026-12-14T12:25:29+00:00",
+      "completed_at": "2026-12-14T12:37:45+00:00",
+      "passed": true,
+      "browser": {
+        "result": {
+          "preset": "Workspace essentials",
+          "origin_approved": true,
+          "form_submissions": 1,
+          "receipt_verified": true
+        },
+        "passed": true,
+        "wall_seconds": 514.6,
+        "ui_deadline_after_consent_seconds": 1500
+      },
+      "computer": {
+        "result": "getCapabilities",
+        "passed": true,
+        "wall_seconds": 195.9
+      },
+      "calls": [
+        {
+          "status": 200,
+          "input_tokens": 3151,
+          "output_tokens": 103,
+          "tool_count": 14,
+          "finish": "tool_calls",
+          "total_ms": 93197.343
+        },
+        {
+          "status": 200,
+          "input_tokens": 3328,
+          "output_tokens": 72,
+          "tool_count": 14,
+          "finish": "tool_calls",
+          "total_ms": 96300.725
+        },
+        {
+          "status": 200,
+          "input_tokens": 3478,
+          "output_tokens": 31,
+          "tool_count": 14,
+          "finish": "tool_calls",
+          "total_ms": 101724.373
+        },
+        {
+          "status": 200,
+          "input_tokens": 3561,
+          "output_tokens": 53,
+          "tool_count": 14,
+          "finish": "tool_calls",
+          "total_ms": 107226.255
+        },
+        {
+          "status": 200,
+          "input_tokens": 3666,
+          "output_tokens": 92,
+          "tool_count": 14,
+          "finish": "stop",
+          "total_ms": 114243.817
+        },
+        {
+          "status": 200,
+          "input_tokens": 3136,
+          "output_tokens": 84,
+          "tool_count": 14,
+          "finish": "tool_calls",
+          "total_ms": 94030.641
+        },
+        {
+          "status": 200,
+          "input_tokens": 3274,
+          "output_tokens": 155,
+          "tool_count": 14,
+          "finish": "stop",
+          "total_ms": 101228.345
+        }
+      ],
+      "engine_memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 11472306176,
+        "peak_bytes": 11472388096,
+        "peak_resident_bytes": 11472388096,
+        "peak_footprint_bytes": 1071842128,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      },
+      "system_before": {
+        "sampled_at": 1797251130121,
+        "pressure": "Normal",
+        "swap_used_bytes": 6355681280,
+        "compressed_bytes": 1958002688,
+        "ram_bytes": 103079215104
+      },
+      "system_after": {
+        "sampled_at": 1797251865000,
+        "pressure": "Normal",
+        "swap_used_bytes": 6296961024,
+        "compressed_bytes": 1932853248,
+        "ram_bytes": 103079215104
+      }
+    }
+  ],
+  "previous_candidate_record": "https://github.com/flyinweb/evoninfer/blob/d9df83f57477e9814823e6eba656f3871774230b/website/public/assets/releases/v0.5.0/paged-work-access.json"
+}

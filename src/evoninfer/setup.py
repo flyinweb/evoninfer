@@ -246,14 +246,21 @@ class Setup:
             self.connection,
             choice | {k: profile[k] for k in ("context", "slots", "total_mib")},
         )
+        verified_trial = bool(
+            previous.get("launch_fingerprint")
+            and previous["launch_fingerprint"] == plan.get("launch_fingerprint")
+        )
         if (
             plan["download"]
             or plan["blocks"]
-            or plan["experimental"]
+            or (plan["experimental"] and not verified_trial)
             or runtime.installation()["dependencies"]
         ):
             return {"review_required": True}
-        return self.start({"choice": plan["choice"], "token": plan["token"]})
+        request = {"choice": plan["choice"], "token": plan["token"]}
+        if plan["experimental"]:
+            request["accept_trial"] = True
+        return self.start(request)
 
     def start(self, value):
         """Replan under lock before any download, install or inference request."""
@@ -465,15 +472,20 @@ class Setup:
                             and self.launch_spec
                         ):
                             self.background.remember(self.launch_spec)
-                        self.store.set(
-                            "setup_last_ready",
-                            dict(
-                                choice=choice,
-                                endpoint=plan["endpoint"],
-                                result=job["result"],
-                                time=int(time.time()),
-                            ),
-                        )
+                        if choice["intent"] == "serve":
+                            self.store.set(
+                                "setup_last_ready",
+                                dict(
+                                    choice=choice,
+                                    endpoint=plan["endpoint"],
+                                    result=job["result"],
+                                    time=int(time.time()),
+                                    settings_revision=plan["settings_revision"],
+                                    launch_fingerprint=plan[
+                                        "launch_fingerprint"
+                                    ],
+                                ),
+                            )
                     job.update(
                         state="ready",
                         stage="Files ready"
@@ -511,9 +523,12 @@ class Setup:
 
     def _launch(self, plan, folders, key):
         info = runtime.installation()
-        if not info["available"]:
-            raise ValueError("The local engine runtime is unavailable")
+        from evoninfer.paged_model import VARIANT
+
         c = plan["choice"]
+        paged = c["variant"] == VARIANT
+        if not (info.get("gguf_available") if paged else info["available"]):
+            raise ValueError("The local engine runtime is unavailable")
         args = [
             *info["command"],
             "serve",
@@ -528,6 +543,8 @@ class Setup:
             "--total-mib",
             str(c["total_mib"]),
         ]
+        if paged:
+            args.extend(["--gguf", str(folders[0])])
         if c.get("agent_profile", "default") == "throughput":
             args.extend(["--agent-profile", "throughput"])
         env = os.environ.copy()

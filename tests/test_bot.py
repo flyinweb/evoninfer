@@ -514,40 +514,190 @@ def test_branding_is_limited_to_the_shipped_framework_ui():
     assert modules(transcript) == transcript
 
 
-def test_browser_preset_is_optional_and_keeps_the_small_window_default(
-    tmp_path,
-):
+def test_local_work_uses_its_socket_when_the_browser_reports_offline():
+    from evoninfer import bot_brand
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("This browser module check uses Node.js")
+    watch = (
+        b"function watchBrowserNetwork(controller){"
+        b"controller.setNetworkAvailable(window.navigator.onLine);"
+        b"return()=>{}}"
+    )
+    header = b"window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-connection`,"
+    module = (
+        header + b"factory:()=>{" + watch + b";return watchBrowserNetwork}});"
+    )
+    unrelated = module.replace(
+        b"@deepseek-ai/dsh-client-connection", b"external"
+    )
+    adapted = bot_brand.modules(module + b"\n" + unrelated)
+    assert adapted.endswith(unrelated)
+    assert bot_brand.modules(adapted) == adapted
+    script = (
+        b"""
+        let watch;
+        globalThis.window = {navigator: {onLine: false}, __ModuleLoader__: {
+          load(module) {
+            if (module.id === '@deepseek-ai/dsh-client-connection') watch = module.factory();
+          }
+        }};
+    """
+        + adapted
+        + b"""
+        for (const [hostname, expected] of [
+          ['localhost', true], ['127.0.0.1', true], ['[::1]', true], ['example.org', false],
+        ]) {
+          globalThis.location = {hostname};
+          let available;
+          watch({setNetworkAvailable(value) { available = value; }})();
+          if (available !== expected) process.exit(1);
+        }
+    """
+    )
+    subprocess.run([node], input=script, check=True)
+
+
+@pytest.mark.parametrize("disk_backed", [False, True])
+def test_work_tools_use_the_ordinary_small_window_preset(tmp_path, disk_backed):
     from types import SimpleNamespace
 
     from evoninfer import bot, config
 
-    def profile(browser):
-        overlay = bot.configure_model(
-            SimpleNamespace(port=12345),
-            config.MODEL,
-            8192,
-            4096,
-            tmp_path,
-            browser=browser,
-        )
-        presets = [
-            item for change in overlay for item in change.get("insert", [])
-        ]
-        default = next(
-            change
-            for change in overlay
-            if change.get("id") == "agent-preset-registry"
-        )
-        assert default["config"]["default"] == "evon-essentials"
-        return {item["id"]: item for item in presets}
-
-    plain, with_browser = profile(False), profile(True)
-    assert with_browser.keys() - plain.keys() == {"evon-browser"}
-    assert (
-        with_browser["evon-browser"]["config"]["plugins"][-1]["name"]
-        == "@evoninfer/work-browser"
+    overlay = bot.configure_model(
+        SimpleNamespace(port=12345),
+        config.MODEL,
+        8192,
+        4096,
+        tmp_path,
+        disk_backed=disk_backed,
     )
-    assert with_browser["evonbot-essentials"] == plain["evonbot-essentials"]
+    title = next(
+        change for change in overlay if change.get("id") == "session-title-llm"
+    )
+    assert title.get("disabled", False) is disk_backed
+    default = next(
+        change
+        for change in overlay
+        if change.get("id") == "agent-preset-registry"
+    )
+    assert default["config"]["default"] == "evon-essentials"
+    presets = [
+        item["config"]["id"]
+        for change in overlay
+        for item in change.get("insert", [])
+        if item.get("name") == "@deepseek-ai/dsh-agent-preset"
+    ]
+    assert "evon-essentials" in presets and "evon-browser" not in presets
+    instructions = next(
+        change for change in overlay if change.get("id") == "system-prompt"
+    )
+    assert "computer_use" in instructions["config"]["personaSuffix"]
+
+
+@pytest.mark.parametrize(
+    ("request_text", "expected"),
+    [
+        (
+            "Open https://example.org in the browser.",
+            {"browser_open", "browser_click", "read"},
+        ),
+        (
+            "访问 https://example.org 并总结",
+            {"browser_open", "browser_click", "read"},
+        ),
+        ("Check macOS Accessibility.", {"computer_use", "read"}),
+        (
+            "Open https://example.org in my signed-in browser",
+            {"computer_use", "read"},
+        ),
+        ("走浏览器，我已登录 twitter", {"computer_use", "read"}),
+    ],
+)
+def test_work_limits_explicit_automation_to_available_tools(
+    request_text, expected
+):
+    from evoninfer.bot_gateway import focus_work_tools
+
+    payload = dict(
+        messages=[
+            dict(role="system", content="Original"),
+            dict(role="user", content=[dict(type="text", text=request_text)]),
+            dict(
+                role="user",
+                content="<system-reminder>Use bash</system-reminder>",
+            ),
+            dict(
+                role="user",
+                content="Time sampled while preparing turn 1, step 1",
+            ),
+            dict(role="assistant", content=""),
+            dict(role="tool", content="Run a script using a subagent."),
+        ],
+        tools=[
+            dict(type="function", function=dict(name=name))
+            for name in (
+                "subagent",
+                "bash",
+                "browser_open",
+                "browser_click",
+                "read",
+                "computer_use",
+            )
+        ],
+    )
+    focus_work_tools(payload)
+    assert {t["function"]["name"] for t in payload["tools"]} == expected
+    assert payload["messages"][0]["content"].startswith("Original")
+    assert "stop and tell the user" in payload["messages"][0]["content"]
+
+
+def test_work_keeps_other_tasks_and_disabled_plugins_unchanged():
+    from evoninfer.bot_gateway import focus_work_tools
+
+    for request_text, choice in [
+        ("Inspect this repository.", "auto"),
+        ("Write a script to open https://example.org.", "auto"),
+        ("Open https://example.org", "required"),
+        ("Check my Mac permissions.", "auto"),
+    ]:
+        tools = [
+            dict(type="function", function=dict(name=n))
+            for n in ("browser_open", "bash")
+        ]
+        messages = [dict(role="user", content=request_text)]
+        payload = dict(tools=tools, messages=messages, tool_choice=choice)
+        focus_work_tools(payload)
+        assert payload["tools"] == tools
+        assert payload["messages"] == [dict(role="user", content=request_text)]
+
+
+@pytest.mark.parametrize(
+    ("name", "result"),
+    [
+        ("browser_open", "Error: The site was not approved."),
+        ("computer_use", "Error: SESSION_LOCKED: Unlock the Mac."),
+        ("computer_use", "Error: APP_ACCESS_DENIED: Calculator"),
+    ],
+)
+def test_access_refusal_stops_tools_for_the_matching_step_only(name, result):
+    from evoninfer.bot_gateway import refused_work_access
+
+    call = {"id": "a", "function": {"name": name}}
+    assistant = {"role": "assistant", "tool_calls": [call]}
+    reply = {"role": "tool", "tool_call_id": "a", "content": result}
+    pair = [assistant, reply]
+    assert refused_work_access({"messages": pair})
+    assert not refused_work_access(
+        {"messages": [*pair, {"role": "user", "content": "Next"}]}
+    )
+    for other in (
+        dict(reply, tool_call_id="b"),
+        dict(reply, content="Page URL: https://example.org/\n" + result),
+        dict(reply, content="Error: Timeout"),
+    ):
+        assert not refused_work_access({"messages": [assistant, other]})
 
 
 def test_browser_repeated_reads_require_identical_consecutive_observations():

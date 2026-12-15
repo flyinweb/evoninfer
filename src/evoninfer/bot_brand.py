@@ -1,4 +1,4 @@
-"""Product copy for the pinned Harness client modules used by EvonBot."""
+"""Adapt the pinned Harness frontend for EvonWork's local workspace."""
 
 import re
 
@@ -15,6 +15,12 @@ PRODUCT_MODULES = {
     b"@deepseek-ai/dsh-client-ui-plugin-manager",
     b"@deepseek-ai/dsh-client-ui-sidebar-documentpreview",
 }
+CONNECTION_MODULE = b"@deepseek-ai/dsh-client-connection"
+NETWORK_WATCH = b"function watchBrowserNetwork(controller){"
+LOCAL_NETWORK_WATCH = NETWORK_WATCH + (
+    b'if(["localhost","127.0.0.1","[::1]"].includes(globalThis.location?.hostname)){'
+    b"controller.setNetworkAvailable(true);return()=>{}}"
+)
 PREVIEW = re.compile(
     rb"welcomeBody:`DeepSeek Harness 0\.2 is still in preview,[^`]*`"
 )
@@ -44,10 +50,11 @@ def page(source):
 
 
 def modules(source):
-    """Adapt the pinned UI modules for EvonWork's branding and window layout."""
+    """Adapt local connectivity, product copy and layout in the pinned UI."""
     if (
         b"DeepSeek Harness" not in source
         and b"dsh.conversation.contentWidth" not in source
+        and CONNECTION_MODULE not in source
     ):
         return source
     parts = []
@@ -55,7 +62,8 @@ def modules(source):
     matches = list(MODULE.finditer(source))
     for index, match in enumerate(matches):
         conversation = match[1] == b"@deepseek-ai/dsh-client-ui-conversation"
-        if not conversation and match[1] not in PRODUCT_MODULES:
+        connection = match[1] == CONNECTION_MODULE
+        if not (conversation or connection or match[1] in PRODUCT_MODULES):
             continue
         end = (
             matches[index + 1].start()
@@ -63,6 +71,18 @@ def modules(source):
             else len(source)
         )
         module = source[match.start() : end]
+        if connection:
+            # A disconnected network interface still has a working loopback.
+            # The Harness transport monitors its own socket and retries it.
+            if NETWORK_WATCH in module and LOCAL_NETWORK_WATCH not in module:
+                parts.extend(
+                    (
+                        source[offset : match.start()],
+                        module.replace(NETWORK_WATCH, LOCAL_NETWORK_WATCH, 1),
+                    )
+                )
+                offset = end
+            continue
         if conversation:
             # The first drag starts at the JS default; match the 64px total
             # gutter in harness-theme.css as well as the saved-width bound.

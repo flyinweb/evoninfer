@@ -40,7 +40,7 @@ def assemble(target):
 
     add(
         "evoninfer",
-        "0.4.0",
+        "0.5.0",
         "Apache-2.0",
         [
             ROOT / "LICENSE",
@@ -48,6 +48,12 @@ def assemble(target):
             ROOT / "THIRD_PARTY_NOTICES.md",
             *(ROOT / "LICENSES").glob("*.txt"),
         ],
+    )
+    add(
+        "llama.cpp and ggml",
+        "b13104",
+        "MIT",
+        [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE"],
     )
     add(
         "CPython",

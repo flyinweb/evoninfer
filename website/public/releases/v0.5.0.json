@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "protocol": "mac-usability-v1",
+  "tag": "v0.5.0",
+  "source": "0493f27616d1faa24937ba88f8d4393f69418c36",
+  "image": "EvonWork-0.5.0-arm64.dmg",
+  "bytes": 252105831,
+  "sha256": "69a9be6fa6d60ea221c58b824693c029e187be203ae57853bb541eb58ecbb109",
+  "worker_sha256": "557a9254483af2a2e7118ece20c1ff56cd8a70c00a9b4bbaa67f0630e39a3662",
+  "kernel_source_sha256": "a37073c98843df2f16d6207ba2f74729e09aa8a0e8d44abb57c360e7468f3f0f",
+  "started_at": "2026-12-15T12:27:05+00:00",
+  "completed_at": "2026-12-15T12:29:19+00:00",
+  "checks": {
+    "offline_workspace": true,
+    "model_listed": true,
+    "streamed_answer": "42",
+    "tool_requests": 2,
+    "tool_receipt_verified": true
+  },
+  "performance_reference": {
+    "tag": "v0.2.0",
+    "source": "403a14c8eed6f6e3162b5ba814f5c4b6ad9ab42c",
+    "kernel_source_sha256": "d7cd325f049402bb018bcb6d7964593530ba0385ac2c2ca01d16fc285226e70a",
+    "case_ledger_sha256": "c531e71f3088e1b4758c8b61fc41709119715d9e4b00b66217a951e35642b71a",
+    "recurrent_ledger_sha256": "7de99ede21976bae1db2a43cbed289891d44ddc4f0b770c4463ba2417f0c24f2"
+  },
+  "background_service": {
+    "launcher_exit_answer": "42",
+    "recovered_answer": "42",
+    "runtime_before": "f6f36aed14df49818cd5c3fffe34dd11",
+    "runtime_after": "cc64654d62a145b2a83d7dcfa2351024",
+    "managed_pid_changed": true,
+    "manual_stop_survived_throttle": true,
+    "agent_profile": "throughput"
+  },
+  "paged_model": {
+    "measured_at": "2026-12-15T12:28:52.973910+00:00",
+    "host": {
+      "chip": "Apple M2 Max",
+      "os": "macOS 26.6.2",
+      "arch": "arm64",
+      "cpu_cores": 12,
+      "gpu_cores": 38,
+      "ram_bytes": 103079215104
+    },
+    "model_identifier": "Mac14,5",
+    "os_build": "25G83",
+    "virtual_mac": false,
+    "physical_16gb": false,
+    "model_revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+    "files": [
+      {
+        "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+        "size": 9752076384,
+        "digest": "sha256:4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+      },
+      {
+        "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+        "size": 11520258240,
+        "digest": "sha256:419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "variant": "GGUF UD-IQ1_S",
+    "reader": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+    "context": 16384,
+    "slots": 1,
+    "budget_bytes": 12884901888,
+    "system_before": {
+      "sampled_at": 1797337734260,
+      "pressure": "Normal",
+      "swap_used_bytes": 5786765885,
+      "compressed_bytes": 3798253568,
+      "wired_bytes": 4542840832
+    },
+    "result": {
+      "text": "42",
+      "ttft_ms": 6010,
+      "agent": "Verified tool, status and receipt",
+      "tool_requests": 2,
+      "peak_bytes": 10888101888,
+      "worker_pid": 41953,
+      "profile": {
+        "port": 52624,
+        "context": 16384,
+        "max_tokens": 4096,
+        "slots": 1,
+        "effort": "low",
+        "hot_mib": 0,
+        "disk_mib": 12288,
+        "prefix_first_tokens": 2048,
+        "metal_limit_mib": 0,
+        "total_mib": 12288,
+        "idle_seconds": 900,
+        "dflash": false,
+        "agent_profile": "default",
+        "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S"
+      },
+      "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+      "archive_hits": null
+    },
+    "memory": {
+      "limit_bytes": 12884901888,
+      "accounted_bytes": 10888101888,
+      "peak_bytes": 10888101888,
+      "peak_resident_bytes": 10888101888,
+      "peak_footprint_bytes": 1012876064,
+      "blocked": false,
+      "last_unload": null,
+      "idle_seconds": 900
+    },
+    "system_after": {
+      "sampled_at": 1797337758178,
+      "pressure": "Normal",
+      "swap_used_bytes": 5786765885,
+      "compressed_bytes": 3796221952,
+      "wired_bytes": 4549279744
+    },
+    "passed": true,
+    "reader_sha256": "16fa55eb42235eb4c61db4e52f32ed035aac23bac53a84ce83cfdc121e6fe1aa"
+  }
+}

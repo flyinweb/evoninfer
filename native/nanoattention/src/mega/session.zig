@@ -490,16 +490,21 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
     const StreamEmitter = struct {
         id: u32,
         emit_deltas: bool,
+        metadata: dflash2.TokenMetadata = .{},
         fn onToken(ctx: *anyopaque, tok: u32, is_eos: bool) anyerror!void {
             const self: *@This() = @ptrCast(@alignCast(ctx));
             if (!self.emit_deltas) return;
-            var buf: [96]u8 = undefined;
-            const out_line = try std.fmt.bufPrint(&buf, "{{\"id\":{d},\"delta\":{d},\"eos\":{s}}}\n", .{
-                self.id,
-                tok,
-                if (is_eos) "true" else "false",
-            });
-            try io.out(out_line);
+            var buf: [160]u8 = undefined;
+            var writer = std.Io.Writer.fixed(&buf);
+            try std.json.Stringify.value(.{
+                .id = self.id,
+                .delta = tok,
+                .eos = is_eos,
+                .source = self.metadata.source,
+                .experts = self.metadata.experts,
+            }, .{ .emit_null_optional_fields = false, .emit_strings_as_arrays = true }, &writer);
+            try writer.writeByte('\n');
+            try io.out(writer.buffered());
         }
         fn shouldStop(_: *anyopaque) bool {
             return cancel_requested.load(.seq_cst);
@@ -529,6 +534,7 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
         .ctx = @ptrCast(&emitter),
         .on_token = StreamEmitter.onToken,
         .should_stop = StreamEmitter.shouldStop,
+        .metadata = &emitter.metadata,
     };
     const use_think_cap = request.max_thinking_tokens > 0 and request.think_end_token > 0 and request.think_end_token < engine.program.meta.vocab and request.max_tokens > 0;
     var cancelled = cancel_requested.load(.seq_cst);
@@ -614,7 +620,11 @@ fn handle(primary: *exec.Engine, gpa: Allocator, line: []const u8, primary_draft
             if (!closed_think) {
                 const end_tok = request.think_end_token;
                 if (sampler_val) |*s| s.observeGenerated(&.{end_tok});
-                if (request.stream) try StreamEmitter.onToken(@ptrCast(&emitter), end_tok, false);
+                if (request.stream) {
+                    emitter.metadata = .{ .source = .forced };
+                    try StreamEmitter.onToken(@ptrCast(&emitter), end_tok, false);
+                    emitter.metadata = .{};
+                }
                 if (draft) |d| {
                     var cap = d.makeCapture(0, 1, 0);
                     engine.capture = &cap;

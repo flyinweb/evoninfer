@@ -1,6 +1,8 @@
 # Set up Qwen4 on a Mac
 
-Open **Model setup** in the sidebar. An offline Playground also offers **Set up local inference**. The same wizard serves the macOS app and the web console. It inspects the machine running the local EvonWork host. A EvonWork connected to a remote endpoint offers an explicit **Set up this Mac** action.
+Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
+
+On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The CPU reader maps them from disk and loads rows on demand. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
@@ -14,7 +16,7 @@ Open **Model setup** in the sidebar. An offline Playground also offers **Set up 
 
 The native worker can serve the pinned MLX Q4 target. DFlash2 is optional. Choose a workload preset or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
 
-Standard Q4 Metal is the automatic kernel. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
+Automatic selects the bundled disk-backed CPU reader for IQ1_S and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
 
 ## Review storage and memory
 
@@ -25,6 +27,22 @@ The review shows remaining model network bytes, installation storage allowance, 
 Local chat, workspace file tools, tracing and bundled tests use the installed runtimes and local files. Web searches, remote connectors and optional tools such as the upstream Office kit need their own service or resources. [Harness optional resources](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk-runtime/README.md)
 
 The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,384 tokens with up to eight slots. A different context, draft, workload or precision can change that peak. The native n-gram tables retain their resident mapping. SSD row caching and local Q3/Q6/Q8 execution remain qualification work. [Precision evidence and Mac coverage](qwen4-precision.md)
+
+### Verify a 16 GB Mac from a source checkout
+
+The setup wizard includes a streaming and tool check. Maintainers can also test the installed application's Work interface with the same disk-backed model. Stop the local Server first to release its model lease. Set the library path to the folder containing `UD-IQ1_S`. The first command provisions the test browser and requires a connection. Once the weights and test dependencies are installed, the check runs locally.
+
+```sh
+uv run --locked playwright install webkit
+uv run --locked python scripts/qualify_paged_model.py \
+  --engine /Applications/EvonWork.app/Contents/Resources/local-engine \
+  --library "/path/to/the/model/library" --with-work \
+  --setup-gallery small-mac-screens --output small-mac.json
+```
+
+The report includes installed memory, virtualization status, the engine limit, peak resident memory and system swap samples. Work must answer a greeting and read a newly generated value from its workspace in the same conversation. The gallery shows the signed wizard's automatic recommendation and its **Engine ready** result after verifying both local shards. On a larger Mac, omit `--setup-gallery` to exercise the same model and 12 GiB engine limit. The report identifies the actual hardware.
+
+For 0.5.0, an earlier signed candidate (build 11) ran in a macOS 15.7.7 guest with 16 GiB total, six virtual CPUs and a local APFS model volume. The guest had host-only networking. After both Work turns, Chromium reported the network offline. The greeting took 138 seconds and the following file task took 271 seconds. The API and model worker together peaked at 10.18 GiB of resident memory. All 31 system samples recorded normal memory pressure and zero swap usage. A physical 16 GB Mac still needs a separate trial. To repeat the Chromium case, install the Playwright Chromium browser in the guest and pass `--chromium /path/to/Chromium` to the same command. [Whole-system record](../website/public/assets/releases/v0.5.0/macos-16gb.json) · [Setup recommendation](../website/public/assets/releases/v0.5.0/setup-16gb.png) · [Engine ready](../website/public/assets/releases/v0.5.0/setup-16gb-ready.png)
 
 ## Run and resume
 

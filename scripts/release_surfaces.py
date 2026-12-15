@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from console_layout import check_settings, check_setup, check_unchecked_setup
-from release_qualification import version
+from release_qualification import check_paged_work, version
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "flyinweb/evoninfer"
@@ -22,9 +22,11 @@ CLIENT_PATHS = (
     "native/fusion",
     "native/nanoattention",
     "scripts/build_desktop.py",
+    "scripts/build_native.py",
     "scripts/bundle_setup_engine.py",
     "scripts/bundle_bot_runtime.py",
     "scripts/bundle_work_plugins.py",
+    "scripts/configure_work_harness.py",
     "scripts/package_engine.py",
     "scripts/client_host.py",
     "scripts/desktop_updates.py",
@@ -44,6 +46,13 @@ def layout_roles(tag):
     return ("setup", "settings") if version(tag) >= version("v0.2.1") else ()
 
 
+def featured_roles(tag):
+    """Keep Work tool evidence visible on both GitHub surfaces from 0.5.0."""
+    if version(tag) >= version("v0.5.0"):
+        return (*ROLES, "browser", "computer-use")
+    return ROLES
+
+
 def readme_matches(readme, tag, image):
     """Check the marked download section and its actually embedded product images."""
     section = re.search(
@@ -60,7 +69,7 @@ def readme_matches(readme, tag, image):
         raise ValueError(
             "GitHub README does not identify the current Mac installer and release notes"
         )
-    for role in ROLES:
+    for role in featured_roles(tag):
         if not re.search(
             r"!\[[^\]]+\]\("
             + re.escape(f"website/public/assets/releases/{tag}/{role}.png")
@@ -69,6 +78,85 @@ def readme_matches(readme, tag, image):
         ):
             raise ValueError(
                 f"GitHub README lacks the current {role} screenshot"
+            )
+
+
+def check_browser_boundaries(browser, preset):
+    """Verify both the model's answer and the site's view of the transaction."""
+    if not (
+        browser.get("preset") == preset
+        and browser.get("visit_tool") == "browser_open"
+        and browser.get("origin_approved") is True
+        and type(browser.get("requests_before_approval")) is int
+        and browser["requests_before_approval"] == 0
+        and type(browser.get("form_submissions")) is int
+        and browser["form_submissions"] == 1
+        and browser.get("receipt_verified") is True
+        and browser.get("saved_site_reference_verified") is True
+        and browser.get("approval_after_removal") == "rejected"
+        and type(browser.get("requests_after_removal")) is int
+        and browser["requests_after_removal"] == 0
+    ):
+        raise ValueError(
+            f"{preset} needs verified browser consent and revocation"
+        )
+
+
+def check_work_boundaries(browser, helper, *, preset="Workspace essentials"):
+    """Require a real visit before revocation and an identified native refusal."""
+    check_browser_boundaries(browser, preset)
+    denial = helper.get("denial", {})
+    if not (
+        helper.get("work_method") == "getCapabilities"
+        and denial.get("method") == "getApp"
+        and denial.get("app") == "Calculator"
+        and denial.get("reason") in ("SESSION_LOCKED", "APP_ACCESS_DENIED")
+        and type(denial.get("tool_calls")) is int
+        and denial["tool_calls"] == 1
+    ):
+        raise ValueError(
+            "Work needs verified website revocation and native refusal"
+        )
+
+
+def check_edit_routing(record, report):
+    """Bind the optional profile's functional evidence to the shipped image."""
+    tasks = ["read-edit", "read-rename", "read-rate"]
+    cases = report.get("cases", [])
+    if not (
+        report.get("protocol") == "signed-first-edit-routing-v1"
+        and report.get("image_sha256") == record["sha256"]
+        and report.get("source") == record["source"]
+        and report.get("tag") == record["tag"]
+        and report.get("options", [])[-2:] == ["--agent-profile", "throughput"]
+        and [case.get("task") for case in cases] == tasks
+    ):
+        raise ValueError(
+            "First-edit checks need the same signed installer and profile"
+        )
+    for case in cases:
+        count = case.get("output_tokens")
+        accepted = case.get("speculative_accepted")
+        if not (
+            case.get("exact_answer") is True
+            and type(count) is int
+            and count > 0
+            and type(accepted) is int
+            and 0 <= accepted <= count
+            and (accepted > 0) == (case["task"] != "read-rate")
+            and len(case.get("recent_sources", "")) == min(count, 64)
+            and set(case["recent_sources"]) <= set("TDCHLF")
+            and type(case.get("expert_rows")) is int
+            and 0 <= case["expert_rows"] <= min(count, 64)
+            and (
+                set(case["recent_sources"]) == {"T"}
+                if case["task"] == "read-rate"
+                else "D" in case["recent_sources"] and case["expert_rows"] > 0
+            )
+            and re.fullmatch(r"[a-f0-9]{64}", case.get("answer_sha256", ""))
+        ):
+            raise ValueError(
+                "Invalid signed first-edit answer, routing or trace"
             )
 
 
@@ -92,6 +180,28 @@ def local(root, record, home, article):
             "Release screenshots belong to a different signed installer"
         )
     checks = receipt["checks"]
+    if tag == "v0.5.0":
+        paged = checks.get("paged_work", {})
+        check_paged_work(paged)
+        greeting, file_read = paged["turn_seconds"]
+        peak = paged["peak_resident_bytes"] / (1 << 30)
+        for claim in (
+            f"{greeting:.0f} seconds to answer a greeting",
+            f"{file_read:.0f} seconds to read a file",
+            f"Peak resident memory reached {peak:.2f} GiB",
+        ):
+            if claim not in article:
+                raise ValueError(
+                    f"Stale disk-backed Work measurement in {tag} article: {claim}"
+                )
+        routing = folder + "edit-routing.json"
+        check_edit_routing(
+            record, json.loads((public / routing[1:]).read_bytes())
+        )
+        if f'href="{routing}"' not in article:
+            raise ValueError(
+                "Link the signed first-edit checks in the release article"
+            )
     if version(tag) >= version("v0.3.1"):
         small = checks.get("small_window_work", {})
         calls = small.get("calls", [])
@@ -103,7 +213,7 @@ def local(root, record, home, article):
             and small.get("answered_greeting") is True
             and small.get("verified_workspace_file") is True
             and len(calls) >= 3
-            and any(c["finish"] == "tool_calls" for c in calls)
+            and any(c.get("finish") == "tool_calls" for c in calls)
             and all(
                 c["status"] == 200
                 and 0 < c["input_tokens"]
@@ -119,13 +229,22 @@ def local(root, record, home, article):
         browser = small.get("work_browser", {})
         helper = small.get("computer_use", {})
         if not (
-            browser.get("preset") == "Browser"
+            browser.get("preset")
+            == (
+                "Browser"
+                if version(tag) == version("v0.4.0")
+                else "Workspace essentials"
+            )
             and browser.get("origin_approved") is True
             and browser.get("form_submissions") == 1
             and browser.get("receipt_verified") is True
             and helper.get("identifier") == "com.deepseek.harness.computer-use"
             and helper.get("original_signature_verified") is True
             and helper.get("components_running") == 3
+            and (
+                version(tag) == version("v0.4.0")
+                or helper.get("work_method") == "getCapabilities"
+            )
             and all(
                 type(helper.get(key)) is bool
                 for key in ("accessibility_granted", "screen_recording_granted")
@@ -134,6 +253,21 @@ def local(root, record, home, article):
             raise ValueError(
                 "Missing signed Work browser or Computer Use qualification"
             )
+        if version(tag) >= version("v0.5.0"):
+            check_work_boundaries(browser, helper)
+            standard = checks.get("standard_browser", {})
+            check_work_boundaries(
+                standard,
+                checks.get("standard_computer_use", {}),
+                preset="Standard mode",
+            )
+            if (
+                standard.get("context") != 65536
+                or standard.get("dflash") is not True
+            ):
+                raise ValueError(
+                    "Standard browser qualification needs 64K and DFlash2"
+                )
     if (
         not checks["before_restart"]
         or not checks["after_restart"]
@@ -183,6 +317,14 @@ def local(root, record, home, article):
             )
         digests.add(sha)
         if role in extra:
+            if (
+                version(tag) >= version("v0.5.0")
+                and role in ("browser", "computer-use")
+                and f'src="{url}"' not in home
+            ):
+                raise ValueError(
+                    f"Homepage must show the signed {role} screenshot"
+                )
             if f'src="{url}"' not in article:
                 raise ValueError(f"The release article must show {tag} {role}")
             if role == "setup" and info["width"] != checks["setup"]["viewport"]:
@@ -236,7 +378,7 @@ def github(record, repo, release, fetch_file, *, draft=False):
     )
     for role in (*ROLES, "usage-mobile", *layout_roles(tag)):
         path = f"/assets/releases/{tag}/{role}.png"
-        if role in ROLES and not re.search(
+        if role in featured_roles(tag) and not re.search(
             r"!\[[^\]]+\]\(" + re.escape(ORIGIN + path) + r"\)",
             release.get("body") or "",
         ):

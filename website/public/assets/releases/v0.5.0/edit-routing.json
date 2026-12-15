@@ -1,0 +1,58 @@
+{
+  "protocol": "signed-first-edit-routing-v1",
+  "tag": "v0.5.0",
+  "source": "0493f27616d1faa24937ba88f8d4393f69418c36",
+  "build": "16",
+  "image_sha256": "69a9be6fa6d60ea221c58b824693c029e187be203ae57853bb541eb58ecbb109",
+  "checked_at": "2026-12-15T12:17:34+00:00",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "model": "qwen4-35b-a3b",
+  "options": [
+    "--context",
+    "16384",
+    "--slots",
+    "1",
+    "--max-tokens",
+    "224",
+    "--effort",
+    "off",
+    "--agent-profile",
+    "throughput"
+  ],
+  "cases": [
+    {
+      "task": "read-edit",
+      "exact_answer": true,
+      "answer_sha256": "6088acfd4b75955cde7e4e39adb21e9b0aec5a5c7146cd0c49a71688fe1357a0",
+      "output_tokens": 50,
+      "speculative_accepted": 45,
+      "recent_sources": "TDDDDDDDTCCCCCCCCCCCCCCCTCCCCCCCCCTTDDDDDDDTDDDDDD",
+      "expert_rows": 50
+    },
+    {
+      "task": "read-rename",
+      "exact_answer": true,
+      "answer_sha256": "fff6849bda8ca8a24f95a83d0bd113cb26f89c713d1715c2b7f3501a6ce395ef",
+      "output_tokens": 52,
+      "speculative_accepted": 45,
+      "recent_sources": "TDDDDDDDTDDDDDDDTCCCCCCCCCCCCTDDDDDDDTCCCTDDDDDDDTCC",
+      "expert_rows": 52
+    },
+    {
+      "task": "read-rate",
+      "exact_answer": true,
+      "answer_sha256": "91539d7445b231b3612c4f68bd077160bb791bd7b826df57ce0ee7f2807986cb",
+      "output_tokens": 4,
+      "speculative_accepted": 0,
+      "recent_sources": "TTTT",
+      "expert_rows": 0
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import {
   heading,
 } from './ui.js';
 
-import { lanes } from './timeline.js';
+import { lanes, live } from './timeline.js';
 
 export const groups = [
   [
@@ -492,25 +492,26 @@ export function traces(s) {
       </div>
     </section>
     ${section(
-      'Recent requests',
+      s.traceMode === 'live' ? 'Activity' : 'Recent requests',
       html`<div class="segmented" aria-label="Trace view">
         ${[
-          ['list', 'List'],
-          ['lanes', 'Swimlanes'],
+          ['list', 'List', 'list'],
+          ['lanes', 'Swimlanes', 'lanes'],
+          ['live', 'Live', 'trace'],
         ].map(
-          ([id, name]) =>
+          ([id, name, symbol]) =>
             html`<button
               data-action="trace-mode"
               data-id="${id}"
               aria-pressed="${s.traceMode === id}"
             >
-              ${icon(id === 'list' ? 'list' : 'lanes')}${name}
+              ${icon(symbol)}${name}
             </button>`,
         )}
       </div>`,
     )}
     <div class="card">
-      ${s.traceMode === 'lanes' ? lanes(s.traces) : traceTable(s.traces)}
+      ${s.traceMode === 'live' ? live(s) : s.traceMode === 'lanes' ? lanes(s.traces) : traceTable(s.traces)}
     </div>
     <p class="note">
       Individual requests can override recording with X-Evoninfer-Trace set to

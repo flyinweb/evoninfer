@@ -67,7 +67,7 @@ To verify the EvonBot integration with a local test backend, install Chromium wi
 
 ## Desktop distribution
 
-Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness plugins, standalone Node and native helpers, compiled local engine, CPython 3.12.13 and the hash-locked inference wheels. To reproduce the release target, run `python scripts/build_native.py --portable` and set `EVONINFER_BUILD="$PWD/.build/portable"` when building the desktop app. Runtime downloads happen on the build machine. The installed wizard can reuse model files offline or download weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
+Install Node.js/npm and Cargo, then run `make desktop` on an Apple silicon Mac. The build freezes the local client host, verifies the data manifest, uses the locked npm and Cargo inputs, builds a Tauri application, signs it locally, creates a drag-to-Applications disk image and verifies the image checksum. The `dist` directory contains the app, image and SHA-256 file. The client bundles its EvonWork host, UI, font, fixtures, the pinned Harness plugins, standalone Node and native helpers, compiled local engine, CPython 3.12.13 and the hash-locked inference wheels. Signed distributions automatically build the portable arm64 engine under `.build/portable`, overriding developer output paths for packaging. Before signing, the builder compares the staged worker and inferd library with the SHA-256 digests of those fresh outputs. To use the same target for an ad hoc build, run `python scripts/build_native.py --portable` and set `EVONINFER_BUILD="$PWD/.build/portable"` when building the desktop app. Runtime downloads happen on the build machine. The installed wizard can reuse model files offline or download weights after confirmation. A separate engine archive remains available for background service. [Model setup](model-setup.md)
 
 For a public release, sign the application and nested executable with the maintainer's Developer ID, enable the hardened runtime, notarize the distribution and staple the ticket. Test on a second clean Mac. Credentials and release authority stay with the maintainer. [Tauri macOS distribution](https://v2.tauri.app/distribute/macos-application-bundle/)
 
@@ -128,7 +128,28 @@ Select **Agent throughput** in Model setup with the Q4 target and DFlash2 to ena
 
 ### Qualify Work automation
 
-With a staged or installed harness on an Apple silicon Mac running macOS 15.8.3 or later, run `harness/bin/node scripts/check_work_browser.mjs harness`, replacing both harness paths with the actual directory. The test uses local HTTP fixtures and fresh browser state. The signed capture also checks that an 8K Qwen task returns a privately issued form receipt after one submission, enables the Computer use plugin in a disposable workspace, verifies its signed native provider and reads its current permissions. It stores these observations and the two Work screenshots in the versioned release gallery. macOS input needs the operator's own grants to the upstream helper.
+With a staged or installed harness on an Apple silicon Mac running macOS 15.8.3 or later, run `harness/bin/node scripts/check_work_browser.mjs harness`, replacing both harness paths with the actual directory. The test uses local HTTP fixtures and fresh browser state.
+
+Run `scripts/capture_mac_release.py` with the signed image. Use both defaults, Workspace essentials with 8,192 tokens and no draft and Standard mode with 65,536 tokens and DFlash2. Verify that the bundled profiles disable the independent HTTP fetch tool. Check the session ledger for both browser_open calls. The local site issues a random receipt after one valid form submission. Reject any traffic before consent, missing receipts, leaked tool markup and duplicate submissions. A second site issues a separate reference. Work must read it with a saved grant, remove that grant, request access again and send zero requests when refused.
+
+Standard mode can advertise many tools while its preset overrides the deployment prompt. The gateway narrows explicit automation requests to enabled tools and keeps file tools available. Ordinary coding requests retain their existing tool catalog. Keep the form prompt in natural language so this test catches a routing regression. A visible answer alone is insufficient evidence of a browser visit.
+
+The Computer use plugin must already be enabled. The check reads the signed provider's macOS status, opens the permission panel and verifies the result of one Calculator request against the tool call ID. A locked session returns `SESSION_LOCKED`. On an unlocked session the check declines the app prompt and expects `APP_ACCESS_DENIED`. A timeout, an unrelated error or another tool call fails the check. The run grants no OS permissions and makes no assertion about interaction after authorization.
+
+### Check signed first-edit routing
+
+Close the previous test engine first. Even a different quantization of the same model holds the machine-wide lease. For 0.5.0, run the following after the gallery completes.
+
+```sh
+uv run --locked python scripts/check_signed_edits.py \
+  --image dist/distribution/EvonWork-0.5.0-arm64.dmg \
+  --target "$NANO_TARGET_DIR" --draft "$NANO_DRAFT_DIR" \
+  --output website/public/assets/releases/v0.5.0/edit-routing.json
+```
+
+The three fixed file-read histories exercise a tax change, a variable rename and a short lookup. Check exact streamed text, completion counts, draft acceptance and the owner trace. A target-only lookup can omit expert rows. Its token sources must still all be target tokens. This functional test has no speed threshold. Performance comparisons require a separate matched study.
+
+### Reproduce the browser comparison
 
 For the December 14 browser-backend comparison, the control is the packaged Browser preset from commit `5a22445175c42d7a4eb151861ad1f27b1d62b19b` using Playwright MCP 0.0.87 and local Chrome. The candidate is the native arm64 Lightpanda 1.0.8 browser. Run both through the same Work tool interface, loopback form and receipt grader on the reference M2 Max. Use three fresh processes per backend, alternate the order, keep weights unloaded, leave filesystem caches warm and sample process-tree RSS every 50 ms. Time the first approved open and the complete form task. Adopt the candidate if all three receipts pass and its median sampled peak RSS is below the control. Report browser compatibility, exact versions, individual results and the measurement limits. Inference throughput is measured independently.
 

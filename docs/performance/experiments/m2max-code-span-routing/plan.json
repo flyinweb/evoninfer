@@ -1,0 +1,25 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-code-span-routing-v1",
+  "baseline": "Use the current Q4 target and DFlash2 source worker with the throughput profile and explicit lookup_width=0. This preserves ordinary history proposals and the first-tool verification policy. Both arms share the same SIMD acceptance kernel.",
+  "change": "Allow the agent router to propose up to 16 rows from a request-local index of confirmed trigrams. The target verifies every continuation. For a first file observation this also lifts the ordinary one-row verification cap.",
+  "hypothesis": "Exact code edits after a file read may benefit from verifying a span. On direct input the existing DFlash2 history copy may already recover the same tokens at lower cost.",
+  "metric": "Compare the sum of wall seconds from preparation through the last streamed reply per case and across all measured requests. Report the number of faster pairs, worst latency, exact text grades, prompt and output fingerprints, token counts, prefix reuse and native decode and proposal counters. Cycle zero is retained as warmup.",
+  "controls": "One M2 Max worker and slot, 16,384 context, 112 output tokens per call, greedy reasoning off, tracing off, distinct identities and the verified MLX Q4 and DFlash2 catalogs. Freeze the copy, tax-rate edit and replayed read_file edit in the driver. Warm both arms on all three cases. Alternate control first and indexed first over four measured cycles. Grade the exact fenced text after trimming outer whitespace, a normal stop and exact stream reconstruction. Preserve all observations, including failures.",
+  "decision_rule": "Promote a request class automatically in the throughput profile only if all measured grades pass, the two arms have identical prompt and reply fingerprints and token counts, the indexed route accepts tokens, at least three of four pairs improve wall time, the pooled wall reduction reaches 5% and the slowest indexed call is within 10% of the slowest control for that class. Direct code requires both copy and edit to pass. Keep other routes opt-in. This is a single-process routing diagnostic. It cannot qualify a throughput record, a separate GPU-kernel gain or a signed installer.",
+  "inputs": {
+    "driver": "scripts/measure_m2_code_spans.py",
+    "worker": ".build/native/bin/nano",
+    "fusion": ".build/fusion/release/libnano_inferd_core.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "model_verification": "scripts/measure_m2_shard_layout.py",
+    "router": "src/evoninfer/engine/proposals.py",
+    "backend": "src/evoninfer/engine/backend.py",
+    "lookup": "native/nanoattention/src/mega/dflash2.zig",
+    "acceptance": "native/nanoattention/src/mega/dflash2.metal",
+    "dependencies": "uv.lock"
+  },
+  "retain_inputs": ["worker", "fusion"],
+  "command": ["uv", "run", "--locked", "--extra", "inference", "python", "scripts/measure_m2_code_spans.py", "--output", "{output}"]
+}

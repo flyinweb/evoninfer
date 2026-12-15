@@ -1,6 +1,6 @@
 # Requirements, issues and delivery board
 
-Release candidate 0.1.0 · Owner review follows local qualification. The evidence index in the [technical report](../docs/technical-report.md) is the source for measured results. These issue IDs are local to the repository and can be carried into a public tracker.
+EvonWork 0.5.0 · [Signed Mac qualification](../website/public/releases/v0.5.0.json) and [release checks](release.md). The evidence index in the [technical report](../docs/technical-report.md) is the source for measured results. These issue IDs are local to the repository and can be carried into a public tracker.
 
 | ID | Requirement and milestone | Acceptance evidence | State |
 | --- | --- | --- | --- |
@@ -26,12 +26,15 @@ Release candidate 0.1.0 · Owner review follows local qualification. The evidenc
 | EVO-030 | EvonWork · Guided local setup | Review a manual precision, storage and kernel choice, resume pinned downloads, share a job across clients, and verify a streamed answer and agent receipt. [Setup guide](../docs/model-setup.md) · [Regression tests](../tests/test_setup.py) | Verified on the reference Mac and in browser workflows. Additional serving precisions follow EVO-029. |
 | EVO-031 | EvonWork · Playground design and materials | Verify selectable inspector, real AppKit commands, durable appearance, a recorded agent exchange and fresh screenshots. [Design review](../docs/design/README.md) | Verified on the reference Mac and in browser workflows. |
 | EVO-032 | Client · EvonBot and EvonInfer workspaces | Reuse the complete Harness client, route to local inference, execute an actual file read, restore the conversation and keep WebKit top-level navigation pinned. [EvonBot tests](../tests/test_bot.py) · [File-task evidence](../docs/evidence/bot-workspace.json) | Verified on the reference Mac. The packaged client restores two visible replies and shows a readable model menu in WebKit. [Chat evidence](../docs/evidence/bot-chat.json) |
+| EVO-033 | Work · Browser use and Computer use | Verify the form receipt, site revocation and an identified refusal in a regular Work session. [Signed Work results](../website/public/assets/releases/v0.5.0/capture.json) | 8K Workspace essentials and 64K Standard passed the same grant and revocation checks. Both stopped after one refusal on the locked Mac. Authorized input and capture remain untested. |
+| EVO-034 | Runtime · First file edit | Require exact streamed answers and draft sources for two edits, plus a target-only lookup. [Signed routing record](../website/public/assets/releases/v0.5.0/edit-routing.json) | Optional Agent throughput profile. Installer speed comparisons remain separate. |
+| EVO-035 | Setup · Disk-backed IQ1_S | Qualify the engine under a 12 GiB cap and keep the actual host visible. [Small Mac evidence](../docs/model-setup.md) | Tested on a capped M2 Max. Physical 16 GB qualification is open. |
 
 ## Next work
 
 1. Runtime owner reproduces the remaining native reference differences on a second Apple GPU and validates production dispatch selections.
 2. Quality owner extends the independent agent/code/ledger holdout and publishes per-case parity with throughput.
 3. Client owner measures token-immediate stream delivery against the existing validated-turn transport.
-4. Release owner selects hosting, configures reporting, reviews the public release gates and signs the final distribution.
+4. Client owner verifies authorized input and screenshot capture in a disposable Mac window on a separately consented host.
 
 Use the [release checklist](release.md) for sign-off and the [issue templates](../.github/ISSUE_TEMPLATE) for new work.

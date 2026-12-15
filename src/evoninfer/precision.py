@@ -48,7 +48,8 @@ def display(report):
         )
     lines += [
         f"Release Q4 with its BF16 DFlash2 draft occupies {report['release_with_draft_bytes'] / GIB:.2f} GiB of weight files.",
-        "Room is the smaller of physical RAM and the engine budget, less target-file bytes. Runtime, draft, context and caches need additional space.",
+        "Room assumes all target files stay in RAM. Runtime, draft, context and caches need additional space.",
+        "Disk-backed IQ1_S maps 19.81 GiB from SSD. Model setup checks for a 12 GiB engine budget and 4 GiB for macOS and apps.",
         "The release row has passed evoninfer serving tests on the 96 GiB M2 Max.",
     ]
     return "\n".join(lines)

@@ -4,6 +4,25 @@ import difflib
 import json
 import re
 
+_EDIT_REQUEST = re.compile(
+    r"\b(?:change|edit|fix|modify|patch|refactor|rename|replace|rewrite|update)\b"
+    r"|修改|改成|改为|重命名|替换|修复|重构|重写",
+    re.IGNORECASE,
+)
+
+
+def is_file_edit(messages):
+    """Match an edit instruction in the user turn that led to this file read."""
+    text = messages[-1].get("content")
+    if not isinstance(text, str) or text.count("\n") < 3:
+        return False
+    _, request, _, name = workflow_step(messages, len(messages) - 1)
+    return (
+        name in ("read_file", "read", "get_file_contents")
+        and isinstance(request, str)
+        and _EDIT_REQUEST.search(request) is not None
+    )
+
 
 def workflow_step(messages, position):
     """Identify the user request and ordered tool calls leading to this observation."""
@@ -12,11 +31,18 @@ def workflow_step(messages, position):
     tool_name = observation.get("name")
     for i in range(position - 1, -1, -1):
         msg = messages[i]
+        if not isinstance(msg, dict):
+            break
         if msg.get("role") == "user":
             return i, msg.get("content"), tuple(reversed(batches)), tool_name
         if msg.get("role") != "assistant" or not msg.get("tool_calls"):
             continue
         calls = msg["tool_calls"]
+        if not isinstance(calls, list) or not all(
+            isinstance(c, dict) and isinstance(c.get("function"), dict)
+            for c in calls
+        ):
+            break
         names = tuple(c.get("function", {}).get("name") for c in calls)
         if not batches and not tool_name:
             call_id = observation.get("tool_call_id")

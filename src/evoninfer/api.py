@@ -247,6 +247,17 @@ class ApiHandler(Handler):
                         config.replace_local_key(replacement)
                         self.server.api_key = replacement
                     result = {"changed": True}
+                elif route == "/nano/activity" and method == "GET":
+                    with self.server.trace_ready:
+                        active = tuple(self.server.recording.values())
+                    result = {
+                        "items": [
+                            call.snapshot()
+                            for call in active
+                            if call.data["route"]
+                            in ("/v1/chat/completions", "/v1/responses")
+                        ]
+                    }
                 elif route == "/nano/traces" and method == "GET":
                     result = {"items": store.rows("traces", 100)}
                 elif route == "/nano/traces" and method == "DELETE":
@@ -292,7 +303,7 @@ class ApiHandler(Handler):
             )
             if m.enabled:
                 with self.server.trace_ready:
-                    self.server.recording.add(m.data["id"])
+                    self.server.recording[m.data["id"]] = m
             headers["X-Nano-Trace"] = "on" if m.enabled else "off"
             headers["X-Evoninfer-Trace"] = headers["X-Nano-Trace"]
             if method == "GET" and route == "/v1/models":
@@ -373,7 +384,7 @@ class ApiHandler(Handler):
                 finally:
                     if m.enabled:
                         with self.server.trace_ready:
-                            self.server.recording.discard(m.data["id"])
+                            self.server.recording.pop(m.data["id"], None)
                             self.server.trace_ready.notify_all()
             self.close_connection = True
 
@@ -530,7 +541,7 @@ def create_server(port, backend, key, store):
     server.runtime_id = uuid.uuid4().hex
     server.credential_lock = threading.Lock()
     server.trace_ready = threading.Condition()
-    server.recording = set()
+    server.recording = {}
     server.usage = Usage(store)
     server.backend, server.api_key, server.store = backend, key, store
     return server

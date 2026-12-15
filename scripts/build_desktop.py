@@ -11,18 +11,42 @@ import sys
 import tempfile
 from pathlib import Path
 
-import bundle_bot_runtime
 import desktop_updates
 import sign_desktop
+from desktop_download import digest
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 NAME = "EvonWork"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
+
+
+def bundle_engine(work, env, run, *, distribution):
+    """Keep the signed client on the portable worker built from this checkout."""
+    expected = {}
+    if distribution:
+        build = ROOT / ".build/portable"
+        # The developer build may still contain an older worker. Compile and
+        # package with the same absolute path, even with a caller override.
+        env["EVONINFER_BUILD"] = str(build)
+        run([sys.executable, ROOT / "scripts/build_native.py", "--portable"])
+        for path in (
+            "native/bin/nano",
+            "fusion/release/libnano_inferd_core.dylib",
+        ):
+            expected[path] = digest(build / path)
+    run([sys.executable, ROOT / "scripts/bundle_setup_engine.py", work, work])
+    for path, checksum in expected.items():
+        if digest(work / "local-engine/libexec" / path) != checksum:
+            raise ValueError(
+                f"Staged engine differs from the portable build: {path}"
+            )
 
 
 def main():
     """Assemble the local client from the locked Python, npm and Rust graphs."""
+    import bundle_bot_runtime
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host-only", action="store_true")
     parser.add_argument(
@@ -133,14 +157,7 @@ def main():
     if args.host_only:
         return
     bundle_bot_runtime.bundle(work)
-    run(
-        [
-            sys.executable,
-            ROOT / "scripts/bundle_setup_engine.py",
-            work,
-            work,
-        ]
-    )
+    bundle_engine(work, env, run, distribution=bool(identity))
     run([sys.executable, ROOT / "scripts/desktop_licenses.py"])
     run(["npm", "ci", "--no-audit", "--no-fund"], DESKTOP)
     run(

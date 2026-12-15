@@ -5567,6 +5567,7 @@ test "df_accept_and_prepare computes acc, kept, bonus clamping, and next block t
         .{ .ctx_pos = 512, .verify_size = 8, .draft_toks = &.{ 1, 2, 3, 4, 5, 6, 7 }, .target_toks = &.{ 1, 2, 3, 4, 5, 6, 7, 888 }, .exp_acc = 7, .exp_bonus = 888 },
         .{ .ctx_pos = 777, .verify_size = 1, .draft_toks = &.{}, .target_toks = &.{42}, .exp_acc = 0, .exp_bonus = 42 },
         .{ .ctx_pos = 900, .verify_size = 4, .draft_toks = &.{ 5, 6, 7 }, .target_toks = &.{ 5, 6, 1234, 8 }, .exp_acc = 2, .exp_bonus = 0 },
+        .{ .ctx_pos = 901, .verify_size = 8, .draft_toks = &.{ 1, 2, 3, 4, 5, 6, 7 }, .target_toks = &.{ 1, 9, 3, 8, 5, 6, 99, 42 }, .exp_acc = 1, .exp_bonus = 9 },
     };
 
     for (cases) |tc| {
@@ -5599,6 +5600,8 @@ test "df_accept_and_prepare computes acc, kept, bonus clamping, and next block t
         try testing.expectEqual(exp_kept, ps[3]);
         try testing.expectEqual(tc.exp_bonus, da[draft_y]);
         for (1..next_b) |i| try testing.expectEqual(mask_id, da[draft_y + i]);
+        try testing.expectEqual(@as(u32, 0xDEAD_BEEF), da[draft_y - 1]);
+        try testing.expectEqual(@as(u32, 0xDEAD_BEEF), da[draft_y + next_b]);
     }
 }
 

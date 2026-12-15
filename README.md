@@ -5,25 +5,31 @@
 EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for conversations, tools and files. **Server** runs EvonInfer for local Qwen inference, shared API access, evaluations and request traces. Both workspaces are also available in the browser.
 
 <!-- current Mac release -->
-## EvonWork 0.4.0 for Mac
+## EvonWork 0.5.0 for Mac
 
-[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.4.0/EvonWork-0.4.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.4.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
+[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.5.0/EvonWork-0.5.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.5.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
 
-Choose **Work → New Session → Browser** to give local Qwen a web task. The client includes Lightpanda 1.0.8 on Apple silicon with macOS 15.8.3 or later. It starts headlessly, requests approval for each origin and discards the task’s browser data on close. For native Mac applications, enable **Computer use** in **Plugins → Experimental plugins → More**, review its permissions and select **PTC mode**. [Browser task and Mac permissions](https://evonwork.vercel.app/blog/releases/v0.4.0/)
+Ask EvonBot to fill in a web form or report its Mac permissions in an ordinary Work conversation. The private browser has its own session. External sites receive the requests you approve. **Work permissions → Websites** lets you add and remove individual origins. **Plugins → Computer use** shows app approvals and the macOS permissions needed for interaction and screenshots. The private browser requires macOS 15.8.3 or later. [Work and permissions](https://evonwork.vercel.app/blog/releases/v0.5.0/)
 
-On a Qwen server with a context window below 32,768 tokens, new tasks open in **Workspace essentials** for chat, file reads, searches and edits. For the full tool catalog, select **Standard mode**. Change the running window in **Server → Settings → Engine → Save and restart**. [Small-window verification](https://evonwork.vercel.app/assets/releases/v0.4.0/capture.json)
+For an Apple silicon Mac with **16 GB total unified memory**, choose **Server → Model setup → Prepare and start**. Setup recommends **GGUF UD-IQ1_S** and shows its **19.81 GiB of SSD storage**, **12 GiB engine limit** and **4 GiB for macOS and other apps**. The disk-backed CPU reader serves the same Qwen4-35B-A3B with one conversation and up to 16,384 tokens. An earlier candidate (build 11) ran in a six-vCPU macOS guest with 16 GiB total. Work answered a greeting in 138 seconds and read a workspace file in 271 seconds while Chromium reported offline. [Setup screenshot](website/public/assets/releases/v0.5.0/setup-16gb.png) · [Model calls and whole-system memory samples](website/public/assets/releases/v0.5.0/macos-16gb.json)
 
 Click the server icon in the macOS menu bar to start or stop local inference, check active requests and see today's usage by key (UTC). To keep serving after quitting the client, enable **Server → Settings → Engine → Run Server in the background**, save and start the engine.
 
-Choose **Agent throughput** in Model setup with Q4 and DFlash2. The [optional M2 Max research archive](https://github.com/flyinweb/evoninfer/releases/download/v0.3.0/EvonInfer-M2-Max-Research-v0.3.0.tar.gz) includes the frozen four-client pilot and its original cases.
+Choose **Agent throughput** in Model setup with Q4 and DFlash2 to verify draft proposals on the first file edit. With recording enabled, **Server → Request traces → Live** shows active requests and recent token sources. The [optional M2 Max research archive](https://github.com/flyinweb/evoninfer/releases/download/v0.3.0/EvonInfer-M2-Max-Research-v0.3.0.tar.gz) includes the frozen four-client pilot and its original cases.
 
-![Work showing a completed EvonBot file read](website/public/assets/releases/v0.4.0/work.png)
+| Browser use · approved form | Computer use · permission guidance |
+| --- | --- |
+| ![EvonBot returns a unique form receipt](website/public/assets/releases/v0.5.0/browser.png) | ![Computer use shows Mac access controls](website/public/assets/releases/v0.5.0/computer-use.png) |
+
+We tested 8K Workspace essentials and 64K Standard separately. Each session submitted the test form once and returned the correct receipt. The sites saw zero requests before approval or after revocation and refusal. A locked Mac refused the Calculator request before app approval. The [signed Work checks](website/public/assets/releases/v0.5.0/capture.json) cover Mac permission guidance and refusal only.
+
+![Work showing a completed EvonBot file read](website/public/assets/releases/v0.5.0/work.png)
 
 | Server controls after an engine restart | Usage by API key |
 | --- | --- |
-| ![Server overview and restart control](website/public/assets/releases/v0.4.0/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.4.0/usage.png) |
+| ![Server overview and restart control](website/public/assets/releases/v0.5.0/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.5.0/usage.png) |
 
-These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.4.0/setup.png) and [Settings](website/public/assets/releases/v0.4.0/settings.png) show the signed Mac layout at 1280 CSS pixels. See a [completed browser form](website/public/assets/releases/v0.4.0/browser.png) and the [native Mac permissions](website/public/assets/releases/v0.4.0/computer-use.png). [Signed gallery and checks](website/public/assets/releases/v0.4.0/capture.json) · [Browser resource measurements](website/public/assets/releases/v0.4.0/browser-resources.json)
+These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.5.0/setup.png) and [Settings](website/public/assets/releases/v0.5.0/settings.png) show the signed Mac layout at 1280 CSS pixels. See a [completed browser form](website/public/assets/releases/v0.5.0/browser.png) and the [native Mac permissions](website/public/assets/releases/v0.5.0/computer-use.png). [Signed gallery and checks](website/public/assets/releases/v0.5.0/capture.json)
 <!-- end current Mac release -->
 
 ## Quick start
@@ -44,14 +50,15 @@ Existing installations can keep using the `nanoagent` command and their existing
 
 ## Mac requirements
 
-| What you want to run | EvonWork 0.2.1 |
+| What you want to run | Mac requirements |
 | --- | --- |
 | Playground and EvonWork connected to another inference server | The signed download requires Apple silicon and macOS 15 or later. In remote-server mode the client loads no local model weights. |
 | Bundled EvonBot runtime | The upstream Apple silicon wheel targets macOS 14+. The integration is exercised on the reference M2 Max and can use a separately hosted inference endpoint. |
-| Qwen4-35B-A3B 4-bit with DFlash2 on this Mac | The prebuilt arm64 engine declares macOS 26.6.2 as its minimum. Real-model tests cover a 38-core GPU M2 Max with 96 GiB unified memory on macOS 26.6.2. Other chips and memory sizes are unqualified. |
+| Qwen4-35B-A3B with 16 GB total unified memory | The IQ1_S CPU reader maps two local weight files from SSD. Setup reserves at least 4 GiB for the rest of the Mac. The qualification record identifies the Mac used, context length, engine peak and tool verdict. |
+| Qwen4-35B-A3B 4-bit with DFlash2 | The signed client includes the arm64 Metal worker. Published reference runs use a 38-core M2 Max with 96 GiB unified memory on macOS 26.6.2. |
 | Experimental model-specific Metal build | Available from source for that exact M2 Max configuration. Each compiled archive is tied to its macOS build and pinned checkpoints. |
 
-The two weight sets occupy **30.68 GiB** on disk. A reference evaluation reached **61.08 GiB** of accounted engine memory. Smaller Macs can run EvonWork against a separate engine. [Compatibility and memory sizing](docs/compatibility.md)
+The Q4 target and DFlash2 draft together use **30.68 GiB of storage**. A Q4 reference evaluation reached **61.08 GiB** of accounted engine memory. Work can also connect to a separate engine. [Compatibility and memory sizing](docs/compatibility.md)
 
 To compare precisions of the same Qwen4-35B-A3B on a prospective Mac, run `uv run --locked evoninfer models precisions --ram-gib 32` from the source checkout. The offline planner shows each variant's pinned weight-file size, the space those files leave under the chosen memory budget and its qualification status. [Precision and hardware design](docs/qwen4-precision.md)
 

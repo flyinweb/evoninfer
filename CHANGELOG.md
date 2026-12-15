@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.5.0 · 2026-12-15
+
+- Browse websites and check Mac app access in Standard or Workspace essentials. Manage saved websites and inspect Mac permissions from Work.
+- Follow active requests in Live traces. With MLX Q4 and DFlash2, the optional Agent throughput profile can verify draft tokens on the first file edit.
+- Model setup separates SSD space, the engine limit and memory for macOS. The disk-backed IQ1_S profile uses a 12 GiB engine limit on a 16 GB Mac.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.5.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.5.0)
+
 ## v0.4.0 · 2026-12-14
 
 - Choose Browser before the first message of a new Work session to open pages, read controls, fill fields and select options with local Qwen.

@@ -158,7 +158,9 @@ def check(resources):
             raise RuntimeError("Unexpected packaged Lightpanda version")
         code = (
             "const {apply} = await import(" + json.dumps(plugin.as_uri()) + ");"
-            "const names = []; apply({ effect() {}, tools: { register(t) { names.push(t.name) } } });"
+            "const names = []; apply({ on() {}, effect() {}, agentPresets: { composedPreset: id => id }, "
+            "tools: { register(t, scope) { if (scope && !scope.when({agent: {ctx: 'evon-essentials'}})) "
+            "throw Error('Browser unavailable in ordinary Work'); names.push(t.name); } } });"
             "if (!names.includes('browser_open') || names.length !== 7) process.exit(1);"
         )
         run(
@@ -171,6 +173,9 @@ def check(resources):
             ]
         )
         check_bot_workspace(resources, env)
+        reader = engine / "libexec/llama/llama-server"
+        if reader.exists():
+            run([*offline, reader, "--version"])
         run([*offline, engine / "evoninfer", "selftest"])
         run([*offline, python, "-I", "-B", "-c", IMPORT_CHECK, engine])
         # The opt-in grader starts its own more restrictive seatbelt profile.

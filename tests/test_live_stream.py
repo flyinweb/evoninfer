@@ -85,6 +85,8 @@ def test_native_frames_are_delivered_and_reconciled():
         frames = [{"id": 7, "delta": t, "eos": False} for t in [8, 9]] + [
             {"id": 7, "tokens": ids}
         ]
+        frames[0]["source"] = "lookup"
+        frames[0]["experts"] = list(range(8))
         s.process = SimpleNamespace(
             poll=lambda: None,
             stdin=io.StringIO(),
@@ -95,7 +97,14 @@ def test_native_frames_are_delivered_and_reconciled():
     seen = []
     request = {"id": 7, "tokens": [3], "max_tokens": 2}
     s = transport([8, 9])
-    assert s.request(request, on_token=seen.append)["tokens"] == seen == [8, 9]
+    sources = []
+    result = s.request(
+        request,
+        on_token=seen.append,
+        on_source=lambda *args: sources.append(args),
+    )
+    assert result["tokens"] == seen == [8, 9]
+    assert sources == [("lookup", list(range(8))), (None, None)]
     assert json.loads(s.process.stdin.getvalue())["stream"]
     with pytest.raises(ProtocolError):
         transport([9, 8]).request(request, on_token=seen.append)

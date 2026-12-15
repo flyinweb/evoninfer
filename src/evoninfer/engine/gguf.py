@@ -1,0 +1,383 @@
+"""Serve disk-mapped Qwen4 weights through a private, single-slot llama.cpp worker."""
+
+import contextlib
+import http.client
+import json
+import os
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+
+from evoninfer import config, paged_model
+from evoninfer.engine.admission import FusedGate
+from evoninfer.http import RequestError
+from evoninfer.vendor import qwen4_adapter
+
+DEFAULT_SYSTEM = (
+    "Follow the requested output format exactly. When the user requests only JSON, "
+    "return the JSON value directly without Markdown fences or a preamble. "
+    "Use tool results for facts returned by tools."
+)
+
+
+class LocalConnection(http.client.HTTPConnection):
+    """Reach only the worker inside its owner-only temporary directory."""
+
+    def __init__(self, path, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(self.path)
+
+
+class Worker:
+    """Own the mapped model process and a parent-death pipe."""
+
+    def __init__(self, binary, model, context):
+        self.folder = tempfile.TemporaryDirectory(
+            prefix="evon-gguf-", dir="/tmp"
+        )
+        self.socket = self.folder.name + "/engine.sock"
+        self.watcher = self.process = None
+        try:
+            self.process = subprocess.Popen(
+                [
+                    binary,
+                    "--model",
+                    model,
+                    "--alias",
+                    config.MODEL,
+                    "--host",
+                    self.socket,
+                    "--ctx-size",
+                    str(context),
+                    "--parallel",
+                    "1",
+                    "--batch-size",
+                    "128",
+                    "--ubatch-size",
+                    "64",
+                    "--load-mode",
+                    "mmap",
+                    "--lazy-mode",
+                    "on",
+                    "--device",
+                    "none",
+                    "--n-gpu-layers",
+                    "0",
+                    "--cpu-moe",
+                    "--fit",
+                    "off",
+                    "--cache-ram",
+                    "0",
+                    "--no-repack",
+                    "--no-warmup",
+                    "--no-mmproj",
+                    "--offline",
+                    "--no-webui",
+                    "--jinja",
+                    "--log-disable",
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                process_group=0,
+            )
+            # If the API process dies before normal cleanup, EOF terminates the
+            # private worker group. This watcher keeps the group ID from reuse.
+            self.watcher = subprocess.Popen(
+                [
+                    "/bin/sh",
+                    "-c",
+                    'read -r unused; kill -TERM -- "-$1"',
+                    "evon-gguf",
+                    str(self.process.pid),
+                ],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                process_group=self.process.pid,
+            )
+        except BaseException:
+            self.close()
+            raise
+
+    def ready(self):
+        deadline = time.monotonic() + 120
+        while self.process.poll() is None and time.monotonic() < deadline:
+            connection = LocalConnection(self.socket, 1)
+            try:
+                connection.request("GET", "/health")
+                if connection.getresponse().status == 200:
+                    return
+            except (OSError, http.client.HTTPException):
+                pass
+            finally:
+                connection.close()
+            time.sleep(0.1)
+        raise RequestError(
+            "The disk-backed worker could not load both GGUF files. Check Model setup.",
+            503,
+        )
+
+    def json(self, route, body):
+        with contextlib.closing(LocalConnection(self.socket, 60)) as connection:
+            connection.request(
+                "POST",
+                route,
+                json.dumps(body),
+                {"Content-Type": "application/json"},
+            )
+            response = connection.getresponse()
+            if response.status != 200:
+                raise RequestError(
+                    "The GGUF tokenizer could not format this chat or tool history.",
+                    400,
+                )
+            return json.load(response)
+
+    def close(self):
+        if self.watcher:
+            self.watcher.stdin.close()
+        if self.process and self.process.poll() is None:
+            if not self.watcher:
+                self.process.terminate()
+            try:
+                self.process.wait(3)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        if self.watcher:
+            self.watcher.wait()
+        self.folder.cleanup()
+
+
+class GgufBackend:
+    """Run Qwen's SSD-backed CPU decoder behind EvonInfer admission and tracing."""
+
+    def __init__(self, binary, model, profile, limit):
+        if not os.access(binary, os.X_OK):
+            raise ValueError("Install the EvonWork disk-backed GGUF runtime.")
+        if (
+            limit < paged_model.MIN_BUDGET
+            or profile["slots"] != 1
+            or profile["context"] > paged_model.MAX_CONTEXT
+        ):
+            raise ValueError(
+                "Disk-backed IQ1_S needs a 12 GiB engine budget, one conversation and at most 16,384 context tokens."
+            )
+        self.binary, self.model = binary, model
+        self.context, self.maximum, self.effort = (
+            profile["context"],
+            profile["max_tokens"],
+            profile["effort"],
+        )
+        self.gate = FusedGate(15)
+        self.lock = threading.Lock()
+        self.native = None
+        self.active = False
+        self.memory = {}
+        self.include_resident = True
+        self.worker_starts = self.failures = 0
+
+    def prepare(self, payload):
+        _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
+            payload, self.maximum, self.effort
+        )
+        # The public validator already checked all roles, text and tool schemas.
+        # Preserve OpenAI tool argument strings for llama.cpp's template parser.
+        messages = [
+            {
+                key: value
+                for key, value in message.items()
+                if key
+                in (
+                    "role",
+                    "content",
+                    "tool_calls",
+                    "tool_call_id",
+                    "name",
+                    "reasoning_content",
+                )
+            }
+            for message in payload["messages"]
+        ]
+        if messages[-1]["role"] == "tool" and not any(
+            message["role"] == "system" for message in messages
+        ):
+            messages.insert(0, {"role": "system", "content": DEFAULT_SYSTEM})
+        request = dict(
+            model=config.MODEL,
+            messages=messages,
+            max_tokens=budget,
+            temperature=0,
+            stream=True,
+            stream_options={"include_usage": True},
+            cache_prompt=False,
+            chat_template_kwargs={
+                "reasoning_effort": effort,
+                "enable_thinking": effort != "off",
+            },
+        )
+        if tools:
+            request.update(
+                tools=tools, tool_choice=payload.get("tool_choice", "auto")
+            )
+        if payload.get("response_format"):
+            request["response_format"] = payload["response_format"]
+        worker = self.worker()
+        prompt = worker.json("/apply-template", request)["prompt"]
+        length = len(
+            worker.json(
+                "/tokenize",
+                dict(content=prompt, add_special=True, parse_special=True),
+            )["tokens"]
+        )
+        room = self.context - length
+        if budget > room:
+            if room <= 0 or not payload.get("nanoattention_options", {}).get(
+                "fit_output_to_context"
+            ):
+                raise qwen4_adapter.ContextLengthExceeded(
+                    self.context, length, budget
+                )
+            request["max_tokens"] = room
+        return request, None
+
+    def worker(self):
+        with self.lock:
+            if not self.native or self.native.process.poll() is not None:
+                if self.native:
+                    self.native.close()
+                self.native = Worker(self.binary, self.model, self.context)
+                self.worker_starts += 1
+            worker = self.native
+        worker.ready()
+        return worker
+
+    def stream_plan(self, plan, emit):
+        return plan[0], emit
+
+    def execute(self, plan):
+        request, emit = plan
+        with self.lock:
+            self.active = True
+        try:
+            worker = self.worker()
+            with contextlib.closing(
+                LocalConnection(worker.socket, 300)
+            ) as connection:
+                connection.request(
+                    "POST",
+                    "/v1/chat/completions",
+                    json.dumps(request),
+                    {"Content-Type": "application/json"},
+                )
+                response = connection.getresponse()
+                if response.status != 200:
+                    error = json.loads(response.read(32768)).get("error", {})
+                    raise RequestError(
+                        str(
+                            error.get(
+                                "message", "GGUF worker rejected the request."
+                            )
+                        )[:1000],
+                        response.status,
+                    )
+                return collect(response, emit)
+        except BaseException:
+            self.failures += 1
+            raise
+        finally:
+            with self.lock:
+                self.active = False
+
+    def unload_if_idle(self, graceful=True):
+        with self.lock:
+            if self.active or self.gate.outstanding():
+                return False
+            self._close()
+            return True
+
+    def _close(self):
+        if self.native:
+            self.native.close()
+            self.native = None
+
+    def abort(self):
+        with self.lock:
+            self._close()
+
+    close = abort
+
+
+def collect(response, emit):
+    """Deliver committed text and reconstruct OpenAI's indexed tool calls."""
+    message = {"role": "assistant", "content": ""}
+    calls = {}
+    usage = {}
+    finished = None
+    metrics = {}
+    identifier = created = None
+    for line in response:
+        if not line.startswith(b"data:"):
+            continue
+        data = line[5:].strip()
+        if data == b"[DONE]":
+            if finished is None or identifier is None:
+                break
+            if calls:
+                message["tool_calls"] = [calls[k] for k in sorted(calls)]
+            return dict(
+                id=identifier,
+                created=created,
+                object="chat.completion",
+                model=config.MODEL,
+                choices=[
+                    dict(index=0, message=message, finish_reason=finished)
+                ],
+                usage=usage,
+                nanoattention=metrics,
+            )
+        chunk = json.loads(data)
+        if "error" in chunk:
+            raise RequestError(
+                str(chunk["error"].get("message", "GGUF generation failed."))[
+                    :1000
+                ],
+                502,
+            )
+        identifier, created = chunk["id"], chunk["created"]
+        usage = chunk.get("usage") or usage
+        if timings := chunk.get("timings"):
+            metrics["decode_seconds"] = timings.get("predicted_ms", 0) / 1000
+        for choice in chunk.get("choices", []):
+            delta = choice.get("delta", {})
+            for field in ("content", "reasoning_content"):
+                if value := delta.get(field):
+                    message[field] = message.get(field, "") + value
+                    if emit:
+                        emit(field, value)
+            for part in delta.get("tool_calls", []):
+                call = calls.setdefault(
+                    part["index"],
+                    dict(
+                        type="function",
+                        id="",
+                        function={"name": "", "arguments": ""},
+                    ),
+                )
+                if part.get("id"):
+                    call["id"] = part["id"]
+                for key in ("name", "arguments"):
+                    call["function"][key] += (
+                        part.get("function", {}).get(key) or ""
+                    )
+            finished = choice.get("finish_reason") or finished
+    raise RequestError(
+        "The GGUF worker closed before the generation finished.", 502
+    )

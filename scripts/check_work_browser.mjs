@@ -1,7 +1,9 @@
 // Exercise the seven registered Work tools against a disposable loopback form.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -13,6 +15,50 @@ const plugin = path.resolve(
   'node/node_modules/@evoninfer/work-browser/index.js',
 );
 const { apply } = await import(pathToFileURL(plugin));
+if (!process.argv.includes('--legacy')) {
+  for (const profile of [
+    'dsh-base/cordis.patch.yml',
+    'dsh-web-app/presets/standard.patch.yml',
+    'dsh-web-app/presets/ptc.patch.yml',
+    'dsh-web-app/presets/cordis.patch.yml',
+  ]) {
+    const config = path.resolve(
+      harness,
+      'node/node_modules/@deepseek-ai',
+      profile,
+    );
+    assert.match(
+      await readFile(config, 'utf8'),
+      /id: tool-web\s+name: '@deepseek-ai\/dsh-tool-web'\s+config:\s+fetch: false\s/,
+      'URL visits must follow Work site approval in ' + profile,
+    );
+  }
+  const { initializeWorkPlugins } = await import(
+    pathToFileURL(
+      path.resolve(
+        harness,
+        'node/node_modules/@deepseek-ai/dsh-app-boot/lib/work-profile.js',
+      ),
+    )
+  );
+  const existing = { dsh: { profile: { bundles: ['custom-plugin'] } } };
+  const upgraded = initializeWorkPlugins(existing, true, true);
+  assert.deepEqual(
+    new Set(upgraded.dsh.profile.bundles),
+    new Set([
+      'custom-plugin',
+      '@evoninfer/work-browser',
+      '@deepseek-ai/dsh-cua-bundle',
+    ]),
+  );
+  upgraded.dsh.profile.bundles = ['custom-plugin'];
+  assert.equal(initializeWorkPlugins(upgraded, true, true), upgraded);
+  const onOlderMacOS = initializeWorkPlugins(existing, false, true);
+  const afterOSUpgrade = initializeWorkPlugins(onOlderMacOS, true, true);
+  assert.ok(
+    afterOSUpgrade.dsh.profile.bundles.includes('@evoninfer/work-browser'),
+  );
+}
 const marker = randomUUID();
 let foreignLoads = 0;
 const other = createServer((_req, response) => {
@@ -54,11 +100,18 @@ let grant = false;
 let prompts = 0;
 let dispose;
 apply({
+  on: () => {},
+  agentPresets: { composedPreset: (ctx) => ctx },
   effect: (setup) => {
     dispose = setup();
   },
   tools: {
-    register(tool) {
+    register(tool, scope) {
+      if (scope) {
+        for (const preset of ['standard', 'evon-essentials', 'ptc'])
+          assert.equal(scope.when({ agent: { ctx: preset } }), true);
+        assert.equal(scope.when({ agent: { ctx: 'chat-only' } }), false);
+      }
       tools.set(tool.name, tool);
     },
   },
@@ -163,6 +216,29 @@ try {
     assert.ok(approved.includes('Second test site'));
     assert.equal(prompts, 5);
     await invoke('browser_close', {});
+    if (!process.argv.includes('--legacy')) {
+      const directory = await mkdtemp(path.join(tmpdir(), 'evon-site-check-'));
+      const oldPolicy = process.env.EVONWORK_SITE_POLICY;
+      try {
+        const policy = path.join(directory, 'sites.json');
+        process.env.EVONWORK_SITE_POLICY = policy;
+        await writeFile(
+          policy,
+          JSON.stringify({ revision: '1', sites: [url] }),
+        );
+        grant = false;
+        await invoke('browser_open', { url });
+        assert.equal(prompts, 5);
+        await writeFile(policy, JSON.stringify({ revision: '2', sites: [] }));
+        await assert.rejects(invoke('browser_read', {}), /not approved/);
+        assert.equal(prompts, 6);
+        await invoke('browser_close', {});
+      } finally {
+        if (oldPolicy === undefined) delete process.env.EVONWORK_SITE_POLICY;
+        else process.env.EVONWORK_SITE_POLICY = oldPolicy;
+        await rm(directory, { recursive: true, force: true });
+      }
+    }
   }
   if (process.argv.includes('--measure')) {
     process.stdout.write(

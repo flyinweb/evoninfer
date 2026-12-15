@@ -20,7 +20,7 @@ from evoninfer.connection import Connection
 from evoninfer.studio import StudioServer
 
 
-def check_conversation(agent, editor, scenario, receipt):
+def check_conversation(agent, editor, scenario, receipt, *, turn_timeout_s=180):
     """Read each answer from its own assistant turn and wait for completion."""
     if scenario == "chat":
         agent.get_by_title("Choose the agent preset for your new task").click()
@@ -60,10 +60,12 @@ def check_conversation(agent, editor, scenario, receipt):
             )
             .last
         )
-        answer.wait_for(timeout=180_000)
+        answer.wait_for(timeout=turn_timeout_s * 1000)
         agent.locator(
             f'[data-turn-tail="{number}"][data-actions-reveal]'
-        ).wait_for()
+        ).wait_for(
+            timeout=max(1, (turn_timeout_s - time.monotonic() + start) * 1000)
+        )
         turns.append(
             {
                 "turn": number,

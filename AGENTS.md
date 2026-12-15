@@ -46,3 +46,27 @@ independent reviewed crossover ledgers. Compare each development and holdout
 cohort to both the frozen EvonInfer control and its fresh matched control.
 All 64 candidate tickets must pass and P95 must stay within both controls.
 The broad workload gate and signed-artifact checks apply separately.
+
+For the 16 GB Mac profile, report total physical memory, the engine cap,
+the macOS reserve and SSD storage separately. Run the two pinned IQ1_S shards
+through `scripts/qualify_paged_model.py`. Preserve the streamed answer, graded
+tool result and peak resident memory. Identify physical Macs, virtual Macs and
+larger hosts running under a cap in each report.
+
+Qualify built-in Browser use and Computer use from a regular Work conversation.
+Exercise first-use consent and website revocation. Record an actual native tool
+call and the signed helper's macOS permission state.
+From 0.5.0, use the shipping Work permissions UI to add a disposable site,
+read its fresh reference, remove it and reject the next visit. The site must
+receive zero requests after removal. Verify one Calculator selection through
+Computer use and record its exact refusal. Distinguish a locked session from
+a user declining the app prompt. Show both signed captures on the homepage.
+Verify browser consent, one submission, a visible private receipt and
+revocation in both 8K Workspace essentials and 64K Standard with DFlash2.
+Check that both visits used browser_open, with zero requests before approval
+or after refusal. A direct HTTP fetch cannot satisfy browser qualification.
+
+Signed Mac distributions must compile the portable worker and inferd library
+from the release checkout and verify both staged binaries before signing.
+Run the signed first-edit checks with the optional Agent throughput profile.
+Reject unknown token sources even when the answer and acceptance count match.

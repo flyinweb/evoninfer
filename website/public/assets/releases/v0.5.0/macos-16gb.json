@@ -1,0 +1,489 @@
+{
+  "protocol": "whole-system-macos-usability-v1",
+  "tag": "v0.5.0",
+  "source": "21017f67a12103f82f99dfbdd06aa1be336f802e",
+  "image_sha256": "c5296b580f8b0be7c8add064903cae158751418840083a9c1c1a7d6529a16856",
+  "qa_source": "5ee4ceb89e35f1235c53b26f14a02f03ac2dfb3c",
+  "virtualization": {
+    "provider": "Apple Virtualization.framework",
+    "launcher": "Tart 2.43.0",
+    "host": {
+      "chip": "Apple M2 Max",
+      "os": "macOS 26.6.2",
+      "arch": "arm64",
+      "cpu_cores": 12,
+      "gpu_cores": 38,
+      "ram_bytes": 103079215104
+    },
+    "guest_memory_bytes": 17179869184,
+    "guest_cpu_cores": 6,
+    "network": "Host-only; both pinned GGUF shards were present on a guest APFS disk."
+  },
+  "setup": {
+    "host": {
+      "chip": "Apple M2 Max (Virtual)",
+      "os": "macOS 15.7.7",
+      "arch": "arm64",
+      "cpu_cores": 6,
+      "gpu_cores": null,
+      "ram_bytes": 17179869184
+    },
+    "recommended": "GGUF UD-IQ1_S",
+    "variant": "GGUF UD-IQ1_S",
+    "engine_limit_bytes": 12884901888,
+    "available_to_system": 4294967296,
+    "disk_weight_bytes": 21272334624,
+    "paged_reader": true,
+    "blocks": [],
+    "context": 16384,
+    "slots": 1
+  },
+  "wizard": {
+    "host": {
+      "chip": "Apple M2 Max (Virtual)",
+      "os": "macOS 15.7.7",
+      "arch": "arm64",
+      "cpu_cores": 6,
+      "gpu_cores": null,
+      "ram_bytes": 17179869184
+    },
+    "passed": true,
+    "stage": "Engine ready",
+    "used_recommended_profile": true,
+    "model_download_bytes": 0,
+    "elapsed_seconds": 50.33,
+    "result": {
+      "text": "42",
+      "agent": "Verified tool, status and receipt",
+      "tool_requests": 2,
+      "ttft_ms": 5899,
+      "peak_bytes": 10819829760,
+      "profile": {
+        "port": 49152,
+        "context": 16384,
+        "max_tokens": 4096,
+        "slots": 1,
+        "effort": "low",
+        "hot_mib": 0,
+        "disk_mib": 12288,
+        "prefix_first_tokens": 2048,
+        "metal_limit_mib": 0,
+        "total_mib": 0,
+        "idle_seconds": 900,
+        "dflash": false,
+        "agent_profile": "default",
+        "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S"
+      }
+    }
+  },
+  "qualification": {
+    "measured_at": "2026-12-14T12:09:56.934107+00:00",
+    "host": {
+      "chip": "Apple M2 Max (Virtual)",
+      "os": "macOS 15.7.7",
+      "arch": "arm64",
+      "cpu_cores": 6,
+      "gpu_cores": null,
+      "ram_bytes": 17179869184
+    },
+    "model_identifier": "VirtualMac2,1",
+    "os_build": "24G720",
+    "virtual_mac": true,
+    "physical_16gb": false,
+    "model_revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+    "files": [
+      {
+        "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+        "size": 9752076384,
+        "digest": "sha256:4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+      },
+      {
+        "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+        "size": 11520258240,
+        "digest": "sha256:419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "variant": "GGUF UD-IQ1_S",
+    "reader": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+    "context": 16384,
+    "slots": 1,
+    "budget_bytes": 12884901888,
+    "system_before": {
+      "sampled_at": 1797250197754,
+      "pressure": "Normal",
+      "swap_used_bytes": 0,
+      "compressed_bytes": 47153152,
+      "wired_bytes": 843481088
+    },
+    "result": {
+      "text": "42",
+      "ttft_ms": 6039,
+      "agent": "Verified tool, status and receipt",
+      "tool_requests": 2,
+      "peak_bytes": 10851418112,
+      "worker_pid": 761,
+      "profile": {
+        "port": 49368,
+        "context": 16384,
+        "max_tokens": 4096,
+        "slots": 1,
+        "effort": "low",
+        "hot_mib": 0,
+        "disk_mib": 12288,
+        "prefix_first_tokens": 2048,
+        "metal_limit_mib": 0,
+        "total_mib": 12288,
+        "idle_seconds": 900,
+        "dflash": false,
+        "agent_profile": "default",
+        "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S"
+      },
+      "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+      "archive_hits": null
+    },
+    "memory": {
+      "limit_bytes": 12884901888,
+      "accounted_bytes": 10851418112,
+      "peak_bytes": 10851418112,
+      "peak_resident_bytes": 10851418112,
+      "peak_footprint_bytes": 864662272,
+      "blocked": false,
+      "last_unload": null,
+      "idle_seconds": 900
+    },
+    "system_after": {
+      "sampled_at": 1797250229109,
+      "pressure": "Normal",
+      "swap_used_bytes": 0,
+      "compressed_bytes": 47153152,
+      "wired_bytes": 833339392
+    },
+    "passed": true,
+    "work": {
+      "peak_resident_bytes": 10929094656,
+      "engine_limit_bytes": 12884901888,
+      "turn_seconds": [
+        138.01,
+        270.5
+      ],
+      "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
+      "work_renderer": "chromium",
+      "renderer_version": "159.0.8154.6",
+      "browser_reports_online": false,
+      "context": 16384,
+      "maximum_output": 4096,
+      "dflash": false,
+      "preset": "Workspace essentials",
+      "answered_greeting": true,
+      "verified_workspace_file": true,
+      "calls": [
+        {
+          "status": 200,
+          "input_tokens": 2519,
+          "output_tokens": 305,
+          "finish": "stop",
+          "tool_count": 7
+        },
+        {
+          "status": 200,
+          "input_tokens": 2859,
+          "output_tokens": 52,
+          "finish": "tool_calls",
+          "tool_count": 7
+        },
+        {
+          "status": 200,
+          "input_tokens": 3003,
+          "output_tokens": 117,
+          "finish": "stop",
+          "tool_count": 7
+        }
+      ],
+      "system_before": {
+        "sampled_at": 1797250229992,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47153152
+      },
+      "system_after": {
+        "sampled_at": 1797250645396,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 90193920
+      }
+    }
+  },
+  "system_samples": {
+    "interval_seconds": 15,
+    "scope": "From the start of the independent model and Work qualification, after the setup wizard closed.",
+    "pressure_samples": {
+      "Normal": 31
+    },
+    "maximum_swap_used_bytes": 0,
+    "samples": [
+      {
+        "sampled_at": 1797250184661,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47185920,
+        "wired_bytes": 849100800
+      },
+      {
+        "sampled_at": 1797250199725,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47153152,
+        "wired_bytes": 845217792
+      },
+      {
+        "sampled_at": 1797250214744,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47153152,
+        "wired_bytes": 835534848
+      },
+      {
+        "sampled_at": 1797250229879,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47153152,
+        "wired_bytes": 821985280
+      },
+      {
+        "sampled_at": 1797250244914,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47071232,
+        "wired_bytes": 884064256
+      },
+      {
+        "sampled_at": 1797250259997,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47071232,
+        "wired_bytes": 873480192
+      },
+      {
+        "sampled_at": 1797250275071,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 47071232,
+        "wired_bytes": 850083840
+      },
+      {
+        "sampled_at": 1797250290126,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 52166656,
+        "wired_bytes": 837632000
+      },
+      {
+        "sampled_at": 1797250305191,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 56967168,
+        "wired_bytes": 832536576
+      },
+      {
+        "sampled_at": 1797250320233,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 71106560,
+        "wired_bytes": 837943296
+      },
+      {
+        "sampled_at": 1797250335271,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 81477632,
+        "wired_bytes": 830881792
+      },
+      {
+        "sampled_at": 1797250350363,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 90914816,
+        "wired_bytes": 821854208
+      },
+      {
+        "sampled_at": 1797250365443,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 91521024,
+        "wired_bytes": 821248000
+      },
+      {
+        "sampled_at": 1797250380484,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 89260032,
+        "wired_bytes": 828014592
+      },
+      {
+        "sampled_at": 1797250395540,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 89243648,
+        "wired_bytes": 820707328
+      },
+      {
+        "sampled_at": 1797250410635,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 88784896,
+        "wired_bytes": 820199424
+      },
+      {
+        "sampled_at": 1797250425723,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 88719360,
+        "wired_bytes": 820199424
+      },
+      {
+        "sampled_at": 1797250440807,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 127434752,
+        "wired_bytes": 851918848
+      },
+      {
+        "sampled_at": 1797250455922,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 139722752,
+        "wired_bytes": 903659520
+      },
+      {
+        "sampled_at": 1797250471039,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 150765568,
+        "wired_bytes": 951762944
+      },
+      {
+        "sampled_at": 1797250486159,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 153370624,
+        "wired_bytes": 994525184
+      },
+      {
+        "sampled_at": 1797250501193,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 193413120,
+        "wired_bytes": 1026719744
+      },
+      {
+        "sampled_at": 1797250516285,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 198066176,
+        "wired_bytes": 1016709120
+      },
+      {
+        "sampled_at": 1797250531428,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 198033408,
+        "wired_bytes": 1016168448
+      },
+      {
+        "sampled_at": 1797250546487,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 197722112,
+        "wired_bytes": 1015169024
+      },
+      {
+        "sampled_at": 1797250561526,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 197689344,
+        "wired_bytes": 1015087104
+      },
+      {
+        "sampled_at": 1797250576599,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 197640192,
+        "wired_bytes": 1015054336
+      },
+      {
+        "sampled_at": 1797250591653,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 197541888,
+        "wired_bytes": 1015103488
+      },
+      {
+        "sampled_at": 1797250606814,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 197410816,
+        "wired_bytes": 1015431168
+      },
+      {
+        "sampled_at": 1797250621918,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 196984832,
+        "wired_bytes": 1015201792
+      },
+      {
+        "sampled_at": 1797250636964,
+        "ram_bytes": 17179869184,
+        "pressure": "Normal",
+        "swap_used_bytes": 0,
+        "compressed_bytes": 196968448,
+        "wired_bytes": 1015365632
+      }
+    ]
+  },
+  "ui_verification": {
+    "model_setup": "Playwright Chromium, Chrome for Testing headless shell 159.0.8154.6",
+    "work": "Playwright Chromium, Chrome for Testing headless shell 159.0.8154.6",
+    "prior_candidate": {
+      "source": "71ef50afd1b22ea9d14ea060586253f1ed67cfa9",
+      "image_sha256": "74edb2def47b880f108c7019cf49e2b8ff09e6ec33d4262b9cdb61c0afcefbf9",
+      "driver": "Chrome for Testing headless shell 159.0.8154.6",
+      "passed": false,
+      "stage": "Open workspace",
+      "observed": "The Work shell appeared, but its preview notice and selected workspace did not. The test expired before a model call.",
+      "engine_setup_and_graded_api_check_passed": true
+    }
+  }
+}

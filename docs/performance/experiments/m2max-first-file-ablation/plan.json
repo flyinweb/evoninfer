@@ -1,0 +1,40 @@
+{
+  "origin": "prospective",
+  "workload": "m2max-first-file-ablation-v1",
+  "baseline": "Use the ordinary first-tool one-row verification policy on the current throughput worker. Prior paired evidence recorded 17.68% less elapsed time after a combined change on one file edit.",
+  "change": "Compare that control with (a) explicit verify_cap=0, lookup_width=0 for ordinary DFlash2 including its history copy and (b) the automatic 16-row indexed span route under the same uncapped verification policy.",
+  "hypothesis": "Lifting the one-row cap may account for the improvement previously seen on longer replies. A short extraction may still favor a one-row response. The additional span index must earn its place against ordinary DFlash2.",
+  "metric": "Within each task sum wall seconds from preparation through the streamed reply, count faster paired calls and compare worst latency. Record exact text grades, prompt and reply fingerprints, token counts, prefix reuse and native phase counters. Retain the first complete cycle as warmup.",
+  "controls": "Use the same verified Q4 and DFlash2 checkpoints, throughput flags, fresh identities, shared SIMD kernel, one 16,384-context slot, 112-token output bound, greedy reasoning off and tracing off. Replay the first read_file result with a tax-rate edit, variable rename and short rate extraction. Freeze all messages, expected outputs and exact stream reconstruction in the driver. After warmup exercise all six permutations of three arms for each case in a single new process. Record every call and failure.",
+  "decision_rule": "Require matching input and output hashes, output lengths and exact grades for all measured calls of the task. For each comparison require at least four of six faster pairs, at least 5% lower pooled elapsed time and a worst call within 10% of its control. Select the ordinary draft for file edits if it passes both edit cases against one-row verification. Prefer the index only when it passes both edits against one-row and ordinary draft with accepted lookups. Keep short answers on the original policy unless the selected route also passes extraction. If the selected route needs a task signal, limit automatic selection to explicit edit requests following a file read. Other use remains opt-in. This diagnostic covers only the frozen inputs on the source build.",
+  "inputs": {
+    "driver": "scripts/measure_m2_code_spans.py",
+    "worker": ".build/native/bin/nano",
+    "fusion": ".build/fusion/release/libnano_inferd_core.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "preset": "src/evoninfer/data/qwen4.json",
+    "model_verification": "scripts/measure_m2_shard_layout.py",
+    "router": "src/evoninfer/engine/proposals.py",
+    "backend": "src/evoninfer/engine/backend.py",
+    "lookup": "native/nanoattention/src/mega/dflash2.zig",
+    "acceptance": "native/nanoattention/src/mega/dflash2.metal",
+    "dependencies": "uv.lock",
+    "previous": "docs/performance/experiments/m2max-code-span-routing/attempts/20261215T102315Z-79757870/cases.json"
+  },
+  "retain_inputs": [
+    "worker",
+    "fusion"
+  ],
+  "command": [
+    "uv",
+    "run",
+    "--locked",
+    "--extra",
+    "inference",
+    "python",
+    "scripts/measure_m2_code_spans.py",
+    "--file-ablation",
+    "--output",
+    "{output}"
+  ]
+}

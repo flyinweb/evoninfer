@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 from pathlib import Path, PurePosixPath
 
+from configure_work_harness import configure
 from desktop_download import verified_download
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +96,7 @@ def bundle(cache, harness):
     signed_helper(modules)
     plugin = modules / "@evoninfer/work-browser"
     shutil.copytree(ROOT / "desktop/work-browser", plugin)
+    configure(modules)
     native = verified_download(
         cache,
         f"lightpanda-{LIGHTPANDA_VERSION}-arm64",
