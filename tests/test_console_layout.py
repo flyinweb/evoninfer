@@ -48,6 +48,108 @@ def launch(pw, engine):
     return browser.launch()
 
 
+@pytest.mark.parametrize("engine,width", [("webkit", 375), ("chromium", 1280)])
+def test_live_request_paths_and_idle_state(system, engine, width):
+    system.store.record(
+        "traces",
+        {
+            "id": "req_" + "a" * 32,
+            "time": 1700000000000,
+            "route": "/v1/chat/completions",
+            "status": 200,
+            "total_ms": 2300,
+            "output_tokens": 7,
+            "token_path": "TDDTHLC",
+            "expert_path": [None] * 6 + [list(range(8))],
+            "spans": [{"phase": "decode", "start_ms": 30, "end_ms": 2280}],
+            "native": {"speculative_proposed": 7, "speculative_accepted": 5},
+        },
+    )
+    items = [
+        dict(
+            id="req_" + str(i) * 32,
+            phase="queue",
+            elapsed_ms=2000 - i * 120,
+            queue_ms=None,
+            slot=None,
+            committed=None,
+            token_path="",
+        )
+        for i in range(1, 5)
+    ]
+    items[0].update(
+        phase="inference",
+        slot=0,
+        queue_ms=12,
+        committed=72,
+        token_path="TDDDTLLL" * 8,
+        expert_path=[None] * 62 + [list(range(248, 256)), None],
+    )
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(
+            viewport={"width": width, "height": 900},
+            color_scheme="dark" if width > 760 else "light",
+        )
+        try:
+            page.route(
+                "**/api/activity", lambda r: r.fulfill(json={"items": items})
+            )
+            open_page(page, system, "traces", width)
+            page.get_by_role("button", name="Live", exact=True).click()
+            active = page.locator("#live-requests")
+            expect(active.locator(".flight-row")).to_have_count(4)
+            expect(active.get_by_text("Queue", exact=True)).to_have_count(3)
+            expect(active.locator(".token-strip i")).to_have_count(64)
+            expect(active.locator(".token-strip i").first).to_have_attribute(
+                "title", "Token 9 · Target"
+            )
+            expect(active.locator(".expert-row")).to_contain_text(
+                "Token 71 · Final-layer experts"
+            )
+            expect(active.locator(".expert-row code")).to_have_text(
+                "248 249 250 251 252 253 254 255"
+            )
+            expect(page.locator("#recent-paths")).to_contain_text(
+                "5 / 7 proposals accepted"
+            )
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            assert page.locator(".flight-row").evaluate_all(
+                "rows => rows.every(r => r.scrollWidth <= r.clientWidth + 1)"
+            )
+            capture(page, f"{engine}-activity-{width}")
+            system.store.record(
+                "traces",
+                {
+                    "id": items[0]["id"],
+                    "time": 1700000005000,
+                    "route": "/v1/responses",
+                    "status": 200,
+                    "total_ms": 2100,
+                    "output_tokens": 72,
+                    "token_path": items[0]["token_path"],
+                },
+            )
+            items.clear()
+            expect(active).to_contain_text("No active traces")
+            expect(page.locator("#recent-paths")).to_contain_text(
+                "72 output tokens", timeout=2500
+            )
+            page.locator("#recent-paths button", has_text="aaaaaaaa").click()
+            page.locator(".expert-list summary").click()
+            expect(page.locator(".expert-list .expert-row")).to_contain_text(
+                "Token 7 · History"
+            )
+            page.keyboard.press("Escape")
+            page.get_by_role("button", name="Swimlanes", exact=True).click()
+            expect(page.locator(".swimlane")).to_be_visible()
+            expect(active).to_have_count(0)
+        finally:
+            browser.close()
+
+
 @pytest.mark.parametrize("engine", ["webkit", "chromium"])
 @pytest.mark.parametrize(
     "width", [1280, REPORTED_SETUP_WIDTH, 1024, 800, 390, 320]

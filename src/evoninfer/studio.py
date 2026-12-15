@@ -499,6 +499,8 @@ class StudioHandler(Handler):
             candidate.request("/v1/models")
             conn.configure(url, token)
             return {"url": conn.credentials()[0]}
+        if method == "GET" and route == "/api/activity":
+            return conn.request("/nano/activity")
         if method == "GET" and route == "/api/traces":
             return conn.request("/nano/traces")
         if method == "GET" and re.fullmatch(

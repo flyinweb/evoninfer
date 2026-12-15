@@ -6,7 +6,11 @@ import time
 
 from evoninfer import telemetry
 from evoninfer.engine import json_output
-from evoninfer.engine.proposals import edit_proposal, request_proposal
+from evoninfer.engine.proposals import (
+    code_lookup,
+    edit_proposal,
+    request_proposal,
+)
 from evoninfer.engine.text_stream import CommittedText
 from evoninfer.vendor import qwen4_adapter
 from evoninfer.vendor import qwen4_tool_protocol as protocol
@@ -21,7 +25,14 @@ class LoggedSession(qwen4_adapter.NativeSession):
 
     def request(self, payload, *, on_token=None):
         try:
-            result = super().request(payload, on_token=on_token)
+            measurement = telemetry.ACTIVE.get() if on_token else None
+            if measurement and "route_probe" not in payload:
+                payload = dict(payload, route_probe=True)
+            result = super().request(
+                payload,
+                on_token=on_token,
+                on_source=measurement.committed if measurement else None,
+            )
             telemetry.native_phases(result)
             return result
         except Exception as exc:
@@ -76,6 +87,12 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
         request_proposals = (
             proposals_enabled and json_output.greedy_tool_document(payload)
         )
+        lookup = (
+            proposals_enabled
+            and "--draft" in self.command
+            and not request_proposals
+            and code_lookup(payload)
+        )
         if (
             self.use_draft
             and isinstance(payload, dict)
@@ -117,6 +134,7 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                     not recurring
                     and os.environ.get("NANO_DFLASH_FIRST_TOOL_EXACT") == "1"
                     and not request_proposals
+                    and not lookup
                     and "verify_cap" not in options
                     and not options.get("lookup_width")
                 ):
@@ -218,6 +236,10 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             else:
                 options.pop("hint_width")
             plan["decode_options"] = options
+        if lookup and not (plan["decode_options"].keys() - {"route_probe"}):
+            # A verified history edit takes priority. The native engine falls
+            # back to DFlash2 on each round without a reusable span.
+            plan["decode_options"]["lookup_width"] = 16
         if (
             phase
             and plan["thinking_prefilled"]
@@ -274,6 +296,7 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             if measurement is None:
                 first = super().execute(retry)
             else:
+                measurement.progress = None
                 with measurement.span("recovery"):
                     first = super().execute(retry)
             first["nanoattention"].update(

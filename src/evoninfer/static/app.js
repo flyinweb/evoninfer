@@ -3,6 +3,7 @@ import * as v from './views.js';
 import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
 import { usage } from './usage.js';
+import { activeRequests, recentPaths } from './timeline.js';
 import * as pg from './playground.js';
 import * as onboarding from './setup.js';
 import { setTone } from './signal.js';
@@ -47,7 +48,10 @@ const s = {
   usageDays: 7,
   usage: null,
   traceMode:
-    localStorage.getItem('evoninfer-trace-view') === 'lanes' ? 'lanes' : 'list',
+    ['lanes', 'live'].find(
+      (mode) => mode === localStorage.getItem('evoninfer-trace-view'),
+    ) || 'list',
+  activity: null,
   dirty: false,
 };
 let serial = 0,
@@ -127,6 +131,10 @@ function render() {
   const [side, top] = v.navigation(s);
   document.getElementById('sidebar').innerHTML = String(side);
   document.getElementById('topbar').innerHTML = String(top);
+  if (s.page !== 'traces' || s.traceMode !== 'live') {
+    clearTimeout(activityTimer);
+    s.activity = null;
+  }
   if (inBot) {
     paintBot(s, api, bindLens);
     bindLens();
@@ -134,6 +142,7 @@ function render() {
     return;
   }
   main.innerHTML = String(pages[s.page](s));
+  if (s.page === 'traces' && s.traceMode === 'live') scheduleActivity();
   bindLens();
   if (s.page === 'playground') {
     pg.restoreScroll(s.play);
@@ -145,6 +154,61 @@ function render() {
       ? 'Workspace'
       : v.groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)[1]) +
     ' · EvonWork';
+}
+let activityTimer,
+  pollingActivity = false;
+function viewingActivity() {
+  return (
+    s.page === 'traces' &&
+    s.traceMode === 'live' &&
+    !document.hidden &&
+    s.d.online &&
+    !s.d.external
+  );
+}
+function scheduleActivity(delay = 0) {
+  clearTimeout(activityTimer);
+  if (viewingActivity() && !pollingActivity)
+    activityTimer = setTimeout(refreshActivity, delay);
+}
+document.addEventListener('visibilitychange', () => scheduleActivity());
+function paintRecentPaths() {
+  const recent = document.getElementById('recent-paths');
+  if (recent && !recent.contains(document.activeElement))
+    recent.innerHTML = String(recentPaths(s.traces));
+}
+async function refreshActivity() {
+  if (!viewingActivity()) return;
+  const endpoint = s.ws.url;
+  pollingActivity = true;
+  try {
+    const result = await api('activity');
+    if (!viewingActivity() || endpoint !== s.ws.url) return;
+    const active = new Set(result.items.map((item) => item.id));
+    const finished = s.activity?.items?.some((item) => !active.has(item.id));
+    s.activity = result;
+    // Move completed calls into history at the next live tick. The regular
+    // console sync also picks up calls that finish between two snapshots.
+    if (finished) {
+      const history = await api('traces').catch(() => null);
+      if (history && viewingActivity() && s.activity === result) {
+        s.traces = history.items;
+        paintRecentPaths();
+      }
+    }
+  } catch {
+    if (viewingActivity() && endpoint === s.ws.url)
+      s.activity = {
+        error:
+          'Live activity unavailable. Check the server version and owner key.',
+      };
+  } finally {
+    pollingActivity = false;
+    const target = document.getElementById('live-requests');
+    if (target && viewingActivity() && endpoint === s.ws.url)
+      target.innerHTML = String(activeRequests(s.activity, s.d.tracing));
+    scheduleActivity(s.activity?.error ? 5000 : 500);
+  }
 }
 async function sync(foreground = true) {
   const seq = ++serial;
@@ -169,6 +233,8 @@ async function sync(foreground = true) {
   if (first && !s.deepLink)
     s.page = settings.mode === 'server' ? s.serverPage : 'bot';
   const onlineChanged = s.d.online !== d.online;
+  if (changedConnection || onlineChanged || s.d.external !== d.external)
+    s.activity = null;
   if (saved) {
     s.play.controller?.abort();
     s.play = pg.restoreConversation(saved);
@@ -188,6 +254,9 @@ async function sync(foreground = true) {
   }
   if (
     foreground ||
+    (s.page === 'traces' &&
+      s.traceMode === 'live' &&
+      (changedConnection || onlineChanged)) ||
     (s.page === 'playground' && (changedConnection || onlineChanged)) ||
     (!modal.open &&
       ['overview', 'hardware', 'runs', 'traces'].includes(s.page) &&
@@ -195,6 +264,7 @@ async function sync(foreground = true) {
         !main.contains(document.activeElement)))
   )
     render();
+  else if (viewingActivity()) paintRecentPaths();
   if (!foreground) {
     const bar = document.getElementById('server-quick');
     if (bar) {

@@ -6,6 +6,7 @@ import os
 import threading
 from collections import OrderedDict
 
+from evoninfer import telemetry
 from evoninfer.engine import json_output
 
 
@@ -251,6 +252,9 @@ class ConversationPool:
 
     def execute(self, request):
         index, plan = request
+        measurement = telemetry.ACTIVE.get()
+        if measurement is not None:
+            measurement.slot = index
         slot = self.slots[index]
         result = slot.execute(plan)
         if result["choices"][0]["message"].get("tool_calls"):

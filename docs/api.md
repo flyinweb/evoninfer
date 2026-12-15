@@ -16,6 +16,7 @@ curl -fsS http://127.0.0.1:18767/v1/models -H "Authorization: Bearer $EVONINFER_
 | POST | `/v1/chat/completions` | Text, text tools, greedy decoding, JSON or SSE, optional final usage chunk |
 | POST | `/v1/responses` | Stateless text input, replayed messages, function calls and function outputs, JSON or typed SSE |
 | GET | `/evoninfer/diagnostics` | Inference-host hardware and the latest native counters |
+| GET | `/evoninfer/activity` | Owner-only snapshot of in-flight Chat and Responses requests with recording enabled |
 | GET, DELETE | `/evoninfer/traces` | Recent 100 records in a bounded journal, or clear server-side history |
 | GET | `/evoninfer/traces/{id}` | One redacted measurement |
 | PUT | `/evoninfer/tracing` | JSON object `{"enabled": true}` or `false` |
@@ -42,6 +43,8 @@ for part in stream:
 
 The engine streams target-committed text during decode. Chat delivers content and reasoning in separate fields. Responses delivers typed text deltas. The final event reconciles the transmitted prefix with the completed answer. Tool arguments and validated JSON are published after parsing. Heartbeat comments keep idle connections alive during prefill. `first_event_ms` measures the first generated payload written to the connection, with a terminal frame as the fallback for an empty answer.
 
+With DFlash2 and `--agent-profile throughput`, greedy requests ending in multiline fenced code, a diff hunk or a file-read observation can propose repeated spans from the last 8,192 confirmed tokens. The worker builds a 24 KiB index for that request and checks every proposed continuation against the target. The automatic route uses up to 16 verification rows including the anchor. Existing edit hints take precedence. Set `nanoattention_options.lookup_width` to `0` in Chat to disable span lookup, or choose a width from 3 to 32. `native.lookup_rounds` and `native.lookup_accepted` report actual use.
+
 Install [Pi](https://github.com/earendil-works/pi) and run `uv run --locked evoninfer pi -- --thinking off`. This uses the installed binary, writes a private provider profile under `EVONINFER_HOME/pi` and leaves existing Pi settings intact. The client's tool permissions are controlled by Pi. The live verification script restricts the tool set to `read` and checks a randomly generated file receipt.
 
 ## JSON delivery
@@ -57,6 +60,10 @@ The owner can read `GET /evoninfer/usage/{days}` with `1`, `7`, or `30` UTC cale
 Select **Request traces → Swimlanes** for overlapping calls on a shared wall clock. A request's detail uses its own monotonic clock. New native builds provide measured prefill and decode boundaries. Older records retain their aggregate fields. The guarded management endpoints expose `POST /evoninfer/unload` for a quiescent worker and `PUT /evoninfer/credential` for local API key rotation. The latter requires the active bearer key.
 
 Read `X-Request-ID` and `X-Evoninfer-Trace` from response headers. Recording defaults to off. Send `X-Evoninfer-Trace: on` or `off` to override the server setting for one request. An authorized failed data-plane request also records its final status when enabled. Management polling and unauthenticated traffic do not allocate trace rows. A record is visible after the handler finishes.
+
+Open **Server → Request traces → Live** to follow recorded requests. The visible view polls `/evoninfer/activity` every 500 ms. Each item has a request ID, phase, elapsed time, completed queue wait and assigned slot when available. Several clients can wait for the same Metal worker. The **Inference** phase includes prefill. A short call can finish between polls and still appear in the trace history.
+
+For native streams, `committed` counts output tokens excluding EOS. `token_path` keeps the last 64 sources in order. `T` marks a target token, `D` a DFlash2 prediction, `L` an indexed span, `C` a history copy, `H` a request hint, `F` a forced thinking boundary and `?` an unknown source. The optional `expert_path` aligns with these marks. Each available row holds the eight experts used to process that token in the target's final MoE layer. Missing observations are `null`. Chat callers can set `nanoattention_options.route_probe` to `false` to skip expert capture. Buffered generation can report timings alone. Completed traces keep the paths only when the count agrees with output usage. These paths exclude prompt text, output text and token IDs.
 
 | Field | Meaning |
 | --- | --- |

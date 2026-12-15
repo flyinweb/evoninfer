@@ -25,6 +25,17 @@ json_repair tool_repair json_fence_removed native_attempts numerical_retries fai
 
 ACTIVE = contextvars.ContextVar("evoninfer_measurement", default=None)
 
+# Store provenance only. Never retain the token ID or text, even in memory.
+TOKEN_SOURCES = {
+    "target": "T",
+    "draft": "D",
+    "lookup": "L",
+    "hint": "H",
+    "history": "C",
+    "forced": "F",
+}
+PATH_LIMIT = 64
+
 
 def clock():
     """Use the same Darwin monotonic clock as the native timer."""
@@ -59,6 +70,50 @@ class Measurement:
             "native": {},
         }
         self.enabled = False
+        self.phase = "receiving"
+        self.slot = None
+        self.progress = None
+
+    def committed(self, source, experts=None):
+        """Publish the count and both aligned paths as one immutable snapshot."""
+        count, path, routes = self.progress or (0, "", ())
+        code = (
+            TOKEN_SOURCES.get(source, "?") if isinstance(source, str) else "?"
+        )
+        row = None
+        if (
+            isinstance(experts, list)
+            and len(experts) == 8
+            and all(type(e) is int and 0 <= e < 256 for e in experts)
+            and len(set(experts)) == 8
+        ):
+            row = tuple(experts)
+        self.progress = (
+            count + 1,
+            (path + code)[-PATH_LIMIT:],
+            (routes + (row,))[-PATH_LIMIT:],
+        )
+
+    @staticmethod
+    def _paths(progress):
+        _, path, routes = progress
+        result = {"token_path": path}
+        if any(routes):
+            result["expert_path"] = routes
+        return result
+
+    def snapshot(self):
+        """Return only fields safe for the live console, including during queueing."""
+        progress = self.progress or (None, "", ())
+        return {
+            "id": self.data["id"],
+            "phase": self.phase,
+            "elapsed_ms": self.ms(),
+            "queue_ms": self.data.get("queue_ms"),
+            "slot": self.slot,
+            "committed": progress[0],
+            **self._paths(progress),
+        }
 
     def ms(self):
         return round((clock() - self.start) * 1000, 3)
@@ -85,9 +140,12 @@ class Measurement:
             yield
             return
         begin = clock()
+        previous = self.phase
+        self.phase = name
         try:
             yield
         finally:
+            self.phase = previous
             self.interval(name, begin, clock())
 
     def execute(self, backend, plan):
@@ -109,6 +167,8 @@ class Measurement:
         usage = result.get("usage", {})
         self.data["input_tokens"] = usage.get("prompt_tokens", 0)
         self.data["output_tokens"] = usage.get("completion_tokens", 0)
+        if self.progress and self.progress[0] == self.data["output_tokens"]:
+            self.data.update(self._paths(self.progress))
         self.data["finish"] = result["choices"][0]["finish_reason"]
         seconds = self.data["native"].get("decode_seconds")
         if seconds and seconds > 0:

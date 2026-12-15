@@ -4,12 +4,14 @@ import concurrent.futures
 import http.client
 import json
 import re
+import threading
 import time
 
 import httpx
 import pytest
 from openai import OpenAI
 
+from evoninfer import keys, telemetry
 from evoninfer.config import MODEL
 
 CHAT = {
@@ -51,6 +53,119 @@ def test_models_and_health(system):
     assert httpx.get(system.url + "/models").status_code == 401
     assert httpx.get(system.url[:-3] + "/health").json()["status"] == "ok"
     assert system.store.rows("traces") == []
+
+
+def test_live_activity_is_owner_only_and_tracks_admitted_requests(
+    system, monkeypatch
+):
+    url = system.url[:-3] + "/evoninfer/activity"
+    key = keys.issue(system.store, "Test client")["key"]
+    assert httpx.get(url).status_code == 401
+    assert (
+        httpx.get(url, headers={"Authorization": "Bearer " + key}).status_code
+        == 403
+    )
+    admitted = threading.Event()
+    gate = system.backend.gate
+
+    def acquire(_payload):
+        if not gate.acquire(blocking=False):
+            admitted.set()
+            return gate.acquire(timeout=4)
+        return True
+
+    monkeypatch.setattr(gate, "acquire_for", acquire, raising=False)
+    original = system.backend.execute
+
+    def process(payload):
+        m = telemetry.ACTIVE.get()
+        if m:
+            m.slot = 0
+            m.committed("target")
+            m.committed("draft", list(range(8)))
+        return original(payload)
+
+    monkeypatch.setattr(system.backend, "execute", process)
+
+    def send(override):
+        return httpx.post(
+            system.url + "/chat/completions",
+            json=CHAT,
+            headers=headers(system, **{"X-Evoninfer-Trace": override}),
+        )
+
+    def active():
+        return httpx.get(url, headers=headers(system)).json()["items"]
+
+    system.store.set("tracing", False)
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        system.backend.resume.clear()
+        try:
+            first = pool.submit(send, "on")
+            assert system.backend.entered.wait(3)
+            second = pool.submit(send, "on")
+            assert admitted.wait(3)
+            running, waiting = active()
+            assert set(running) == {
+                "id",
+                "phase",
+                "slot",
+                "elapsed_ms",
+                "queue_ms",
+                "committed",
+                "token_path",
+                "expert_path",
+            }
+            assert running["phase"] == "inference" and running["slot"] == 0
+            assert running["committed"] == 2 and running["token_path"] == "TD"
+            assert running["expert_path"] == [None, list(range(8))]
+            assert waiting["phase"] == "queue" and waiting["queue_ms"] is None
+            assert waiting["slot"] is None and waiting["committed"] is None
+        finally:
+            system.backend.resume.set()
+        for job, snapshot in [(first, running), (second, waiting)]:
+            response = job.result()
+            assert response.headers["X-Request-ID"] == snapshot["id"]
+            assert record(system.store, snapshot["id"])["token_path"] == "TD"
+            assert record(system.store, snapshot["id"])["expert_path"] == [
+                None,
+                list(range(8)),
+            ]
+        system.store.set("tracing", True)
+        system.backend.entered.clear()
+        system.backend.resume.clear()
+        try:
+            hidden = pool.submit(send, "off")
+            assert system.backend.entered.wait(3)
+            assert active() == []
+        finally:
+            system.backend.resume.set()
+        assert hidden.result().is_success
+        assert len(system.store.rows("traces")) == 2
+
+
+def test_source_history_is_bounded_and_reconciled():
+    m = telemetry.Measurement("/v1/chat/completions")
+    for i in range(100):
+        m.committed("lookup", list(range(i, i + 8)))
+    invalid = [["private"] * 8, [4] * 8, [0], list(range(249, 257)), {}, None]
+    for source, row in zip(
+        ["history", "hint", "forced", "secret", None, {}], invalid, strict=True
+    ):
+        m.committed(source, row)
+    assert m.snapshot()["committed"] == 106
+    assert m.snapshot()["token_path"] == "L" * 58 + "CHF???"
+    rows = m.snapshot()["expert_path"]
+    assert len(rows) == 64 and rows[0] == tuple(range(42, 50))
+    assert rows[-6:] == (None,) * 6
+    m.attach(
+        {
+            "usage": {"completion_tokens": 105},
+            "choices": [{"finish_reason": "stop"}],
+        }
+    )
+    assert "token_path" not in m.data
+    assert "expert_path" not in m.data
 
 
 @pytest.mark.parametrize(

@@ -5,6 +5,37 @@ import json
 import re
 
 
+def code_lookup(payload):
+    """Route multiline code, patches and file observations to exact span lookup."""
+    messages = payload.get("messages")
+    tuning = payload.get("nanoattention_options", {})
+    if (
+        not isinstance(messages, list)
+        or not messages
+        or not isinstance(messages[-1], dict)
+        or not isinstance(tuning, dict)
+        or tuning.keys() - {"fit_output_to_context", "route_probe"}
+        or payload.get("temperature", 0) != 0
+        or payload.get("response_format")
+    ):
+        return False
+    last = messages[-1]
+    text = last.get("content")
+    if last.get("role") not in ("tool", "user") or not isinstance(text, str):
+        return False
+    sample = text[-16384:]
+    if sample.count("\n") < 3:
+        return False
+    if sample.count("```") >= 2 or "\n@@ " in sample:
+        return True
+    if last["role"] != "tool":
+        return False
+    name = last.get("name")
+    if not name and last.get("tool_call_id"):
+        _, _, _, name = workflow_step(messages, len(messages) - 1)
+    return name in ("read_file", "read", "get_file_contents")
+
+
 def workflow_step(messages, position):
     """Identify the user request and ordered tool calls leading to this observation."""
     observation = messages[position]
@@ -12,11 +43,18 @@ def workflow_step(messages, position):
     tool_name = observation.get("name")
     for i in range(position - 1, -1, -1):
         msg = messages[i]
+        if not isinstance(msg, dict):
+            break
         if msg.get("role") == "user":
             return i, msg.get("content"), tuple(reversed(batches)), tool_name
         if msg.get("role") != "assistant" or not msg.get("tool_calls"):
             continue
         calls = msg["tool_calls"]
+        if not isinstance(calls, list) or not all(
+            isinstance(c, dict) and isinstance(c.get("function"), dict)
+            for c in calls
+        ):
+            break
         names = tuple(c.get("function", {}).get("name") for c in calls)
         if not batches and not tool_name:
             call_id = observation.get("tool_call_id")

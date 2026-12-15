@@ -739,6 +739,64 @@ if __name__ == "__main__":
     unittest.main()
 
 
+def test_code_lookup_is_scoped_to_greedy_draft_profile(monkeypatch):
+    backend = object.__new__(service.LocalBackend)
+    backend.command = ["nano", "--draft", "checkpoint"]
+    messages = [
+        {"role": "user", "content": "Copy this:\n```py\nx = 1\ny = 2\n```"}
+    ]
+    base = service.qwen4_adapter.Qwen4Backend
+    monkeypatch.setattr(
+        base,
+        "prepare",
+        lambda self, payload: {
+            "decode_options": dict(payload.get("nanoattention_options", {}))
+        },
+    )
+    monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "1")
+    payload = {"messages": messages, "temperature": 0}
+    assert backend.prepare(payload)["decode_options"] == {"lookup_width": 16}
+    private = {**payload, "nanoattention_options": {"route_probe": False}}
+    assert backend.prepare(private)["decode_options"] == {
+        "lookup_width": 16,
+        "route_probe": False,
+    }
+    for override in (
+        {"temperature": 0.8},
+        {"nanoattention_options": {"verify_cap": 1}},
+        {"nanoattention_options": {"lookup_width": 0}},
+        {"response_format": {"type": "json_object"}},
+        {"messages": [{"role": "user", "content": "One\ntwo\nthree\nfour"}]},
+    ):
+        assert not proposals.code_lookup({**payload, **override})
+    monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "0")
+    assert backend.prepare(payload)["decode_options"] == {}
+    monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "1")
+    backend.command = ["nano"]
+    assert backend.prepare(payload)["decode_options"] == {}
+
+
+def test_lookup_resolves_the_correct_parallel_file_observation():
+    messages = [
+        {"role": "user", "content": "Edit these files"},
+        {
+            "role": "assistant",
+            "tool_calls": [
+                {"id": "a", "function": {"name": "read_file"}},
+                {"id": "b", "function": {"name": "list_directory"}},
+            ],
+        },
+        {"role": "tool", "tool_call_id": "b", "content": "a\nb\nc\nd"},
+    ]
+    assert not proposals.code_lookup({"messages": messages})
+    messages.append(
+        {"role": "tool", "tool_call_id": "a", "content": "a\nb\nc\nd"}
+    )
+    assert proposals.code_lookup({"messages": messages})
+    messages[1]["tool_calls"] = [None]
+    assert not proposals.code_lookup({"messages": messages})
+
+
 def test_request_proposals_contain_only_generic_protocol_or_supplied_observation():
     from evoninfer.engine.proposals import request_proposal
 

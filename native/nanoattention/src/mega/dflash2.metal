@@ -1132,9 +1132,7 @@ kernel void df_kv_ring_store_vec4(
 #if DFLASH_HEAD_DIM != 128u || DFLASH_GQA4_RATIO != 4u
 #error dflash2 geometry mismatch with verified inkling_plan.metal
 #endif
-// Fused per-head RMSNorm + RoPE in-place for head_dim == 128, rot == 128 (zero TG barriers).
-// 1 SIMDgroup (32 lanes) per (row, head), 4 SIMDgroups per threadgroup (128 threads).
-// Single-thread GPU verification & next-block token preparation for single-sync pipelining.
+// One SIMD group per block. Only the contiguous prefix before the first mismatch is valid.
 // Reads target argmax (`target_arena`), compares against `prev_out_tokens[1..verify_size-1]`, writes
 // `pipe_state[0..3] = { next_ctx_pos, safe_bonus, acc, kept }`, and stages `[safe_bonus, mask, ...]`.
 kernel void df_accept_and_prepare(
@@ -1143,14 +1141,20 @@ kernel void df_accept_and_prepare(
     device uint *draft_arena [[buffer(2)]],
     device uint *pipe_state [[buffer(3)]],
     constant MK &p [[buffer(8)]],
-    uint tid [[thread_position_in_grid]]) {
-    if (tid != 0u) return;
-    uint acc = 0u;
-    while (acc + 1u < p.rows) {
-        const uint expected = target_arena[ulong(p.x) + ulong(acc) * p.xs];
-        if (prev_out_tokens[1u + acc] != expected) break;
-        ++acc;
+    uint lane [[thread_index_in_simdgroup]]) {
+    uint first_rejection = p.rows - 1u;
+    for (uint row = lane; row + 1u < p.rows; row += 32u) {
+        const uint expected = target_arena[ulong(p.x) + ulong(row) * p.xs];
+        if (prev_out_tokens[1u + row] != expected) {
+            first_rejection = row;
+            break;
+        }
     }
+    const uint acc = simd_min(first_rejection);
+    for (uint i = lane + 1u; i < p.n; i += 32u) {
+        draft_arena[p.y + i] = p.pad_k;
+    }
+    if (lane != 0u) return;
     const uint kept = acc + 1u;
     const uint bonus = target_arena[ulong(p.x) + ulong(acc) * p.xs];
     const uint safe_bonus = (bonus < p.m) ? bonus : 0u;
@@ -1159,11 +1163,10 @@ kernel void df_accept_and_prepare(
     pipe_state[2] = acc;
     pipe_state[3] = kept;
     draft_arena[p.y] = safe_bonus;
-    for (uint i = 1u; i < p.n; ++i) {
-        draft_arena[p.y + i] = p.pad_k;
-    }
 }
 
+// Fused per-head RMSNorm + RoPE in-place for head_dim == 128, rot == 128 (zero TG barriers).
+// 1 SIMDgroup (32 lanes) per (row, head), 4 SIMDgroups per threadgroup (128 threads).
 inline void df_rmsnorm_rope_impl(
     device const uchar *w,
     device float *arena,

@@ -1096,6 +1096,92 @@ dialog::backdrop {
   margin: 10px 0;
   color: var(--muted);
 }
+.flight-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  background: transparent;
+}
+button.flight-row:hover {
+  background: var(--hover);
+}
+.flight-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.flight-meta b {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.flight-meta strong {
+  color: var(--good);
+}
+.flight-meta .waiting {
+  color: var(--warning);
+}
+.token-strip {
+  display: grid;
+  grid-template-columns: repeat(64, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 10px;
+  height: 16px;
+}
+.expert-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.expert-row code {
+  color: var(--ink);
+  word-spacing: 4px;
+  white-space: normal;
+}
+.expert-list {
+  max-height: 240px;
+  overflow: auto;
+  margin: 12px 0;
+}
+.expert-list summary {
+  cursor: pointer;
+}
+[data-source] {
+  border-radius: 2px;
+  background: var(--muted);
+}
+[data-source='T'] {
+  background: #5782d8;
+}
+[data-source='D'] {
+  background: #35a99b;
+}
+[data-source='L'] {
+  background: #a181df;
+}
+[data-source='H'] {
+  background: #d08c35;
+}
+[data-source='C'] {
+  background: #799e41;
+}
+[data-source='F'] {
+  background: #cc5c75;
+}
+#recent-paths h3 {
+  margin: 24px 0 12px;
+}
 .phase-inspector {
   padding: 10px;
   border-radius: 10px;
