@@ -35,7 +35,7 @@ const actions = [
   ],
   [
     'browser_read',
-    'Read the current page as accessible text and element refs.',
+    'Read the current page without interacting. Each action already returns the updated page. Use offset 0 to refresh it.',
     {
       offset: {
         type: 'integer',
@@ -43,7 +43,11 @@ const actions = [
       },
     },
   ],
-  ['browser_click', 'Click a referenced page control.', { ref }],
+  [
+    'browser_click',
+    'Click once and return the updated page. Report the result directly when it answers the request. Never repeat a submission.',
+    { ref },
+  ],
   [
     'browser_type',
     'Fill a referenced text field.',

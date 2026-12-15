@@ -654,6 +654,78 @@ class ServiceChecks(unittest.TestCase):
             )
             self.assertIn("optional", schema["properties"]["flag"])
 
+    def test_interrupted_browser_read_cannot_repeat_a_submission(self):
+        backend = object.__new__(service.LocalBackend)
+        call = {"id": "c", "function": {"name": "browser_click"}}
+        history = [
+            dict(
+                role="user", content="Submit once and report the confirmation."
+            ),
+            dict(role="assistant", tool_calls=[call]),
+            dict(
+                role="tool",
+                tool_call_id="c",
+                content="Page URL: http://localhost/result\nReceipt B",
+            ),
+        ]
+        plan = dict(
+            tools=[{"function": {"name": "browser_read"}}],
+            budget=96,
+            payload=dict(messages=history, max_completion_tokens=96),
+        )
+        raw = "\n<tool_call> <function=browser_read> </function>"
+        stopped = completion(
+            dict(content=raw, reasoning_content="Checking."), 24
+        )
+        base = service.qwen4_adapter.Qwen4Backend
+        with (
+            patch.object(
+                base,
+                "execute",
+                side_effect=[stopped, completion(dict(content="Receipt B"), 5)],
+            ),
+            patch.object(base, "prepare", return_value={}) as prepare,
+        ):
+            response = backend.execute(plan)
+        retry = prepare.call_args.args[0]
+        self.assertEqual(retry["tools"], [])
+        self.assertEqual(retry["tool_choice"], "none")
+        self.assertEqual(retry["messages"][:-1], history)
+        self.assertEqual(retry["max_tokens"], 72)
+        self.assertEqual(retry["max_completion_tokens"], 72)
+        self.assertEqual(response["usage"]["completion_tokens"], 29)
+        reply = response["choices"][0]["message"]
+        self.assertEqual(reply["content"], "\nReceipt B")
+        self.assertEqual(reply["reasoning_content"], "Checking.")
+        self.assertEqual(response["nanoattention"]["browser_answer_repair"], 1)
+        for text in (
+            raw.replace("read", "click"),
+            "Example " + raw,
+            raw + "</tool_call>",
+        ):
+            self.assertFalse(
+                service.unfinished_browser_read(
+                    plan["payload"],
+                    completion(dict(content=text), 24)["choices"][0],
+                )
+            )
+        choice = stopped["choices"][0]
+        self.assertFalse(
+            service.unfinished_browser_read(
+                plan["payload"], dict(choice, finish_reason="length")
+            )
+        )
+        with patch.object(base, "execute", return_value=stopped) as execute:
+            with self.assertRaisesRegex(
+                service.qwen4_adapter.AdapterError, "reply was incomplete"
+            ):
+                backend.execute(dict(plan, budget=30))
+            self.assertEqual(execute.call_count, 1)
+        history[-1]["tool_call_id"] = "different"
+        self.assertFalse(
+            service.unfinished_browser_read(plan["payload"], choice)
+        )
+
     def test_retry_honors_budget_and_reports_both_native_attempts(self):
         backend = object.__new__(service.LocalBackend)
         schema = dict(

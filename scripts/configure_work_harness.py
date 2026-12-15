@@ -20,6 +20,16 @@ def replace(path, old, new, *, count=1):
 def configure(modules):
     """Install ordinary-session tools while retaining the upstream consent owner."""
     upstream = modules / "@deepseek-ai"
+    # Direct HTTP fetch has no Work origin approval. Use the pinned
+    # package's own switch so it cannot be selected or dispatched instead
+    # of Browser use, even in an older workspace or a disabled plugin.
+    for profile in (
+        "dsh-base/cordis.patch.yml",
+        "dsh-web-app/presets/standard.patch.yml",
+        "dsh-web-app/presets/ptc.patch.yml",
+        "dsh-web-app/presets/cordis.patch.yml",
+    ):
+        replace(upstream / profile, "fetch: true", "fetch: false")
     browser_name = "@evoninfer/work-browser"
     anchor = upstream / "dsh/package.json"
     data = json.loads(anchor.read_bytes())

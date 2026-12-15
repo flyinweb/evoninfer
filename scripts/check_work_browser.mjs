@@ -1,7 +1,7 @@
 // Exercise the seven registered Work tools against a disposable loopback form.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,6 +16,23 @@ const plugin = path.resolve(
 );
 const { apply } = await import(pathToFileURL(plugin));
 if (!process.argv.includes('--legacy')) {
+  for (const profile of [
+    'dsh-base/cordis.patch.yml',
+    'dsh-web-app/presets/standard.patch.yml',
+    'dsh-web-app/presets/ptc.patch.yml',
+    'dsh-web-app/presets/cordis.patch.yml',
+  ]) {
+    const config = path.resolve(
+      harness,
+      'node/node_modules/@deepseek-ai',
+      profile,
+    );
+    assert.match(
+      await readFile(config, 'utf8'),
+      /id: tool-web\s+name: '@deepseek-ai\/dsh-tool-web'\s+config:\s+fetch: false\s/,
+      'URL visits must follow Work site approval in ' + profile,
+    );
+  }
   const { initializeWorkPlugins } = await import(
     pathToFileURL(
       path.resolve(
