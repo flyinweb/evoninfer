@@ -741,6 +741,7 @@ if __name__ == "__main__":
 
 def test_only_first_file_edits_lift_the_greedy_tool_cap(monkeypatch):
     backend = object.__new__(service.LocalBackend)
+    backend.use_draft = True
     backend.command = ["nano", "--draft", "checkpoint"]
     messages = [
         {"role": "user", "content": "Rename the variable in the file"},
@@ -808,6 +809,8 @@ def test_only_first_file_edits_lift_the_greedy_tool_cap(monkeypatch):
     monkeypatch.setenv("EVONINFER_REQUEST_PROPOSALS", "1")
     backend.command = ["nano"]
     assert backend.prepare(payload)["decode_options"] == {"verify_cap": 1}
+    backend.use_draft = False
+    assert backend.prepare(payload)["decode_options"] == {}
 
 
 def test_file_edit_resolves_the_correct_parallel_file_observation():
