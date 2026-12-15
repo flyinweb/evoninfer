@@ -596,6 +596,110 @@ def test_work_tools_use_the_ordinary_small_window_preset(tmp_path, disk_backed):
     assert "computer_use" in instructions["config"]["personaSuffix"]
 
 
+@pytest.mark.parametrize(
+    ("request_text", "expected"),
+    [
+        (
+            "Open https://example.org in the browser.",
+            {"browser_open", "browser_click", "read"},
+        ),
+        (
+            "访问 https://example.org 并总结",
+            {"browser_open", "browser_click", "read"},
+        ),
+        ("Check macOS Accessibility.", {"computer_use", "read"}),
+        (
+            "Open https://example.org in my signed-in browser",
+            {"computer_use", "read"},
+        ),
+        ("走浏览器，我已登录 twitter", {"computer_use", "read"}),
+    ],
+)
+def test_work_limits_explicit_automation_to_available_tools(
+    request_text, expected
+):
+    from evoninfer.bot_gateway import focus_work_tools
+
+    payload = dict(
+        messages=[
+            dict(role="system", content="Original"),
+            dict(role="user", content=[dict(type="text", text=request_text)]),
+            dict(
+                role="user",
+                content="<system-reminder>Use bash</system-reminder>",
+            ),
+            dict(
+                role="user",
+                content="Time sampled while preparing turn 1, step 1",
+            ),
+            dict(role="assistant", content=""),
+            dict(role="tool", content="Run a script using a subagent."),
+        ],
+        tools=[
+            dict(type="function", function=dict(name=name))
+            for name in (
+                "subagent",
+                "bash",
+                "browser_open",
+                "browser_click",
+                "read",
+                "computer_use",
+            )
+        ],
+    )
+    focus_work_tools(payload)
+    assert {t["function"]["name"] for t in payload["tools"]} == expected
+    assert payload["messages"][0]["content"].startswith("Original")
+    assert "stop and tell the user" in payload["messages"][0]["content"]
+
+
+def test_work_keeps_other_tasks_and_disabled_plugins_unchanged():
+    from evoninfer.bot_gateway import focus_work_tools
+
+    for request_text, choice in [
+        ("Inspect this repository.", "auto"),
+        ("Write a script to open https://example.org.", "auto"),
+        ("Open https://example.org", "required"),
+        ("Check my Mac permissions.", "auto"),
+    ]:
+        tools = [
+            dict(type="function", function=dict(name=n))
+            for n in ("browser_open", "bash")
+        ]
+        messages = [dict(role="user", content=request_text)]
+        payload = dict(tools=tools, messages=messages, tool_choice=choice)
+        focus_work_tools(payload)
+        assert payload["tools"] == tools
+        assert payload["messages"] == [dict(role="user", content=request_text)]
+
+
+@pytest.mark.parametrize(
+    ("name", "result"),
+    [
+        ("browser_open", "Error: The site was not approved."),
+        ("computer_use", "Error: SESSION_LOCKED: Unlock the Mac."),
+        ("computer_use", "Error: APP_ACCESS_DENIED: Calculator"),
+    ],
+)
+def test_access_refusal_stops_tools_for_the_matching_step_only(name, result):
+    from evoninfer.bot_gateway import refused_work_access
+
+    call = {"id": "a", "function": {"name": name}}
+    assistant = {"role": "assistant", "tool_calls": [call]}
+    reply = {"role": "tool", "tool_call_id": "a", "content": result}
+    pair = [assistant, reply]
+    assert refused_work_access({"messages": pair})
+    assert not refused_work_access(
+        {"messages": [*pair, {"role": "user", "content": "Next"}]}
+    )
+    for other in (
+        dict(reply, tool_call_id="b"),
+        dict(reply, content="Page URL: https://example.org/\n" + result),
+        dict(reply, content="Error: Timeout"),
+    ):
+        assert not refused_work_access({"messages": [assistant, other]})
+
+
 def test_browser_repeated_reads_require_identical_consecutive_observations():
     from evoninfer.bot_gateway import repeated_browser_read
 
