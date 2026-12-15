@@ -20,6 +20,46 @@ def signing(monkeypatch):
     return sign_desktop
 
 
+@pytest.mark.parametrize(
+    "stale",
+    [None, "native/bin/nano", "fusion/release/libnano_inferd_core.dylib"],
+)
+def test_distribution_rebuilds_and_checks_both_portable_binaries(
+    signing, tmp_path, monkeypatch, stale
+):
+    import build_desktop
+
+    monkeypatch.setattr(build_desktop, "ROOT", tmp_path)
+    work = tmp_path / ".build/desktop"
+    env = {"EVONINFER_BUILD": "/old", "NANOAGENT_BUILD": "/older"}
+    build = tmp_path / ".build/portable"
+    runs = []
+
+    def run(command):
+        assert env["EVONINFER_BUILD"] == str(build)
+        runs.append(command[1].name)
+        compile_step = len(runs) == 1
+        if compile_step:
+            assert command[2:] == ["--portable"]
+        directory = build if compile_step else work / "local-engine/libexec"
+        for path in (
+            "native/bin/nano",
+            "fusion/release/libnano_inferd_core.dylib",
+        ):
+            output = directory / path
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(
+                "stale" if not compile_step and path == stale else path
+            )
+
+    if stale:
+        with pytest.raises(ValueError, match="differs from the portable build"):
+            build_desktop.bundle_engine(work, env, run, distribution=True)
+    else:
+        build_desktop.bundle_engine(work, env, run, distribution=True)
+    assert runs == ["build_native.py", "bundle_setup_engine.py"]
+
+
 def test_select_one_developer_id_application(signing, monkeypatch):
     first, second = "A" * 40, "B" * 40
     identities = f'  1) {first} "Developer ID Application: Team (123)"\n 2) {second} "Apple Development: Team"\n'
