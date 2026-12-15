@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import subprocess
 import sys
 from http.client import IncompleteRead
 from pathlib import Path
@@ -13,6 +14,99 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import site_evidence as gate  # noqa: E402
+
+
+@pytest.mark.parametrize("changed_client", [False, True])
+def test_tag_checks_pair_the_original_client_with_verified_publication_files(
+    tmp_path, monkeypatch, changed_client
+):
+    import ci_release_evidence as ci
+    import release_surfaces
+
+    repo = tmp_path / "checkout"
+    repo.mkdir()
+    monkeypatch.setattr(ci, "ROOT", repo)
+    monkeypatch.setattr(release_surfaces, "ROOT", repo)
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", *args], cwd=repo, text=True
+        ).strip()
+
+    def commit():
+        git("add", ".")
+        git(
+            "-c",
+            "user.name=CI",
+            "-c",
+            "user.email=ci@example.org",
+            "commit",
+            "--no-gpg-sign",
+            "-qm",
+            "fixture",
+        )
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    git("remote", "add", "origin", str(repo))
+    checker = repo / "scripts/site_evidence.py"
+    worker = repo / "src/evoninfer/worker.py"
+    record = repo / "website/public/releases/v1.0.0.json"
+    for path in (checker, worker, record):
+        path.parent.mkdir(parents=True)
+    checker.write_text(
+        "from pathlib import Path\n"
+        "assert Path('README.md').read_text() == 'published'\n"
+        "Path('checked').touch()\n"
+    )
+    worker.write_text("original")
+    readme = repo / "README.md"
+    readme.write_text("original")
+    (repo / "CHANGELOG.md").write_text("original")
+    source = commit()
+    checker.write_text("raise AssertionError('Do not execute later code')\n")
+    if changed_client:
+        worker.write_text("different")
+    readme.write_text("published")
+    tag = "v1.0.0"
+    digest = "a" * 64
+    record.write_text(json.dumps(dict(source=source, tag=tag, sha256=digest)))
+    revision = commit()
+    receipt = tmp_path / "receipt.json"
+    proof = dict(
+        tag=tag,
+        website_commit=revision,
+        installer_sha256=digest,
+        qualification_sha256=hashlib.sha256(record.read_bytes()).hexdigest(),
+    )
+    git("checkout", "--detach", "-q", source)
+    receipt.write_text(json.dumps(proof))
+    if changed_client:
+        with pytest.raises(ValueError, match="worker.py"):
+            ci.restore(tag, receipt)
+        assert readme.read_text() == "original"
+        return
+
+    for field in ("tag", "installer_sha256", "qualification_sha256"):
+        receipt.write_text(json.dumps({**proof, field: "b" * 64}))
+        with pytest.raises(ValueError, match="Invalid release|does not match"):
+            ci.restore(tag, receipt)
+        assert readme.read_text() == "original"
+        assert not record.exists()
+
+    receipt.write_text(json.dumps(proof))
+    readme.write_text("local edit")
+    with pytest.raises(ValueError, match="modified publication files"):
+        ci.restore(tag, receipt)
+    assert readme.read_text() == "local edit"
+    git("restore", "README.md")
+    ci.restore(tag, receipt)
+    assert git("rev-parse", "HEAD") == source
+    assert (repo / "checked").exists()
+    assert git("diff", "--cached", "--name-only").splitlines() == [
+        "README.md",
+        "website/public/releases/v1.0.0.json",
+    ]
 
 
 def test_browser_qualification_counts_form_submissions_and_allows_repeated_reads():

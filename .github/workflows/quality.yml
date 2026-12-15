@@ -17,6 +17,11 @@ jobs:
           enable-cache: true
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
+      - name: Verify the tagged client with its signed release evidence
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --locked python scripts/ci_release_evidence.py
       - run: cargo build --locked --release --manifest-path native/fusion/Cargo.toml --target-dir .build/fusion
       - run: cargo test --locked --manifest-path native/fusion/Cargo.toml --target-dir .build/fusion
       - run: make lint test verify
@@ -46,6 +51,11 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with: { python-version: '3.12' }
       - run: uv sync --locked
+      - name: Exercise the website shipped with the tagged client
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --locked python scripts/ci_release_evidence.py
       - run: uv run playwright install --with-deps chromium webkit
       - run: uv run pytest -m browser --ignore=tests/test_console_layout.py
       - run: npm ci --prefix desktop
