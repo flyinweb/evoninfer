@@ -59,6 +59,7 @@ def check_case(connection, name, inputs, expected):
         row["status"] == 200
         and row["output_tokens"] == tokens
         and len(path) == min(64, tokens)
+        and set(path) <= set("TDCHLF")
         and (len(experts) == len(path) or (lookup and not experts))
         and all(len(set(route)) == 8 for route in experts if route)
         and not row["native"].get("lookup_accepted")

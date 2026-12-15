@@ -22,6 +22,7 @@ CLIENT_PATHS = (
     "native/fusion",
     "native/nanoattention",
     "scripts/build_desktop.py",
+    "scripts/build_native.py",
     "scripts/bundle_setup_engine.py",
     "scripts/bundle_bot_runtime.py",
     "scripts/bundle_work_plugins.py",
@@ -80,14 +81,33 @@ def readme_matches(readme, tag, image):
             )
 
 
-def check_work_boundaries(browser, helper):
-    """Require a real visit before revocation and an identified native refusal."""
-    denial = helper.get("denial", {})
+def check_browser_boundaries(browser, preset):
+    """Verify both the model's answer and the site's view of the transaction."""
     if not (
-        browser.get("saved_site_reference_verified") is True
+        browser.get("preset") == preset
+        and browser.get("visit_tool") == "browser_open"
+        and browser.get("origin_approved") is True
+        and type(browser.get("requests_before_approval")) is int
+        and browser["requests_before_approval"] == 0
+        and type(browser.get("form_submissions")) is int
+        and browser["form_submissions"] == 1
+        and browser.get("receipt_verified") is True
+        and browser.get("saved_site_reference_verified") is True
         and browser.get("approval_after_removal") == "rejected"
         and type(browser.get("requests_after_removal")) is int
         and browser["requests_after_removal"] == 0
+    ):
+        raise ValueError(
+            f"{preset} needs verified browser consent and revocation"
+        )
+
+
+def check_work_boundaries(browser, helper, *, preset="Workspace essentials"):
+    """Require a real visit before revocation and an identified native refusal."""
+    check_browser_boundaries(browser, preset)
+    denial = helper.get("denial", {})
+    if not (
+        helper.get("work_method") == "getCapabilities"
         and denial.get("method") == "getApp"
         and denial.get("app") == "Calculator"
         and denial.get("reason") in ("SESSION_LOCKED", "APP_ACCESS_DENIED")
@@ -125,6 +145,7 @@ def check_edit_routing(record, report):
             and 0 <= accepted <= count
             and (accepted > 0) == (case["task"] != "read-rate")
             and len(case.get("recent_sources", "")) == min(count, 64)
+            and set(case["recent_sources"]) <= set("TDCHLF")
             and type(case.get("expert_rows")) is int
             and 0 <= case["expert_rows"] <= min(count, 64)
             and (
@@ -160,7 +181,19 @@ def local(root, record, home, article):
         )
     checks = receipt["checks"]
     if tag == "v0.5.0":
-        check_paged_work(checks.get("paged_work", {}))
+        paged = checks.get("paged_work", {})
+        check_paged_work(paged)
+        greeting, file_read = paged["turn_seconds"]
+        peak = paged["peak_resident_bytes"] / (1 << 30)
+        for claim in (
+            f"{greeting:.0f} seconds to answer a greeting",
+            f"{file_read:.0f} seconds to read a file",
+            f"Peak resident memory reached {peak:.2f} GiB",
+        ):
+            if claim not in article:
+                raise ValueError(
+                    f"Stale disk-backed Work measurement in {tag} article: {claim}"
+                )
         routing = folder + "edit-routing.json"
         check_edit_routing(
             record, json.loads((public / routing[1:]).read_bytes())
@@ -222,6 +255,19 @@ def local(root, record, home, article):
             )
         if version(tag) >= version("v0.5.0"):
             check_work_boundaries(browser, helper)
+            standard = checks.get("standard_browser", {})
+            check_work_boundaries(
+                standard,
+                checks.get("standard_computer_use", {}),
+                preset="Standard mode",
+            )
+            if (
+                standard.get("context") != 65536
+                or standard.get("dflash") is not True
+            ):
+                raise ValueError(
+                    "Standard browser qualification needs 64K and DFlash2"
+                )
     if (
         not checks["before_restart"]
         or not checks["after_restart"]

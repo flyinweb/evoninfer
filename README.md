@@ -21,7 +21,7 @@ Choose **Agent throughput** in Model setup with Q4 and DFlash2 to verify draft p
 | --- | --- |
 | ![EvonBot returns a unique form receipt](website/public/assets/releases/v0.5.0/browser.png) | ![Computer use shows Mac access controls](website/public/assets/releases/v0.5.0/computer-use.png) |
 
-The test site received one valid submission. Another visit after site removal and refusal produced zero requests. A locked Mac refused the Calculator request before app approval. The [signed Work checks](website/public/assets/releases/v0.5.0/capture.json) cover Mac permission guidance and refusal only.
+We tested 8K Workspace essentials and 64K Standard separately. Each session submitted the test form once and returned the correct receipt. The sites saw zero requests before approval or after revocation and refusal. A locked Mac refused the Calculator request before app approval. The [signed Work checks](website/public/assets/releases/v0.5.0/capture.json) cover Mac permission guidance and refusal only.
 
 ![Work showing a completed EvonBot file read](website/public/assets/releases/v0.5.0/work.png)
 

@@ -229,7 +229,9 @@ def check_small_window(
                 path=automation / "browser.png", animations="disabled"
             )
             if ordinary:
-                features["work_browser"].update(check_revocation(page, agent))
+                features["work_browser"].update(
+                    check_revocation(page, agent, home, harness)
+                )
                 print(
                     "Saved site, revocation and denied visit verified.",
                     flush=True,
@@ -348,6 +350,48 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                         )
 
                     screen("work")
+                    layout = {}
+                    if version(tag) >= version("v0.5.0"):
+                        agent.get_by_text(
+                            "New Session", exact=True
+                        ).first.click()
+                        profile = connection.request("/nano/diagnostics")[
+                            "engine_profile"
+                        ]
+                        standard = browser_dialog(
+                            agent, preset="Standard mode", timeout_s=200
+                        )
+                        print("Standard browser receipt verified.", flush=True)
+                        standard.update(
+                            check_revocation(
+                                page,
+                                agent,
+                                home,
+                                engine.parent / "harness",
+                                timeout_s=200,
+                            )
+                        )
+                        layout["standard_browser"] = dict(
+                            standard,
+                            context=profile["context"],
+                            dflash=profile["dflash"],
+                        )
+                        print(
+                            "Standard browser revocation verified.", flush=True
+                        )
+                        helper = engine.parent / "harness"
+                        layout["standard_computer_use"] = {
+                            "work_method": native_dialog(
+                                agent, home, helper, preset="Standard mode"
+                            ),
+                            "denial": check_native_denial(
+                                agent, home, helper, preset="Standard mode"
+                            ),
+                        }
+                        print(
+                            "Standard Mac permissions and denial verified.",
+                            flush=True,
+                        )
                     activate(
                         page.get_by_role("button", name="Server", exact=True)
                     )
@@ -396,7 +440,6 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                         "heading", name="Usage by key"
                     ).scroll_into_view_if_needed()
                     screen("usage-mobile")
-                    layout = {}
                     if layout_roles(tag):
                         page.set_viewport_size({"width": 1280, "height": 850})
                         activate(page.locator('#sidebar [data-page="setup"]'))

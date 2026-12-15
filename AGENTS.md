@@ -61,3 +61,12 @@ read its fresh reference, remove it and reject the next visit. The site must
 receive zero requests after removal. Verify one Calculator selection through
 Computer use and record its exact refusal. Distinguish a locked session from
 a user declining the app prompt. Show both signed captures on the homepage.
+Verify browser consent, one submission, a visible private receipt and
+revocation in both 8K Workspace essentials and 64K Standard with DFlash2.
+Check that both visits used browser_open, with zero requests before approval
+or after refusal. A direct HTTP fetch cannot satisfy browser qualification.
+
+Signed Mac distributions must compile the portable worker and inferd library
+from the release checkout and verify both staged binaries before signing.
+Run the signed first-edit checks with the optional Agent throughput profile.
+Reject unknown token sources even when the answer and acceptance count match.

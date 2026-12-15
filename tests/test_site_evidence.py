@@ -83,9 +83,15 @@ def test_vercel_upload_includes_signed_release_inputs(tmp_path):
 
 
 def test_work_access_evidence_rejects_leaked_visits_and_unrelated_errors():
-    from release_surfaces import check_work_boundaries
+    from release_surfaces import check_browser_boundaries, check_work_boundaries
 
     browser = {
+        "preset": "Workspace essentials",
+        "visit_tool": "browser_open",
+        "requests_before_approval": 0,
+        "origin_approved": True,
+        "form_submissions": 1,
+        "receipt_verified": True,
         "saved_site_reference_verified": True,
         "approval_after_removal": "rejected",
         "requests_after_removal": 0,
@@ -93,12 +99,22 @@ def test_work_access_evidence_rejects_leaked_visits_and_unrelated_errors():
     denial = dict(
         app="Calculator", method="getApp", reason="SESSION_LOCKED", tool_calls=1
     )
-    helper = {"denial": denial}
+    helper = {"denial": denial, "work_method": "getCapabilities"}
+    check_browser_boundaries(
+        dict(browser, preset="Standard mode"), "Standard mode"
+    )
+    with pytest.raises(ValueError, match="Standard mode"):
+        check_browser_boundaries(browser, "Standard mode")
     check_work_boundaries(browser, helper)
     check_work_boundaries(
-        browser, {"denial": dict(denial, reason="APP_ACCESS_DENIED")}
+        browser, dict(helper, denial=dict(denial, reason="APP_ACCESS_DENIED"))
     )
     for change in (
+        dict(visit_tool="web_fetch"),
+        dict(requests_before_approval=1),
+        dict(form_submissions=2),
+        dict(form_submissions=True),
+        dict(receipt_verified=False),
         dict(saved_site_reference_verified=False),
         dict(requests_after_removal=1),
         dict(approval_after_removal="allowed"),
@@ -111,7 +127,9 @@ def test_work_access_evidence_rejects_leaked_visits_and_unrelated_errors():
         dict(tool_calls=2),
     ):
         with pytest.raises(ValueError, match="refusal"):
-            check_work_boundaries(browser, {"denial": denial | change})
+            check_work_boundaries(browser, dict(helper, denial=denial | change))
+    with pytest.raises(ValueError, match="refusal"):
+        check_work_boundaries(browser, {"denial": denial})
 
 
 def test_signed_edits_require_shipped_source_and_both_routes():
@@ -129,6 +147,10 @@ def test_signed_edits_require_shipped_source_and_both_routes():
         )
     for index, change in (
         (0, dict(speculative_accepted=0)),
+        (
+            0,
+            dict(recent_sources="?" + report["cases"][0]["recent_sources"][1:]),
+        ),
         (1, dict(exact_answer=False)),
         (2, dict(speculative_accepted=1)),
         (2, dict(recent_sources="")),
@@ -265,6 +287,19 @@ def test_shipping_gallery_rejects_wrong_dmg_and_stale_readme(tmp_path):
     home = (public / "index.html").read_text()
     article = (public / f"blog/releases/{tag}/index.html").read_text()
     release_surfaces.local(tmp_path, record, home, article)
+    if tag == "v0.5.0":
+        for phrase in (
+            "seconds to answer a greeting",
+            "seconds to read a file",
+            "Peak resident memory reached",
+        ):
+            with pytest.raises(ValueError, match="Stale disk-backed Work"):
+                release_surfaces.local(
+                    tmp_path,
+                    record,
+                    home,
+                    article.replace(phrase, "unverified"),
+                )
     with pytest.raises(ValueError, match="different signed installer"):
         release_surfaces.local(
             tmp_path, {**record, "sha256": "0" * 64}, home, article

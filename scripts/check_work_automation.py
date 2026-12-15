@@ -75,15 +75,16 @@ def local_form(requests=None):
             thread.join()
 
 
-def browser_dialog(agent, *, ordinary=True, timeout_s=120):
+def browser_dialog(agent, *, ordinary=True, timeout_s=120, preset=None):
     """Ask local Qwen to submit a form, review the exact origin and grade its reply."""
     chooser = agent.get_by_title("Choose the agent preset for your new task")
     if not ordinary:
         chooser.click()
         agent.get_by_text("Browser", exact=True).last.click()
-    preset = "Workspace essentials" if ordinary else "Browser"
+    preset = preset or ("Workspace essentials" if ordinary else "Browser")
     expect(chooser).to_have_text(preset)
-    with local_form() as (url, marker, submissions):
+    requests = []
+    with local_form(requests) as (url, marker, submissions):
         editor = agent.locator("[contenteditable=true]").first
         editor.fill(
             f"Open {url}/ in the browser. Enter GREEN in the Code field, click "
@@ -94,6 +95,8 @@ def browser_dialog(agent, *, ordinary=True, timeout_s=120):
         expect(
             agent.get_by_text("on " + url + "?", exact=False).last
         ).to_be_visible(timeout=timeout_s * 1000)
+        if requests:
+            raise ValueError("The form was contacted before site approval.")
         agent.get_by_role("button", name="Allow once", exact=True).click()
         agent.locator('[data-turn-tail="1"][data-actions-reveal]').wait_for(
             timeout=timeout_s * 1000
@@ -102,7 +105,12 @@ def browser_dialog(agent, *, ordinary=True, timeout_s=120):
             '[data-chat-turn="1"][data-chat-flow-kind="assistant-step"]'
         ).all_inner_texts()
         answer = " ".join(replies)
-        if marker not in answer or len(submissions) != 1:
+        if (
+            marker not in answer
+            or len(submissions) != 1
+            or requests.count("/verify") != 1
+            or "<tool_call>" in answer
+        ):
             raise ValueError(
                 f"The local form received {len(submissions)} valid submissions. "
                 f"Expected one and receipt {marker}. Work replied: {answer[-600:]}"
@@ -110,6 +118,7 @@ def browser_dialog(agent, *, ordinary=True, timeout_s=120):
         return {
             "preset": preset,
             "origin_approved": True,
+            "requests_before_approval": 0,
             "form_submissions": 1,
             "receipt_verified": True,
         }
@@ -136,11 +145,16 @@ def change_site(page, url, *, allow):
     toggle.click()
 
 
-def check_revocation(page, agent, *, timeout_s=150):
+def check_revocation(page, agent, home, harness, *, timeout_s=150):
     """Visit a saved origin, remove it, refuse the next visit and count all traffic."""
     agent.get_by_text("New Session", exact=True).first.click()
     editor = agent.locator("[contenteditable=true]").first
     requests = []
+    prior = {
+        event["callId"]
+        for kind, event in native_events(home, harness)
+        if kind == "tool/call"
+    }
     with local_form(requests) as (url, marker, _):
         change_site(page, url, allow=True)
         editor.fill(
@@ -173,7 +187,28 @@ def check_revocation(page, agent, *, timeout_s=150):
         )
         if len(requests) != before:
             raise ValueError("The browser contacted the revoked website.")
+        calls = [
+            event
+            for kind, event in native_events(home, harness)
+            if kind == "tool/call" and event["callId"] not in prior
+        ]
+        if (
+            any(
+                c["name"] not in ("browser_open", "browser_read") for c in calls
+            )
+            or [
+                json.loads(c["arguments"])["url"]
+                for c in calls
+                if c["name"] == "browser_open"
+            ]
+            != [url + "/check", url + "/new"]
+            or calls[-1]["name"] != "browser_open"
+        ):
+            raise ValueError(
+                "Work did not use Browser for both visits or retried a refusal."
+            )
         return {
+            "visit_tool": "browser_open",
             "saved_site_reference_verified": True,
             "approval_after_removal": "rejected",
             "requests_after_removal": len(requests) - before,
@@ -198,7 +233,7 @@ def native_events(home, harness):
                 yield event["type"], event["data"]
 
 
-def native_turn(agent, home, harness, prompt, method, *, timeout_s=150):
+def native_turn(agent, home, harness, prompt, method, *, preset, timeout_s=150):
     """Grade one new native call by matching its ID to the tool result."""
     previous = {
         data["callId"]
@@ -207,7 +242,7 @@ def native_turn(agent, home, harness, prompt, method, *, timeout_s=150):
     }
     agent.get_by_text("New Session", exact=True).first.click()
     chooser = agent.get_by_title("Choose the agent preset for your new task")
-    expect(chooser).to_have_text("Workspace essentials")
+    expect(chooser).to_have_text(preset)
     editor = agent.locator("[contenteditable=true]").first
     editor.fill(prompt)
     editor.press("Enter")
@@ -244,7 +279,9 @@ def native_turn(agent, home, harness, prompt, method, *, timeout_s=150):
     return result
 
 
-def native_dialog(agent, home, harness, *, timeout_s=150):
+def native_dialog(
+    agent, home, harness, *, preset="Workspace essentials", timeout_s=150
+):
     """Prove that a normal conversation actually used the signed helper."""
     result = native_turn(
         agent,
@@ -253,6 +290,7 @@ def native_dialog(agent, home, harness, *, timeout_s=150):
         "Use the computer tool to check whether macOS Accessibility is enabled. "
         "Report the permission state. Do not open an application or request permission.",
         "getCapabilities",
+        preset=preset,
         timeout_s=timeout_s,
     )
     if (
@@ -265,7 +303,7 @@ def native_dialog(agent, home, harness, *, timeout_s=150):
     return "getCapabilities"
 
 
-def check_native_denial(agent, home, harness):
+def check_native_denial(agent, home, harness, *, preset="Workspace essentials"):
     """Require a real error from the app boundary and a terminal assistant turn."""
     result = native_turn(
         agent,
@@ -275,6 +313,7 @@ def check_native_denial(agent, home, harness):
         "selector Calculator. If I decline, stop and confirm that access was denied. "
         "Do not retry or use another tool.",
         "getApp",
+        preset=preset,
     )
     reason = re.search(
         r"\b(SESSION_LOCKED|APP_ACCESS_DENIED)\b", json.dumps(result["content"])

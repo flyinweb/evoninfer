@@ -4,7 +4,7 @@
 
 ## v0.5.0 · 2026-12-15
 
-- Use Browser use and Computer use in Standard or Workspace essentials. Manage saved websites and inspect Mac permissions from Work.
+- Browse websites and check Mac app access in Standard or Workspace essentials. Manage saved websites and inspect Mac permissions from Work.
 - Follow active requests in Live traces. With MLX Q4 and DFlash2, the optional Agent throughput profile can verify draft tokens on the first file edit.
 - Model setup separates SSD space, the engine limit and memory for macOS. The disk-backed IQ1_S profile uses a 12 GiB engine limit on a 16 GB Mac.
 

@@ -2,14 +2,14 @@
   "schema": 1,
   "protocol": "mac-usability-v1",
   "tag": "v0.5.0",
-  "source": "4904aedb9f57514fa8005909bf042ac2c2e2292a",
+  "source": "0493f27616d1faa24937ba88f8d4393f69418c36",
   "image": "EvonWork-0.5.0-arm64.dmg",
-  "bytes": 252214712,
-  "sha256": "7b8d2c618672f78cdcd9a04fb167ea5599ae24809eaa09f8d55de85aaad2b430",
-  "worker_sha256": "1deff710753115978ddc9411fa8789bdd97a59b80066a5685ed6b6778e6e0c74",
+  "bytes": 252105831,
+  "sha256": "69a9be6fa6d60ea221c58b824693c029e187be203ae57853bb541eb58ecbb109",
+  "worker_sha256": "557a9254483af2a2e7118ece20c1ff56cd8a70c00a9b4bbaa67f0630e39a3662",
   "kernel_source_sha256": "a37073c98843df2f16d6207ba2f74729e09aa8a0e8d44abb57c360e7468f3f0f",
-  "started_at": "2026-12-15T11:02:37+00:00",
-  "completed_at": "2026-12-15T11:05:00+00:00",
+  "started_at": "2026-12-15T12:27:05+00:00",
+  "completed_at": "2026-12-15T12:29:19+00:00",
   "checks": {
     "offline_workspace": true,
     "model_listed": true,
@@ -27,14 +27,14 @@
   "background_service": {
     "launcher_exit_answer": "42",
     "recovered_answer": "42",
-    "runtime_before": "086d6609b35147d59499b23984dbac9d",
-    "runtime_after": "7f43143bcf894d9e95d4e20230b73e33",
+    "runtime_before": "f6f36aed14df49818cd5c3fffe34dd11",
+    "runtime_after": "cc64654d62a145b2a83d7dcfa2351024",
     "managed_pid_changed": true,
     "manual_stop_survived_throttle": true,
     "agent_profile": "throughput"
   },
   "paged_model": {
-    "measured_at": "2026-12-15T11:04:33.324973+00:00",
+    "measured_at": "2026-12-15T12:28:52.973910+00:00",
     "host": {
       "chip": "Apple M2 Max",
       "os": "macOS 26.6.2",
@@ -66,21 +66,21 @@
     "slots": 1,
     "budget_bytes": 12884901888,
     "system_before": {
-      "sampled_at": 1797332674605,
+      "sampled_at": 1797337734260,
       "pressure": "Normal",
-      "swap_used_bytes": 5793644544,
-      "compressed_bytes": 3545776128,
-      "wired_bytes": 4552458240
+      "swap_used_bytes": 5786765885,
+      "compressed_bytes": 3798253568,
+      "wired_bytes": 4542840832
     },
     "result": {
       "text": "42",
-      "ttft_ms": 6696,
+      "ttft_ms": 6010,
       "agent": "Verified tool, status and receipt",
       "tool_requests": 2,
-      "peak_bytes": 10891051008,
-      "worker_pid": 94737,
+      "peak_bytes": 10888101888,
+      "worker_pid": 41953,
       "profile": {
-        "port": 63724,
+        "port": 52624,
         "context": 16384,
         "max_tokens": 4096,
         "slots": 1,
@@ -100,22 +100,22 @@
     },
     "memory": {
       "limit_bytes": 12884901888,
-      "accounted_bytes": 10891051008,
-      "peak_bytes": 10891051008,
-      "peak_resident_bytes": 10891051008,
-      "peak_footprint_bytes": 1016267600,
+      "accounted_bytes": 10888101888,
+      "peak_bytes": 10888101888,
+      "peak_resident_bytes": 10888101888,
+      "peak_footprint_bytes": 1012876064,
       "blocked": false,
       "last_unload": null,
       "idle_seconds": 900
     },
     "system_after": {
-      "sampled_at": 1797332699286,
+      "sampled_at": 1797337758178,
       "pressure": "Normal",
-      "swap_used_bytes": 5793644544,
-      "compressed_bytes": 3540107264,
-      "wired_bytes": 4588208128
+      "swap_used_bytes": 5786765885,
+      "compressed_bytes": 3796221952,
+      "wired_bytes": 4549279744
     },
     "passed": true,
-    "reader_sha256": "23b2a30c81d2b02915279337a856a2f111022c5468d9694dc14b122f630e82e3"
+    "reader_sha256": "16fa55eb42235eb4c61db4e52f32ed035aac23bac53a84ce83cfdc121e6fe1aa"
   }
 }
