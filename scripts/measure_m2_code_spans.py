@@ -6,6 +6,8 @@ import json
 import os
 import tempfile
 import time
+from copy import deepcopy
+from itertools import permutations
 from pathlib import Path
 
 from measure_m2_shard_layout import verify_models
@@ -81,6 +83,27 @@ def cases():
     )
 
 
+def file_cases():
+    """Change the requested work while keeping the same file and read schema."""
+    original = next(sample for sample in cases() if sample[0] == "read-edit")
+    yield original
+    for name, instruction, expected in (
+        (
+            "read-rename",
+            "Rename the local variable subtotal to net_amount everywhere. Output only the complete Python code block including its original fences. Preserve everything else.",
+            FUNCTION.replace("subtotal", "net_amount"),
+        ),
+        (
+            "read-rate",
+            "What decimal tax rate is used? Output only the decimal number.",
+            "0.07",
+        ),
+    ):
+        inputs = deepcopy(original[1])
+        inputs["messages"][0]["content"] = "Read totals.py. " + instruction
+        yield name, inputs, expected
+
+
 def digest(text):
     """Fingerprint a rendered prompt or reply without retaining its contents."""
     return hashlib.sha256(text.encode()).hexdigest()
@@ -100,6 +123,8 @@ def request(pool, sample, arm, number):
     )
     if arm == "control":
         payload["nanoattention_options"] = {"lookup_width": 0}
+    elif arm == "draft":
+        payload["nanoattention_options"] = {"lookup_width": 0, "verify_cap": 0}
     chunks = []
     start = time.perf_counter()
     plan = pool.stream_plan(
@@ -131,7 +156,16 @@ def main():
     """Verify the checkpoints and retain every warmup and crossover call."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
-    output = parser.parse_args().output
+    parser.add_argument("--file-ablation", action="store_true")
+    args = parser.parse_args()
+    output = args.output
+    order = ("control", "indexed")
+    samples = list(cases())
+    orders = [order[::-1], order, order[::-1], order, order[::-1]]
+    if args.file_ablation:
+        order = ("control", "draft", "indexed")
+        samples = list(file_cases())
+        orders = [order, *permutations(order)]
     target, draft = config.model_path("target"), config.model_path("draft")
     report = {"verified_models": False, "rows": []}
     save(output, report)
@@ -154,10 +188,9 @@ def main():
         )
         pool = create(16384, 128, "off", 1)
         try:
-            order = ("control", "indexed")
-            for cycle in range(5):
-                for sample in cases():
-                    for arm in order if cycle % 2 else order[::-1]:
+            for cycle, sequence in enumerate(orders):
+                for sample in samples:
+                    for arm in sequence:
                         row = dict(
                             case=sample[0],
                             arm=arm,
@@ -177,7 +210,10 @@ def main():
                     print(
                         cycle,
                         sample[0],
-                        [r["correct"] for r in report["rows"][-2:]],
+                        [
+                            r["correct"]
+                            for r in report["rows"][-len(sequence) :]
+                        ],
                         flush=True,
                     )
         finally:

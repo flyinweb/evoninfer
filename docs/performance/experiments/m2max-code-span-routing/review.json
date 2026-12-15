@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "attempts": {
+    "20261215T102315Z-79757870": "00bfb38c0c14ba6b4fcd88f73f430f550695aa2f783a8a6cdc2932aa21411d9f"
+  },
+  "observation": "All six warmups and 24 measured replies passed their exact fenced-code grades. Prompt fingerprints, reply fingerprints and output lengths (50 tokens) matched for each pair. All measured prefix reuse counters were zero. Direct copy took 2.1281 s for the four controls and 2.1286 s with the index (one faster pair). Direct edit took 3.4938 s and 3.3834 s (four faster pairs, 3.16% lower pooled time). The read_file edit took 6.0345 s and 4.9679 s (four faster pairs, 17.68% lower pooled time). Its worst call dropped from 1.5294 s to 1.2582 s. Native decode summed to 2.7817 s and 1.6485 s on this case. Across all three inputs, the twelve controls took 11.6564 s and the twelve candidates took 10.4798 s.",
+  "limits": "This diagnostic timed one warmed source process with three small prompts. It replayed the tool response and excluded HTTP, live file access and trace rendering. The read_file candidate changed both the one-row verification cap and span selection. Existing untracked files recorded by digest were outside the measured paths. Both arms shared the SIMD kernel.",
+  "lesson": "Direct copy and edit kept exactly the same accepted proposal counts as their controls. Leave those routes opt-in. Only the file observation cleared the routing threshold. The control enforced verify_cap=1 and proposed zero tokens. The indexed route accepted 176 in total, including 120 from the new index. Attribute this observation to the combined change.",
+  "next": "Isolate the cap by comparing one-row verification, ordinary DFlash2 and indexed proposals on a replayed file edit, a second edit and a short lookup. Select the simplest eligible route per request class.",
+  "evidence": {
+    "docs/performance/experiments/m2max-code-span-routing/attempts/20261215T102315Z-79757870/cases.json": "125b8b7c93929770bdd54def13c0ee5d89ddb192b799411ed25279eec8e7d5ad"
+  },
+  "claims": []
+}
