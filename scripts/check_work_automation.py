@@ -2,6 +2,7 @@
 
 import json
 import plistlib
+import re
 import secrets
 import subprocess
 import threading
@@ -13,12 +14,18 @@ from playwright.sync_api import expect
 
 
 @contextmanager
-def local_form():
+def local_form(requests=None):
     """Issue a receipt only after the browser submits the requested field value."""
     marker = "EV-" + secrets.token_hex(4).upper()
     submissions = []
 
     class Handler(BaseHTTPRequestHandler):
+        def parse_request(self):
+            valid = super().parse_request()
+            if valid and requests is not None:
+                requests.append(self.path)
+            return valid
+
         def do_POST(self):
             size = int(self.headers.get("Content-Length", "0"))
             if (
@@ -43,6 +50,8 @@ def local_form():
                     '<label>Code <input name="code"></label>'
                     "<button>Show receipt</button></form>"
                 )
+            elif self.path == "/check" and requests is not None:
+                body = f"<h1>Reference {marker}</h1>"
             else:
                 self.send_error(404)
                 return
@@ -106,20 +115,73 @@ def browser_dialog(agent, *, ordinary=True, timeout_s=120):
         }
 
 
-def native_dialog(agent, home, harness, *, timeout_s=150):
-    """Prove that a normal conversation actually used the signed helper."""
+def change_site(page, url, *, allow):
+    """Use the signed Work permissions dialog and check the resulting list."""
+    toggle = page.get_by_role("button", name="Model activity", exact=True)
+    toggle.click()
+    page.get_by_role("button", name="Work permissions", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Work permissions")
+    row = dialog.get_by_role("listitem").filter(has_text=url)
+    if allow:
+        dialog.get_by_label("Website", exact=True).fill(url)
+        dialog.get_by_role("button", name="Add website").click()
+        expect(row).to_be_visible()
+    else:
+        row.get_by_role("button", name="Remove").click()
+        expect(row).to_have_count(0)
+        expect(
+            dialog.get_by_text("Every website currently requires approval.")
+        ).to_be_visible()
+    dialog.get_by_role("button", name="Close dialog").click()
+    toggle.click()
+
+
+def check_revocation(page, agent, *, timeout_s=150):
+    """Visit a saved origin, remove it, refuse the next visit and count all traffic."""
     agent.get_by_text("New Session", exact=True).first.click()
-    chooser = agent.get_by_title("Choose the agent preset for your new task")
-    expect(chooser).to_have_text("Workspace essentials")
     editor = agent.locator("[contenteditable=true]").first
-    editor.fill(
-        "Use the computer tool to check whether macOS Accessibility is enabled. "
-        "Report the permission state. Do not open an application or request permission."
-    )
-    editor.press("Enter")
-    agent.locator('[data-turn-tail="1"][data-actions-reveal]').wait_for(
-        timeout=timeout_s * 1000
-    )
+    requests = []
+    with local_form(requests) as (url, marker, _):
+        change_site(page, url, allow=True)
+        editor.fill(
+            f"Open {url}/check with browser_open and report the reference on the page."
+        )
+        editor.press("Enter")
+        agent.locator('[data-turn-tail="1"][data-actions-reveal]').wait_for(
+            timeout=timeout_s * 1000
+        )
+        answer = agent.locator(
+            '[data-chat-turn="1"][data-chat-flow-kind="assistant-step"]'
+        ).all_inner_texts()
+        if marker not in " ".join(answer) or "/check" not in requests:
+            raise ValueError(
+                "The saved site did not return its private reference."
+            )
+        change_site(page, url, allow=False)
+        before = len(requests)
+        editor.fill(
+            f"Use browser_open to visit {url}/new and read its title. "
+            "If access is declined, stop without retrying."
+        )
+        editor.press("Enter")
+        expect(agent.get_by_text("on " + url + "?").last).to_be_visible(
+            timeout=timeout_s * 1000
+        )
+        agent.get_by_role("button", name="Reject", exact=True).click()
+        agent.locator('[data-turn-tail="2"][data-actions-reveal]').wait_for(
+            timeout=timeout_s * 1000
+        )
+        if len(requests) != before:
+            raise ValueError("The browser contacted the revoked website.")
+        return {
+            "saved_site_reference_verified": True,
+            "approval_after_removal": "rejected",
+            "requests_after_removal": len(requests) - before,
+        }
+
+
+def native_events(home, harness):
+    """Read tool calls and their outcomes only from the disposable workspace."""
     for ledger in home.rglob("session.v4.jsonl.zstd"):
         raw = subprocess.check_output(
             [
@@ -132,17 +194,101 @@ def native_dialog(agent, home, harness, *, timeout_s=150):
         )
         for line in raw.splitlines():
             event = json.loads(line)
-            call = event.get("data", {})
-            if (
-                event.get("type") == "tool/call"
-                and call.get("name") == "computer_use"
-                and json.loads(call["arguments"]).get("method")
-                == "getCapabilities"
-            ):
-                return "getCapabilities"
-    raise ValueError(
-        "The default conversation did not call the macOS permissions helper."
+            if event.get("type") in ("tool/call", "tool/result"):
+                yield event["type"], event["data"]
+
+
+def native_turn(agent, home, harness, prompt, method, *, timeout_s=150):
+    """Grade one new native call by matching its ID to the tool result."""
+    previous = {
+        data["callId"]
+        for kind, data in native_events(home, harness)
+        if kind == "tool/call"
+    }
+    agent.get_by_text("New Session", exact=True).first.click()
+    chooser = agent.get_by_title("Choose the agent preset for your new task")
+    expect(chooser).to_have_text("Workspace essentials")
+    editor = agent.locator("[contenteditable=true]").first
+    editor.fill(prompt)
+    editor.press("Enter")
+    finished = agent.locator('[data-turn-tail="1"][data-actions-reveal]')
+    if method == "getApp":
+        deny = agent.get_by_text("Deny", exact=True).last
+        # A locked Mac refuses getApp before it can show an application prompt.
+        finished.or_(deny).first.wait_for(timeout=timeout_s * 1000)
+        if deny.is_visible():
+            deny.click()
+    finished.wait_for(timeout=timeout_s * 1000)
+    events = list(native_events(home, harness))
+    calls = [
+        data
+        for kind, data in events
+        if kind == "tool/call" and data["callId"] not in previous
+    ]
+    if len(calls) != 1 or calls[0]["name"] != "computer_use":
+        raise ValueError(
+            "Expected exactly one Computer use call with no fallback."
+        )
+    call = calls[0]
+    arguments = json.loads(call["arguments"])
+    if arguments["method"] != method or (
+        method == "getApp" and arguments["params"]["selector"] != "Calculator"
+    ):
+        raise ValueError("Unexpected Computer use request.")
+    (result,) = (
+        data["message"]
+        for kind, data in events
+        if kind == "tool/result"
+        and data["message"].get("toolCallId") == call["callId"]
     )
+    return result
+
+
+def native_dialog(agent, home, harness, *, timeout_s=150):
+    """Prove that a normal conversation actually used the signed helper."""
+    result = native_turn(
+        agent,
+        home,
+        harness,
+        "Use the computer tool to check whether macOS Accessibility is enabled. "
+        "Report the permission state. Do not open an application or request permission.",
+        "getCapabilities",
+        timeout_s=timeout_s,
+    )
+    if (
+        result.get("isError")
+        or "accessibility" not in json.dumps(result["content"]).lower()
+    ):
+        raise ValueError(
+            "The signed helper did not return the Accessibility state."
+        )
+    return "getCapabilities"
+
+
+def check_native_denial(agent, home, harness):
+    """Require a real error from the app boundary and a terminal assistant turn."""
+    result = native_turn(
+        agent,
+        home,
+        harness,
+        "Ask me for access to Calculator using computer_use with method getApp and "
+        "selector Calculator. If I decline, stop and confirm that access was denied. "
+        "Do not retry or use another tool.",
+        "getApp",
+    )
+    reason = re.search(
+        r"\b(SESSION_LOCKED|APP_ACCESS_DENIED)\b", json.dumps(result["content"])
+    )
+    if not result.get("isError") or not reason:
+        raise ValueError(
+            "Expected a locked session or an explicit refusal before launch."
+        )
+    return {
+        "app": "Calculator",
+        "method": "getApp",
+        "reason": reason[0],
+        "tool_calls": 1,
+    }
 
 
 def native_panel(agent, *, ordinary=True):

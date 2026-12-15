@@ -9,13 +9,19 @@ EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for c
 
 [Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.5.0/EvonWork-0.5.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.5.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
 
-Ask EvonBot to visit a URL or read the current Safari tab from an ordinary Work conversation. **Work permissions → Websites** lets you add and remove individual origins. **Plugins → Computer use** shows app approvals and the macOS permissions needed for interaction and screenshots. The private browser requires macOS 15.8.3 or later. [Work and permissions](https://evonwork.vercel.app/blog/releases/v0.5.0/)
+Ask EvonBot to fill in a web form or report its Mac permissions in an ordinary Work conversation. The private browser has its own session. External sites receive the requests you approve. **Work permissions → Websites** lets you add and remove individual origins. **Plugins → Computer use** shows app approvals and the macOS permissions needed for interaction and screenshots. The private browser requires macOS 15.8.3 or later. [Work and permissions](https://evonwork.vercel.app/blog/releases/v0.5.0/)
 
-For an Apple silicon Mac with **16 GB total unified memory**, choose **Server → Model setup → Prepare and start**. Setup recommends **GGUF UD-IQ1_S** and shows its **19.81 GiB of SSD storage**, **12 GiB engine limit** and **4 GiB for macOS and other apps**. The disk-backed CPU reader serves the same Qwen4-35B-A3B with one conversation and up to 16,384 tokens. In a six-vCPU macOS guest with 16 GiB total, Work answered a greeting in 138 seconds and read a workspace file in 271 seconds while Chromium reported offline. [Setup screenshot](website/public/assets/releases/v0.5.0/setup-16gb.png) · [Model calls and whole-system memory samples](website/public/assets/releases/v0.5.0/macos-16gb.json)
+For an Apple silicon Mac with **16 GB total unified memory**, choose **Server → Model setup → Prepare and start**. Setup recommends **GGUF UD-IQ1_S** and shows its **19.81 GiB of SSD storage**, **12 GiB engine limit** and **4 GiB for macOS and other apps**. The disk-backed CPU reader serves the same Qwen4-35B-A3B with one conversation and up to 16,384 tokens. An earlier candidate (build 11) ran in a six-vCPU macOS guest with 16 GiB total. Work answered a greeting in 138 seconds and read a workspace file in 271 seconds while Chromium reported offline. [Setup screenshot](website/public/assets/releases/v0.5.0/setup-16gb.png) · [Model calls and whole-system memory samples](website/public/assets/releases/v0.5.0/macos-16gb.json)
 
 Click the server icon in the macOS menu bar to start or stop local inference, check active requests and see today's usage by key (UTC). To keep serving after quitting the client, enable **Server → Settings → Engine → Run Server in the background**, save and start the engine.
 
-Choose **Agent throughput** in Model setup with Q4 and DFlash2. The [optional M2 Max research archive](https://github.com/flyinweb/evoninfer/releases/download/v0.3.0/EvonInfer-M2-Max-Research-v0.3.0.tar.gz) includes the frozen four-client pilot and its original cases.
+Choose **Agent throughput** in Model setup with Q4 and DFlash2 to verify draft proposals on the first file edit. With recording enabled, **Server → Request traces → Live** shows active requests and recent token sources. The [optional M2 Max research archive](https://github.com/flyinweb/evoninfer/releases/download/v0.3.0/EvonInfer-M2-Max-Research-v0.3.0.tar.gz) includes the frozen four-client pilot and its original cases.
+
+| Browser use · approved form | Computer use · permission guidance |
+| --- | --- |
+| ![EvonBot returns a unique form receipt](website/public/assets/releases/v0.5.0/browser.png) | ![Computer use shows Mac access controls](website/public/assets/releases/v0.5.0/computer-use.png) |
+
+The test site received one valid submission. Another visit after site removal and refusal produced zero requests. A locked Mac refused the Calculator request before app approval. The [signed Work checks](website/public/assets/releases/v0.5.0/capture.json) cover Mac permission guidance and refusal only.
 
 ![Work showing a completed EvonBot file read](website/public/assets/releases/v0.5.0/work.png)
 

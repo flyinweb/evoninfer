@@ -56,3 +56,8 @@ larger hosts running under a cap in each report.
 Qualify built-in Browser use and Computer use from a regular Work conversation.
 Exercise first-use consent and website revocation. Record an actual native tool
 call and the signed helper's macOS permission state.
+From 0.5.0, use the shipping Work permissions UI to add a disposable site,
+read its fresh reference, remove it and reject the next visit. The site must
+receive zero requests after removal. Verify one Calculator selection through
+Computer use and record its exact refusal. Distinguish a locked session from
+a user declining the app prompt. Show both signed captures on the homepage.

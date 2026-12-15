@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 
 from check_work_automation import (
     browser_dialog,
+    check_native_denial,
+    check_revocation,
     native_dialog,
     native_panel,
     native_permissions,
@@ -226,9 +228,22 @@ def check_small_window(
             page.screenshot(
                 path=automation / "browser.png", animations="disabled"
             )
+            if ordinary:
+                features["work_browser"].update(check_revocation(page, agent))
+                print(
+                    "Saved site, revocation and denied visit verified.",
+                    flush=True,
+                )
             native_method = (
                 native_dialog(agent, home, harness) if ordinary else None
             )
+            if ordinary:
+                refusal = check_native_denial(agent, home, harness)
+                print(
+                    "Computer use refused access:",
+                    refusal["reason"],
+                    flush=True,
+                )
             native_panel(agent, ordinary=ordinary)
             page.screenshot(
                 path=automation / "computer-use.png", animations="disabled"
@@ -239,6 +254,7 @@ def check_small_window(
             features["computer_use"]["components_running"] = 3
             if ordinary:
                 features["computer_use"]["work_method"] = native_method
+                features["computer_use"]["denial"] = refusal
         browser.close()
         return {
             **features,

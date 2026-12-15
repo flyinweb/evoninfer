@@ -98,6 +98,10 @@ def receipt_files(release):
         files = ledger_files(tag)
     if version(tag) >= version("v0.2.0"):
         files["capture_sha256"] = f"assets/releases/{tag}/capture.json"
+    if tag == "v0.5.0":
+        files["edit_routing_sha256"] = (
+            f"assets/releases/{tag}/edit-routing.json"
+        )
     if "paged_work_access_sha256" in release:
         files["paged_work_access_sha256"] = (
             f"assets/releases/{tag}/paged-work-access.json"

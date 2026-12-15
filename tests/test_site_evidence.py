@@ -82,6 +82,102 @@ def test_vercel_upload_includes_signed_release_inputs(tmp_path):
     assert result.returncode == 1, result.stdout or result.stderr
 
 
+def test_work_access_evidence_rejects_leaked_visits_and_unrelated_errors():
+    from release_surfaces import check_work_boundaries
+
+    browser = {
+        "saved_site_reference_verified": True,
+        "approval_after_removal": "rejected",
+        "requests_after_removal": 0,
+    }
+    denial = dict(
+        app="Calculator", method="getApp", reason="SESSION_LOCKED", tool_calls=1
+    )
+    helper = {"denial": denial}
+    check_work_boundaries(browser, helper)
+    check_work_boundaries(
+        browser, {"denial": dict(denial, reason="APP_ACCESS_DENIED")}
+    )
+    for change in (
+        dict(saved_site_reference_verified=False),
+        dict(requests_after_removal=1),
+        dict(approval_after_removal="allowed"),
+    ):
+        with pytest.raises(ValueError, match="revocation"):
+            check_work_boundaries(browser | change, helper)
+    for change in (
+        dict(reason="TIMEOUT"),
+        dict(method="getCapabilities"),
+        dict(tool_calls=2),
+    ):
+        with pytest.raises(ValueError, match="refusal"):
+            check_work_boundaries(browser, {"denial": denial | change})
+
+
+def test_signed_edits_require_shipped_source_and_both_routes():
+    import release_surfaces
+
+    tag = "v0.5.0"
+    release = gate.load(gate.PUBLIC / "releases" / (tag + ".json"))
+    report = gate.load(
+        gate.PUBLIC / "assets/releases" / tag / "edit-routing.json"
+    )
+    release_surfaces.check_edit_routing(release, report)
+    with pytest.raises(ValueError, match="same signed installer"):
+        release_surfaces.check_edit_routing(
+            release, dict(report, source="f" * 40)
+        )
+    for index, change in (
+        (0, dict(speculative_accepted=0)),
+        (1, dict(exact_answer=False)),
+        (2, dict(speculative_accepted=1)),
+        (2, dict(recent_sources="")),
+        (0, dict(expert_rows=0)),
+    ):
+        broken = copy.deepcopy(report)
+        broken["cases"][index].update(change)
+        with pytest.raises(ValueError, match="routing or trace"):
+            release_surfaces.check_edit_routing(release, broken)
+
+
+def test_signed_edit_rejects_wrong_text_partial_stream_and_bad_trace():
+    from check_signed_edits import check_case
+
+    connection = MagicMock()
+    response = connection.open.return_value.__enter__.return_value
+    response.headers = {"X-Request-ID": "req_check"}
+    events = [
+        b'data: {"choices":[{"delta":{"content":"0.07"}}]}',
+        b'data: {"usage":{"completion_tokens":2}}',
+        b"data: [DONE]",
+    ]
+    response.__iter__.return_value = events
+    row = dict(
+        status=200,
+        native={},
+        output_tokens=2,
+        token_path="TT",
+        expert_path=[list(range(8)), None],
+    )
+    connection.request.return_value = row
+    case = check_case(connection, "read-rate", {}, "0.07")
+    assert case["expert_rows"] == 1 and case["speculative_accepted"] == 0
+    connection.request.assert_called_once_with("/evoninfer/traces/req_check")
+    with pytest.raises(ValueError, match="incorrect streamed"):
+        check_case(connection, "read-rate", {}, "0.09")
+    response.__iter__.return_value = events[:-1]
+    with pytest.raises(ValueError, match="incomplete"):
+        check_case(connection, "read-rate", {}, "0.07")
+    response.__iter__.return_value = events
+    with pytest.raises(ValueError, match="unexpected route"):
+        check_case(connection, "read-edit", {}, "0.07")
+    del row["expert_path"]
+    assert check_case(connection, "read-rate", {}, "0.07")["expert_rows"] == 0
+    row["token_path"] = "TD"
+    with pytest.raises(ValueError, match="unexpected route"):
+        check_case(connection, "read-rate", {}, "0.07")
+
+
 def test_signed_setup_capture_rejects_an_internal_overlap():
     import release_surfaces
     from console_layout import (
@@ -196,7 +292,7 @@ def test_github_rejects_stale_default_branch_image_and_missing_release_image():
     base = "/assets/releases/" + tag
     body = "\n".join(
         f"![{r}]({release_surfaces.ORIGIN}{base}/{r}.png)"
-        for r in release_surfaces.ROLES
+        for r in release_surfaces.featured_roles(tag)
     )
     release = dict(tag_name=tag, draft=False, prerelease=False, body=body)
     repo = {"default_branch": "trunk"}
@@ -212,6 +308,14 @@ def test_github_rejects_stale_default_branch_image_and_missing_release_image():
         }
 
     release_surfaces.github(record, repo, release, content)
+    for role in ("browser", "computer-use"):
+        with pytest.raises(ValueError, match=f"lacks its {role} screenshot"):
+            release_surfaces.github(
+                record,
+                repo,
+                {**release, "body": body.replace(f"![{role}]", f"[{role}]")},
+                content,
+            )
     with pytest.raises(ValueError, match="different server screenshot"):
         release_surfaces.github(
             record,

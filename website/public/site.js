@@ -302,9 +302,13 @@ function syncLocation(scroll) {
   );
   if (preview >= 0 && viewer.showModal) {
     if (!viewer.open) {
-      const panel = panels.get(captures[preview].closest('figure').id);
-      panel.show();
-      if (scroll) panel.scroll();
+      const figure = captures[preview].closest('figure');
+      const panel = panels.get(figure.id);
+      panel?.show();
+      if (scroll) {
+        if (panel) panel.scroll();
+        else figure.scrollIntoView({ block: 'start' });
+      }
     }
     displayScreenshot(preview);
     return;

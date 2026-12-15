@@ -2,14 +2,14 @@
   "schema": 1,
   "protocol": "mac-usability-v1",
   "tag": "v0.5.0",
-  "source": "21017f67a12103f82f99dfbdd06aa1be336f802e",
+  "source": "4904aedb9f57514fa8005909bf042ac2c2e2292a",
   "image": "EvonWork-0.5.0-arm64.dmg",
-  "bytes": 254737098,
-  "sha256": "c5296b580f8b0be7c8add064903cae158751418840083a9c1c1a7d6529a16856",
-  "worker_sha256": "875dc28b48c576fc410c31070f9da758cffc63c2cec4172328f45baa54b9f4ca",
-  "kernel_source_sha256": "d7cd325f049402bb018bcb6d7964593530ba0385ac2c2ca01d16fc285226e70a",
-  "started_at": "2026-12-14T12:06:13+00:00",
-  "completed_at": "2026-12-14T12:08:30+00:00",
+  "bytes": 252214712,
+  "sha256": "7b8d2c618672f78cdcd9a04fb167ea5599ae24809eaa09f8d55de85aaad2b430",
+  "worker_sha256": "1deff710753115978ddc9411fa8789bdd97a59b80066a5685ed6b6778e6e0c74",
+  "kernel_source_sha256": "a37073c98843df2f16d6207ba2f74729e09aa8a0e8d44abb57c360e7468f3f0f",
+  "started_at": "2026-12-15T11:02:37+00:00",
+  "completed_at": "2026-12-15T11:05:00+00:00",
   "checks": {
     "offline_workspace": true,
     "model_listed": true,
@@ -27,14 +27,14 @@
   "background_service": {
     "launcher_exit_answer": "42",
     "recovered_answer": "42",
-    "runtime_before": "1e5f8d99fe914267bc1a34860d635cf3",
-    "runtime_after": "b1f6970dc8834e2b90c78902d85a508b",
+    "runtime_before": "086d6609b35147d59499b23984dbac9d",
+    "runtime_after": "7f43143bcf894d9e95d4e20230b73e33",
     "managed_pid_changed": true,
     "manual_stop_survived_throttle": true,
     "agent_profile": "throughput"
   },
   "paged_model": {
-    "measured_at": "2026-12-14T12:08:05.195375+00:00",
+    "measured_at": "2026-12-15T11:04:33.324973+00:00",
     "host": {
       "chip": "Apple M2 Max",
       "os": "macOS 26.6.2",
@@ -66,21 +66,21 @@
     "slots": 1,
     "budget_bytes": 12884901888,
     "system_before": {
-      "sampled_at": 1797250086520,
+      "sampled_at": 1797332674605,
       "pressure": "Normal",
-      "swap_used_bytes": 6355681280,
-      "compressed_bytes": 2070839296,
-      "wired_bytes": 4506058752
+      "swap_used_bytes": 5793644544,
+      "compressed_bytes": 3545776128,
+      "wired_bytes": 4552458240
     },
     "result": {
       "text": "42",
-      "ttft_ms": 6177,
+      "ttft_ms": 6696,
       "agent": "Verified tool, status and receipt",
       "tool_requests": 2,
-      "peak_bytes": 10891116544,
-      "worker_pid": 3754,
+      "peak_bytes": 10891051008,
+      "worker_pid": 94737,
       "profile": {
-        "port": 50019,
+        "port": 63724,
         "context": 16384,
         "max_tokens": 4096,
         "slots": 1,
@@ -100,29 +100,22 @@
     },
     "memory": {
       "limit_bytes": 12884901888,
-      "accounted_bytes": 10891116544,
-      "peak_bytes": 10891116544,
-      "peak_resident_bytes": 10891116544,
-      "peak_footprint_bytes": 1016513240,
+      "accounted_bytes": 10891051008,
+      "peak_bytes": 10891051008,
+      "peak_resident_bytes": 10891051008,
+      "peak_footprint_bytes": 1016267600,
       "blocked": false,
       "last_unload": null,
       "idle_seconds": 900
     },
     "system_after": {
-      "sampled_at": 1797250109218,
+      "sampled_at": 1797332699286,
       "pressure": "Normal",
-      "swap_used_bytes": 6355681280,
-      "compressed_bytes": 2058911744,
-      "wired_bytes": 4514070528
+      "swap_used_bytes": 5793644544,
+      "compressed_bytes": 3540107264,
+      "wired_bytes": 4588208128
     },
     "passed": true,
-    "reader_sha256": "349641a149d99366212fcb6535d3208cdc40b7014d86011e75b15b625e034032"
-  },
-  "whole_machine_16gb": {
-    "system": "macOS guest",
-    "report_sha256": "68ec28776ca56117141c5125d60dc3f45c9ca1496d60096192891ebc79d8dd44",
-    "setup_image_sha256": "c6907e1fe739f08adad443872692617d1707aa91e9c5c20d4ee4f90d6961c9ef",
-    "ready_image_sha256": "b58f6d866518067098ce21c4c5adf1539de63e4168dc489ce471cafb542070c8"
-  },
-  "paged_work_access_sha256": "7d7e86c830c07c5697fa67bfb41febc9a539d1909b8d46644e52388dc5098b3d"
+    "reader_sha256": "23b2a30c81d2b02915279337a856a2f111022c5468d9694dc14b122f630e82e3"
+  }
 }

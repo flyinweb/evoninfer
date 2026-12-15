@@ -1,12 +1,12 @@
 {
   "tag": "v0.5.0",
-  "source": "21017f67a12103f82f99dfbdd06aa1be336f802e",
-  "dmg_sha256": "c5296b580f8b0be7c8add064903cae158751418840083a9c1c1a7d6529a16856",
-  "captured_at": "2026-12-14T12:25:29+00:00",
+  "source": "4904aedb9f57514fa8005909bf042ac2c2e2292a",
+  "dmg_sha256": "7b8d2c618672f78cdcd9a04fb167ea5599ae24809eaa09f8d55de85aaad2b430",
+  "captured_at": "2026-12-15T11:13:34+00:00",
   "renderer": "WebKit, signed client sidecar, one image pixel per CSS pixel",
   "checks": {
-    "before_restart": "f4496771ea2f448ab1217ed2879a0f22",
-    "after_restart": "397c48e62d6a4b9083094e37f2dacfc4",
+    "before_restart": "7ef7f59542e445dba61df7458fc8410f",
+    "after_restart": "aac2bf81d1954aecad0a5620a9e1a8a7",
     "workspace_file_verified": true,
     "usage_keys_seen": 2,
     "setup": {
@@ -59,7 +59,10 @@
         "preset": "Workspace essentials",
         "origin_approved": true,
         "form_submissions": 1,
-        "receipt_verified": true
+        "receipt_verified": true,
+        "saved_site_reference_verified": true,
+        "approval_after_removal": "rejected",
+        "requests_after_removal": 0
       },
       "computer_use": {
         "identifier": "com.deepseek.harness.computer-use",
@@ -67,7 +70,13 @@
         "accessibility_granted": false,
         "screen_recording_granted": false,
         "components_running": 3,
-        "work_method": "getCapabilities"
+        "work_method": "getCapabilities",
+        "denial": {
+          "app": "Calculator",
+          "method": "getApp",
+          "reason": "SESSION_LOCKED",
+          "tool_calls": 1
+        }
       },
       "context": 8192,
       "maximum_output": 4096,
@@ -78,13 +87,6 @@
       "calls": [
         {
           "status": 200,
-          "input_tokens": 3103,
-          "output_tokens": 325,
-          "finish": "stop",
-          "tool_count": 14
-        },
-        {
-          "status": 200,
           "input_tokens": 166,
           "output_tokens": 4,
           "finish": "stop",
@@ -92,26 +94,33 @@
         },
         {
           "status": 200,
-          "input_tokens": 3464,
-          "output_tokens": 46,
+          "input_tokens": 3102,
+          "output_tokens": 216,
+          "finish": "stop",
+          "tool_count": 14
+        },
+        {
+          "status": 200,
+          "input_tokens": 3354,
+          "output_tokens": 38,
           "finish": "tool_calls",
           "tool_count": 14
         },
         {
           "status": 200,
-          "input_tokens": 3616,
-          "output_tokens": 42,
+          "input_tokens": 3495,
+          "output_tokens": 28,
           "finish": "stop",
           "tool_count": 14
         }
       ]
     },
     "paged_work": {
-      "peak_resident_bytes": 11410571264,
+      "peak_resident_bytes": 11417337856,
       "engine_limit_bytes": 12884901888,
       "turn_seconds": [
-        108.26,
-        201.51
+        115.92,
+        201.71
       ],
       "kernel": "llama.cpp b13104 \u00b7 disk-mapped IQ1_S",
       "work_renderer": "webkit",
@@ -126,22 +135,22 @@
       "calls": [
         {
           "status": 200,
-          "input_tokens": 3103,
-          "output_tokens": 204,
+          "input_tokens": 3102,
+          "output_tokens": 214,
           "finish": "stop",
           "tool_count": 14
         },
         {
           "status": 200,
-          "input_tokens": 3342,
+          "input_tokens": 3351,
           "output_tokens": 52,
           "finish": "tool_calls",
           "tool_count": 14
         },
         {
           "status": 200,
-          "input_tokens": 3499,
-          "output_tokens": 73,
+          "input_tokens": 3505,
+          "output_tokens": 67,
           "finish": "stop",
           "tool_count": 14
         }
@@ -150,22 +159,22 @@
   },
   "images": {
     "browser": {
-      "sha256": "c84bec4a9ad5108a94fb26d1f056a7f9ab21d63f9b5519aac328ca6776e71756",
+      "sha256": "577026774a4a4f805791abadcf90fcf3eff3de7aa03f65f9d6190a1927f1c5b7",
       "width": 1440,
       "height": 950
     },
     "computer-use": {
-      "sha256": "cd93dba668d8b40c1b3c98f28ebf64ffb6fc065a5b540659c615d464446bf7e5",
+      "sha256": "861ea28ee4e9c3d2494b5c33e3222a089a9f3c8a56ba1f4e03d8f2bd876ef938",
       "width": 1440,
       "height": 950
     },
     "server": {
-      "sha256": "208ba551d4e0cff1a3802e6c8136da148f735c3faf59678fe6f92e70eafee83c",
+      "sha256": "55d412480aeb560c961e6c6f9ddca68d47f20ac9bf1f4fd9fbf5e57d5e551e0d",
       "width": 1440,
       "height": 950
     },
     "settings": {
-      "sha256": "9d8e0568fd71cad0fff763306a384d1ecd60059722292057fb6f3443f4db34a5",
+      "sha256": "be73db6fec8beddf23983b2c6333529ab89c38c6384d70011a685545a9936d51",
       "width": 1280,
       "height": 850
     },
@@ -175,17 +184,17 @@
       "height": 850
     },
     "usage-mobile": {
-      "sha256": "91a39a01d9c4c317f8f139148f43e39c4e0903ac7aac501ccb8ab4835e07971c",
+      "sha256": "57db40b72d0c34dd4de691f4a786f115fbb3d3d0b0d0f6176095ca6e0979ec06",
       "width": 390,
       "height": 844
     },
     "usage": {
-      "sha256": "3fdd4a70ca9efa7bdb03c73782df514f5cb0272aed4ed3512ef38b7d03d75f3a",
+      "sha256": "291095aa7722a8b88b3993ae48f719e999bd7897cccacc3d810aa905aa6ab057",
       "width": 1440,
       "height": 950
     },
     "work": {
-      "sha256": "c9cac8f39b7343ea2121de2d97ec68b16aa1889ab55995b3356ade585e933304",
+      "sha256": "d09aa8229070b839e3862a43c7fb5a4d84672e95d3493a54918803048217ee06",
       "width": 1440,
       "height": 950
     }
