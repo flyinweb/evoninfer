@@ -15,6 +15,17 @@ Complete this checklist for the exact revision and hardware named in the technic
 - [ ] Developer ID sign, notarize, staple and validate on a clean second Mac before public distribution.
 - [ ] Publish the tagged source and signed artifacts only after maintainer authorization.
 
+## Checks on a release tag
+
+The Git tag identifies the client source used for signing. The installer digest,
+screenshots, update feed and qualification are committed after signing. On a Mac
+tag push, CI downloads `website-provenance.json` from that release and verifies
+the client tree, source commit, installer digest and qualification checksum.
+Only `website/`, `README.md` and `CHANGELOG.md` come from the recorded website
+commit in the disposable checkout. Tests, packaging code and the client stay at
+the tag. Missing evidence or a mismatch fails the job. Branch and pull request
+checks use their own checkout, and the published-release job verifies the live site.
+
 ## Interface acceptance
 
 In the 0.2.0 setup wizard, the page fitted a 1280-pixel window while a checkbox occupied 319 CSS pixels and its label extended 68 pixels past the field. The page-level overflow check passed. In a delayed estimate, a user could type 32768 into the next field and see it revert to 65536 as focus moved back to the checkbox. These failures require checks on individual controls in the middle of an interaction.

@@ -20,6 +20,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with: { python-version: '3.12' }
+      - name: Verify the website revision recorded for the tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --locked python scripts/ci_release_evidence.py
       - name: Preserve finished benchmark attempts
         if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
         env:
