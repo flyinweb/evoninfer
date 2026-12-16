@@ -384,6 +384,9 @@ def collect(response, emit):
         if timings := chunk.get("timings"):
             metrics["decode_seconds"] = timings.get("predicted_ms", 0) / 1000
             metrics["prefill_seconds"] = timings.get("prompt_ms", 0) / 1000
+            for name in ("predicted_n", "draft_n", "draft_n_accepted"):
+                if name in timings:
+                    metrics[name] = timings[name]
         for choice in chunk.get("choices", []):
             delta = choice.get("delta", {})
             for field in ("content", "reasoning_content"):

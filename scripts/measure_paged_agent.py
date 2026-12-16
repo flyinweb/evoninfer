@@ -36,6 +36,8 @@ SYSTEM = (
     )
 )
 COMMAND = gguf.worker_command
+DRAFT = config.build_dir() / "iq1-lab/Qwen4-35B-A3B-DFlash2-BF16.gguf"
+DRAFT_SHA = "f06ee2892f8fb7c7124eb8487c1c36a7739dce41fb295cc6e29f3fe4941b7d5b"
 
 
 def sha(data):
@@ -49,13 +51,29 @@ def command(arm, *args):
     if arm == "control":
         i = argv.index("--ctx-checkpoints")
         del argv[i : i + 4]
-    elif arm == "hybrid":
+    elif arm in ("hybrid", "metal", "metal-q8", "draft"):
         argv[argv.index("--device") + 1] = "MTL0"
         argv[argv.index("--n-gpu-layers") + 1] = "999"
+        if arm != "hybrid":
+            argv.remove("--cpu-moe")
+            argv.extend(["--flash-attn", "on"])
+        if arm in ("metal-q8", "draft"):
+            argv.extend(["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"])
+        if arm == "draft":
+            argv.extend(
+                [
+                    "--spec-type",
+                    "draft-dflash2",
+                    "--spec-draft-model",
+                    str(DRAFT),
+                    "--spec-draft-n-max",
+                    "7",
+                ]
+            )
     return argv
 
 
-def trial(backend, row, arm, seed):
+def trial(backend, row, arm, seed, extended=False):
     """Run a scoped three-turn job and an isolated-key replay."""
 
     def turn(label, messages, tools=None, identity="A", cap=96):
@@ -172,6 +190,32 @@ def trial(backend, row, arm, seed):
     row["passed"] = all(
         row[k] for k in ("warmup_ok", "receipt_ok", "followup_ok", "isolated")
     )
+    if extended:
+        # Long exact transformation, measured separately from the short CI task.
+        ids = [f"build-{seed + i}" for i in range(16)]
+        target = [{"build": name, "status": "passed"} for name in ids]
+        report = turn(
+            "report",
+            [
+                dict(role="system", content=SYSTEM),
+                dict(
+                    role="user",
+                    content=(
+                        "Create a JSON array for these passing CI builds in order. "
+                        'For each build output exactly {"build":"<id>","status":"passed"} '
+                        "with the actual ID. Return only JSON. IDs: "
+                        + ", ".join(ids)
+                    ),
+                ),
+            ],
+            cap=480,
+        )
+        row["report_ok"] = (
+            not report.get("tool_calls")
+            and row["calls"][-1]["finish"] == "stop"
+            and json.loads(report["content"]) == target
+        )
+        row["passed"] &= row["report_ok"]
 
 
 def main():
@@ -181,9 +225,17 @@ def main():
     parser.add_argument("--variant", default=paged_model.VARIANT)
     parser.add_argument("--limit", type=int, default=12)
     parser.add_argument("--arms", default="control,prefix,hybrid")
+    parser.add_argument("--extended", action="store_true")
     args = parser.parse_args()
     arms = args.arms.split(",")
-    if not set(arms) <= {"control", "prefix", "hybrid"}:
+    if not set(arms) <= {
+        "control",
+        "prefix",
+        "hybrid",
+        "metal",
+        "metal-q8",
+        "draft",
+    }:
         parser.error("Unknown experiment arm")
     binary = config.build_dir() / "llama/llama-server"
     library = model_files.locations(args.variant)[0]
@@ -202,6 +254,12 @@ def main():
         tmp.replace(args.output)
 
     save()
+    if "draft" in arms:
+        with DRAFT.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if digest != DRAFT_SHA:
+            raise ValueError("Unexpected DFlash2 snapshot")
+        record["draft_sha256"] = digest
     for item in sorted(catalog["files"], key=lambda item: item["path"]):
         path = library / item["path"]
         with path.open("rb") as stream:
@@ -238,7 +296,7 @@ def main():
                         "worker_command",
                         lambda *a, arm=arm: command(arm, *a),
                     ):
-                        trial(backend, row, arm, seed)
+                        trial(backend, row, arm, seed, args.extended)
                 except Exception as exc:
                     row["error"] = (
                         type(exc).__name__
