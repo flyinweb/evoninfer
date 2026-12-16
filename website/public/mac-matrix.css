@@ -1,0 +1,282 @@
+.mac-matrix {
+  border-bottom: 1px solid var(--line);
+  background: radial-gradient(ellipse 65% 48% at 85% 20%, #1b2634, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.mac-matrix .mm-picker:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(266px, 0.9fr) 2.4fr;
+  gap: 12px clamp(24px, 3.4vw, 48px);
+  margin-top: 32px;
+  padding: 26px 30px;
+  background: linear-gradient(115deg, #1d2d37, var(--panel) 65%);
+  border: 1px solid #374653;
+  border-radius: 20px;
+}
+.mm-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mm-choices label,
+.mm-fields small {
+  display: block;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 470;
+}
+.mm-choices select {
+  appearance: none;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  min-height: 44px;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--mint) 50%) calc(100% - 15px) 51% / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--mint) 50%, transparent 50%) calc(100% - 10px) 51% / 5px 5px no-repeat,
+    #141e29;
+  color: var(--text);
+  border: 1px solid #526270;
+  border-radius: 10px;
+  padding: 0 28px 0 10px;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  color-scheme: dark;
+}
+.mm-choices select:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.mm-config {
+  grid-row: span 2;
+  align-self: center;
+  min-width: 0;
+}
+.mm-fields {
+  display: grid;
+  grid-template-columns: 1.65fr repeat(3, 1fr);
+  gap: 16px;
+}
+.mm-fields strong {
+  display: block;
+  font-weight: 550;
+  font-size: clamp(16px, 1.4vw, 21px);
+  letter-spacing: -0.025em;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.mm-fields > div:first-child strong,
+.mm-title span,
+.mm-delta {
+  color: var(--mint);
+}
+#mm-path,
+#mm-status,
+#mm-spec {
+  font-size: 14px;
+  color: var(--body);
+}
+#mm-path {
+  margin-top: 14px;
+}
+#mm-status {
+  color: var(--muted);
+  margin-top: 4px;
+}
+#mm-spec {
+  justify-self: start;
+  align-self: start;
+  color: var(--mint);
+}
+.mm-evidence {
+  margin-top: 36px;
+}
+.mm-title,
+.mm-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.mm-title h3 {
+  font-size: 24px;
+  font-weight: 540;
+  letter-spacing: -0.035em;
+}
+.mm-title span {
+  font-size: 14px;
+}
+.mm-evidence p,
+.mm-evidence ul {
+  font-size: 15px;
+  color: var(--body);
+  line-height: 1.6;
+  max-width: 90ch;
+  margin-top: 8px;
+}
+.mm-evidence table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 16px;
+}
+.mm-evidence th,
+.mm-evidence td {
+  width: auto;
+  text-align: right;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.mm-evidence thead th {
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: bottom;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 490;
+}
+.mm-evidence th:first-child {
+  text-align: left;
+  padding-left: 15px;
+}
+.mm-evidence tbody th {
+  font-weight: 550;
+}
+.mm-evidence tbody td {
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--text);
+}
+.mm-evidence th small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.mm-evidence .is-selected {
+  background: #1e3039;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.mm-loss {
+  color: #ffc791;
+  font-weight: 550;
+}
+.mm-evidence details {
+  margin-block: 14px;
+  padding: 4px 0;
+}
+.mm-evidence summary {
+  color: var(--mint);
+  cursor: pointer;
+  font-weight: 500;
+  padding-block: 8px;
+}
+.mm-evidence ul {
+  padding-left: 22px;
+}
+.mm-evidence li {
+  margin-top: 5px;
+}
+.mm-links {
+  gap: 12px 24px;
+  font-size: 14px;
+}
+@media (max-width: 1050px) {
+  .mac-matrix .mm-picker:not([hidden]) {
+    grid-template-columns: 1fr;
+    padding: 22px;
+    gap: 20px;
+  }
+  .mm-config {
+    grid-row: auto;
+  }
+}
+@media (max-width: 880px) {
+  .mm-evidence table {
+    display: block;
+    font-size: 15px;
+  }
+  .mm-evidence thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .mm-evidence tbody {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .mm-evidence tbody tr {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 16px;
+  }
+  .mm-evidence .is-selected {
+    order: -1;
+  }
+  .mm-evidence tbody th,
+  .mm-evidence tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 0;
+    border: 0;
+  }
+  .mm-evidence tbody th:first-child {
+    padding: 0 0 9px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 5px;
+    font-size: 17px;
+  }
+  .mm-evidence td::before {
+    content: attr(data-label);
+    color: var(--body);
+    font-size: 14px;
+    text-align: left;
+  }
+}
+@media (max-width: 660px) {
+  .mm-fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .mm-evidence tbody {
+    grid-template-columns: 1fr;
+  }
+  .mac-matrix .mm-picker:not([hidden]) {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .mm-choices {
+    gap: 8px;
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .mm-choices label {
+    min-width: 0;
+  }
+  .mm-choices select {
+    font-size: 16px;
+    padding-inline: 8px 24px;
+  }
+  .mm-fields strong {
+    margin-top: 2px;
+  }
+  .mm-title {
+    gap: 3px;
+  }
+  .mm-links {
+    display: grid;
+    justify-items: start;
+  }
+}
+@media (max-width: 360px) {
+  .mm-choices {
+    grid-template-columns: 1fr;
+  }
+}

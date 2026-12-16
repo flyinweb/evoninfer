@@ -847,3 +847,97 @@ def test_mobile_comparison_figure_sources_and_crawlable_table(
             expect(image).to_have_js_property("naturalWidth", 1280)
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize(
+    "file", ["quality.json", "tools.json", "profiles.json"]
+)
+def test_mac_matrix_rejects_changed_evidence(file, tmp_path):
+    import shutil
+
+    import site_mac_matrix
+
+    folder = tmp_path / "benchmarks/mac-matrix"
+    shutil.copytree(PUBLIC / "benchmarks/mac-matrix", folder)
+    with (folder / file).open("ab") as stream:
+        stream.write(b" ")
+    with pytest.raises(ValueError, match="unreviewed"):
+        site_mac_matrix.render(tmp_path)
+
+
+def test_mac_matrix_pairs_each_tool_outcome_and_preserves_scope():
+    import site_mac_matrix
+
+    index, metrics = site_mac_matrix.evidence(PUBLIC)
+    assert len(index["rows"]) == 55
+    assert metrics["iq2"]["delta"] == -8
+    assert metrics["iq2"]["lost"] == ["24", "120", "152", "160"]
+    assert metrics["iq1"]["lost"] == ["24"]
+    assert metrics["iq1"]["gained"] == ["0", "40"]
+    assert metrics["q4-draft"]["gained"] == ["40"]
+    assert metrics["q4"]["passed"] == 21
+    assert site_mac_matrix.render(PUBLIC) in PAGE
+    assert "single-run source results" in PAGE
+    for path in site_mac_matrix.ASSETS:
+        assert path in PAGE and (PUBLIC / path.lstrip("/")).is_file()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    "engine,width", [("chromium", 1320), ("webkit", 390), ("webkit", 320)]
+)
+def test_mac_picker_matches_every_reviewed_configuration(
+    website, engine, width
+):
+    from playwright.sync_api import sync_playwright
+
+    plans = json.loads(
+        (PUBLIC / "benchmarks/mac-matrix/profiles.json").read_bytes()
+    )
+    with sync_playwright() as pw:
+        browser = getattr(pw, engine).launch()
+        page = browser.new_page(viewport=dict(width=width, height=900))
+        page.goto(website + "/#mac-matrix")
+        page.locator("#mm-chip").wait_for()
+        page.evaluate("document.fonts.ready")
+        assert "38-core GPU" in page.inner_text("#mm-status")
+        rows = page.locator("#mac-matrix").evaluate("""root => {
+          const chip = root.querySelector('#mm-chip');
+          const memory = root.querySelector('#mm-memory');
+          const results = [];
+          for (const option of chip.options) {
+            chip.value = option.value;
+            chip.dispatchEvent(new Event('change'));
+            for (const size of memory.options) {
+              memory.value = size.value;
+              memory.dispatchEvent(new Event('change'));
+              const active = root.querySelectorAll('tr[aria-current="true"]');
+              const cols = ['package','cap','context','storage','status'];
+              const overflow = [...root.querySelectorAll('label,td,tbody th,strong,p')].some(
+                n => n.clientWidth && n.scrollWidth > n.clientWidth + 2
+              );
+              results.push({
+                chip: chip.value, ram: Number(size.value), count: active.length,
+                profile: active[0]?.dataset.mmRow, overflow: overflow || root.scrollWidth > innerWidth,
+                fields: cols.map(k=>root.querySelector('#mm-' + k).textContent)
+              });
+            }
+          }
+          return results;
+        }""")
+        assert len(rows) == len(plans["rows"])
+        for display, plan in zip(rows, plans["rows"], strict=True):
+            assert display["count"] == 1 and not display["overflow"]
+            assert all(
+                display[k] == plan[k] for k in ("chip", "ram", "profile")
+            )
+            package = plans["profiles"][plan["profile"]]
+            assert display["fields"][:4] == [
+                package["variant"] + (" + DFlash2" if package["draft"] else ""),
+                f"{plan['budget']:g} GiB",
+                f"{plan['context']:,}",
+                f"{package['weight_bytes'] / 2**30:.2f} GiB",
+            ]
+            exact = plan["chip"] == "M2 Max" and plan["ram"] == 96
+            assert ("No on-device result" in display["fields"][-1]) != exact
+        browser.close()

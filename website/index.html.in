@@ -47,6 +47,8 @@
       crossorigin
     />
     <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/mac-matrix.css" />
+    <script src="/mac-matrix.js" defer></script>
     <link rel="stylesheet" href="/editorial.css" />
     <script src="/site.js" defer></script>
   </head>
@@ -484,6 +486,7 @@
                     macOS before downloading. For a Mac with 16 GB total, the
                     disk-backed Qwen profile uses a 12 GiB engine limit and
                     19.81 GiB of weight files on your SSD.
+                    <a href="#mac-matrix">Compare Mac profiles and tool accuracy.</a>
                     <a href="/assets/releases/v0.5.0/macos-16gb.json">See the earlier build 11 test in a 16 GiB macOS guest.</a>
                   </p>
                 </div>
@@ -544,6 +547,7 @@
           </div>
         </div>
       </section>
+      <!-- mac hardware matrix -->
       <section id="agent-lab" class="section lab" aria-labelledby="lab-heading">
         <div class="shell">
           <p class="kicker"><span class="rule"></span>Agent lab</p>
