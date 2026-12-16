@@ -120,3 +120,16 @@ All runs used one **38-core GPU M2 Max, 96 GiB physical memory, macOS 26.6.2**, 
 Build the [pinned reader](../../scripts/build_paged_reader.py) and native worker, verify the manifests and fetch the two BFCL data files at the pinned revision. The [quality driver](../../scripts/measure_mac_matrix.py) and [tool driver](../../scripts/measure_mac_tools.py) record hashes, errors and individual outcomes. Follow the [experiment journal](README.md) before another run. Record chip bin, physical memory, OS, build identity, model digests, cold and warm time to first token, complete job times, sampled peaks and swap deltas on each physical Mac. Preserve failures and keep source, virtual machine and signed-image evidence separate.
 
 Run `uv run python scripts/export_mac_matrix.py --write` after a reviewed policy change. Check the generated documentation and the website snapshot together. Pin the reviewed digest in the website renderer, run `make perf-journal-lint site-render site-lint` and review the public table against the case records. A website-only change can take the export with `--site PATH_TO_SHIPPED_TREE/website` without moving the signed client source.
+
+### Collect the missing on-device results
+
+Use `uv run python scripts/measure_mac_matrix.py --describe` to print the selected profile without opening model files. Check the real GPU bin and RAM. Pre-stage only that profile's pinned weights, the worker and its dependencies. The BFCL files are a separate connected staging step. Verify both file digests against `scripts/measure_mac_tools.py` before taking the machine offline.
+
+For a physical-machine experiment, commit a new journal plan for each study before timing. Use the following driver arguments in those plans, with a separate output path per attempt and the actual libexec directory of the prepared build.
+
+```sh
+uv run python scripts/measure_mac_matrix.py --this-mac --build "$LIBEXEC" "$QUALITY_LEDGER"
+uv run python scripts/measure_mac_tools.py --this-mac --build "$LIBEXEC" "$TOOL_LEDGER"
+```
+
+Each command selects one real hardware configuration, records worker digests and takes memory-pressure and swap readings before and after the run. The full four-profile sweep is restricted to the reference host. A different chip with no local Q4 control can report its own raw grades, but it cannot claim a device-specific loss against Q4. Keep the reference comparison separately labelled until paired data exists.

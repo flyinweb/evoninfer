@@ -115,3 +115,45 @@ def test_tool_grade_checks_order_types_and_omissions(monkeypatch):
     )
     assert grade([("1", "work_run", {})], expected) == "missing-argument"
     assert grade([("1", "run", args)], expected) == "function"
+
+
+def test_each_physical_run_only_needs_the_selected_weights(monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "scripts")
+    )
+    import measure_mac_matrix as study
+
+    for row in mac_profiles.profiles():
+        host = dict(
+            arch="arm64",
+            os="macOS 26",
+            chip="Apple " + row["chip"],
+            gpu_cores=10,
+            ram_bytes=row["ram"] * GIB,
+        )
+        plan = study.device_plan(host)
+        assert list(plan) == [row["profile"]]
+        tier, variant, draft, context = plan[row["profile"]]
+        assert tier == row["ram"] and context == row["context"]
+        assert list(study._models(plan)) == (
+            [variant]
+            if tier < 48
+            else ["target", "draft"]
+            if draft
+            else ["target"]
+        )
+    for invalid in [
+        dict(chip="Apple M99"),
+        dict(gpu_cores=None),
+        dict(ram_bytes=8 * GIB),
+    ]:
+        with pytest.raises(ValueError):
+            study.device_plan(host | invalid)
+
+
+def test_website_policy_and_design_match_the_implemented_selector(monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root / "scripts"))
+    import export_mac_matrix
+
+    export_mac_matrix.export(root / "website")

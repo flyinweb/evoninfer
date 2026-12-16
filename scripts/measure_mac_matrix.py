@@ -18,6 +18,7 @@ from evoninfer import (
     cli,
     config,
     hardware,
+    mac_profiles,
     memory,
     model_files,
     paged_model,
@@ -96,9 +97,9 @@ def verify(name):
     ).hexdigest()
 
 
-def run(profile, arm, save, paths, suite=None):
+def run(profile, arm, save, paths, suite=None, *, configuration=None):
     """Exercise one verified snapshot under a fresh isolated engine home."""
-    tier, variant, draft, context = PROFILES[profile]
+    tier, variant, draft, context = configuration or PROFILES[profile]
     paged = variant != "MLX Q4"
     limit = tier * 768
     settings = dict(
@@ -185,15 +186,120 @@ def run(profile, arm, save, paths, suite=None):
         save()
 
 
+def device_plan(host):
+    """Choose only the local Mac's default profile, never the reference sweep."""
+    physical = host.get("ram_bytes") or 0
+    if not paged_model.metal_available(host) or physical % (1 << 30):
+        raise ValueError(
+            "This study requires a physical Apple silicon Mac with a detected GPU."
+        )
+    plan = mac_profiles.recommend(
+        host, physical * 3 // 4, native=True, paged=True, sparse=True
+    )
+    if not plan or not plan["device"]["listed"]:
+        raise ValueError(
+            "No reviewed profile for this chip and memory combination."
+        )
+    return {
+        plan["id"]: (
+            physical >> 30,
+            plan["variant"],
+            plan["draft"],
+            plan["context"],
+        )
+    }
+
+
+def _models(profiles):
+    for _, variant, draft, _ in profiles.values():
+        yield "target" if variant == "MLX Q4" else variant
+        if draft:
+            yield "draft"
+
+
+def _conditions():
+    sample = hardware.sample()
+    return {
+        k: sample.get(k)
+        for k in (
+            "sampled_at",
+            "swap_used_bytes",
+            "pressure",
+            "compressed_bytes",
+        )
+    }
+
+
+def _workers(profile, build):
+    if profile.startswith("iq"):
+        folder = build / "llama"
+        required = [
+            folder / "llama-server",
+            folder / "evon-ple-v1",
+            folder / "libggml-metal.so",
+        ]
+        required += sorted(folder.glob("*.dylib")) + sorted(
+            folder.glob("libggml-cpu-*.so")
+        )
+    else:
+        required = [
+            build / "native/bin/nano",
+            build / "fusion/release/libnano_inferd_core.dylib",
+        ]
+    return {
+        str(p.relative_to(build)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in required
+    }
+
+
 def main(suite=None):
     """Serialize configurations, preserve failures and never repurpose the user's state."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("output", type=Path, nargs="?")
+    parser.add_argument(
+        "--this-mac",
+        action="store_true",
+        help="Run only this Mac's recommended profile.",
+    )
+    parser.add_argument(
+        "--describe",
+        action="store_true",
+        help="Print the local plan without opening any weights.",
+    )
+    parser.add_argument(
+        "--build",
+        type=Path,
+        help="Use a prepared libexec directory with --this-mac.",
+    )
     args = parser.parse_args()
+    host = hardware.identity()
+    if args.describe:
+        print(json.dumps(dict(host=host, profiles=device_plan(host)), indent=2))
+        return
+    if not args.output or args.output.exists():
+        parser.error("Choose a new case ledger path.")
+    if args.build and not args.this_mac:
+        parser.error("A custom build requires --this-mac.")
+    if not args.this_mac and (
+        host["chip"],
+        host["ram_bytes"],
+        host["gpu_cores"],
+    ) != ("Apple M2 Max", 96 << 30, 38):
+        parser.error(
+            "The reference sweep requires the 96 GiB, 38-core M2 Max. Use --this-mac."
+        )
+    profiles = device_plan(host) if args.this_mac else PROFILES
     target, draft = (
         str(config.model_path(role)) for role in ("target", "draft")
     )
-    report = dict(schema=1, host=hardware.identity(), models={}, profiles={})
+    report = dict(
+        schema=1,
+        host=host,
+        models={},
+        profiles={},
+        mode="physical" if args.this_mac else "reference-sweep",
+        os_build=hardware.os_build(),
+    )
 
     def save():
         part = args.output.with_suffix(".part")
@@ -203,18 +309,14 @@ def main(suite=None):
     save()
     paths = {
         variant: model_files.locations(variant)[0]
-        for variant in paged_model.MINIMUM
+        for variant in _models(profiles)
+        if variant in paged_model.MINIMUM
     }
     with model_lease(Path(target)):
-        for model in (
-            "target",
-            "draft",
-            paged_model.VARIANT,
-            paged_model.BALANCED,
-        ):
+        for model in dict.fromkeys(_models(profiles)):
             report["models"][model] = verify(model)
             save()
-        for profile in PROFILES:
+        for profile, configuration in profiles.items():
             if memory.pressure() in (2, 4):
                 raise RuntimeError(
                     "Unsafe memory pressure for the next profile"
@@ -226,6 +328,9 @@ def main(suite=None):
                 if profile.startswith("iq")
                 else ".build/portable"
             )
+            build = args.build or Path(build)
+            arm.update(workers=_workers(profile, build), before=_conditions())
+            save()
             with (
                 tempfile.TemporaryDirectory() as home,
                 patch.dict(
@@ -243,7 +348,18 @@ def main(suite=None):
                     },
                 ),
             ):
-                run(profile, arm, save, paths, suite)
+                try:
+                    run(
+                        profile,
+                        arm,
+                        save,
+                        paths,
+                        suite,
+                        configuration=configuration,
+                    )
+                finally:
+                    arm["after"] = _conditions()
+                    save()
 
 
 if __name__ == "__main__":
