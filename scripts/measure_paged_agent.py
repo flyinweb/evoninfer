@@ -1,8 +1,12 @@
 """Measure the disk-backed Qwen worker with a fixed multi-step tool conversation."""
 
 import argparse
+import contextlib
 import hashlib
 import json
+import os
+import re
+import tempfile
 import time
 from pathlib import Path
 from unittest.mock import patch
@@ -73,7 +77,34 @@ def command(arm, *args):
     return argv
 
 
-def trial(backend, row, arm, seed, extended=False):
+@contextlib.contextmanager
+def row_stats(row):
+    """Collect only aggregate row counters from the private worker's stderr."""
+    totals = dict(stages=0, ids=0, unique=0, hits=0, reads=0, ns=0)
+    pattern = (
+        rb"evon-ple rows=(\d+) unique=(\d+) hits=(\d+) reads=(\d+) ns=(\d+)"
+    )
+    with tempfile.TemporaryFile() as log:
+        saved = os.dup(2)
+        try:
+            os.dup2(log.fileno(), 2)
+            yield
+        finally:
+            os.dup2(saved, 2)
+            os.close(saved)
+            log.seek(0)
+            for match in re.finditer(pattern, log.read()):
+                totals["stages"] += 1
+                for name, value in zip(
+                    ("ids", "unique", "hits", "reads", "ns"),
+                    match.groups(),
+                    strict=True,
+                ):
+                    totals[name] += int(value)
+            row["ple"] = totals
+
+
+def trial(backend, row, arm, seed, extended=False, notes=0):
     """Run a scoped three-turn job and an isolated-key replay."""
 
     def turn(label, messages, tools=None, identity="A", cap=96):
@@ -151,7 +182,14 @@ def trial(backend, row, arm, seed, extended=False):
     ticket = f"Q-{seed}"
     prompt = f'Read CI run {ticket} and report its status and receipt. Use read_ci_run. After the tool returns, reply only with JSON containing "status" and "receipt".'
     messages = [
-        dict(role="system", content=SYSTEM),
+        dict(
+            role="system",
+            content=SYSTEM
+            + "".join(
+                f"\nBuild {i}, checksum {sha(str(i).encode())[:8]}, reviewed offline."
+                for i in range(notes)
+            ),
+        ),
         dict(role="user", content=prompt),
     ]
     first = turn("lookup", messages, TOOLS)
@@ -226,9 +264,12 @@ def main():
     parser.add_argument("--limit", type=int, default=12)
     parser.add_argument("--arms", default="control,prefix,hybrid")
     parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--notes", type=int, default=0)
+    parser.add_argument("--reader", type=Path)
+    parser.add_argument("--library", type=Path)
     args = parser.parse_args()
     arms = args.arms.split(",")
-    if not set(arms) <= {
+    if not {a.removeprefix("rows-") for a in arms} <= {
         "control",
         "prefix",
         "hybrid",
@@ -237,8 +278,8 @@ def main():
         "draft",
     }:
         parser.error("Unknown experiment arm")
-    binary = config.build_dir() / "llama/llama-server"
-    library = model_files.locations(args.variant)[0]
+    binary = args.reader or config.build_dir() / "llama/llama-server"
+    library = args.library or model_files.locations(args.variant)[0]
     catalog = model_files.catalog()[args.variant]
     record = dict(
         variant=args.variant,
@@ -254,7 +295,7 @@ def main():
         tmp.replace(args.output)
 
     save()
-    if "draft" in arms:
+    if any(arm.endswith("draft") for arm in arms):
         with DRAFT.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if digest != DRAFT_SHA:
@@ -290,14 +331,30 @@ def main():
                     limit,
                 )
                 backend.guard = memory.MemoryGuard(backend, limit)
+                use_rows = arm.startswith("rows-")
+                env = {
+                    "EVONINFER_PLE_MIB": "64" if use_rows else "0",
+                    "EVONINFER_PLE_TRACE": "1",
+                }
                 try:
-                    with patch.object(
-                        gguf,
-                        "worker_command",
-                        lambda *a, arm=arm: command(arm, *a),
+                    with (
+                        patch.dict(os.environ, env),
+                        row_stats(row),
+                        patch.object(
+                            gguf,
+                            "worker_command",
+                            lambda *a, arm=arm: command(
+                                arm.removeprefix("rows-"), *a
+                            ),
+                        ),
                     ):
-                        trial(backend, row, arm, seed, args.extended)
+                        trial(
+                            backend, row, arm, seed, args.extended, args.notes
+                        )
+                    if use_rows and not row["ple"]["hits"]:
+                        raise ValueError("Missing native row cache hits")
                 except Exception as exc:
+                    row["passed"] = False
                     row["error"] = (
                         type(exc).__name__
                         + ": "
