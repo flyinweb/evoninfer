@@ -113,7 +113,7 @@ def receipt_files(release):
         files = ledger_files(tag)
     if version(tag) >= version("v0.2.0"):
         files["capture_sha256"] = f"assets/releases/{tag}/capture.json"
-    if tag == "v0.5.0":
+    if version(tag) >= version("v0.5.0"):
         files["edit_routing_sha256"] = (
             f"assets/releases/{tag}/edit-routing.json"
         )
@@ -304,7 +304,7 @@ def check_daily(public, release, *, root=None):
             raise ValueError(
                 "Invalid signed, disk-backed Work permissions record"
             )
-    if tag == "v0.5.0" or "paged_model" in release:
+    if tag in {"v0.5.0", "v0.6.0"} or "paged_model" in release:
         paged = release.get("paged_model", {})
         guard = paged.get("memory", {})
         answered = paged.get("result", {})

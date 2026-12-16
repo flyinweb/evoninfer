@@ -20,7 +20,7 @@ FEED = "https://evonwork.vercel.app/updates/macos-arm64.xml"
 ACCOUNT = "evonwork-updates"
 PUBLIC = "sjNI2vWM6UUHFN2N3YTiENgDGp7yF9C+jhPMiEavQlA="
 RELEASE = "0.6.0"
-BUILD = 17
+BUILD = 18
 NAMESPACE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 
 

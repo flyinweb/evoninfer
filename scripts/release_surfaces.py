@@ -43,6 +43,8 @@ def enabled(tag):
 
 def layout_roles(tag):
     """Add setup and settings to the signed gallery from their first qualified release."""
+    if version(tag) >= version("v0.6.0"):
+        return ("setup", "settings", "browser", "computer-use", "selfcheck")
     if version(tag) >= version("v0.4.0"):
         return ("setup", "settings", "browser", "computer-use")
     return ("setup", "settings") if version(tag) >= version("v0.2.1") else ()
@@ -50,6 +52,8 @@ def layout_roles(tag):
 
 def featured_roles(tag):
     """Keep Work tool evidence visible on both GitHub surfaces from 0.5.0."""
+    if version(tag) >= version("v0.6.0"):
+        return (*ROLES, "browser", "computer-use", "selfcheck")
     if version(tag) >= version("v0.5.0"):
         return (*ROLES, "browser", "computer-use")
     return ROLES
@@ -162,6 +166,21 @@ def check_edit_routing(record, report):
             )
 
 
+def check_selfcheck(report):
+    """Require both live outcomes and an honest scope on an endpoint-only check."""
+    rows = report.get("checks", {})
+    if not (
+        report.get("schema") == "evoninfer.selfcheck.v1"
+        and report.get("mode") == "verify"
+        and report.get("status") == "partial"
+        and rows.get("Streaming answer") == rows.get("Agent tools") == "pass"
+        and rows.get("Model integrity") == "skipped"
+        and report.get("tool_requests") == 2
+        and report.get("export_matches_history") is True
+    ):
+        raise ValueError("Invalid signed self-check or local export")
+
+
 def local(root, record, home, article):
     """Validate measured artifact identity, local bytes, and screenshots visible to readers."""
     tag = record["tag"]
@@ -196,6 +215,13 @@ def local(root, record, home, article):
                 raise ValueError(
                     f"Stale disk-backed Work measurement in {tag} article: {claim}"
                 )
+    if version(tag) >= version("v0.6.0"):
+        check_selfcheck(checks.get("selfcheck", {}))
+        if f'src="{folder}selfcheck.png"' not in home:
+            raise ValueError(
+                "Homepage must show the signed self-check screenshot"
+            )
+    if version(tag) >= version("v0.5.0"):
         routing = folder + "edit-routing.json"
         report = json.loads((public / routing[1:]).read_bytes())
         check_edit_routing(record, report)

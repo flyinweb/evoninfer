@@ -108,6 +108,43 @@ def open_workspace(page, ticket, folder):
     return agent
 
 
+def check_selfcheck_export(page, home, store, connection):
+    """Exercise the installed report view, then compare its export to local history."""
+    activate(page.locator('#sidebar [data-page="reports"]'))
+    activate(page.get_by_role("button", name="Run live check"))
+    panel = page.locator(".report-main")
+    expect(panel).to_contain_text("Live tests passed", timeout=120_000)
+    expect(panel).to_contain_text(
+        "Verified on the current engine instance", timeout=15_000
+    )
+    with page.expect_download() as pending:
+        page.get_by_role("button", name="Export JSON").click()
+    path = home / "self-check.json"
+    pending.value.save_as(path)
+    raw = path.read_text()
+    report = json.loads(raw)
+    if report != store.setting("setup_selfchecks")[0] or any(
+        value in raw
+        for value in (
+            connection.credentials()[1],
+            str(home),
+            str(Path.home()),
+            "runtime_id",
+        )
+    ):
+        raise ValueError(
+            "The self-check export differed from history or exposed a local identifier"
+        )
+    return {
+        "schema": report["schema"],
+        "mode": report["mode"],
+        "status": report["status"],
+        "checks": {item["name"]: item["status"] for item in report["checks"]},
+        "tool_requests": report["measurements"]["tool_requests"],
+        "export_matches_history": True,
+    }
+
+
 def check_small_window(
     engine,
     home,
@@ -500,6 +537,18 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                                 )
                             ).to_be_visible()
                         screen("settings")
+                        if version(tag) >= version("v0.6.0"):
+                            page.set_viewport_size(
+                                {"width": 1440, "height": 950}
+                            )
+                            layout["selfcheck"] = check_selfcheck_export(
+                                page, home, store, connection
+                            )
+                            screen("selfcheck")
+                            print(
+                                "Live self-check and JSON export verified.",
+                                flush=True,
+                            )
                     browser.close()
             if version(tag) >= version("v0.3.1"):
                 layout["small_window_work"] = check_small_window(

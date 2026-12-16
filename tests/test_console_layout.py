@@ -312,10 +312,15 @@ def test_local_engine_commands_and_settings_surface(system, engine):
             browser.close()
 
 
-@pytest.mark.parametrize("engine,width", [("webkit", 390), ("chromium", 1280)])
-def test_customer_self_check(system, engine, width):
+@pytest.mark.parametrize(
+    "engine,width,pressure",
+    [("webkit", 390, 1), ("chromium", 1280, 1), ("webkit", 390, None)],
+)
+def test_customer_self_check(system, engine, width, pressure, monkeypatch):
     import json
 
+    # Linux has no macOS pressure probe. Exercise both outcomes on every host.
+    monkeypatch.setattr("evoninfer.memory.pressure", lambda: pressure)
     system.store.set("local_endpoint", system.url)
     with sync_playwright() as pw:
         browser = launch(pw, engine)
@@ -333,12 +338,19 @@ def test_customer_self_check(system, engine, width):
             expect(report).to_contain_text("Skipped")
             expect(report).to_contain_text("Hardware recommendation")
             page.get_by_role("button", name="Run live check").click()
-            expect(report).to_contain_text("Live tests passed", timeout=12000)
             expect(report).to_contain_text(
                 "Verified on the current engine instance", timeout=12000
             )
+            if pressure is None:
+                expect(report).to_contain_text("Needs review")
+                expect(report).to_contain_text(
+                    "Unavailable. Check Activity Monitor"
+                )
+                expect(report).not_to_contain_text("Live tests passed")
+            else:
+                expect(report).to_contain_text("Live tests passed")
             expect(report).to_contain_text("Tool test requests")
-            capture(page, f"{engine}-reports-{width}")
+            capture(page, f"{engine}-reports-{width}-{pressure}")
             history = page.locator(".report-history button")
             expect(history).to_have_count(2)
             history.last.click()

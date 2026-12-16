@@ -1092,3 +1092,33 @@ def test_kernel_identity_tracks_build_inputs_independently_of_client_changes():
     )
     with pytest.raises(ValueError, match="Missing native kernel inputs"):
         daily.kernel_hash(entries[1:])
+
+
+def test_signed_selfcheck_requires_real_tool_and_export_evidence():
+    import release_surfaces
+
+    assert "selfcheck" in release_surfaces.featured_roles("v0.6.0")
+    assert "selfcheck" not in release_surfaces.layout_roles("v0.5.0")
+    report = {
+        "schema": "evoninfer.selfcheck.v1",
+        "mode": "verify",
+        "status": "partial",
+        "tool_requests": 2,
+        "checks": {
+            "Agent tools": "pass",
+            "Streaming answer": "pass",
+            "Model integrity": "skipped",
+        },
+        "export_matches_history": True,
+    }
+    release_surfaces.check_selfcheck(report)
+    for field, value in (
+        ("status", "pass"),
+        ("tool_requests", 1),
+        ("mode", "preflight"),
+        ("export_matches_history", False),
+        ("checks", report["checks"] | {"Agent tools": "fail"}),
+        ("checks", report["checks"] | {"Model integrity": "pass"}),
+    ):
+        with pytest.raises(ValueError, match="signed self-check"):
+            release_surfaces.check_selfcheck(report | {field: value})
