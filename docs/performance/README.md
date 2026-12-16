@@ -1,5 +1,7 @@
 # Performance experiments
 
+See the [Apple silicon and memory matrix](mac-hardware-matrix.md) for profile selection, source measurements and paired tool accuracy against Q4.
+
 A performance change earns its place when another engineer can explain what changed, reproduce the work, find the first regression and decide whether to ship it. Each study has a plan, its attempts and a review. Keep the fastest observation, the repeated range and the signed installer's result under their own workload and build identities.
 
 ## Additional throughput over EvonInfer on M2 Max

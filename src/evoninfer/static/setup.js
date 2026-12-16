@@ -200,6 +200,10 @@ function storageField(name, label, value, mac) {
 function estimateContent(x) {
   const { choice: c, plan: p } = x;
   const suggested = p?.suggested || x.data;
+  const fit = suggested.hardware_profile;
+  const differs = c.variant !== suggested.recommended ||
+    (fit && (c.draft !== fit.draft || c.context !== fit.context ||
+      c.kernel !== 'auto' || c.slots !== 1));
   return html`<h3>
       ${c.intent === 'verify' ? 'Verification' : 'Estimated resources'}
     </h3>
@@ -208,7 +212,10 @@ function estimateContent(x) {
         ? html`<p class="setup-recommend">
             <strong>Recommended · ${suggested.recommended}</strong
             ><span>${suggested.reason}</span>
-            ${c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
+            ${fit ? html`<span>${fit.engine} · ${number(fit.context)} tokens · 1 conversation</span>
+              ${fit.device.family && fit.engine.startsWith('Metal') ? html`<span>Apple GPU family ${fit.device.family}${isPaged(x.data, fit.variant) ? ' · CPU dispatch: ' + fit.device.cpu : ''}</span>` : ''}
+              ${isPaged(x.data, fit.variant) ? html`<span>Lower precision can change tool choices and arguments. Verify on your own tasks.</span>` : ''}` : ''}
+            ${differs ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
           </p>`
         : ''
     }
@@ -609,7 +616,9 @@ export async function action(id, s, ux) {
     const tip = x.plan.suggested;
     Object.assign(x.choice, {
       variant: tip.recommended,
-      ...(isPaged(x.data, tip.recommended)
+      ...(tip.hardware_profile
+        ? { slots: 1, context: tip.hardware_profile.context, workload: 'agent' }
+        : isPaged(x.data, tip.recommended)
         ? { slots: 1, context: Math.min(x.choice.context, 16384) }
         : {}),
       draft: tip.draft_recommended,

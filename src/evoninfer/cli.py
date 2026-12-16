@@ -138,6 +138,11 @@ def _build_backend(args, profile):
             cpu=getattr(args, "gguf_cpu", False),
             draft=draft,
         )
+        limit = profile["metal_limit_mib"] * (1 << 20)
+        if reader.metal and limit and limit < total:
+            raise ValueError(
+                "For Metal GGUF, lower the engine limit to the Metal limit or raise the Metal limit."
+            )
         backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
         guard = MemoryGuard(backend, total, profile["idle_seconds"])
         guard.weight_bytes = model.stat().st_size + (
