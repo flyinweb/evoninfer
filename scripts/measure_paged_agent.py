@@ -51,7 +51,13 @@ def sha(data):
 
 def command(arm, *args):
     """Change only checkpoint capacity and the declared placement options."""
+    microbatch = {"wide": 256, "wider": 512, "wide-draft": 256}.get(arm)
+    if microbatch:
+        arm = "draft" if arm.endswith("draft") else "metal"
     argv = COMMAND(*args)
+    if microbatch:
+        argv[argv.index("--batch-size") + 1] = "512"
+        argv[argv.index("--ubatch-size") + 1] = str(microbatch)
     if arm == "control":
         i = argv.index("--ctx-checkpoints")
         del argv[i : i + 4]
@@ -276,6 +282,9 @@ def main():
         "metal",
         "metal-q8",
         "draft",
+        "wide",
+        "wider",
+        "wide-draft",
     }:
         parser.error("Unknown experiment arm")
     binary = args.reader or config.build_dir() / "llama/llama-server"

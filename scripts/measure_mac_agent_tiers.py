@@ -14,6 +14,55 @@ from measure_paged_agent import trial
 from evoninfer import cli, config, hardware, memory, model_files, preferences
 from evoninfer.engine.host import close_backend
 from evoninfer.instance import model_lease
+from evoninfer.streaming import GenerationFrames
+
+
+class FramedBackend:
+    """Exercise the same final-tail reconciliation as the native chat API."""
+
+    def __init__(self, backend):
+        self.backend = backend
+        self.guard = backend.guard
+
+    def prepare_scoped(self, payload, identity):
+        # Native sessions use the user field for isolation. Assign distinct
+        # synthetic users, not provider application keys.
+        return self.backend.prepare(
+            dict(payload, user="tier-" + identity)
+        ), payload
+
+    def stream_plan(self, prepared, emit):
+        return *prepared, emit
+
+    def execute(self, plan):
+        request, payload, emit = plan
+        frames = GenerationFrames("/v1/chat/completions", payload, False)
+        tools = []
+
+        def deliver(items):
+            for frame in items:
+                if frame.startswith(b"data: [DONE]"):
+                    continue
+                for choice in json.loads(frame[5:])["choices"]:
+                    delta = choice["delta"]
+                    for key in ("content", "reasoning_content"):
+                        if delta.get(key):
+                            emit(key, delta[key])
+                    for call in delta.get("tool_calls", []):
+                        tools.append(
+                            {k: v for k, v in call.items() if k != "index"}
+                        )
+
+        deliver(frames.start())
+        result = self.backend.execute(
+            self.backend.stream_plan(
+                request, lambda field, text: deliver(frames.delta(field, text))
+            )
+        )
+        deliver(frames.finish(result))
+        if tools != (result["choices"][0]["message"].get("tool_calls") or []):
+            raise ValueError("Incomplete tool stream")
+        return result
 
 
 def fingerprint(role):
@@ -61,12 +110,7 @@ def run(row, tier, candidate, seed, state):
     )
     backend = cli._build_backend(args, profile)
     try:
-        # Native sessions use the user field for isolation. The adapter below
-        # assigns distinct synthetic users, not provider application keys.
-        backend.prepare_scoped = lambda payload, identity: backend.prepare(
-            dict(payload, user="tier-" + identity)
-        )
-        trial(backend, row, row["arm"], seed, extended=True)
+        trial(FramedBackend(backend), row, row["arm"], seed, extended=True)
     finally:
         row["memory"] = backend.guard.snapshot()
         row["passed"] &= (

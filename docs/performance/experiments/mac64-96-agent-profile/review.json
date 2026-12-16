@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All eight arms passed warmup and the first tool lookup. At the receipt turn the diagnostic expected every text token on the live callback. The native path delivered the tool-enabled final text through the server's final framing step, which this driver bypassed. All eight attempts stopped at that mismatch and have no completed job scores.",
+  "limits": "The invalid adapter cannot determine whether the native wire stream is correct. Timings of incomplete transcripts cannot support choosing a profile.",
+  "lesson": "Validate native tool responses at the same framing boundary as the chat API, preserving both live deltas and the verified final tail. Keep the exact stream assertion.",
+  "next": "Repeat the same crossover using GenerationFrames.start, delta and finish on the native path. Check both sent text and tool-call arguments.",
+  "attempts": {
+    "20261216T100942Z-337492cb": "efa60cc5fc6f80b0194bee269a6e0e28e0f36409ce5a7b8eaf94dade99c6aea6"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac64-96-agent-profile/attempts/20261216T100942Z-337492cb/cases.json": "ead2212ecb10eb84919f3c8da34057e3c979ef6220e6d5a5f7787ba454d7748d"
+  },
+  "claims": []
+}
