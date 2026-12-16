@@ -523,10 +523,10 @@ class Setup:
 
     def _launch(self, plan, folders, key):
         info = runtime.installation()
-        from evoninfer.paged_model import VARIANT
+        from evoninfer.paged_model import MINIMUM
 
         c = plan["choice"]
-        paged = c["variant"] == VARIANT
+        paged = c["variant"] in MINIMUM
         if not (info.get("gguf_available") if paged else info["available"]):
             raise ValueError("The local engine runtime is unavailable")
         args = [
@@ -544,7 +544,13 @@ class Setup:
             str(c["total_mib"]),
         ]
         if paged:
-            args.extend(["--gguf", str(folders[0])])
+            args.extend(
+                ["--gguf", str(folders[0]), "--gguf-variant", c["variant"]]
+            )
+            if c["kernel"] == "cpu":
+                args.append("--gguf-cpu")
+            if c["draft"]:
+                args.extend(["--gguf-draft", str(folders[1])])
         if c.get("agent_profile", "default") == "throughput":
             args.extend(["--agent-profile", "throughput"])
         env = os.environ.copy()

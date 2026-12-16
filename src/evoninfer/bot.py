@@ -438,7 +438,8 @@ class Bot:
                         context,
                         maximum,
                         documents,
-                        disk_backed=profile.get("kernel") == paged_model.KERNEL,
+                        disk_backed=profile.get("disk_backed", False)
+                        or profile.get("kernel") == paged_model.KERNEL,
                     )
                 )
             )

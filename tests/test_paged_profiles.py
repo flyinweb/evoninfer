@@ -1,0 +1,229 @@
+"""Product selection, memory admission and private checkpoint regression tests."""
+
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from evoninfer import (
+    config,
+    model_files,
+    paged_model,
+    setup_plan,
+    setup_runtime,
+)
+from evoninfer.connection import Connection
+from evoninfer.engine import gguf
+from evoninfer.store import Store
+
+
+def host(size=32, gpu=10):
+    return dict(
+        arch="arm64",
+        chip="Apple M3",
+        os="macOS 26.1",
+        ram_bytes=size << 30,
+        gpu_cores=gpu,
+    )
+
+
+@pytest.fixture
+def wizard(monkeypatch, tmp_path):
+    monkeypatch.setenv("EVONINFER_HOME", str(tmp_path))
+    monkeypatch.setattr(setup_runtime, "occupied", lambda port: False)
+    monkeypatch.setattr(setup_plan.memory, "pressure", lambda: 1)
+    store = Store()
+    conn = Connection("http://127.0.0.1:18767/v1", "x" * 32)
+
+    def choose(size, *, gpu=10, sparse=True, **request):
+        monkeypatch.setattr(
+            setup_plan.hardware, "identity", lambda: host(size, gpu)
+        )
+        monkeypatch.setattr(
+            setup_runtime,
+            "installation",
+            lambda: dict(
+                available=True,
+                gguf_available=True,
+                sparse_rows=sparse,
+                minimum="15.0",
+                dependencies=False,
+            ),
+        )
+        facts = setup_plan.overview(store)
+        return facts, setup_plan.review(store, conn, request, facts)
+
+    return choose
+
+
+@pytest.mark.parametrize(
+    ("size", "variant", "context", "draft"),
+    [
+        (16, paged_model.VARIANT, 16384, False),
+        (32, paged_model.BALANCED, 16384, False),
+        (64, "MLX Q4", 32768, False),
+        (96, "MLX Q4", 65536, True),
+    ],
+)
+def test_four_physical_tiers(wizard, size, variant, context, draft):
+    facts, plan = wizard(size)
+    assert facts["recommended"] == variant
+    assert plan["choice"]["variant"] == variant
+    assert plan["budget"] == (size * 3 // 4) << 30
+    assert plan["choice"]["context"] == context
+    assert plan["choice"]["draft"] is draft
+    assert plan["choice"]["slots"] == 1
+    assert not plan["blocks"]
+    assert plan["paged"] is (size < 64)
+    assert ("Splash PLE 64 MiB" in plan["kernel"]) is (size < 64)
+
+
+def test_host_and_installed_reader_gate_new_precisions(wizard):
+    for options in (dict(gpu=0), dict(sparse=False)):
+        facts, plan = wizard(32, **options)
+        assert facts["paged_variants"] == [paged_model.VARIANT]
+        assert not plan["blocks"] and "Splash" not in plan["kernel"]
+    assert "CPU" in wizard(16, gpu=0)[1]["kernel"]
+    assert "CPU" in wizard(16, kernel="cpu")[1]["kernel"]
+    assert (
+        wizard(32, total_mib=12 * 1024)[1]["suggested"]["recommended"]
+        == paged_model.VARIANT
+    )
+    assert wizard(32, variant="GGUF UD-Q4_K_M", intent="serve")[1]["blocks"]
+    assert wizard(16, variant=paged_model.BALANCED, intent="serve")[1]["blocks"]
+    with pytest.raises(ValueError, match="DFlash2"):
+        wizard(16, draft=True)
+
+
+def test_gguf_draft_has_its_own_lock_and_cost(wizard):
+    _, target = wizard(32)
+    _, pair = wizard(32, draft=True)
+    draft = model_files.catalog()[paged_model.DRAFT]
+    assert not pair["blocks"] and len(pair["snapshots"]) == 2
+    assert pair["snapshots"][1]["revision"] == draft["revision"]
+    assert (
+        pair["weights"] - target["weights"]
+        == draft["files"][0]["size"]
+        == 801484032
+    )
+    assert target["launch_fingerprint"] != pair["launch_fingerprint"]
+    with pytest.raises(ValueError, match="throughput"):
+        wizard(32, draft=True, agent_profile="throughput")
+
+
+def test_product_command_matches_the_reviewed_batch_and_draft_shapes():
+    base = gguf.worker_command("worker", "first.gguf", "sock", 16384)
+    for size, variant, draft, ubatch in (
+        (16, paged_model.VARIANT, None, "512"),
+        (32, paged_model.BALANCED, None, "256"),
+        (32, paged_model.BALANCED, Path("draft.gguf"), "256"),
+    ):
+        reader = paged_model.reader(
+            host(size), size * 3 // 4 << 30, variant, sparse=True, draft=draft
+        )
+        args = reader.configure(base)
+        assert reader.row_mib == 64
+        for flag, value in (
+            ("--device", "MTL0"),
+            ("--n-gpu-layers", "999"),
+            ("--batch-size", "512"),
+            ("--ubatch-size", ubatch),
+            ("--cache-ram", "0"),
+            ("--parallel", "1"),
+            ("--ctx-checkpoints", "2"),
+        ):
+            assert args[args.index(flag) + 1] == value
+        assert "--cpu-moe" not in args and "--offline" in args
+        assert ("draft-dflash2" in args) == bool(draft)
+        assert args.count("q8_0") == (2 if draft else 0)
+        if draft:
+            assert args[args.index("--spec-draft-model") + 1] == "draft.gguf"
+            assert args[args.index("--spec-draft-n-max") + 1] == "7"
+    assert "--cpu-moe" in base
+    assert (
+        paged_model.reader(
+            host(16), 12 << 30, paged_model.VARIANT, sparse=True, cpu=True
+        ).configure(base)
+        == base
+    )
+
+
+def test_reader_rejects_incompatible_requests_before_spawn():
+    for size, limit, variant, options in [
+        (16, 13, paged_model.VARIANT, {}),
+        (16, 12, paged_model.BALANCED, {}),
+        (32, 24, paged_model.BALANCED, dict(cpu=True)),
+        (32, 24, paged_model.BALANCED, dict(sparse=False)),
+        (16, 12, paged_model.VARIANT, dict(draft=Path("draft.gguf"))),
+        (32, 24, "GGUF UD-Q4_K_M", {}),
+    ]:
+        with pytest.raises(ValueError):
+            paged_model.reader(
+                host(size), limit << 30, variant, **({"sparse": True} | options)
+            )
+
+
+def test_last_complete_turn_only_reuses_same_key_user_and_conversation(
+    monkeypatch,
+):
+    monkeypatch.setattr(gguf, "FusedGate", lambda _: None)
+    engine = gguf.GgufBackend(
+        sys.executable,
+        "model",
+        dict(context=16384, max_tokens=4096, slots=1, effort="off"),
+        12 << 30,
+    )
+    worker = SimpleNamespace(
+        socket="private",
+        prefix_scope=None,
+        json=lambda *_: dict(prompt="", tokens=[1]),
+    )
+    monkeypatch.setattr(engine, "worker", lambda: worker)
+    flags = []
+
+    class Transport:
+        def request(self, method, path, body, headers):
+            flags.append(json.loads(body)["cache_prompt"])
+
+        def getresponse(self):
+            return SimpleNamespace(status=200)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(gguf, "LocalConnection", lambda *_: Transport())
+    monkeypatch.setattr(gguf, "collect", lambda *_: {"ok": True})
+
+    def send(key="one", user="alice", question="read", extra=False):
+        messages = [dict(role="user", content=question)]
+        if extra:
+            messages += [
+                dict(role="assistant", content="done"),
+                dict(role="user", content="again"),
+            ]
+        payload = dict(
+            model=config.MODEL,
+            user=user,
+            messages=messages,
+            max_tokens=32,
+            temperature=0,
+        )
+        return engine.execute(engine.prepare_scoped(payload, key))
+
+    send()
+    send(extra=True)
+    send("two")
+    send("two", "bob")
+    send("two", "bob", "list")
+    with monkeypatch.context() as patch:
+
+        def interrupt(*_):
+            raise OSError("stream interrupted")
+
+        patch.setattr(gguf, "collect", interrupt)
+        with pytest.raises(OSError):
+            send("two", "bob", "list")
+    send("two", "bob", "list")
+    assert flags == [False, True, False, False, False, True, False]

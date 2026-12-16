@@ -1,0 +1,700 @@
+diff --git a/scripts/build_paged_reader.py b/scripts/build_paged_reader.py
+index ec208a0..0e70968 100644
+--- a/scripts/build_paged_reader.py
++++ b/scripts/build_paged_reader.py
+@@ -89,16 +89,28 @@ def install_gguf(stage, work, temp):
+     """Copy only the reader and the dylibs it loads in the private directory."""
+     root = build_reader(work, temp)
+     destination = stage / "libexec/llama"
+-    destination.mkdir(parents=True)
+-    for path in root.iterdir():
+-        if path.name in {
+-            "llama-server",
+-            "LICENSE",
+-            "LICENSE-Splash",
+-            "evon-ple-v1",
+-            "libllama-server-impl.dylib",
+-        } or (path.suffix == ".dylib" and "-impl." not in path.name):
+-            shutil.copy2(path, destination / path.name, follow_symlinks=False)
++    destination.parent.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(dir=destination.parent) as workdir:
++        new = Path(workdir) / "reader"
++        new.mkdir()
++        for path in root.iterdir():
++            if path.name in {
++                "llama-server",
++                "LICENSE",
++                "LICENSE-Splash",
++                "evon-ple-v1",
++                "libllama-server-impl.dylib",
++            } or (path.suffix == ".dylib" and "-impl." not in path.name):
++                shutil.copy2(path, new / path.name, follow_symlinks=False)
++        backup = Path(workdir) / "previous"
++        if destination.exists() or destination.is_symlink():
++            destination.rename(backup)
++        try:
++            new.rename(destination)
++        except OSError:
++            if backup.exists() or backup.is_symlink():
++                backup.rename(destination)
++            raise
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/scripts/desktop_licenses.py b/scripts/desktop_licenses.py
+index 640c4a0..5ac2fe4 100644
+--- a/scripts/desktop_licenses.py
++++ b/scripts/desktop_licenses.py
+@@ -55,6 +55,12 @@ def assemble(target):
+         "MIT",
+         [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE"],
+     )
++    add(
++        "Splash sparse row store and SSD readers",
++        "dc47951c3e2b778f3acae00dfd598eaa1be59c1b",
++        "Apache-2.0",
++        [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE-Splash"],
++    )
+     add(
+         "CPython",
+         sys.version.split()[0],
+diff --git a/scripts/lock_setup_files.py b/scripts/lock_setup_files.py
+index a68f13f..f6f830f 100644
+--- a/scripts/lock_setup_files.py
++++ b/scripts/lock_setup_files.py
+@@ -15,6 +15,13 @@ def main():
+ 
+     catalog = json.loads((DATA / "qwen4-precisions.json").read_text())
+     choices = [
++        dict(
++            name="GGUF DFlash2",
++            repository="gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
++            revision="66d7eb473e4a26ce6331e7cf78a2551b439e341a",
++            files="Qwen4-35B-A3B-DFlash2-BF16.gguf",
++            weight_bytes=801484032,
++        ),
+         *catalog["variants"],
+         dict(
+             name="DFlash2",
+diff --git a/scripts/release_qualification.py b/scripts/release_qualification.py
+index ee31971..822f112 100644
+--- a/scripts/release_qualification.py
++++ b/scripts/release_qualification.py
+@@ -25,6 +25,9 @@ KERNEL_INPUTS = (
+     "scripts/compile_qwen4_m2max.py",
+     "src/evoninfer/data/setup-files.json",
+ )
++# Pre-reader tags have neither path. Once the overlay is present, bind both
++# its native sources and the exact upstream revision and compiler options.
++PAGED_INPUTS = ("native/evon-ple", "scripts/build_paged_reader.py")
+ TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?")
+ 
+ 
+@@ -48,7 +51,17 @@ def kernel_id(root, commit):
+     if not re.fullmatch(r"[0-9a-f]{40}", commit):
+         raise ValueError("Expected a full release commit")
+     tree = subprocess.check_output(
+-        ["git", "ls-tree", "-r", "-z", commit, "--", *KERNEL_INPUTS], cwd=root
++        [
++            "git",
++            "ls-tree",
++            "-r",
++            "-z",
++            commit,
++            "--",
++            *KERNEL_INPUTS,
++            *PAGED_INPUTS,
++        ],
++        cwd=root,
+     )
+     entries = []
+     for row in tree.rstrip(b"\0").split(b"\0"):
+@@ -63,15 +76,17 @@ def kernel_hash(entries):
+     selected = {}
+     found = set()
+     for name, metadata in entries:
+-        for path in KERNEL_INPUTS:
++        for path in KERNEL_INPUTS + PAGED_INPUTS:
+             if name == path or name.startswith(path + "/"):
+                 selected[name] = metadata
+                 found.add(path)
+                 break
+-    if found != set(KERNEL_INPUTS):
++    required = set(KERNEL_INPUTS)
++    if found.intersection(PAGED_INPUTS):
++        required.update(PAGED_INPUTS)
++    if missing := required - found:
+         raise ValueError(
+-            "Missing native kernel inputs: "
+-            + ", ".join(sorted(set(KERNEL_INPUTS) - found))
++            "Missing native kernel inputs: " + ", ".join(sorted(missing))
+         )
+     digest = hashlib.sha256()
+     for name, metadata in sorted(selected.items()):
+diff --git a/src/evoninfer/bot.py b/src/evoninfer/bot.py
+index f37caed..3ac4738 100644
+--- a/src/evoninfer/bot.py
++++ b/src/evoninfer/bot.py
+@@ -438,7 +438,8 @@ class Bot:
+                         context,
+                         maximum,
+                         documents,
+-                        disk_backed=profile.get("kernel") == paged_model.KERNEL,
++                        disk_backed=profile.get("disk_backed", False)
++                        or profile.get("kernel") == paged_model.KERNEL,
+                     )
+                 )
+             )
+diff --git a/src/evoninfer/cli.py b/src/evoninfer/cli.py
+index 7e9e0ba..c5521ef 100644
+--- a/src/evoninfer/cli.py
++++ b/src/evoninfer/cli.py
+@@ -108,7 +108,8 @@ def _build_backend(args, profile):
+     from evoninfer.hardware import identity
+     from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
+ 
+-    physical = identity()["ram_bytes"]
++    host = identity()
++    physical = host["ram_bytes"]
+     total = effective_limit(profile["total_mib"], physical)
+     if getattr(args, "gguf", None):
+         from evoninfer.engine import gguf
+@@ -119,20 +120,39 @@ def _build_backend(args, profile):
+             )
+         if args.qwen4_m2max_bundle or args.agent_profile != "default":
+             raise ValueError(
+-                "Disk-backed IQ1_S uses its own target-only runtime."
++                "Select Automatic for disk-backed Qwen4 inference."
+             )
+-        model, _ = paged_model.files(args.gguf)
+-        backend = gguf.GgufBackend(
+-            config.build_dir() / "llama/llama-server", model, profile, total
++        variant = getattr(args, "gguf_variant", None) or paged_model.VARIANT
++        model, _ = paged_model.files(args.gguf, variant)
++        binary = config.build_dir() / "llama/llama-server"
++        draft = None
++        if getattr(args, "gguf_draft", None):
++            if args.no_draft:
++                raise ValueError("Choose either a GGUF draft or --no-draft.")
++            (draft,) = paged_model.files(args.gguf_draft, paged_model.DRAFT)
++        reader = paged_model.reader(
++            host,
++            total,
++            variant,
++            sparse=binary.with_name("evon-ple-v1").is_file(),
++            cpu=getattr(args, "gguf_cpu", False),
++            draft=draft,
+         )
++        backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
+         guard = MemoryGuard(backend, total, profile["idle_seconds"])
+-        guard.weight_bytes = model.stat().st_size
++        guard.weight_bytes = model.stat().st_size + (
++            draft.stat().st_size if draft else 0
++        )
+         backend.guard = guard
+         backend.profile = dict(
+             profile,
+-            dflash=False,
++            dflash=bool(draft),
+             agent_profile="default",
+-            kernel=paged_model.KERNEL,
++            kernel=reader.kernel,
++            disk_backed=True,
++            gguf_variant=variant,
++            ple_cache_mib=reader.row_mib,
++            prompt_microbatch=reader.microbatch,
+         )
+         return backend
+     backend = create(
+@@ -174,6 +194,10 @@ def _inference(args):
+ 
+     _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
+     store = Store()
++    if not args.gguf and (
++        args.gguf_variant or args.gguf_cpu or args.gguf_draft
++    ):
++        raise ValueError("GGUF reader options require --gguf MODEL_DIRECTORY.")
+     if getattr(args, "gguf", None):
+         saved = preferences.read(store)["profile"]
+         if args.slots is None:
+@@ -183,9 +207,7 @@ def _inference(args):
+         if args.max_tokens is None:
+             args.max_tokens = min(saved["max_tokens"], args.context - 1)
+         if args.total_mib is None:
+-            args.total_mib = saved["total_mib"] or (
+-                paged_model.MIN_BUDGET >> 20
+-            )
++            args.total_mib = saved["total_mib"]
+     profile = preferences.launch(store, args)
+     with model_lease(config.model_path("target")):
+         if args.agent_profile == "throughput":
+@@ -396,7 +418,14 @@ def main(argv=None):
+         "--gguf",
+         type=Path,
+         metavar="MODEL_DIRECTORY",
+-        help="Use the pinned Qwen4 IQ1_S shards for a 16 GB Mac (one slot, 12 GiB engine budget).",
++        help="Load a verified disk-backed Qwen4 snapshot with one resident conversation.",
++    )
++    p.add_argument("--gguf-variant", choices=tuple(paged_model.MINIMUM))
++    p.add_argument("--gguf-draft", type=Path, metavar="DRAFT_DIRECTORY")
++    p.add_argument(
++        "--gguf-cpu",
++        action="store_true",
++        help="Keep IQ1_S on CPU for a Mac without Metal.",
+     )
+     p.add_argument("--max-tokens", type=int)
+     p.add_argument("--slots", type=int, choices=range(1, 9))
+diff --git a/src/evoninfer/setup.py b/src/evoninfer/setup.py
+index 07ad3ab..947d978 100644
+--- a/src/evoninfer/setup.py
++++ b/src/evoninfer/setup.py
+@@ -523,10 +523,10 @@ class Setup:
+ 
+     def _launch(self, plan, folders, key):
+         info = runtime.installation()
+-        from evoninfer.paged_model import VARIANT
++        from evoninfer.paged_model import MINIMUM
+ 
+         c = plan["choice"]
+-        paged = c["variant"] == VARIANT
++        paged = c["variant"] in MINIMUM
+         if not (info.get("gguf_available") if paged else info["available"]):
+             raise ValueError("The local engine runtime is unavailable")
+         args = [
+@@ -544,7 +544,13 @@ class Setup:
+             str(c["total_mib"]),
+         ]
+         if paged:
+-            args.extend(["--gguf", str(folders[0])])
++            args.extend(
++                ["--gguf", str(folders[0]), "--gguf-variant", c["variant"]]
++            )
++            if c["kernel"] == "cpu":
++                args.append("--gguf-cpu")
++            if c["draft"]:
++                args.extend(["--gguf-draft", str(folders[1])])
+         if c.get("agent_profile", "default") == "throughput":
+             args.extend(["--agent-profile", "throughput"])
+         env = os.environ.copy()
+diff --git a/src/evoninfer/setup_plan.py b/src/evoninfer/setup_plan.py
+index 9579453..c9b37e9 100644
+--- a/src/evoninfer/setup_plan.py
++++ b/src/evoninfer/setup_plan.py
+@@ -2,6 +2,7 @@
+ 
+ import hashlib
+ import json
++from pathlib import Path
+ 
+ from evoninfer import (
+     config,
+@@ -28,7 +29,15 @@ def _version(text):
+ 
+ 
+ def _recommend(
+-    variants, native, budget, reference, arch, paged=False, physical=0
++    variants,
++    native,
++    budget,
++    reference,
++    arch,
++    paged=False,
++    physical=0,
++    *,
++    sparse_metal=False,
+ ):
+     weights = {v["name"]: v["weight_bytes"] for v in variants}
+     if native and budget > weights[RELEASE]:
+@@ -36,6 +45,17 @@ def _recommend(
+         reason = (
+             "This installed Metal engine supports the pinned affine Q4 weights."
+         )
++    elif (
++        sparse_metal
++        and physical >= 32 * precision.GIB
++        and budget >= 24 * precision.GIB
++        and physical - budget >= 4 * precision.GIB
++    ):
++        selected = paged_model.BALANCED
++        reason = (
++            "Use Metal for the model and keep the n-gram table on SSD. "
++            "IQ2_XXS preserves more weight precision than IQ1_S and leaves room for the agent."
++        )
+     elif (
+         paged
+         and budget >= paged_model.MIN_BUDGET
+@@ -45,7 +65,7 @@ def _recommend(
+         reason = (
+             f"This Mac gives Qwen4 {budget / precision.GIB:g} GiB and leaves "
+             f"{(physical - budget) / precision.GIB:g} GiB for macOS and apps. "
+-            "The CPU reads selected weights from SSD for one conversation."
++            "The model reads selected weights from SSD for one conversation."
+         )
+     elif paged:
+         selected = paged_model.VARIANT
+@@ -71,7 +91,9 @@ def _recommend(
+         recommended=selected,
+         reason=reason,
+         draft_recommended=bool(
+-            selected == RELEASE and reference and budget >= PEAK
++            selected == RELEASE
++            and (reference or physical >= 96 * precision.GIB)
++            and budget >= PEAK
+         ),
+     )
+ 
+@@ -108,8 +130,24 @@ def overview(store):
+         and _version(host["os"].removeprefix("macOS ")) >= (13, 3, 0)
+         and runtime_info.get("gguf_available")
+     )
++    sparse = paged and bool(runtime_info.get("sparse_rows"))
++    metal = paged and paged_model.metal_available(host)
++    supported = (
++        list(paged_model.MINIMUM)
++        if sparse and metal
++        else [paged_model.VARIANT]
++        if paged
++        else []
++    )
+     suggestion = _recommend(
+-        variants, native, budget, reference, host["arch"], paged, physical
++        variants,
++        native,
++        budget,
++        reference,
++        host["arch"],
++        paged,
++        physical,
++        sparse_metal=sparse and metal,
+     )
+     return dict(
+         host=host,
+@@ -121,6 +159,9 @@ def overview(store):
+         **suggestion,
+         native=native,
+         paged=paged,
++        paged_variants=supported,
++        paged_metal=metal,
++        sparse_rows=sparse,
+         reference=reference,
+         kernels=runtime.kernel_profiles(reference),
+         runtime_minimum=runtime_info["minimum"],
+@@ -154,15 +195,14 @@ def review(store, conn, request, facts=None):
+     if not isinstance(request, dict) or request.keys() - allowed:
+         raise ValueError("Unknown setup option")
+     variant = request.get("variant", facts["recommended"])
++    paged = variant in facts.get(
++        "paged_variants", [paged_model.VARIANT]
++    ) and facts.get("paged", False)
+     intent = request.get(
+         "intent",
+         "serve"
+         if (variant == RELEASE and facts["native"])
+-        or (
+-            variant == paged_model.VARIANT
+-            and facts.get("paged")
+-            and facts["budget_bytes"] >= paged_model.MIN_BUDGET
+-        )
++        or (paged and facts["budget_bytes"] >= paged_model.MINIMUM[variant])
+         else "download",
+     )
+     workload = request.get("workload", "agent")
+@@ -180,13 +220,26 @@ def review(store, conn, request, facts=None):
+     draft = request.get(
+         "draft", variant == RELEASE and facts["draft_recommended"]
+     )
+-    if type(draft) is not bool or (draft and variant != RELEASE):
+-        raise ValueError("DFlash2 requires the release Q4 target in this build")
++    if type(draft) is not bool or (
++        draft
++        and variant != RELEASE
++        and not (
++            paged
++            and variant == paged_model.BALANCED
++            and facts.get("paged_metal")
++            and facts.get("sparse_rows")
++        )
++    ):
++        raise ValueError(
++            "DFlash2 needs MLX Q4 or a supported Metal GGUF package."
++        )
++    draft_name = paged_model.DRAFT if paged else "DFlash2"
+     kernel = request.get("kernel", "auto")
+     archives = facts.get("kernels", {})
+     if not isinstance(kernel, str) or kernel not in (
+         "auto",
+         "standard",
++        *(["cpu"] if paged and variant == paged_model.VARIANT else []),
+         *archives,
+     ):
+         raise ValueError("Choose a currently available kernel")
+@@ -194,7 +247,9 @@ def review(store, conn, request, facts=None):
+     agent_profile = request.get("agent_profile", "default")
+     if agent_profile not in ("default", "throughput"):
+         raise ValueError("Choose a supported agent profile.")
+-    if agent_profile == "throughput" and (not draft or intent != "serve"):
++    if agent_profile == "throughput" and (
++        not draft or intent != "serve" or paged
++    ):
+         raise ValueError(
+             "The agent throughput profile requires Q4 with DFlash2 and Prepare and start."
+         )
+@@ -204,7 +259,6 @@ def review(store, conn, request, facts=None):
+         WORKLOADS[workload],
+     )
+     total = request.get("total_mib", settings["profile"]["total_mib"])
+-    paged = variant == paged_model.VARIANT and facts.get("paged", False)
+     ctx, slots = (
+         request.get(
+             "context",
+@@ -252,15 +306,15 @@ def review(store, conn, request, facts=None):
+             model_files.inventory(
+                 n, receipts, library=library, source_folder=source_folder
+             )
+-            for n in ([variant, "DFlash2"] if draft else [variant])
++            for n in ([variant, draft_name] if draft else [variant])
+         ]
+     )
+     need = sum(p["remaining"] for p in packs)
+     weight = spec["weight_bytes"] + (
+         sum(
+             f["size"]
+-            for f in model_files.catalog()["DFlash2"]["files"]
+-            if f["path"].endswith(".safetensors")
++            for f in model_files.catalog()[draft_name]["files"]
++            if f["path"].endswith((".safetensors", ".gguf"))
+         )
+         if draft
+         else 0
+@@ -286,27 +340,39 @@ def review(store, conn, request, facts=None):
+ 
+     port = urlsplit(url).port or 80
+     listening = runtime.occupied(port)
++    selected_reader = None
+     if intent == "serve":
+         if archive and not draft:
+             blocks.append(
+                 "The compiled M2 Max profile requires its matched DFlash2 draft."
+             )
+         if paged:
+-            if budget < paged_model.MIN_BUDGET:
+-                blocks.append(
+-                    f"Disk-backed IQ1_S needs a 12 GiB engine budget. Your budget is {budget / precision.GIB:g} GiB. Choose Download files only or connect to a Mac with at least 16 GB of unified memory."
+-                )
+-            if physical - budget < 4 * precision.GIB:
+-                blocks.append(
+-                    "Leave at least 4 GiB for macOS and apps. On a 16 GB Mac, choose the automatic 12 GiB engine budget."
++            try:
++                selected_reader = paged_model.reader(
++                    facts["host"],
++                    budget,
++                    variant,
++                    sparse=facts.get("sparse_rows", False),
++                    cpu=kernel == "cpu",
++                    draft=(
++                        Path(packs[1]["directory"])
++                        / model_files.catalog()[draft_name]["files"][0]["path"]
++                        if draft
++                        else None
++                    ),
+                 )
++            except ValueError as exc:
++                blocks.append(str(exc))
+             if slots != 1 or ctx > paged_model.MAX_CONTEXT:
+                 blocks.append(
+                     "Choose one conversation and at most 16,384 context tokens for disk-backed inference."
+                 )
+-            if archive or kernel != "auto":
+-                blocks.append(
+-                    "Select Automatic to use the disk-backed CPU kernel."
++            if archive or kernel not in ("auto", "cpu"):
++                blocks.append("Select Automatic to use the disk-backed kernel.")
++            if selected_reader:
++                notes.append(
++                    "Exact prompt reuse is limited to one conversation and API key. "
++                    "The n-gram table stays on SSD."
+                 )
+         elif spec["name"] != RELEASE:
+             blocks.append(
+@@ -396,7 +462,9 @@ def review(store, conn, request, facts=None):
+             for k in ("os", "arch", "chip", "gpu_cores", "ram_bytes")
+         ],
+         "budget": budget,
+-        "kernel": paged_model.KERNEL if paged else archive or spec["reader"],
++        "kernel": selected_reader.kernel
++        if selected_reader
++        else archive or spec["reader"],
+         "endpoint": url,
+         "snapshots": [
+             (p["repository"], p["revision"], p["directory"]) for p in packs
+@@ -424,12 +492,14 @@ def review(store, conn, request, facts=None):
+             facts["host"]["arch"],
+             facts.get("paged", False),
+             physical,
++            sparse_metal=facts.get("sparse_rows", False)
++            and facts.get("paged_metal", False),
+         ),
+         prefix_disk_bytes=settings["profile"]["disk_mib"] * memory.MIB,
+         weights=weight,
+         budget=budget,
+         paged=paged,
+-        headroom=budget - (paged_model.MIN_BUDGET if paged else weight),
++        headroom=budget - (paged_model.MINIMUM[variant] if paged else weight),
+         download=need,
+         disk_needed=sum(v["needed"] for v in volumes.values()),
+         volumes=list(volumes.values()),
+@@ -439,8 +509,8 @@ def review(store, conn, request, facts=None):
+         if archive
+         else "NanoAttention Metal · affine Q4"
+         if variant == RELEASE
+-        else paged_model.KERNEL
+-        if paged
++        else selected_reader.kernel
++        if selected_reader
+         else spec["reader"],
+         listening=listening,
+         max_tokens=min(settings["profile"]["max_tokens"], ctx - 1),
+diff --git a/src/evoninfer/setup_runtime.py b/src/evoninfer/setup_runtime.py
+index 0c60aed..065bda6 100644
+--- a/src/evoninfer/setup_runtime.py
++++ b/src/evoninfer/setup_runtime.py
+@@ -104,6 +104,7 @@ def installation():
+     )
+     return dict(
+         available=available,
++        sparse_rows=(build / "llama/evon-ple-v1").is_file(),
+         gguf_available=bool(
+             command
+             and os.access(build / "llama/llama-server", os.X_OK)
+diff --git a/src/evoninfer/static/setup.js b/src/evoninfer/static/setup.js
+index af5bea4..0ed4f02 100644
+--- a/src/evoninfer/static/setup.js
++++ b/src/evoninfer/static/setup.js
+@@ -39,6 +39,29 @@ function messages(p) {
+   return html`${p.notes.map((msg) => html`<p class="setup-note">${msg}</p>`)}`;
+ }
+ const lowMemory = 'GGUF UD-IQ1_S';
++function isPaged(o, variant) {
++  return o.paged && (o.paged_variants || [lowMemory]).includes(variant);
++}
++function canDraft(o, c) {
++  return c.variant === 'MLX Q4' ||
++    (isPaged(o, c.variant) && c.variant === 'GGUF UD-IQ2_XXS' &&
++      o.sparse_rows && o.paged_metal && c.kernel !== 'cpu');
++}
++function kernels(o, variant) {
++  if (isPaged(o, variant)) {
++    if (!o.paged_metal) return { auto: 'Automatic · disk-backed CPU' };
++    return {
++      auto: o.sparse_rows ? 'Automatic · Metal + Splash SSD cache' : 'Automatic · Metal + SSD',
++      ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
++    };
++  }
++  if (variant !== 'MLX Q4') return { auto: 'Download only' };
++  return {
++    auto: 'Automatic · standard Q4 Metal',
++    standard: 'Standard Q4 Metal',
++    ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])),
++  };
++}
+ function readiness(p, o) {
+   if (!p) return html`<p role="status">Checking this Mac…</p>`;
+   const blocked = p.blocks.length > 0;
+@@ -59,7 +82,7 @@ function readiness(p, o) {
+     <strong>${title}</strong>
+     ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
+     ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
+-    ${serving && p.paged && !blocked ? html`<p>One conversation. Qwen4 reads selected weights from SSD. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
++    ${serving && p.paged && !blocked ? html`<p>${p.kernel} · One conversation. Qwen4 reads selected weights from SSD. Lower precision can affect tool accuracy. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
+   </div>`;
+ }
+ function estimate(p) {
+@@ -78,7 +101,7 @@ function estimate(p) {
+     ${metric('Model download', gib(p.download), `${saved ? gib(saved) + ' saved · ' : ''}Up to ${p.choice.download_workers} connections`)}
+     ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
+     ${metric('Weight files on disk', gib(p.weights), p.paged ? 'Read on demand from SSD' : p.choice.draft ? 'Target and DFlash2' : 'Target only')}
+-    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'CPU worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
++    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'Worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
+   </div>`;
+ }
+ function variants(o, c) {
+@@ -102,7 +125,7 @@ function variants(o, c) {
+                 <td>${gib(v.weight_bytes)}</td>
+                 <td>${v.reader}</td>
+                 <td>
+-                  ${v.name === lowMemory && o.paged ? 'Local · disk-backed CPU' : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
++                  ${isPaged(o, v.name) ? (o.paged_metal ? 'Local · Metal + SSD' : 'Local · disk-backed CPU') : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
+                 </td>
+               </tr>`,
+           )}
+@@ -215,12 +238,12 @@ function options(x) {
+           ${field('Setup action', 'intent', intents, c.intent)}
+           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
+           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
+-          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} /><span>Include DFlash2 draft weights</span></label>`}
++          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${canDraft(o, c) ? '' : 'disabled'} /><span>Include DFlash2 draft weights</span></label>`}
+           ${
+             c.intent === 'serve'
+               ? html`${field('Workload', 'workload', workloads, c.workload)}
+-                  ${field('Inference kernel', 'kernel', c.variant === lowMemory && o.paged ? { auto: 'Automatic · disk-backed CPU' } : c.variant !== 'MLX Q4' ? { auto: 'Download only' } : { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
+-                  ${c.draft ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
++                  ${field('Inference kernel', 'kernel', kernels(o, c.variant), c.kernel || 'auto')}
++                  ${c.draft && c.variant === 'MLX Q4' ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
+                   <label class="field"
+                     >Context window (tokens)<input
+                       name="context"
+@@ -494,8 +517,7 @@ export async function open(s, ux) {
+         intent: s.d.online
+           ? 'verify'
+           : (data.native && selected === 'MLX Q4') ||
+-              (data.paged &&
+-                selected === lowMemory &&
++              (isPaged(data, selected) &&
+                 data.budget_bytes >= 12 * 2 ** 30)
+             ? 'serve'
+             : 'download',
+@@ -503,7 +525,7 @@ export async function open(s, ux) {
+         kernel: 'auto',
+         workload: 'agent',
+         context:
+-          selected === lowMemory
++          isPaged(data, selected)
+             ? Math.min(16384, data.workloads.agent[0])
+             : data.workloads.agent[0],
+         slots: data.workloads.agent[1],
+@@ -537,18 +559,19 @@ export async function update(s, ux, el) {
+         ? Number(el.value)
+         : el.value;
+   if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
+-  if (name === 'variant' && c.variant !== 'MLX Q4') {
++  if (name === 'variant') {
+     c.draft = false;
+     c.kernel = 'auto';
+-    if (c.variant === lowMemory && x.data.paged) {
+-      c.slots = 1;
+-      c.context = Math.min(c.context, 16384);
+-    }
+   }
++  if (['variant', 'workload'].includes(name) && isPaged(x.data, c.variant)) {
++    c.slots = 1;
++    c.context = Math.min(c.context, 16384);
++  }
++  if (!canDraft(x.data, c)) c.draft = false;
+   // Apply dependent fields immediately. A later estimate may arrive after the
+   // operator has tabbed away, started typing or pressed Space on a checkbox.
+-  if (!c.draft || c.intent !== 'serve') c.agent_profile = 'default';
+-  if (['intent', 'variant', 'workload', 'draft'].includes(name)) {
++  if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve') c.agent_profile = 'default';
++  if (['intent', 'variant', 'workload', 'draft', 'kernel'].includes(name)) {
+     const focused = document.activeElement === el;
+     x.plan = null;
+     paint(s, ux);
+@@ -586,7 +609,7 @@ export async function action(id, s, ux) {
+     const tip = x.plan.suggested;
+     Object.assign(x.choice, {
+       variant: tip.recommended,
+-      ...(tip.recommended === lowMemory && x.data.paged
++      ...(isPaged(x.data, tip.recommended)
+         ? { slots: 1, context: Math.min(x.choice.context, 16384) }
+         : {}),
+       draft: tip.draft_recommended,

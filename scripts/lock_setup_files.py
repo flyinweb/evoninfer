@@ -15,6 +15,13 @@ def main():
 
     catalog = json.loads((DATA / "qwen4-precisions.json").read_text())
     choices = [
+        dict(
+            name="GGUF DFlash2",
+            repository="gufo-org/Qwen4-35B-A3B-DFlash2-GGUF",
+            revision="66d7eb473e4a26ce6331e7cf78a2551b439e341a",
+            files="Qwen4-35B-A3B-DFlash2-BF16.gguf",
+            weight_bytes=801484032,
+        ),
         *catalog["variants"],
         dict(
             name="DFlash2",

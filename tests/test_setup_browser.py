@@ -38,7 +38,7 @@ def test_choose_review_and_verify(system, width, contrast_ratio):
         connections = page.get_by_label("Download connections")
         expect(connections).to_have_value("4")
         connections.select_option("7")
-        page.get_by_text("Compare all 12 weight packages").click()
+        page.get_by_text("Compare all 13 weight packages").click()
         selection = page.locator(".setup-selected td").first
         for tone in ("light", "dark"):
             page.locator("html").evaluate(
@@ -129,6 +129,7 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
         lambda: dict(
             available=True,
             gguf_available=True,
+            sparse_rows=True,
             minimum="15.0",
             dependencies=False,
         ),
@@ -153,6 +154,21 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
                 "16 GiB installed · 12 GiB engine limit · 4 GiB for macOS and apps"
             )
             expect(status).to_contain_text("Ready to prepare")
+            expect(status).to_contain_text("Splash PLE 64 MiB")
+            selector = page.get_by_label("Inference kernel")
+            selector.select_option("cpu")
+            expect(status).to_contain_text("CPU")
+            selector.select_option("auto")
+            package = page.get_by_label("Weight package")
+            package.select_option("GGUF UD-IQ2_XXS")
+            expect(status).to_contain_text("needs at least 16 GiB")
+            draft = page.get_by_label("Include DFlash2 draft weights")
+            draft.check()
+            expect(page.get_by_label("Agent profile")).to_have_count(0)
+            package.select_option("GGUF UD-IQ1_S")
+            expect(draft).not_to_be_checked()
+            expect(draft).to_be_disabled()
+            expect(status).to_contain_text("Splash PLE 64 MiB")
             page.get_by_role("button", name="Review configuration").click()
             expect(
                 page.get_by_text("19.81 GiB", exact=True).first

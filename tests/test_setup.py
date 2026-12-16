@@ -48,7 +48,8 @@ def library(tmp_path, monkeypatch):
 def test_catalog_includes_metadata_and_only_pinned_files():
     lock = model_files.catalog()
     catalog = json.loads((config.DATA / "qwen4-precisions.json").read_text())
-    assert len(lock) == len(catalog["variants"]) + 1
+    assert len(lock) == len(catalog["variants"]) + 2
+    assert {"DFlash2", "GGUF DFlash2"} <= lock.keys()
     for v in catalog["variants"]:
         pack = lock[v["name"]]
         assert (pack["repository"], pack["revision"]) == (
@@ -238,7 +239,7 @@ def test_local_review_stream_and_fresh_receipt(system):
     system.store.set("local_endpoint", system.url)
     with login(system) as c:
         facts = c.get("/api/setup").json()
-        assert facts["local"] and len(facts["variants"]) == 12
+        assert facts["local"] and len(facts["variants"]) == 13
         plan = c.post("/api/setup/review", json={"intent": "verify"}).json()
         assert plan["download"] == 0 and plan["snapshots"] == []
         bad = c.post(

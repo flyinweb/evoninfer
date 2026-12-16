@@ -104,6 +104,7 @@ def installation():
     )
     return dict(
         available=available,
+        sparse_rows=(build / "llama/evon-ple-v1").is_file(),
         gguf_available=bool(
             command
             and os.access(build / "llama/llama-server", os.X_OK)

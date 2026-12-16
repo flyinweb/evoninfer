@@ -77,9 +77,10 @@ def fingerprint(role):
     ).hexdigest()
 
 
-def run(row, tier, candidate, seed, state):
+def run(row, tier, candidate, seed, state, standard_cache=False):
     """Run the product worker with its real Metal limit and admission library."""
     draft = tier == 96 or candidate
+    throughput = candidate and not standard_cache
     limit = tier * 768
     profile = dict(
         preferences.DEFAULTS,
@@ -101,16 +102,23 @@ def run(row, tier, candidate, seed, state):
         "EVONINFER_CONTINUATION_REPAIR",
         "EVONINFER_REQUEST_PROPOSALS",
     ):
-        os.environ[flag] = "1" if candidate else "0"
+        os.environ[flag] = "1" if throughput else "0"
     os.environ["NANO_DFLASH_FIRST_TOOL_EXACT"] = "1"
     args = SimpleNamespace(
         no_draft=not draft,
         qwen4_m2max_bundle=None,
-        agent_profile="throughput" if candidate else "default",
+        agent_profile="throughput" if throughput else "default",
     )
     backend = cli._build_backend(args, profile)
     try:
-        trial(FramedBackend(backend), row, row["arm"], seed, extended=True)
+        trial(
+            FramedBackend(backend),
+            row,
+            row["arm"],
+            seed,
+            extended=True,
+            notes=96 if standard_cache else 0,
+        )
     finally:
         row["memory"] = backend.guard.snapshot()
         row["passed"] &= (
@@ -124,6 +132,7 @@ def main():
     """Hold the model lease while crossing over the two profiles on each tier."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--standard-cache", action="store_true")
     args = parser.parse_args()
     report = dict(arms=[], models={})
 
@@ -145,7 +154,8 @@ def main():
                         raise RuntimeError(
                             "Stopped before new arm under memory pressure"
                         )
-                    name = f"{tier}-" + ("agent" if candidate else "stock")
+                    variant = "cache" if args.standard_cache else "agent"
+                    name = f"{tier}-" + (variant if candidate else "stock")
                     row = dict(arm=name, seed=seed, calls=[], passed=False)
                     report["arms"].append(row)
                     save()
@@ -160,7 +170,14 @@ def main():
                         ),
                     ):
                         try:
-                            run(row, tier, candidate, seed, home)
+                            run(
+                                row,
+                                tier,
+                                candidate,
+                                seed,
+                                home,
+                                args.standard_cache,
+                            )
                         except Exception as exc:
                             row["passed"] = False
                             detail = str(exc).replace(home, "[state]")

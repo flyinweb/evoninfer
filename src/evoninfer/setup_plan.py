@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from pathlib import Path
 
 from evoninfer import (
     config,
@@ -28,13 +29,32 @@ def _version(text):
 
 
 def _recommend(
-    variants, native, budget, reference, arch, paged=False, physical=0
+    variants,
+    native,
+    budget,
+    reference,
+    arch,
+    paged=False,
+    physical=0,
+    *,
+    sparse_metal=False,
 ):
     weights = {v["name"]: v["weight_bytes"] for v in variants}
     if native and budget > weights[RELEASE]:
         selected = RELEASE
         reason = (
             "This installed Metal engine supports the pinned affine Q4 weights."
+        )
+    elif (
+        sparse_metal
+        and physical >= 32 * precision.GIB
+        and budget >= 24 * precision.GIB
+        and physical - budget >= 4 * precision.GIB
+    ):
+        selected = paged_model.BALANCED
+        reason = (
+            "Use Metal for the model and keep the n-gram table on SSD. "
+            "IQ2_XXS preserves more weight precision than IQ1_S and leaves room for the agent."
         )
     elif (
         paged
@@ -45,7 +65,7 @@ def _recommend(
         reason = (
             f"This Mac gives Qwen4 {budget / precision.GIB:g} GiB and leaves "
             f"{(physical - budget) / precision.GIB:g} GiB for macOS and apps. "
-            "The CPU reads selected weights from SSD for one conversation."
+            "The model reads selected weights from SSD for one conversation."
         )
     elif paged:
         selected = paged_model.VARIANT
@@ -71,7 +91,9 @@ def _recommend(
         recommended=selected,
         reason=reason,
         draft_recommended=bool(
-            selected == RELEASE and reference and budget >= PEAK
+            selected == RELEASE
+            and (reference or physical >= 96 * precision.GIB)
+            and budget >= PEAK
         ),
     )
 
@@ -108,8 +130,24 @@ def overview(store):
         and _version(host["os"].removeprefix("macOS ")) >= (13, 3, 0)
         and runtime_info.get("gguf_available")
     )
+    sparse = paged and bool(runtime_info.get("sparse_rows"))
+    metal = paged and paged_model.metal_available(host)
+    supported = (
+        list(paged_model.MINIMUM)
+        if sparse and metal
+        else [paged_model.VARIANT]
+        if paged
+        else []
+    )
     suggestion = _recommend(
-        variants, native, budget, reference, host["arch"], paged, physical
+        variants,
+        native,
+        budget,
+        reference,
+        host["arch"],
+        paged,
+        physical,
+        sparse_metal=sparse and metal,
     )
     return dict(
         host=host,
@@ -121,6 +159,9 @@ def overview(store):
         **suggestion,
         native=native,
         paged=paged,
+        paged_variants=supported,
+        paged_metal=metal,
+        sparse_rows=sparse,
         reference=reference,
         kernels=runtime.kernel_profiles(reference),
         runtime_minimum=runtime_info["minimum"],
@@ -154,15 +195,14 @@ def review(store, conn, request, facts=None):
     if not isinstance(request, dict) or request.keys() - allowed:
         raise ValueError("Unknown setup option")
     variant = request.get("variant", facts["recommended"])
+    paged = variant in facts.get(
+        "paged_variants", [paged_model.VARIANT]
+    ) and facts.get("paged", False)
     intent = request.get(
         "intent",
         "serve"
         if (variant == RELEASE and facts["native"])
-        or (
-            variant == paged_model.VARIANT
-            and facts.get("paged")
-            and facts["budget_bytes"] >= paged_model.MIN_BUDGET
-        )
+        or (paged and facts["budget_bytes"] >= paged_model.MINIMUM[variant])
         else "download",
     )
     workload = request.get("workload", "agent")
@@ -180,13 +220,26 @@ def review(store, conn, request, facts=None):
     draft = request.get(
         "draft", variant == RELEASE and facts["draft_recommended"]
     )
-    if type(draft) is not bool or (draft and variant != RELEASE):
-        raise ValueError("DFlash2 requires the release Q4 target in this build")
+    if type(draft) is not bool or (
+        draft
+        and variant != RELEASE
+        and not (
+            paged
+            and variant == paged_model.BALANCED
+            and facts.get("paged_metal")
+            and facts.get("sparse_rows")
+        )
+    ):
+        raise ValueError(
+            "DFlash2 needs MLX Q4 or a supported Metal GGUF package."
+        )
+    draft_name = paged_model.DRAFT if paged else "DFlash2"
     kernel = request.get("kernel", "auto")
     archives = facts.get("kernels", {})
     if not isinstance(kernel, str) or kernel not in (
         "auto",
         "standard",
+        *(["cpu"] if paged and variant == paged_model.VARIANT else []),
         *archives,
     ):
         raise ValueError("Choose a currently available kernel")
@@ -194,7 +247,9 @@ def review(store, conn, request, facts=None):
     agent_profile = request.get("agent_profile", "default")
     if agent_profile not in ("default", "throughput"):
         raise ValueError("Choose a supported agent profile.")
-    if agent_profile == "throughput" and (not draft or intent != "serve"):
+    if agent_profile == "throughput" and (
+        not draft or intent != "serve" or paged
+    ):
         raise ValueError(
             "The agent throughput profile requires Q4 with DFlash2 and Prepare and start."
         )
@@ -204,7 +259,6 @@ def review(store, conn, request, facts=None):
         WORKLOADS[workload],
     )
     total = request.get("total_mib", settings["profile"]["total_mib"])
-    paged = variant == paged_model.VARIANT and facts.get("paged", False)
     ctx, slots = (
         request.get(
             "context",
@@ -252,15 +306,15 @@ def review(store, conn, request, facts=None):
             model_files.inventory(
                 n, receipts, library=library, source_folder=source_folder
             )
-            for n in ([variant, "DFlash2"] if draft else [variant])
+            for n in ([variant, draft_name] if draft else [variant])
         ]
     )
     need = sum(p["remaining"] for p in packs)
     weight = spec["weight_bytes"] + (
         sum(
             f["size"]
-            for f in model_files.catalog()["DFlash2"]["files"]
-            if f["path"].endswith(".safetensors")
+            for f in model_files.catalog()[draft_name]["files"]
+            if f["path"].endswith((".safetensors", ".gguf"))
         )
         if draft
         else 0
@@ -286,27 +340,39 @@ def review(store, conn, request, facts=None):
 
     port = urlsplit(url).port or 80
     listening = runtime.occupied(port)
+    selected_reader = None
     if intent == "serve":
         if archive and not draft:
             blocks.append(
                 "The compiled M2 Max profile requires its matched DFlash2 draft."
             )
         if paged:
-            if budget < paged_model.MIN_BUDGET:
-                blocks.append(
-                    f"Disk-backed IQ1_S needs a 12 GiB engine budget. Your budget is {budget / precision.GIB:g} GiB. Choose Download files only or connect to a Mac with at least 16 GB of unified memory."
+            try:
+                selected_reader = paged_model.reader(
+                    facts["host"],
+                    budget,
+                    variant,
+                    sparse=facts.get("sparse_rows", False),
+                    cpu=kernel == "cpu",
+                    draft=(
+                        Path(packs[1]["directory"])
+                        / model_files.catalog()[draft_name]["files"][0]["path"]
+                        if draft
+                        else None
+                    ),
                 )
-            if physical - budget < 4 * precision.GIB:
-                blocks.append(
-                    "Leave at least 4 GiB for macOS and apps. On a 16 GB Mac, choose the automatic 12 GiB engine budget."
-                )
+            except ValueError as exc:
+                blocks.append(str(exc))
             if slots != 1 or ctx > paged_model.MAX_CONTEXT:
                 blocks.append(
                     "Choose one conversation and at most 16,384 context tokens for disk-backed inference."
                 )
-            if archive or kernel != "auto":
-                blocks.append(
-                    "Select Automatic to use the disk-backed CPU kernel."
+            if archive or kernel not in ("auto", "cpu"):
+                blocks.append("Select Automatic to use the disk-backed kernel.")
+            if selected_reader:
+                notes.append(
+                    "Exact prompt reuse is limited to one conversation and API key. "
+                    "The n-gram table stays on SSD."
                 )
         elif spec["name"] != RELEASE:
             blocks.append(
@@ -396,7 +462,9 @@ def review(store, conn, request, facts=None):
             for k in ("os", "arch", "chip", "gpu_cores", "ram_bytes")
         ],
         "budget": budget,
-        "kernel": paged_model.KERNEL if paged else archive or spec["reader"],
+        "kernel": selected_reader.kernel
+        if selected_reader
+        else archive or spec["reader"],
         "endpoint": url,
         "snapshots": [
             (p["repository"], p["revision"], p["directory"]) for p in packs
@@ -424,12 +492,14 @@ def review(store, conn, request, facts=None):
             facts["host"]["arch"],
             facts.get("paged", False),
             physical,
+            sparse_metal=facts.get("sparse_rows", False)
+            and facts.get("paged_metal", False),
         ),
         prefix_disk_bytes=settings["profile"]["disk_mib"] * memory.MIB,
         weights=weight,
         budget=budget,
         paged=paged,
-        headroom=budget - (paged_model.MIN_BUDGET if paged else weight),
+        headroom=budget - (paged_model.MINIMUM[variant] if paged else weight),
         download=need,
         disk_needed=sum(v["needed"] for v in volumes.values()),
         volumes=list(volumes.values()),
@@ -439,8 +509,8 @@ def review(store, conn, request, facts=None):
         if archive
         else "NanoAttention Metal · affine Q4"
         if variant == RELEASE
-        else paged_model.KERNEL
-        if paged
+        else selected_reader.kernel
+        if selected_reader
         else spec["reader"],
         listening=listening,
         max_tokens=min(settings["profile"]["max_tokens"], ctx - 1),

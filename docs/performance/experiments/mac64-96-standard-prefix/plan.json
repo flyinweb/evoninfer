@@ -1,0 +1,32 @@
+{
+  "origin": "prospective",
+  "workload": "mac-native-standard-prefix-v3",
+  "baseline": "Fresh stock selection per engine cap. At 48 GiB use affine Q4 alone at 32K. At 72 GiB use the same target plus DFlash2 at 64K. Stock prefix limits and standard agent behavior. One slot per process.",
+  "change": "Keep standard decoding and turn off all three experimental proposal switches. Give 64 GB the standard DFlash2 draft with 1 GiB hot prefix capacity. Keep the same 96 GB draft with 12 GiB hot capacity. Save the first prefix at 512 tokens in both candidates. Use 96 deterministic build records in addition to the CI primer for every arm.",
+  "hypothesis": "An earlier checkpoint with a bounded hot cache may help repeated agent turns. The 64 GB candidate adds the required matched draft for native checkpoints. Test both capacities separately without the previously failed aggressive profile.",
+  "metric": "Complete three-step CI wall time per seed, correctness on warmup, tool call, receipt, followup, replay under a second user and 16-item JSON report, cache and sampled guard usage. Persist each failure in order.",
+  "controls": "M2 Max 96 GiB, local portable binaries and pinned SHA-verified affine Q4 and matched draft. Greedy with reasoning off, fresh state per arm. Q-104 stock then candidate, Q-209 reversed at each tier. Same fixture as mac16-metal-draft except the separate identity probe switches user, not key. No other inference worker during the experiment. Both baseline and candidate use 96 additional build lines for the CI sequence only.",
+  "decision_rule": "Require two complete transcripts with strict receipt, follow-up, independent user replay and ordered report grades, no guard blocks, and at least 1 GiB below the assigned guard. Adopt only a faster pooled CI wall time with both CI jobs no slower than 105% of the corresponding control. Report draft report decode separately. A lower draft-only time does not qualify an agent default. No signed image or physical 64 GB claim.",
+  "inputs": {
+    "driver": "scripts/measure_mac_agent_tiers.py",
+    "fixture": "scripts/measure_paged_agent.py",
+    "loader": "src/evoninfer/engine/load.py",
+    "worker": ".build/portable/native/bin/nano",
+    "fusion": ".build/portable/fusion/release/libnano_inferd_core.dylib",
+    "backend": "src/evoninfer/engine/backend.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "mac": "src/evoninfer/memory.py",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "preferences": "src/evoninfer/preferences.py",
+    "cli": "src/evoninfer/cli.py",
+    "framing": "src/evoninfer/streaming.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_mac_agent_tiers.py",
+    "{output}",
+    "--standard-cache"
+  ]
+}

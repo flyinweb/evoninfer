@@ -39,6 +39,29 @@ function messages(p) {
   return html`${p.notes.map((msg) => html`<p class="setup-note">${msg}</p>`)}`;
 }
 const lowMemory = 'GGUF UD-IQ1_S';
+function isPaged(o, variant) {
+  return o.paged && (o.paged_variants || [lowMemory]).includes(variant);
+}
+function canDraft(o, c) {
+  return c.variant === 'MLX Q4' ||
+    (isPaged(o, c.variant) && c.variant === 'GGUF UD-IQ2_XXS' &&
+      o.sparse_rows && o.paged_metal && c.kernel !== 'cpu');
+}
+function kernels(o, variant) {
+  if (isPaged(o, variant)) {
+    if (!o.paged_metal) return { auto: 'Automatic · disk-backed CPU' };
+    return {
+      auto: o.sparse_rows ? 'Automatic · Metal + Splash SSD cache' : 'Automatic · Metal + SSD',
+      ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
+    };
+  }
+  if (variant !== 'MLX Q4') return { auto: 'Download only' };
+  return {
+    auto: 'Automatic · standard Q4 Metal',
+    standard: 'Standard Q4 Metal',
+    ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])),
+  };
+}
 function readiness(p, o) {
   if (!p) return html`<p role="status">Checking this Mac…</p>`;
   const blocked = p.blocks.length > 0;
@@ -59,7 +82,7 @@ function readiness(p, o) {
     <strong>${title}</strong>
     ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
     ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
-    ${serving && p.paged && !blocked ? html`<p>One conversation. Qwen4 reads selected weights from SSD. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
+    ${serving && p.paged && !blocked ? html`<p>${p.kernel} · One conversation. Qwen4 reads selected weights from SSD. Lower precision can affect tool accuracy. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
   </div>`;
 }
 function estimate(p) {
@@ -78,7 +101,7 @@ function estimate(p) {
     ${metric('Model download', gib(p.download), `${saved ? gib(saved) + ' saved · ' : ''}Up to ${p.choice.download_workers} connections`)}
     ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
     ${metric('Weight files on disk', gib(p.weights), p.paged ? 'Read on demand from SSD' : p.choice.draft ? 'Target and DFlash2' : 'Target only')}
-    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'CPU worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
+    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'Worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
   </div>`;
 }
 function variants(o, c) {
@@ -102,7 +125,7 @@ function variants(o, c) {
                 <td>${gib(v.weight_bytes)}</td>
                 <td>${v.reader}</td>
                 <td>
-                  ${v.name === lowMemory && o.paged ? 'Local · disk-backed CPU' : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
+                  ${isPaged(o, v.name) ? (o.paged_metal ? 'Local · Metal + SSD' : 'Local · disk-backed CPU') : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
                 </td>
               </tr>`,
           )}
@@ -215,12 +238,12 @@ function options(x) {
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
-          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} /><span>Include DFlash2 draft weights</span></label>`}
+          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${canDraft(o, c) ? '' : 'disabled'} /><span>Include DFlash2 draft weights</span></label>`}
           ${
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}
-                  ${field('Inference kernel', 'kernel', c.variant === lowMemory && o.paged ? { auto: 'Automatic · disk-backed CPU' } : c.variant !== 'MLX Q4' ? { auto: 'Download only' } : { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
-                  ${c.draft ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
+                  ${field('Inference kernel', 'kernel', kernels(o, c.variant), c.kernel || 'auto')}
+                  ${c.draft && c.variant === 'MLX Q4' ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
                   <label class="field"
                     >Context window (tokens)<input
                       name="context"
@@ -494,8 +517,7 @@ export async function open(s, ux) {
         intent: s.d.online
           ? 'verify'
           : (data.native && selected === 'MLX Q4') ||
-              (data.paged &&
-                selected === lowMemory &&
+              (isPaged(data, selected) &&
                 data.budget_bytes >= 12 * 2 ** 30)
             ? 'serve'
             : 'download',
@@ -503,7 +525,7 @@ export async function open(s, ux) {
         kernel: 'auto',
         workload: 'agent',
         context:
-          selected === lowMemory
+          isPaged(data, selected)
             ? Math.min(16384, data.workloads.agent[0])
             : data.workloads.agent[0],
         slots: data.workloads.agent[1],
@@ -537,18 +559,19 @@ export async function update(s, ux, el) {
         ? Number(el.value)
         : el.value;
   if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
-  if (name === 'variant' && c.variant !== 'MLX Q4') {
+  if (name === 'variant') {
     c.draft = false;
     c.kernel = 'auto';
-    if (c.variant === lowMemory && x.data.paged) {
-      c.slots = 1;
-      c.context = Math.min(c.context, 16384);
-    }
   }
+  if (['variant', 'workload'].includes(name) && isPaged(x.data, c.variant)) {
+    c.slots = 1;
+    c.context = Math.min(c.context, 16384);
+  }
+  if (!canDraft(x.data, c)) c.draft = false;
   // Apply dependent fields immediately. A later estimate may arrive after the
   // operator has tabbed away, started typing or pressed Space on a checkbox.
-  if (!c.draft || c.intent !== 'serve') c.agent_profile = 'default';
-  if (['intent', 'variant', 'workload', 'draft'].includes(name)) {
+  if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve') c.agent_profile = 'default';
+  if (['intent', 'variant', 'workload', 'draft', 'kernel'].includes(name)) {
     const focused = document.activeElement === el;
     x.plan = null;
     paint(s, ux);
@@ -586,7 +609,7 @@ export async function action(id, s, ux) {
     const tip = x.plan.suggested;
     Object.assign(x.choice, {
       variant: tip.recommended,
-      ...(tip.recommended === lowMemory && x.data.paged
+      ...(isPaged(x.data, tip.recommended)
         ? { slots: 1, context: Math.min(x.choice.context, 16384) }
         : {}),
       draft: tip.draft_recommended,
