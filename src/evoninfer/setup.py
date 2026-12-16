@@ -12,7 +12,14 @@ import uuid
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
-from evoninfer import config, model_files, preferences, setup_plan
+from evoninfer import (
+    adaptive,
+    config,
+    model_files,
+    preferences,
+    selfcheck,
+    setup_plan,
+)
 from evoninfer import setup_runtime as runtime
 from evoninfer.background import BackgroundService, launch_spec
 from evoninfer.connection import Connection
@@ -351,6 +358,7 @@ class Setup:
     def _run(self, lock, job, plan, conn):
         last_check = last_update = 0.0
         launched = None
+        phase = None
 
         def check():
             nonlocal last_check
@@ -370,7 +378,8 @@ class Setup:
                     )
 
         def report(stage, detail, completed=None, total=None):
-            nonlocal last_update
+            nonlocal last_update, phase
+            phase = stage
             now = time.monotonic()
             transfer_stages = ("Downloading", "Verifying", "Verified")
             if now - last_update < 0.35 and (
@@ -454,6 +463,7 @@ class Setup:
                             )
                     if choice["intent"] != "download":
                         check()
+                        phase = "Checking engine"
                         job["result"] = runtime.verify(
                             conn, self.store, check, report
                         )
@@ -479,6 +489,7 @@ class Setup:
                                     choice=choice,
                                     endpoint=plan["endpoint"],
                                     result=job["result"],
+                                    build_id=adaptive.safe_build_id(),
                                     time=int(time.time()),
                                     settings_revision=plan["settings_revision"],
                                     launch_fingerprint=plan[
@@ -517,6 +528,13 @@ class Setup:
                                 self.background.stop()
                         else:
                             self._stop(launched)
+                    if job["state"] in ("ready", "failed"):
+                        try:
+                            job["selfcheck"] = selfcheck.record(
+                                self.store, plan, job=job, phase=phase
+                            )
+                        except Exception:
+                            job["report_unavailable"] = True
                     self.store.set("setup_job", job)
         finally:
             lock.close()
@@ -543,10 +561,16 @@ class Setup:
             "--total-mib",
             str(c["total_mib"]),
         ]
+        if "prefix_first_tokens" in c:
+            args.extend(
+                ["--prefix-first-tokens", str(c["prefix_first_tokens"])]
+            )
         if paged:
             args.extend(
                 ["--gguf", str(folders[0]), "--gguf-variant", c["variant"]]
             )
+            if "prompt_batch" in c:
+                args.extend(["--gguf-prompt-batch", str(c["prompt_batch"])])
             if c["kernel"] == "cpu":
                 args.append("--gguf-cpu")
             if c["draft"]:

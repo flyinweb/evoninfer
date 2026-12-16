@@ -136,6 +136,7 @@ def _build_backend(args, profile):
             variant,
             sparse=binary.with_name("evon-ple-v1").is_file(),
             cpu=getattr(args, "gguf_cpu", False),
+            prompt_batch=getattr(args, "gguf_prompt_batch", None),
             draft=draft,
         )
         limit = profile["metal_limit_mib"] * (1 << 20)
@@ -200,7 +201,10 @@ def _inference(args):
     _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
     if not args.gguf and (
-        args.gguf_variant or args.gguf_cpu or args.gguf_draft
+        args.gguf_variant
+        or args.gguf_cpu
+        or args.gguf_draft
+        or args.gguf_prompt_batch
     ):
         raise ValueError("GGUF reader options require --gguf MODEL_DIRECTORY.")
     if getattr(args, "gguf", None):
@@ -425,6 +429,12 @@ def main(argv=None):
         metavar="MODEL_DIRECTORY",
         help="Load a verified disk-backed Qwen4 snapshot with one resident conversation.",
     )
+    p.add_argument(
+        "--gguf-prompt-batch",
+        type=int,
+        choices=(128, 256),
+        help="Limit prompt microbatch size for Metal with Splash PLE",
+    )
     p.add_argument("--gguf-variant", choices=tuple(paged_model.MINIMUM))
     p.add_argument("--gguf-draft", type=Path, metavar="DRAFT_DIRECTORY")
     p.add_argument(
@@ -468,7 +478,18 @@ def main(argv=None):
     policy.add_argument(
         "action", choices=("start", "stop", "status", "disable", "run")
     )
-    cmds.add_parser("doctor", help="Inspect local setup")
+    doctor = cmds.add_parser("doctor", help="Inspect local setup")
+    checks = doctor.add_mutually_exclusive_group()
+    checks.add_argument(
+        "--report",
+        action="store_true",
+        help="Save and print a redacted local preflight report",
+    )
+    checks.add_argument(
+        "--live",
+        action="store_true",
+        help="Test streaming and tool use on the local engine and save a report",
+    )
     cmds.add_parser("selftest", help="Verify the bundled datasets offline")
     cmds.add_parser(
         "key", help="Print the local API credential for an authorized client"
@@ -584,7 +605,15 @@ def main(argv=None):
             else:
                 _inference(args)
         elif args.cmd == "doctor":
-            _doctor()
+            if args.report or args.live:
+                from evoninfer import selfcheck
+
+                receipt = selfcheck.doctor(Store(), live=args.live)
+                print(json.dumps(receipt, indent=2))
+                if receipt["status"] == "fail":
+                    raise SystemExit(1)
+            else:
+                _doctor()
         elif args.cmd == "selftest":
             _selftest()
         elif args.cmd == "key":

@@ -1,5 +1,7 @@
 # Set up Qwen4 on a Mac
 
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in the source build.
+
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
 On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The 0.5.0 CPU reader maps them from disk. The [source-build hardware matrix](performance/mac-hardware-matrix.md) adds Metal with a bounded Splash row cache on compatible Macs and describes the 32, 64 and 96 GB paths. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)

@@ -69,7 +69,9 @@ class Reader:
         return argv
 
 
-def reader(host, budget, variant, *, sparse, cpu=False, draft=None):
+def reader(
+    host, budget, variant, *, sparse, cpu=False, draft=None, prompt_batch=None
+):
     """Ensure a draft or a higher-precision target cannot bypass admission."""
     if variant not in MINIMUM:
         raise ValueError("Select a supported Qwen4 GGUF variant.")
@@ -99,6 +101,17 @@ def reader(host, budget, variant, *, sparse, cpu=False, draft=None):
     # mmapped gather when an older reader is installed.
     rows = 64 if sparse and metal else 0
     microbatch = 256 if variant == BALANCED else 512 if rows else 64
+    if prompt_batch is not None:
+        if (
+            not rows
+            or type(prompt_batch) is not int
+            or prompt_batch not in (128, 256)
+            or prompt_batch > microbatch
+        ):
+            raise ValueError(
+                "Select a smaller supported prompt microbatch with Metal and Splash PLE."
+            )
+        microbatch = prompt_batch
     return Reader(variant, metal, rows, microbatch, draft)
 
 

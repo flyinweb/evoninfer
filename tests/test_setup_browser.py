@@ -157,7 +157,30 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
             expect(status).to_contain_text("Splash PLE 64 MiB")
             expect(status).to_contain_text("22/25 on Apple M2 Max")
             expect(status).to_contain_text("Newly missed 1, recovered 2")
+            page.get_by_role("button", name="Run preflight").click()
+            report = page.locator(".setup-report").first
+            expect(report).to_contain_text("Model integrity")
+            expect(report).to_contain_text("skipped")
+            with page.expect_download() as exported:
+                page.get_by_role("button", name="Export JSON").first.click()
+            assert system.key not in exported.value.path().read_text()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            page.get_by_role("button", name="Local tuning").click()
+            page.get_by_role("button", name="Enable tuning").click()
+            expect(
+                page.get_by_role("button", name="Freeze tuning")
+            ).to_be_visible()
+            expect(
+                page.get_by_role("button", name="Review profile")
+            ).to_have_count(3)
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            page.get_by_role("button", name="Review profile").last.click()
             selector = page.get_by_label("Inference kernel")
+            expect(selector).to_have_value("cpu")
             selector.select_option("cpu")
             expect(status).to_contain_text("CPU")
             expect(status).not_to_contain_text("22/25")

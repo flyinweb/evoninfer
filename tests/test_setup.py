@@ -258,6 +258,12 @@ def test_local_review_stream_and_fresh_receipt(system):
             result["result"]["text"] == "42"
             and result["result"]["tool_requests"] == 2
         )
+        receipt = result["selfcheck"]
+        assert [row["status"] for row in receipt["checks"][-2:]] == [
+            "pass",
+            "pass",
+        ]
+        assert "text" not in receipt.get("measurements", {})
         assert system.key not in json.dumps(result)
         system.studio.connection.configure("https://example.org/v1", "r" * 20)
         assert c.get("/api/setup").json() == {"local": False}
@@ -287,6 +293,13 @@ def test_failed_agent_check_never_marks_ready(system, monkeypatch):
         s.status()["state"] == "failed"
         and "Wrong receipt" in s.status()["detail"]
     )
+    receipt = s.status()["selfcheck"]
+    assert receipt["status"] == "fail"
+    checks = {item["name"]: item["status"] for item in receipt["checks"]}
+    assert (
+        checks["Streaming answer"] == "pass" and checks["Agent tools"] == "fail"
+    )
+    assert "Wrong receipt" not in json.dumps(receipt)
     assert system.store.setting("setup_last_ready", None) is None
 
 

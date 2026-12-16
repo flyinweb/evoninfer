@@ -251,3 +251,35 @@ def test_last_complete_turn_only_reuses_same_key_user_and_conversation(
             send("two", "bob", "list")
     send("two", "bob", "list")
     assert flags == [False, True, False, False, False, True, False]
+
+
+@pytest.mark.parametrize("size", [16, 32])
+def test_tuned_prompt_batch_requires_supported_metal_path(wizard, size):
+    facts, plan = wizard(size, prompt_batch=128)
+    assert not plan["blocks"] and plan["choice"]["prompt_batch"] == 128
+    assert plan["tool_reference"] is None
+    reader = paged_model.reader(
+        facts["host"],
+        plan["budget"],
+        plan["choice"]["variant"],
+        sparse=True,
+        prompt_batch=128,
+    )
+    flags = reader.configure(
+        [
+            "--device",
+            "cpu",
+            "--n-gpu-layers",
+            "0",
+            "--cpu-moe",
+            "--batch-size",
+            "64",
+            "--ubatch-size",
+            "64",
+        ]
+    )
+    assert flags[flags.index("--ubatch-size") + 1] == "128"
+    assert wizard(16, prompt_batch=128, kernel="cpu")[1]["blocks"]
+    assert wizard(16, prompt_batch=128, sparse=False)[1]["blocks"]
+    with pytest.raises(ValueError, match="microbatch"):
+        wizard(16, prompt_batch=512)

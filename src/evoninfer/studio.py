@@ -360,15 +360,44 @@ class StudioHandler(Handler):
                 raise PermissionError(
                     "Select your local engine to manage setup"
                 )
+            from evoninfer import adaptive, selfcheck
+
             if method == "GET" and route == "/api/setup":
                 return {
                     "local": True,
                     **setup_plan.overview(store),
+                    "reports": store.setting(selfcheck.HISTORY, []),
                     "job": setup.status(),
                     "endpoint": conn.credentials()[0],
                 }
             if method == "GET" and route == "/api/setup/job":
                 return {"job": setup.status()}
+            if method == "POST" and route == "/api/setup/selfcheck":
+                return selfcheck.preflight(store, conn, self.body(8192))
+            if method == "POST" and route == "/api/setup/calibrate":
+                body = self.body(1024)
+                if not isinstance(body, dict) or set(body) != {"suite"}:
+                    raise ValueError("Select a calibration suite.")
+                return {
+                    "id": adaptive.calibrate(
+                        store,
+                        conn.credentials(),
+                        self.server.runner,
+                        body["suite"],
+                    )
+                }
+            if method == "POST" and route == "/api/setup/adaptive":
+                body = self.body(8192)
+                if not isinstance(body, dict) or body.keys() - {
+                    "choice",
+                    "action",
+                }:
+                    raise ValueError("Choose a tuning operation")
+                facts = setup_plan.overview(store)
+                plan = setup_plan.review(store, conn, body.get("choice"), facts)
+                if "action" in body:
+                    adaptive.configure(store, body["action"])
+                return adaptive.advise(store, conn, facts, plan)
             if method == "POST" and route == "/api/setup/review":
                 return dict(
                     setup_plan.review(store, conn, self.body(8192)),

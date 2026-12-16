@@ -166,6 +166,8 @@ def review(store, conn, request, facts=None):
         "source_folder",
         "download_workers",
         "agent_profile",
+        "prefix_first_tokens",
+        "prompt_batch",
     }
     if not isinstance(request, dict) or request.keys() - allowed:
         raise ValueError("Unknown setup option")
@@ -316,6 +318,7 @@ def review(store, conn, request, facts=None):
     port = urlsplit(url).port or 80
     listening = runtime.occupied(port)
     selected_reader = None
+    admission_blocks = []
     if intent == "serve":
         if archive and not draft:
             blocks.append(
@@ -329,6 +332,7 @@ def review(store, conn, request, facts=None):
                     variant,
                     sparse=facts.get("sparse_rows", False),
                     cpu=kernel == "cpu",
+                    prompt_batch=request.get("prompt_batch"),
                     draft=(
                         Path(packs[1]["directory"])
                         / model_files.catalog()[draft_name]["files"][0]["path"]
@@ -384,6 +388,7 @@ def review(store, conn, request, facts=None):
             blocks.append(
                 f"The weight files need {weight / precision.GIB:.2f} GiB before context and working memory. Your engine budget is {budget / precision.GIB:g} GiB."
             )
+        admission_blocks = list(blocks)
         if listening:
             blocks.append(
                 "A process already owns this API port. Choose Test running engine to use the current configuration."
@@ -432,6 +437,26 @@ def review(store, conn, request, facts=None):
         slots=slots,
         total_mib=total,
     )
+    if "prompt_batch" in request:
+        batch = request["prompt_batch"]
+        if (
+            not paged
+            or intent != "serve"
+            or type(batch) is not int
+            or batch not in (128, 256)
+        ):
+            raise ValueError("Choose a supported GGUF prompt microbatch.")
+        choice["prompt_batch"] = batch
+    if "prefix_first_tokens" in request:
+        prefix = request["prefix_first_tokens"]
+        if (
+            variant != RELEASE
+            or intent != "serve"
+            or type(prefix) is not int
+            or prefix not in (256, 512, 1024, 2048)
+        ):
+            raise ValueError("Select a supported Q4 prefix checkpoint.")
+        choice["prefix_first_tokens"] = prefix
     key = dict(
         choice=choice,
         url=url,
@@ -475,6 +500,8 @@ def review(store, conn, request, facts=None):
         if intent == "serve"
         and not blocks
         and not archive
+        and "prompt_batch" not in choice
+        and "prefix_first_tokens" not in choice
         and agent_profile == "default"
         and (
             not paged
@@ -493,6 +520,8 @@ def review(store, conn, request, facts=None):
         endpoint=url,
         snapshots=packs,
         blocks=blocks,
+        admission_blocks=admission_blocks,
+        storage_ready=storage_ready,
         download_available=storage_ready and intent == "serve",
         notes=notes,
         experimental=experimental,
