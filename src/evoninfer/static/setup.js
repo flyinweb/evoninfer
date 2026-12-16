@@ -1,3 +1,4 @@
+import { download, label } from './reports.js';
 import { html, icon, btn, number, progress } from './ui.js';
 
 const gib = (n) =>
@@ -39,10 +40,43 @@ function messages(p) {
   return html`${p.notes.map((msg) => html`<p class="setup-note">${msg}</p>`)}`;
 }
 const lowMemory = 'GGUF UD-IQ1_S';
+function isPaged(o, variant) {
+  return o.paged && (o.paged_variants || [lowMemory]).includes(variant);
+}
+function canDraft(o, c) {
+  return (
+    c.variant === 'MLX Q4' ||
+    (isPaged(o, c.variant) &&
+      c.variant === 'GGUF UD-IQ2_XXS' &&
+      o.sparse_rows &&
+      o.paged_metal &&
+      c.kernel !== 'cpu')
+  );
+}
+function kernels(o, variant) {
+  if (isPaged(o, variant)) {
+    if (!o.paged_metal) return { auto: 'Automatic · disk-backed CPU' };
+    return {
+      auto: o.sparse_rows
+        ? 'Automatic · Metal + Splash SSD cache'
+        : 'Automatic · Metal + SSD',
+      ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
+    };
+  }
+  if (variant !== 'MLX Q4') return { auto: 'Download only' };
+  return {
+    auto: 'Automatic · standard Q4 Metal',
+    standard: 'Standard Q4 Metal',
+    ...Object.fromEntries(
+      Object.entries(o.kernels).map(([id, k]) => [id, k.label]),
+    ),
+  };
+}
 function readiness(p, o) {
   if (!p) return html`<p role="status">Checking this Mac…</p>`;
   const blocked = p.blocks.length > 0;
   const serving = p.choice.intent === 'serve';
+  const score = p.tool_reference;
   const title = blocked
     ? serving
       ? 'Cannot start this configuration'
@@ -59,7 +93,27 @@ function readiness(p, o) {
     <strong>${title}</strong>
     ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
     ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
-    ${serving && p.paged && !blocked ? html`<p>One conversation. Qwen4 reads selected weights from SSD. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
+    ${
+      score
+        ? html`<p>
+            <strong
+              >${score.delta < -5 ? 'Tool accuracy warning' : 'Tool accuracy reference'}</strong
+            >
+            · ${score.passed}/${score.count} on ${score.chip} (${score.ram}
+            GiB), source build.
+            ${
+              score.variant === 'MLX Q4' && !score.draft
+                ? 'Target-only Q4 is the control.'
+                : html`Change vs Q4 (${score.q4}/${score.count}) ·
+                  ${score.delta > 0 ? '+' : ''}${score.delta} percentage points.
+                  Newly missed ${score.regressions}, recovered
+                  ${score.recoveries}.`
+            }
+            ${score.delta < -5 ? 'Compare IQ1_S on your own tools before choosing.' : ''}
+          </p>`
+        : ''
+    }
+    ${serving && p.paged && !blocked ? html`<p>${p.kernel} · One conversation. Qwen4 reads selected weights from SSD. Lower precision can affect tool accuracy. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
   </div>`;
 }
 function estimate(p) {
@@ -78,7 +132,7 @@ function estimate(p) {
     ${metric('Model download', gib(p.download), `${saved ? gib(saved) + ' saved · ' : ''}Up to ${p.choice.download_workers} connections`)}
     ${metric('Additional model storage', gib(p.disk_needed), 'At installation')}
     ${metric('Weight files on disk', gib(p.weights), p.paged ? 'Read on demand from SSD' : p.choice.draft ? 'Target and DFlash2' : 'Target only')}
-    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'CPU worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
+    ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'Worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
   </div>`;
 }
 function variants(o, c) {
@@ -102,7 +156,7 @@ function variants(o, c) {
                 <td>${gib(v.weight_bytes)}</td>
                 <td>${v.reader}</td>
                 <td>
-                  ${v.name === lowMemory && o.paged ? 'Local · disk-backed CPU' : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
+                  ${isPaged(o, v.name) ? (o.paged_metal ? 'Local · Metal + SSD' : 'Local · disk-backed CPU') : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
                 </td>
               </tr>`,
           )}
@@ -177,6 +231,14 @@ function storageField(name, label, value, mac) {
 function estimateContent(x) {
   const { choice: c, plan: p } = x;
   const suggested = p?.suggested || x.data;
+  const fit = suggested.hardware_profile;
+  const differs =
+    c.variant !== suggested.recommended ||
+    (fit &&
+      (c.draft !== fit.draft ||
+        c.context !== fit.context ||
+        c.kernel !== 'auto' ||
+        c.slots !== 1));
   return html`<h3>
       ${c.intent === 'verify' ? 'Verification' : 'Estimated resources'}
     </h3>
@@ -185,12 +247,113 @@ function estimateContent(x) {
         ? html`<p class="setup-recommend">
             <strong>Recommended · ${suggested.recommended}</strong
             ><span>${suggested.reason}</span>
-            ${c.variant !== suggested.recommended ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
+            ${
+              fit
+                ? html`<span
+                      >${fit.engine} · ${number(fit.context)} tokens · 1
+                      conversation</span
+                    >
+                    ${fit.device.family && fit.engine.startsWith('Metal') ? html`<span>Apple GPU family ${fit.device.family}${isPaged(x.data, fit.variant) ? ' · CPU dispatch: ' + fit.device.cpu : ''}</span>` : ''}
+                    ${isPaged(x.data, fit.variant) ? html`<span>Lower precision can change tool choices and arguments. Verify on your own tasks.</span>` : ''}`
+                : ''
+            }
+            ${differs ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
           </p>`
         : ''
     }
     ${p ? estimate(p) : html`<p role="status">${x.error || 'Calculating the selected configuration…'}</p>`}`;
 }
+function receipt(report) {
+  return html`<div class="setup-report">
+    <h3>Self-check · ${label(report)}</h3>
+    <small
+      >${report.mode} · ${new Date(report.created).toLocaleString()} ·
+      ${report.selection?.variant || report.model}</small
+    >
+    ${report.measurements ? html`<p class="setup-note">First visible token · ${number(report.measurements.ttft_ms)} ms · ${report.measurements.tool_requests} tool-test requests · Peak ${gib(report.measurements.peak_bytes)}</p>` : ''}
+    ${report.checks.map(
+      (row) =>
+        html`<div class="check-line" data-status="${row.status}">
+          <strong>${row.name}</strong><b>${row.status}</b
+          ><span>${row.message}</span>
+        </div>`,
+    )}
+    <div class="actions">
+      ${btn('View full report', 'report-open', 'selfcheck', '', report.id)}${btn('Export JSON', 'setup-export-' + report.id, null, 'flat')}
+    </div>
+  </div>`;
+}
+
+function diagnostics(x) {
+  const t = x.tuning,
+    reports = x.data.reports || [];
+  return html`<div class="setup-health">
+    <div class="actions">
+      ${btn('Run preflight', 'setup-preflight', 'cpu', 'flat')}
+      ${btn('Local tuning', 'setup-tune', 'settings', 'flat')}
+      ${reports.length ? btn('Reports (' + reports.length + ')', 'report-open', 'selfcheck', 'flat') : ''}
+    </div>
+    ${
+      x.showReports && reports.length
+        ? html`<p class="setup-note">
+              Saved on this Mac. The last ten reports exclude paths, prompts and
+              keys.
+            </p>
+            ${receipt(reports[0])}
+            <p class="setup-note">
+              For a live check, select Test running engine under Setup action
+              and confirm the review.
+            </p>`
+        : ''
+    }
+    ${
+      t
+        ? html`<h3>Local tuning · ${t.enabled ? 'Learning' : 'Off'}</h3>
+            <p>${t.reason}</p>
+            <div class="actions">
+              ${btn(t.enabled ? 'Freeze tuning' : 'Enable tuning', t.enabled ? 'setup-policy-freeze' : 'setup-policy-enable')}
+              ${btn('Reset evidence', 'setup-policy-reset', null, 'flat')}
+              ${btn('Refresh', 'setup-tune', null, 'flat')}
+            </div>
+            <p class="setup-note">
+              Calibrate the running engine twice per profile. Each run uses the
+              full suite with reasoning off. Review a profile to fill the form
+              before starting a different engine.
+            </p>
+            <div class="actions">
+              ${['agent-tools', 'long-iteration', 'gsm8k'].map((k) => btn(k, 'setup-policy-' + k, null, t.suite === k ? 'primary' : 'flat'))}
+            </div>
+            ${t.enabled ? btn('Calibrate current engine · ' + t.suite, 'setup-calibrate', 'runs') : ''}
+            ${t.options.map((item, i) => {
+              const r = item.recipe;
+              const label = [
+                r.variant,
+                r.draft ? 'DFlash2' : 'Target only',
+                r.kernel === 'cpu' ? 'CPU' : '',
+                r.prompt_batch ? r.prompt_batch + '-token microbatch' : '',
+                r.prefix_first_tokens
+                  ? r.prefix_first_tokens + '-token checkpoint'
+                  : '',
+                r.agent_profile === 'throughput' ? 'Throughput' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return html`<div class="check-line">
+                <strong
+                  >${i === 0 ? 'Hardware baseline' : t.winner === i ? 'Recommended' : 'Candidate'}</strong
+                >
+                <span
+                  >${label} · ${item.repeats}/2 clean
+                  runs${item.median_ms ? ' · Median total ' + number(item.median_ms) + ' ms · P95 ' + number(item.p95_ms) + ' ms' : ''}</span
+                >
+                ${btn('Review profile', 'setup-apply-' + i, null, t.winner === i ? 'primary' : 'flat')}
+              </div>`;
+            })} `
+        : ''
+    }
+  </div>`;
+}
+
 function options(x) {
   const o = x.data,
     c = x.choice,
@@ -208,6 +371,7 @@ function options(x) {
       </div>
     </div>
     <div class="setup-readiness-host">${readiness(p, o)}</div>
+    ${diagnostics(x)}
     <div class="setup-columns">
       <form id="setup-options">
         <h3>Configuration</h3>
@@ -215,12 +379,14 @@ function options(x) {
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
-          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${c.variant !== 'MLX Q4' ? 'disabled' : ''} /><span>Include DFlash2 draft weights</span></label>`}
+          ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${canDraft(o, c) ? '' : 'disabled'} /><span>Include DFlash2 draft weights</span></label>`}
           ${
             c.intent === 'serve'
               ? html`${field('Workload', 'workload', workloads, c.workload)}
-                  ${field('Inference kernel', 'kernel', c.variant === lowMemory && o.paged ? { auto: 'Automatic · disk-backed CPU' } : c.variant !== 'MLX Q4' ? { auto: 'Download only' } : { auto: 'Automatic · standard Q4 Metal', standard: 'Standard Q4 Metal', ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])) }, c.kernel || 'auto')}
-                  ${c.draft ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
+                  ${field('Inference kernel', 'kernel', kernels(o, c.variant), c.kernel || 'auto')}
+                  ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
+                  ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
+                  ${c.draft && c.variant === 'MLX Q4' ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
                   <label class="field"
                     >Context window (tokens)<input
                       name="context"
@@ -298,6 +464,8 @@ function review(x) {
       ${c.intent === 'verify' ? 'Verify the running engine' : c.variant + (c.draft ? ' + DFlash2' : '')}
     </h2>
     <p class="sub">${intents[c.intent]}</p>
+    ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
+    ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
     ${readiness(p, o)} ${estimate(p)}
     ${
       c.intent === 'serve'
@@ -384,6 +552,8 @@ function jobView(x) {
             ${r.profile?.context ? html`<p>Active configuration · ${number(r.profile.context)} tokens · ${r.profile.slots} conversation(s) · DFlash2 ${typeof r.profile.dflash === 'boolean' ? (r.profile.dflash ? 'on' : 'off') : 'unreported'}</p>` : ''}`
         : ''
     }
+    ${j.selfcheck ? receipt(j.selfcheck) : ''}
+    ${j.report_unavailable ? html`<p role="alert">Report unavailable. Run a new self-check.</p>` : ''}
     <div class="actions">
       ${j.state === 'running' ? btn(x.pausing ? 'Pause requested' : 'Pause setup', 'setup-pause', null, '') : btn(j.state === 'ready' ? 'Review choices' : resumable ? 'Resume download…' : 'Review and retry', resumable ? 'setup-resume' : 'setup-back', null, '')}
       ${j.state === 'ready' && r ? btn('Open Playground', 'setup-playground', 'arrow', 'primary') : ''}
@@ -431,6 +601,8 @@ function paint(s, ux) {
 function paintEstimate(x) {
   const card = document.getElementById('setup-options')?.closest('.setup-card');
   if (!card) return;
+  if (!x.tuning && !x.showReports)
+    card.querySelector('.setup-health').outerHTML = String(diagnostics(x));
   card.querySelector('.setup-readiness-host').innerHTML = String(
     readiness(x.plan, x.data),
   );
@@ -465,6 +637,13 @@ function watch(s, ux) {
     try {
       const result = await ux.api('setup/job');
       if (result.job) s.setup.job = result.job;
+      if (result.job?.selfcheck) {
+        const r = result.job.selfcheck;
+        s.setup.data.reports = [
+          r,
+          ...(s.setup.data.reports || []).filter((old) => old.id !== r.id),
+        ].slice(0, 10);
+      }
       paint(s, ux);
     } catch (e) {
       ux.notice(e.message);
@@ -494,18 +673,15 @@ export async function open(s, ux) {
         intent: s.d.online
           ? 'verify'
           : (data.native && selected === 'MLX Q4') ||
-              (data.paged &&
-                selected === lowMemory &&
-                data.budget_bytes >= 12 * 2 ** 30)
+              (isPaged(data, selected) && data.budget_bytes >= 12 * 2 ** 30)
             ? 'serve'
             : 'download',
         draft: data.draft_recommended,
         kernel: 'auto',
         workload: 'agent',
-        context:
-          selected === lowMemory
-            ? Math.min(16384, data.workloads.agent[0])
-            : data.workloads.agent[0],
+        context: isPaged(data, selected)
+          ? Math.min(16384, data.workloads.agent[0])
+          : data.workloads.agent[0],
         slots: data.workloads.agent[1],
         total_mib: data.budget_mib,
       };
@@ -527,6 +703,10 @@ export async function update(s, ux, el) {
     c = x.choice,
     name = el.name;
   if (!name) return;
+  x.tuning = null;
+  x.showReports = false;
+  if (name === 'variant' || name === 'intent') delete c.prefix_first_tokens;
+  if (['variant', 'intent', 'kernel'].includes(name)) delete c.prompt_batch;
   x.storageOpen = Boolean(
     document.querySelector('#setup-options details[open]'),
   );
@@ -537,18 +717,20 @@ export async function update(s, ux, el) {
         ? Number(el.value)
         : el.value;
   if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
-  if (name === 'variant' && c.variant !== 'MLX Q4') {
+  if (name === 'variant') {
     c.draft = false;
     c.kernel = 'auto';
-    if (c.variant === lowMemory && x.data.paged) {
-      c.slots = 1;
-      c.context = Math.min(c.context, 16384);
-    }
   }
+  if (['variant', 'workload'].includes(name) && isPaged(x.data, c.variant)) {
+    c.slots = 1;
+    c.context = Math.min(c.context, 16384);
+  }
+  if (!canDraft(x.data, c)) c.draft = false;
   // Apply dependent fields immediately. A later estimate may arrive after the
   // operator has tabbed away, started typing or pressed Space on a checkbox.
-  if (!c.draft || c.intent !== 'serve') c.agent_profile = 'default';
-  if (['intent', 'variant', 'workload', 'draft'].includes(name)) {
+  if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve')
+    c.agent_profile = 'default';
+  if (['intent', 'variant', 'workload', 'draft', 'kernel'].includes(name)) {
     const focused = document.activeElement === el;
     x.plan = null;
     paint(s, ux);
@@ -562,9 +744,55 @@ export async function update(s, ux, el) {
 }
 export async function action(id, s, ux) {
   const x = s.setup;
+  if (id === 'setup-calibrate' && x.tuning?.enabled) {
+    await ux.api('setup/calibrate', 'POST', { suite: x.tuning.suite });
+    ux.navigate('runs');
+    await ux.sync();
+    return;
+  }
+  if (id.startsWith('setup-export-')) {
+    const report = [...(x.data.reports || []), x.job?.selfcheck].find(
+      (r) => r?.id === id.slice('setup-export-'.length),
+    );
+    if (!report) return;
+    download(report);
+    return;
+  }
+  if (id === 'setup-preflight') {
+    const report = await ux.api('setup/selfcheck', 'POST', x.choice);
+    x.data.reports = [report, ...(x.data.reports || [])].slice(0, 10);
+    x.showReports = true;
+
+    x.tuning = null;
+    paint(s, ux);
+    return;
+  }
+  if (id === 'setup-tune' || id.startsWith('setup-policy-')) {
+    const body = { choice: x.choice };
+    if (id !== 'setup-tune') body.action = id.slice('setup-policy-'.length);
+    const ticket = sequence;
+    const tuning = await ux.api('setup/adaptive', 'POST', body);
+    if (ticket !== sequence || s.setup !== x) return;
+    x.tuning = tuning;
+    x.showReports = false;
+    paint(s, ux);
+    return;
+  }
+  if (id.startsWith('setup-apply-')) {
+    const item = x.tuning?.options[Number(id.slice('setup-apply-'.length))];
+    if (!item) return;
+    delete x.choice.prefix_first_tokens;
+    delete x.choice.prompt_batch;
+    Object.assign(x.choice, item.recipe, { intent: 'serve' });
+    x.tuning = null;
+    await price(s, ux);
+    return;
+  }
   if (id === 'setup-folder-library' || id === 'setup-folder-source_folder') {
     const { folder } = await ux.api('setup/folder', 'POST', {});
     if (folder) {
+      x.tuning = null;
+      x.showReports = false;
       x.choice[id.slice(13)] = folder;
       x.storageOpen = true;
       await price(s, ux);
@@ -584,11 +812,16 @@ export async function action(id, s, ux) {
   }
   if (id === 'setup-recommend' && x.plan) {
     const tip = x.plan.suggested;
+    delete x.choice.prefix_first_tokens;
+    delete x.choice.prompt_batch;
+    x.tuning = null;
     Object.assign(x.choice, {
       variant: tip.recommended,
-      ...(tip.recommended === lowMemory && x.data.paged
-        ? { slots: 1, context: Math.min(x.choice.context, 16384) }
-        : {}),
+      ...(tip.hardware_profile
+        ? { slots: 1, context: tip.hardware_profile.context, workload: 'agent' }
+        : isPaged(x.data, tip.recommended)
+          ? { slots: 1, context: Math.min(x.choice.context, 16384) }
+          : {}),
       draft: tip.draft_recommended,
       agent_profile: 'default',
       kernel: 'auto',
@@ -596,6 +829,8 @@ export async function action(id, s, ux) {
     await price(s, ux);
   }
   if (id === 'setup-download') {
+    delete x.choice.prefix_first_tokens;
+    delete x.choice.prompt_batch;
     x.choice.intent = 'download';
     x.choice.agent_profile = 'default';
     await price(s, ux);

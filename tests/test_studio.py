@@ -1,15 +1,42 @@
 """Security, storage, limits, cancellation and dataset lifecycle checks."""
 
+import plistlib
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
 import httpx
 import pytest
 
-from evoninfer import code_eval, datasets
+from evoninfer import code_eval, datasets, studio
 from evoninfer.config import local_secret
 from evoninfer.connection import Connection
 from evoninfer.evaluation import Runs
+
+
+def test_same_release_build_number_is_read_from_the_desktop_bundle(
+    tmp_path, monkeypatch
+):
+    contents = tmp_path / "EvonWork.app/Contents"
+    contents.mkdir(parents=True)
+    monkeypatch.setattr(studio.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(
+        studio.sys,
+        "executable",
+        str(contents / "Resources/evoninfer-client-host"),
+    )
+    assert studio.client_build() is None
+    for build in ("11", "16"):
+        (contents / "Info.plist").write_bytes(
+            plistlib.dumps(
+                {
+                    "CFBundleIdentifier": "app.evoninfer.studio",
+                    "CFBundleShortVersionString": "0.5.0",
+                    "CFBundleVersion": build,
+                }
+            )
+        )
+        assert studio.client_build() == build
+
 
 SAMPLE = {
     "id": "answer-key",

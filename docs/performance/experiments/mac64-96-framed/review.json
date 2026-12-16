@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "The corrected stream adapter verified all eight warmups and both native control transcripts on each budget. The 48 GiB candidate used 33.75 GiB, improved report decode to 97.27 and 97.15 tok/s from 72.94 and 78.94 but took 5.16 vs 4.09 seconds on the CI pair. At 72 GiB the candidate failed the Q-104 follow-up at the length limit. Stock Q4 plus DFlash2 passed both under 50.56 GiB.",
+  "limits": "Two synthetic jobs per arm under process budgets on one 96 GiB Mac. No sustained multi-user or physical 64 GiB evidence. The native probe switches users. A missing exact follow-up cannot be ignored in a speed comparison.",
+  "lesson": "Do not enable the combined throughput flags by default. A candidate can improve repetitive generation and still be slower or wrong after a tool call.",
+  "next": "Isolate prefix sizing and speculative verification with the standard native policy. Keep the existing operator override separate.",
+  "attempts": {
+    "20261216T101229Z-7c16716f": "af20a0183e8119db1711aa4c276293318e30ce58132881150981b88419aaf17b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac64-96-framed/attempts/20261216T101229Z-7c16716f/cases.json": "11018782296b06a969d06bb23f89316f1575b5a47185e90bc2007285f1b5ff54"
+  },
+  "claims": []
+}

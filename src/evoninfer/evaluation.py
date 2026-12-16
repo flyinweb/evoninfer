@@ -200,7 +200,10 @@ class Runs:
         def cancelled():
             return self.store.setting(cancel_key)
 
+        from evoninfer import adaptive
+
         try:
+            before = adaptive.observe(self.store, connection, run)
             for case in cases:
                 if cancelled():
                     break
@@ -226,6 +229,12 @@ class Runs:
                 run["cases"].append(score)
                 self.store.record("runs", run)
             run["status"] = "cancelled" if cancelled() else "complete"
+            if (
+                before
+                and run["status"] == "complete"
+                and before == adaptive.observe(self.store, connection, run)
+            ):
+                run["tuning"] = before
         except Exception:
             run["status"] = "interrupted"
         finally:

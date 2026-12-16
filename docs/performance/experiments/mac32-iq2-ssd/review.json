@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All four arms passed, including isolated replay. At 512/256 the two IQ2_XXS jobs took 4.87214 seconds in total and reports decoded at 50.91 and 51.19 tok/s. With DFlash2 and Q8 KV the jobs took 5.6074 seconds and reports decoded at 58.64 and 61.41 tok/s. Sampled peaks were 11.942 and 12.644 GiB.",
+  "limits": "Two synthetic tickets per arm on a 96 GiB M2 Max under a 24 GiB limit. No claim about quality on general coding tasks or speed on a physical 32 GB Mac.",
+  "lesson": "Prefer target-only IQ2_XXS for tool latency. Reserve the draft for explicit use on workloads with long outputs.",
+  "next": "Check the product selector on long prompts and test a broad agent corpus on 32 GB hardware.",
+  "attempts": {
+    "20261216T102037Z-84844af9": "f7c8d83c8d4063d1437c881e687c2a522b6003cf606588fd2e33ce1845ba1c99"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac32-iq2-ssd/attempts/20261216T102037Z-84844af9/cases.json": "23dc5079e79c2f24966d4aaec2a59c9708c9cc0a5008b5e5a31e9ce242385e14"
+  },
+  "claims": []
+}

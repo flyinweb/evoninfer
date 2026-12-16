@@ -24,7 +24,7 @@ export function siteURL(value) {
   return url;
 }
 
-/** Serialize one task's actions and keep only its current origin in memory. */
+/** Keep one private browser per task. Ask-first sessions isolate each origin. */
 export class BrowserTask {
   approved = new Map();
   refs = new Map();
@@ -32,6 +32,7 @@ export class BrowserTask {
   revision = 0;
   currentURL = '';
   origin = '';
+  allSites = false;
   queue = Promise.resolve();
   idle;
   client;
@@ -57,8 +58,13 @@ export class BrowserTask {
     this.idle.unref();
   }
 
-  async open(origin) {
-    if (this.client && this.origin === origin) return;
+  async open(origin, allSites) {
+    if (
+      this.client &&
+      this.allSites === allSites &&
+      (allSites || this.origin === origin)
+    )
+      return;
     await this.release();
     this.directory = await mkdtemp(path.join(tmpdir(), 'evonwork-browser-'));
     try {
@@ -66,13 +72,12 @@ export class BrowserTask {
       // Lightpanda applies document and iframe rules at request time, including redirects.
       // Escape each origin as a literal regexp; never interpolate URL text into a filter.
       const escaped = origin.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-      await writeFile(
-        rules,
-        '*$document,subdocument\n@@/^' +
-          escaped +
-          '\\//$document,subdocument\n',
-        { mode: 0o600 },
-      );
+      const allowed = allSites
+        ? '@@|http://$document,subdocument\n@@|https://$document,subdocument\n'
+        : '@@/^' + escaped + '\\//$document,subdocument\n';
+      await writeFile(rules, '*$document,subdocument\n' + allowed, {
+        mode: 0o600,
+      });
       this.transport = new StdioClientTransport({
         command: '/usr/bin/sandbox-exec',
         args: [
@@ -106,6 +111,7 @@ export class BrowserTask {
       this.client = new Client({ name: 'EvonWork', version: '1' });
       await this.client.connect(this.transport);
       this.origin = origin;
+      this.allSites = allSites;
     } catch (error) {
       await this.release();
       throw error;
@@ -134,12 +140,13 @@ export class BrowserTask {
 
   async location(signal) {
     const url = siteURL((await this.invoke('getUrl', {}, signal)).trim());
-    if (url.origin !== this.origin)
+    if (!this.allSites && url.origin !== this.origin)
       throw new Error(
         'Navigation requires approval. Use browser_open for ' +
           url.origin +
           '.',
       );
+    this.origin = url.origin;
     return url.href;
   }
 
@@ -174,11 +181,16 @@ export class BrowserTask {
     );
   }
 
-  async act(name, args, signal, authorize) {
+  async act(name, args, signal, authorize, allSites = false) {
+    if (this.client && this.allSites !== allSites) {
+      // A running browser's document filter cannot be changed in place.
+      await this.release();
+      this.approved.clear();
+    }
     if (name === 'browser_open') {
       const url = siteURL(args.url);
       await authorize(url.origin);
-      await this.open(url.origin);
+      await this.open(url.origin, allSites);
       await this.invoke(
         'goto',
         { url: url.href, waitUntil: 'domcontentloaded' },

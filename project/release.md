@@ -48,3 +48,17 @@ The release gallery records the signed image digest, measured Model setup geomet
 Start the signed installer on the system under test. In **Server → Model setup**, record the detected installed memory, the recommended model, the engine limit, the SSD weight size and the memory left for macOS and apps. Run the [disk-backed model and Work check](../docs/model-setup.md) with the pinned IQ1_S files. Keep the per-call status, both Work turn times, peak API and worker resident memory and the system swap samples.
 
 The qualification record names the exact installer and identifies a physical Mac, a macOS guest or a larger Mac with an engine limit. Attach the measured report, the Model setup recommendation and the Engine ready capture to the release gallery for a whole-system 16 GB run. The publisher verifies their digests. A physical hardware claim also requires the nonvirtual hardware identifier from the machine that ran the checks.
+
+### Signed self-check evidence
+
+From 0.6.0, run the signed client capture with a live local endpoint. The
+capture opens Self-check after the restart and requires a streamed answer,
+two tool requests, a fresh receipt and a verified current engine. Compare the
+downloaded JSON with the latest entry in the disposable workspace. Reject
+local paths, credentials or a raw runtime ID. Publish the screenshot and
+check statuses in the gallery. The endpoint cannot verify files. The overall
+report must remain partial even when both live tasks pass.
+
+For the 0.6.0 reader change, pass the pinned GGUF snapshot root as
+`--paged-library` to `scripts/qualify_mac_release.py`. Keep the actual host
+memory, the engine limit and peak resident bytes in the qualification.

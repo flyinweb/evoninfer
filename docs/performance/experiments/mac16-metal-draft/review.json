@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Eight arms passed exact grades, isolation and complete streams. Metal with CPU experts took 12.65/13.96 s for the three-call jobs. With GPU experts those jobs took 3.20/3.61 s and the 196-token reports decoded at 55.60/47.40 tok/s (32.89/31.14 including prefill). The Q8 KV and DFlash2 combination reached 68.48/56.59 report decode tok/s but used 3.70/4.13 s per short job and peaked at 10.75 GiB against 10.01 GiB without a draft.",
+  "limits": "Source-only, two short synthetic CI conversations and two repetitive, constrained transformations per arm on one M2 Max with 96 GiB. The 12 GiB ceiling does not constrain macOS filesystem cache or reproduce base GPU bandwidth. Q8 KV is an additional variable against the full precision KV arm.",
+  "lesson": "Keep native precision KV and full Metal expert placement as the low-memory short-job candidate. Draft verification can pay off on structured output, at extra memory cost. Distinguish decode timing from job throughput.",
+  "next": "Integrate the Splash sparse row store directly at the Qwen4 PLE gather and check both cold and repeated histories, resident growth and complete answer equality. Test higher precision separately on a larger allowance.",
+  "attempts": {
+    "20261216T095713Z-1fda85ea": "afbd33ac4f690ce0630db28f7c86e2867d1b3877c21daa4896a88ff3074deb5b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-metal-draft/attempts/20261216T095713Z-1fda85ea/cases.json": "8717b453e3379fff404edb3c1eebb4e5abd6b6541f365702852bd94212f4df79"
+  },
+  "claims": []
+}

@@ -700,6 +700,77 @@ def test_access_refusal_stops_tools_for_the_matching_step_only(name, result):
         assert not refused_work_access({"messages": [assistant, other]})
 
 
+@pytest.mark.parametrize("stream", [True, False])
+def test_site_decline_is_a_local_answer_without_another_model_call(
+    system, stream
+):
+    from evoninfer.bot_gateway import BotGateway
+    from evoninfer.config import MODEL
+
+    gateway = BotGateway(system.studio.connection, MODEL)
+    gateway.start()
+    try:
+        function = dict(
+            name="browser_open",
+            arguments=json.dumps(
+                dict(url="https://news.example.org/private?key=secret")
+            ),
+        )
+        body = dict(
+            model=MODEL,
+            stream=stream,
+            messages=[
+                dict(role="user", content="Read today's headlines"),
+                dict(
+                    role="assistant",
+                    tool_calls=[dict(id="turn", function=function)],
+                ),
+                dict(
+                    role="tool",
+                    tool_call_id="turn",
+                    content=[
+                        dict(
+                            type="text",
+                            text="Error: The site was not approved.",
+                        )
+                    ],
+                ),
+                dict(
+                    role="user",
+                    content="<system-reminder>Current time</system-reminder>",
+                ),
+            ],
+        )
+        response = httpx.post(
+            f"http://127.0.0.1:{gateway.port}/_model/v1/chat/completions",
+            headers={"Authorization": "Bearer " + gateway.model_token},
+            json=body,
+        )
+        assert response.status_code == 200
+        assert not system.backend.entered.is_set()
+        assert "private" not in response.text and "secret" not in response.text
+        assert "tool_call" not in response.text
+        if stream:
+            events = response.text.strip().split("\n\n")
+            assert events[-1] == "data: [DONE]"
+            chunks = [
+                json.loads(line.removeprefix("data: "))["choices"][0]
+                for line in events[:-1]
+            ]
+            assert chunks[-1]["finish_reason"] == "stop"
+            reply = chunks[0]["delta"]
+        else:
+            reply = response.json()["choices"][0]["message"]
+        assert reply["role"] == "assistant"
+        assert (
+            "Website access declined for https://news.example.org."
+            in reply["content"]
+        )
+        assert "Work permissions" in reply["content"]
+    finally:
+        gateway.close()
+
+
 def test_browser_repeated_reads_require_identical_consecutive_observations():
     from evoninfer.bot_gateway import repeated_browser_read
 

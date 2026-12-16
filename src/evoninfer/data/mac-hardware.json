@@ -1,0 +1,224 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "metal_source": "https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf",
+  "families": {
+    "M1": 7,
+    "M2": 8,
+    "M3": 9,
+    "M4": 9,
+    "M5": 10,
+    "M6": 11
+  },
+  "devices": [
+    {
+      "name": "M1",
+      "memory": [
+        16
+      ],
+      "reference": "https://support.apple.com/en-us/111883"
+    },
+    {
+      "name": "M1 Pro",
+      "memory": [
+        16,
+        32
+      ],
+      "reference": "https://support.apple.com/en-us/111902"
+    },
+    {
+      "name": "M1 Max",
+      "memory": [
+        32,
+        64
+      ],
+      "reference": "https://support.apple.com/en-us/111900"
+    },
+    {
+      "name": "M1 Ultra",
+      "memory": [
+        64,
+        128
+      ],
+      "reference": "https://support.apple.com/en-us/111900"
+    },
+    {
+      "name": "M2",
+      "memory": [
+        16,
+        24
+      ],
+      "reference": "https://support.apple.com/en-us/111867"
+    },
+    {
+      "name": "M2 Pro",
+      "memory": [
+        16,
+        32
+      ],
+      "reference": "https://support.apple.com/en-us/111838"
+    },
+    {
+      "name": "M2 Max",
+      "memory": [
+        32,
+        64,
+        96
+      ],
+      "reference": "https://support.apple.com/en-us/111838"
+    },
+    {
+      "name": "M2 Ultra",
+      "memory": [
+        64,
+        128,
+        192
+      ],
+      "reference": "https://support.apple.com/en-us/111835"
+    },
+    {
+      "name": "M3",
+      "memory": [
+        16,
+        24
+      ],
+      "reference": "https://support.apple.com/en-us/117735"
+    },
+    {
+      "name": "M3 Pro",
+      "memory": [
+        18,
+        36
+      ],
+      "reference": "https://support.apple.com/en-us/117736"
+    },
+    {
+      "name": "M3 Max",
+      "memory": [
+        36,
+        48,
+        64,
+        96,
+        128
+      ],
+      "reference": "https://support.apple.com/en-us/117736"
+    },
+    {
+      "name": "M3 Ultra",
+      "memory": [
+        96,
+        256,
+        512
+      ],
+      "reference": "https://support.apple.com/en-us/122211",
+      "launch": "https://www.apple.com/newsroom/2025/03/apple-unveils-new-mac-studio-the-most-powerful-mac-ever/"
+    },
+    {
+      "name": "M4",
+      "memory": [
+        16,
+        24,
+        32
+      ],
+      "reference": "https://support.apple.com/en-us/121555"
+    },
+    {
+      "name": "M4 Pro",
+      "memory": [
+        24,
+        48,
+        64
+      ],
+      "reference": "https://support.apple.com/en-us/121555"
+    },
+    {
+      "name": "M4 Max",
+      "memory": [
+        36,
+        48,
+        64,
+        128
+      ],
+      "reference": "https://support.apple.com/en-us/122211"
+    },
+    {
+      "name": "M5",
+      "memory": [
+        16,
+        24,
+        32
+      ],
+      "reference": "https://support.apple.com/en-us/125405"
+    },
+    {
+      "name": "M5 Pro",
+      "memory": [
+        24,
+        48,
+        64
+      ],
+      "reference": "https://support.apple.com/en-us/126319"
+    },
+    {
+      "name": "M5 Max",
+      "memory": [
+        36,
+        48,
+        64,
+        128
+      ],
+      "reference": "https://support.apple.com/en-us/126319"
+    },
+    {
+      "name": "M5 Ultra",
+      "memory": [
+        96,
+        256,
+        512
+      ],
+      "reference": "https://support.apple.com/en-us/128107"
+    },
+    {
+      "name": "M6",
+      "memory": [
+        16,
+        24,
+        32
+      ],
+      "reference": "https://support.apple.com/en-us/148300"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "q4-draft",
+      "ram": 96,
+      "budget": 72,
+      "variant": "MLX Q4",
+      "draft": true,
+      "context": 65536
+    },
+    {
+      "id": "q4",
+      "ram": 48,
+      "budget": 36,
+      "variant": "MLX Q4",
+      "draft": false,
+      "context": 32768
+    },
+    {
+      "id": "iq2",
+      "ram": 32,
+      "budget": 24,
+      "variant": "GGUF UD-IQ2_XXS",
+      "draft": false,
+      "context": 16384
+    },
+    {
+      "id": "iq1",
+      "ram": 16,
+      "budget": 12,
+      "variant": "GGUF UD-IQ1_S",
+      "draft": false,
+      "context": 16384
+    }
+  ]
+}

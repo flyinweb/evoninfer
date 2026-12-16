@@ -40,7 +40,7 @@ def assemble(target):
 
     add(
         "evoninfer",
-        "0.5.0",
+        "0.6.0",
         "Apache-2.0",
         [
             ROOT / "LICENSE",
@@ -54,6 +54,12 @@ def assemble(target):
         "b13104",
         "MIT",
         [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE"],
+    )
+    add(
+        "Splash sparse row store and SSD readers",
+        "dc47951c3e2b778f3acae00dfd598eaa1be59c1b",
+        "Apache-2.0",
+        [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE-Splash"],
     )
     add(
         "CPython",

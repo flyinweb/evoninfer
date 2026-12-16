@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-prompt-shape-v1",
+  "baseline": "First arm of the clean source package uses 128 logical / 64 physical prompt tokens per batch. Use a 64 MiB Splash row cache, full Metal and IQ1_S at 12 GiB.",
+  "change": "Compare identical inputs with logical size 512 and microbatches of 256 and 512. The optional wide-draft arm uses seven DFlash2 proposals with Q8 KV and microbatch 256.",
+  "hypothesis": "Better occupancy during initial prefill may shorten time to first tool. Prompt shapes can change greedy token choices, so check every grade again.",
+  "metric": "Keep the short agent job, per-call timing and exact grades of mac16-agent-prefix. Separately require a fully correct 16-build ordered JSON report per seed. Measure predicted_n / decode_seconds for that report, wall throughput, the three-turn CI wall time, isolation and sampled peak for every arm. Record draft acceptance where exposed, swap and pressure. For the bounded store also require nonzero cache hits. Collect stage counts, aggregate row hits, direct reads and time.",
+  "controls": "M2 Max 96 GiB. One fresh process per arm, no parallel inference, context 16384, one slot, greedy reasoning off. Order rows-metal,rows-wide,rows-wider on Q-104, reverse on Q-209. Hash both GGUF shards and the draft before serving. Add 96 deterministic build records to the 36-line CI primer. Replay on a second key. Check the synthetic receipt, report and cache boundary. Share disk cache across arms.",
+  "decision_rule": "On both seeds require complete warmup, CI receipt, follow-up, exact isolated replay, nonzero row hits, valid exact reports at least 128 tokens and no block at 12 GiB. Among accurate configurations prefer fastest pooled CI jobs. Count a sustained report result only if both decode rates clear 30 tok/s. If no configuration qualifies retain previous known-working profile and record all failures. No installer or physical tier claim.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/reader/libexec/llama/llama-server",
+    "server": ".build/reader/libexec/llama/libllama-server-impl.dylib",
+    "runtime": ".build/reader/libexec/llama/libllama.1.1.1.dylib",
+    "cpu": ".build/reader/libexec/llama/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/reader/libexec/llama/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "draft": ".build/iq1-lab/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/reader/libexec/llama/llama-server",
+    "--arms",
+    "rows-metal,rows-wide,rows-wider",
+    "--extended",
+    "--notes",
+    "96"
+  ]
+}

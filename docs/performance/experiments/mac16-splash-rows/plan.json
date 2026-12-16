@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-splash-rows-v1",
+  "baseline": "Control is a private b13104 source build on M2 Max, with full Metal, mmap, native KV precision and lazy PLE gather. Use UD-IQ1_S with a 12 GiB guard.",
+  "change": "Compile Splash 1.8.2 SparseRowStore, WeightSource and SsdReaders into the same Qwen4 graph. Compare original gather, 64 MiB bounded staging with direct SSD reads and the same store plus BF16 DFlash2 and Q8 KV.",
+  "hypothesis": "Staging only distinct rows in a fixed cache should bound memory growth during large prompt replay without changing the answer. Direct SSD reads could raise latency. Test the tradeoff instead of assuming a gain.",
+  "metric": "Keep the short agent job, per-call timing and exact grades of mac16-agent-prefix. Separately require a fully correct 16-build ordered JSON report per seed. Measure predicted_n / decode_seconds for that report, wall throughput, the three-turn CI wall time, isolation and sampled peak for every arm. Record draft acceptance where exposed, swap and pressure. For the bounded store also require nonzero cache hits. Collect stage counts, aggregate row hits, direct reads and time.",
+  "controls": "M2 Max 96 GiB. One fresh process per arm, no parallel inference, context 16384, one slot, greedy reasoning off. Order metal,rows-metal,rows-draft on Q-104, reverse on Q-209. Hash both GGUF shards and the draft before serving. Add 96 deterministic build records to the 36-line CI primer. Replay on a second key. Check the synthetic receipt, report and cache boundary. Share disk cache across arms.",
+  "decision_rule": "Require correct warmups, both agent jobs, exact isolated replays, both 16-item reports and no guard block, with a peak within 12 GiB. Admit the sparse store as a memory-first option only with real hits, exact answer hashes matching control and either lower charge or no more than 10% pooled job regression. Judge draft separately. Report 30 tok/s only for both sustained report decodes. No physical tier or release claims.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "draft": ".build/iq1-lab/Qwen4-35B-A3B-DFlash2-BF16.gguf",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "metal,rows-metal,rows-draft",
+    "--extended",
+    "--notes",
+    "96"
+  ]
+}

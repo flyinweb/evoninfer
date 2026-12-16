@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "On both tickets all six answers for each Metal or draft configuration have the same normalized SHA-256 as the control. Across both non-draft store arms 200,992 row IDs resulted in 133,808 distinct stage entries, 100,706 hits and 33,102 SSD row reads. Max sampled charge fell from 10.151 to 9.959 GiB. Two CI jobs took 17.80 s vs 17.45 s without the store. The 196-token report decoded at 53.23 and 47.45 tok/s and delivered 35.20 and 31.21 including prompt time. DFlash2 accelerated reports but took 19.96 s on the two CI jobs.",
+  "limits": "M2 Max source build, 96 GiB installed and a 12 GiB worker plus host guard. Measurements include aggregate trace overhead. The structured report is repetitive. CI wall time includes prefill. Disk cache state is not controlled. Outputs match these two fixtures only.",
+  "lesson": "The store improved residency, not short job speed. Use the bounded store to limit PLE growth and prefer direct Metal verification on short agent turns. Do not extrapolate the observed decode rate to a 16 GiB base chip.",
+  "next": "Check a Work-sized prefix with larger prompt batches, still under the same guard. Recheck the second key's exact result and full reports before admitting new precision tiers.",
+  "attempts": {
+    "20261216T100457Z-e18295c5": "0ab15799e66b3a749944addb9c7bccdd834adc6c2128778dc0d9e1c2baa7248e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-splash-rows/attempts/20261216T100457Z-e18295c5/cases.json": "dad08c0fd5442e88006964a33a57ed4d16b9977255c048942a02ad34cb90dfb5"
+  },
+  "claims": []
+}

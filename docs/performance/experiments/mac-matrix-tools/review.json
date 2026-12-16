@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All 100 requests completed. The Q4 target passed 21/25. Against that control IQ1_S passed 22/25 (+4 percentage points), losing 24 and recovering 0 and 40. IQ2_XXS passed 19/25 (-8 points), losing 24, 120, 152 and 160 and recovering 0 and 40. Q4 with DFlash2 passed 22/25 (+4 points), recovering 40 with no regression. All case numbers refer to multiple_ IDs.",
+  "limits": "One run per source profile on the same 96 GiB M2 Max. This 25-item local rubric is not an official BFCL score. One case moves the rate by four points. No BF16 comparison, causal weight-only estimate, data from other chips, or claim of general superiority. The recorded working patch only touches the setup wizard, which the driver does not invoke.",
+  "lesson": "Keep the budget-conscious IQ1 option visible to 32 GB users. Explicitly warn about the observed IQ2 tool-call deficit and offer IQ1 for comparison. Never infer tool correctness or relative general accuracy from weight size or structured decode rate.",
+  "next": "Expand the paired holdout and run on physical 16 and 32 GB Macs with memory pressure, time to first token and swap monitored before making device-specific performance claims.",
+  "attempts": {
+    "20261216T104512Z-653edc35": "e2f2c4813ad10b736b0aeb3047fdce307385cb778a5096d83527004eda24137b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac-matrix-tools/attempts/20261216T104512Z-653edc35/cases.json": "c7382093648c2160207663aa1aaf1ac0a654c0c761e5df77445107e5371bc156"
+  },
+  "claims": []
+}

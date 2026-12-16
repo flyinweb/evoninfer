@@ -108,7 +108,8 @@ def _build_backend(args, profile):
     from evoninfer.hardware import identity
     from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
 
-    physical = identity()["ram_bytes"]
+    host = identity()
+    physical = host["ram_bytes"]
     total = effective_limit(profile["total_mib"], physical)
     if getattr(args, "gguf", None):
         from evoninfer.engine import gguf
@@ -119,20 +120,45 @@ def _build_backend(args, profile):
             )
         if args.qwen4_m2max_bundle or args.agent_profile != "default":
             raise ValueError(
-                "Disk-backed IQ1_S uses its own target-only runtime."
+                "Select Automatic for disk-backed Qwen4 inference."
             )
-        model, _ = paged_model.files(args.gguf)
-        backend = gguf.GgufBackend(
-            config.build_dir() / "llama/llama-server", model, profile, total
+        variant = getattr(args, "gguf_variant", None) or paged_model.VARIANT
+        model, _ = paged_model.files(args.gguf, variant)
+        binary = config.build_dir() / "llama/llama-server"
+        draft = None
+        if getattr(args, "gguf_draft", None):
+            if args.no_draft:
+                raise ValueError("Choose either a GGUF draft or --no-draft.")
+            (draft,) = paged_model.files(args.gguf_draft, paged_model.DRAFT)
+        reader = paged_model.reader(
+            host,
+            total,
+            variant,
+            sparse=binary.with_name("evon-ple-v1").is_file(),
+            cpu=getattr(args, "gguf_cpu", False),
+            prompt_batch=getattr(args, "gguf_prompt_batch", None),
+            draft=draft,
         )
+        limit = profile["metal_limit_mib"] * (1 << 20)
+        if reader.metal and limit and limit < total:
+            raise ValueError(
+                "For Metal GGUF, lower the engine limit to the Metal limit or raise the Metal limit."
+            )
+        backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
         guard = MemoryGuard(backend, total, profile["idle_seconds"])
-        guard.weight_bytes = model.stat().st_size
+        guard.weight_bytes = model.stat().st_size + (
+            draft.stat().st_size if draft else 0
+        )
         backend.guard = guard
         backend.profile = dict(
             profile,
-            dflash=False,
+            dflash=bool(draft),
             agent_profile="default",
-            kernel=paged_model.KERNEL,
+            kernel=reader.kernel,
+            disk_backed=True,
+            gguf_variant=variant,
+            ple_cache_mib=reader.row_mib,
+            prompt_microbatch=reader.microbatch,
         )
         return backend
     backend = create(
@@ -174,6 +200,13 @@ def _inference(args):
 
     _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
+    if not args.gguf and (
+        args.gguf_variant
+        or args.gguf_cpu
+        or args.gguf_draft
+        or args.gguf_prompt_batch
+    ):
+        raise ValueError("GGUF reader options require --gguf MODEL_DIRECTORY.")
     if getattr(args, "gguf", None):
         saved = preferences.read(store)["profile"]
         if args.slots is None:
@@ -183,9 +216,7 @@ def _inference(args):
         if args.max_tokens is None:
             args.max_tokens = min(saved["max_tokens"], args.context - 1)
         if args.total_mib is None:
-            args.total_mib = saved["total_mib"] or (
-                paged_model.MIN_BUDGET >> 20
-            )
+            args.total_mib = saved["total_mib"]
     profile = preferences.launch(store, args)
     with model_lease(config.model_path("target")):
         if args.agent_profile == "throughput":
@@ -355,7 +386,7 @@ def main(argv=None):
         prog="evoninfer",
         description="Local agent inference and evaluation studio",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.5.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.6.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
@@ -396,7 +427,20 @@ def main(argv=None):
         "--gguf",
         type=Path,
         metavar="MODEL_DIRECTORY",
-        help="Use the pinned Qwen4 IQ1_S shards for a 16 GB Mac (one slot, 12 GiB engine budget).",
+        help="Load a verified disk-backed Qwen4 snapshot with one resident conversation.",
+    )
+    p.add_argument(
+        "--gguf-prompt-batch",
+        type=int,
+        choices=(128, 256),
+        help="Limit prompt microbatch size for Metal with Splash PLE",
+    )
+    p.add_argument("--gguf-variant", choices=tuple(paged_model.MINIMUM))
+    p.add_argument("--gguf-draft", type=Path, metavar="DRAFT_DIRECTORY")
+    p.add_argument(
+        "--gguf-cpu",
+        action="store_true",
+        help="Keep IQ1_S on CPU for a Mac without Metal.",
     )
     p.add_argument("--max-tokens", type=int)
     p.add_argument("--slots", type=int, choices=range(1, 9))
@@ -434,7 +478,18 @@ def main(argv=None):
     policy.add_argument(
         "action", choices=("start", "stop", "status", "disable", "run")
     )
-    cmds.add_parser("doctor", help="Inspect local setup")
+    doctor = cmds.add_parser("doctor", help="Inspect local setup")
+    checks = doctor.add_mutually_exclusive_group()
+    checks.add_argument(
+        "--report",
+        action="store_true",
+        help="Save and print a redacted local preflight report",
+    )
+    checks.add_argument(
+        "--live",
+        action="store_true",
+        help="Test streaming and tool use on the local engine and save a report",
+    )
     cmds.add_parser("selftest", help="Verify the bundled datasets offline")
     cmds.add_parser(
         "key", help="Print the local API credential for an authorized client"
@@ -550,7 +605,15 @@ def main(argv=None):
             else:
                 _inference(args)
         elif args.cmd == "doctor":
-            _doctor()
+            if args.report or args.live:
+                from evoninfer import selfcheck
+
+                receipt = selfcheck.doctor(Store(), live=args.live)
+                print(json.dumps(receipt, indent=2))
+                if receipt["status"] == "fail":
+                    raise SystemExit(1)
+            else:
+                _doctor()
         elif args.cmd == "selftest":
             _selftest()
         elif args.cmd == "key":

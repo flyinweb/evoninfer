@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Both IQ2_XXS profiles completed both 12,552-token tool exchanges. The target-only selector took 27.23912 and 27.16277 seconds with peak 11.948 GiB and ordered report decode of 51.17 and 50.94 tok/s. DFlash2 with Q8 KV took 30.45586 and 34.52610 seconds with peak 12.673 GiB. Both profiles preserved the cross-key boundary.",
+  "limits": "Local 96 GiB M2 Max under a 24 GiB guard. A separate CPU compilation overlapped the final draft arm. Treat that arm as a correctness check only and do not use the pooled time to claim a speedup. The first draft job also trailed the target-only path.",
+  "lesson": "Retain target-only IQ2_XXS for tools based on the prior short crossover. Keep the matched draft optional. The long first lookup remains the largest cost.",
+  "next": "Repeat using the runtime-dispatched CPU and Metal modules with an idle compiler and verify a physical 32 GB system separately.",
+  "attempts": {
+    "20261216T102831Z-7d87dac4": "d8e20ccef521d3ec277e339e37fc22b9e8190acb5c5c9e9b96625333b9a2ae29"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac32-work-prefix/attempts/20261216T102831Z-7d87dac4/cases.json": "2773188e34cace080076fc2003a27ebea3c95c4ac1642e20147f7bd39363f019"
+  },
+  "claims": []
+}

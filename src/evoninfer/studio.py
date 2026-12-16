@@ -4,8 +4,10 @@ import contextlib
 import json
 import mimetypes
 import os
+import plistlib
 import re
 import secrets
+import sys
 import threading
 import time
 from http.cookies import SimpleCookie
@@ -44,6 +46,8 @@ ASSETS = {
     "dialogs.js",
     "settings.js",
     "setup.js",
+    "reports.js",
+    "reports.css",
     "setup.css",
     "timeline.js",
     "playground.js",
@@ -58,10 +62,24 @@ ASSETS = {
     "bot-frame.js",
     "lens.js",
     "style.css",
-    "brand.svg",
+    "brand.png",
     "geist.woff2",
     "startup-error.html",
 }
+
+
+def client_build():
+    """Read the actual desktop build, including same-version installer rebuilds."""
+    if not getattr(sys, "frozen", False):
+        return None
+    try:
+        info = Path(sys.executable).resolve().parents[1] / "Info.plist"
+        bundle = plistlib.loads(info.read_bytes())
+        if bundle.get("CFBundleIdentifier") == "app.evoninfer.studio":
+            return bundle.get("CFBundleVersion")
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
+    return None
 
 
 class Sessions:
@@ -289,11 +307,17 @@ class StudioHandler(Handler):
             if method == "GET":
                 return work_access.read(path)
             data = self.body(2048)
-            return work_access.edit(path, data.get("action"), data.get("site"))
+            action = data.get("action")
+            return work_access.edit(
+                path, action, data.get("mode" if action == "mode" else "site")
+            )
         if route == "/api/bot/mac-permission" and method == "POST":
             from evoninfer import work_access
 
-            return work_access.open_permissions(self.body(1024).get("pane"))
+            data = self.body(1024)
+            return work_access.mac_permission(
+                data.get("action"), data.get("pane")
+            )
         if route == "/api/bot/reconnect" and method == "POST":
             self.body(1024)
             return self.server.bot.reconnect()
@@ -338,15 +362,53 @@ class StudioHandler(Handler):
                 raise PermissionError(
                     "Select your local engine to manage setup"
                 )
+            from evoninfer import adaptive, selfcheck
+
+            if route == "/api/setup/reports":
+                if method == "GET":
+                    return selfcheck.summary(store, setup.status())
+                if method == "POST":
+                    if self.body(1024) != {}:
+                        raise ValueError(
+                            "Use Model setup to review custom choices."
+                        )
+                    return selfcheck.saved_preflight(store, conn)
             if method == "GET" and route == "/api/setup":
                 return {
                     "local": True,
                     **setup_plan.overview(store),
+                    "reports": store.setting(selfcheck.HISTORY, []),
                     "job": setup.status(),
                     "endpoint": conn.credentials()[0],
                 }
             if method == "GET" and route == "/api/setup/job":
                 return {"job": setup.status()}
+            if method == "POST" and route == "/api/setup/selfcheck":
+                return selfcheck.preflight(store, conn, self.body(8192))
+            if method == "POST" and route == "/api/setup/calibrate":
+                body = self.body(1024)
+                if not isinstance(body, dict) or set(body) != {"suite"}:
+                    raise ValueError("Select a calibration suite.")
+                return {
+                    "id": adaptive.calibrate(
+                        store,
+                        conn.credentials(),
+                        self.server.runner,
+                        body["suite"],
+                    )
+                }
+            if method == "POST" and route == "/api/setup/adaptive":
+                body = self.body(8192)
+                if not isinstance(body, dict) or body.keys() - {
+                    "choice",
+                    "action",
+                }:
+                    raise ValueError("Choose a tuning operation")
+                facts = setup_plan.overview(store)
+                plan = setup_plan.review(store, conn, body.get("choice"), facts)
+                if "action" in body:
+                    adaptive.configure(store, body["action"])
+                return adaptive.advise(store, conn, facts, plan)
             if method == "POST" and route == "/api/setup/review":
                 return dict(
                     setup_plan.review(store, conn, self.body(8192)),
@@ -445,11 +507,18 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.5.0",
+                version="0.6.0",
+                build=client_build(),
             )
         if method == "GET" and route == "/api/diagnostics":
             try:
-                return {"online": True, **conn.request("/nano/diagnostics")}
+                details = {"online": True, **conn.request("/nano/diagnostics")}
+                details.pop("verified_report_id", None)
+                if self.server.setup.local():
+                    proof = store.setting("setup_live_binding", {})
+                    if proof and proof["runtime"] == details.get("runtime_id"):
+                        details["verified_report_id"] = proof["report"]
+                return details
             except ConnectionError as error:
                 # Older OpenAI-compatible endpoints may omit evoninfer telemetry.
                 try:

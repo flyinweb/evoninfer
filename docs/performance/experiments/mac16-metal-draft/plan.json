@@ -1,0 +1,32 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-metal-draft-v1",
+  "baseline": "Use the reviewed hybrid arm of mac16-agent-prefix. CPU experts, Metal dense layers, bounded two-checkpoint reuse for one application and conversation.",
+  "change": "Test Metal for all eligible layers with flash attention, then Q8_0 KV, then a pinned BF16 GGUF DFlash2 draft with seven proposals on Q8_0 KV. Keep SSD lazy PLE reads and one cache owner. The candidate follows the combination of packed target, streamed PLE and draft verification in Splash 1.8.2, using our existing b13104 reader.",
+  "hypothesis": "Moving the Qwen4 MoE computation to the GPU and verifying speculative blocks can bring a sustained single-stream transformation above 30 generated tokens/s without consuming the four GiB reserved for macOS.",
+  "metric": "Keep the short agent job, per-call timing and exact grades of mac16-agent-prefix. Separately require a fully correct 16-build ordered JSON report per seed. Measure predicted_n / decode_seconds for that report, wall throughput, the three-turn CI wall time, isolation and sampled peak for every arm. Record draft acceptance where exposed, swap and pressure.",
+  "controls": "Local pinned Qwen4-35B-A3B UD-IQ1_S shards verified by SHA-256 in driver. Host M2 Max 96 GiB with a 12 GiB engine cap. One slot, context 16384, greedy reasoning off, BF16 draft only on the draft arm, exact 36-line synthetic repository instructions. One fresh process per arm. Grade the warmup, two deterministic CI tickets and a repeated transcript on a second key. Order hybrid, metal, metal-q8, draft for Q-104 and reverse for Q-209. No other inference process allowed. Record every failure. Disk cache is shared across arms. Append the same fixed transformation to each arm. The verified draft is gufo-org/Qwen4-35B-A3B-DFlash2-GGUF revision 66d7eb473e4a26ce6331e7cf78a2551b439e341a.",
+  "decision_rule": "Require warmup, short job, isolation and exact JSON report to pass on both seeds, at least 128 generated report tokens each, no memory block, combined peak at most 12 GiB, reuse on both jobs, and a shorter pooled CI time than hybrid. Require at least 30 decode tokens/s on both long reports for the sustained target. Prefer the fastest pooled qualifying CI arm. No physical 16 GiB or public build claim.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/llama/llama-server",
+    "server": ".build/llama/libllama-server-impl.dylib",
+    "runtime": ".build/llama/libllama.1.1.1.dylib",
+    "cpu": ".build/llama/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/llama/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "draft": ".build/iq1-lab/Qwen4-35B-A3B-DFlash2-BF16.gguf"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--arms",
+    "hybrid,metal,metal-q8,draft",
+    "--extended"
+  ]
+}

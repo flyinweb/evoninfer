@@ -86,7 +86,18 @@ def main():
     }
     if manifest != actual:
         errors.append("Dataset manifest differs from package contents")
+    brand = ROOT / "src/evoninfer/static/brand.png"
+    web_icon = ROOT / "website/public/assets/evonwork.png"
+    if brand.read_bytes() != web_icon.read_bytes():
+        errors.append(
+            "App and website icons differ. Run scripts/build_mac_icons.sh."
+        )
     for required in (
+        "desktop/evonwork.png",
+        "desktop/src-tauri/icons/icon.icns",
+        "desktop/src-tauri/icons/icon.png",
+        "src/evoninfer/static/brand.png",
+        "website/public/assets/evonwork.png",
         "LICENSE",
         "NOTICE",
         "THIRD_PARTY_NOTICES.md",

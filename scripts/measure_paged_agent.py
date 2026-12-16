@@ -1,0 +1,415 @@
+"""Measure the disk-backed Qwen worker with a fixed multi-step tool conversation."""
+
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+import re
+import tempfile
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+from evoninfer import config, hardware, memory, model_files, paged_model
+from evoninfer.client import calls, tool_result, tools_for
+from evoninfer.engine import gguf
+from evoninfer.engine.host import close_backend
+from evoninfer.instance import model_lease
+
+GIB = 1 << 30
+TOOLS = tools_for(
+    [
+        {
+            "name": "read_ci_run",
+            "description": "Get CI state and receipt for the exact run ID.",
+            "parameters": {
+                "type": "object",
+                "properties": {"ticket": {"type": "string"}},
+                "required": ["ticket"],
+            },
+        }
+    ]
+)
+SYSTEM = (
+    gguf.DEFAULT_SYSTEM
+    + "\nThe following archived project notes are background only.\n"
+    + "\n".join(
+        f"Module {i} contains the offline parser and its unit tests."
+        for i in range(36)
+    )
+)
+COMMAND = gguf.worker_command
+DRAFT = config.build_dir() / "iq1-lab/Qwen4-35B-A3B-DFlash2-BF16.gguf"
+DRAFT_SHA = "f06ee2892f8fb7c7124eb8487c1c36a7739dce41fb295cc6e29f3fe4941b7d5b"
+
+
+def sha(data):
+    """Fingerprint a model input or a normalized answer."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def command(arm, *args):
+    """Change only checkpoint capacity and the declared placement options."""
+    microbatch = {"wide": 256, "wider": 512, "wide-draft": 256}.get(arm)
+    if microbatch:
+        arm = "draft" if arm.endswith("draft") else "metal"
+    argv = COMMAND(*args)
+    if microbatch:
+        argv[argv.index("--batch-size") + 1] = "512"
+        argv[argv.index("--ubatch-size") + 1] = str(microbatch)
+    if arm == "control":
+        i = argv.index("--ctx-checkpoints")
+        del argv[i : i + 4]
+    elif arm in ("hybrid", "metal", "metal-q8", "draft"):
+        argv[argv.index("--device") + 1] = "MTL0"
+        argv[argv.index("--n-gpu-layers") + 1] = "999"
+        if arm != "hybrid":
+            argv.remove("--cpu-moe")
+            argv.extend(["--flash-attn", "on"])
+        if arm in ("metal-q8", "draft"):
+            argv.extend(["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"])
+        if arm == "draft":
+            argv.extend(
+                [
+                    "--spec-type",
+                    "draft-dflash2",
+                    "--spec-draft-model",
+                    str(DRAFT),
+                    "--spec-draft-n-max",
+                    "7",
+                ]
+            )
+    return argv
+
+
+@contextlib.contextmanager
+def row_stats(row):
+    """Collect only aggregate row counters from the private worker's stderr."""
+    totals = dict(stages=0, ids=0, unique=0, hits=0, reads=0, ns=0)
+    pattern = (
+        rb"evon-ple rows=(\d+) unique=(\d+) hits=(\d+) reads=(\d+) ns=(\d+)"
+    )
+    with tempfile.TemporaryFile() as log:
+        saved = os.dup(2)
+        try:
+            os.dup2(log.fileno(), 2)
+            yield
+        finally:
+            os.dup2(saved, 2)
+            os.close(saved)
+            log.seek(0)
+            for match in re.finditer(pattern, log.read()):
+                totals["stages"] += 1
+                for name, value in zip(
+                    ("ids", "unique", "hits", "reads", "ns"),
+                    match.groups(),
+                    strict=True,
+                ):
+                    totals[name] += int(value)
+            row["ple"] = totals
+
+
+def trial(backend, row, arm, seed, extended=False, notes=0, status="passed"):
+    """Run a scoped three-turn job and an isolated-key replay."""
+
+    def turn(label, messages, tools=None, identity="A", cap=96):
+        payload = dict(
+            model=config.MODEL,
+            messages=messages,
+            user="demo",
+            max_tokens=cap,
+            temperature=0,
+            reasoning_effort="off",
+            stream=True,
+        )
+        if tools:
+            payload["tools"] = tools
+            if notes >= 560:
+                payload["max_tokens"] = 4096
+                payload["nanoattention_options"] = {
+                    "fit_output_to_context": True
+                }
+        events = []
+        case = dict(
+            step=label,
+            key=identity,
+            input_sha256=sha(json.dumps(payload, sort_keys=True).encode()),
+        )
+        row["calls"].append(case)
+
+        def emit(field, text):
+            events.append((field, text, time.monotonic()))
+
+        start = time.monotonic()
+        try:
+            backend.guard.check()
+            plan = backend.prepare_scoped(payload, identity)
+            if arm == "control":
+                plan = plan[0], None, None
+            result = backend.execute(backend.stream_plan(plan, emit))
+        finally:
+            case["seconds"] = round(time.monotonic() - start, 5)
+            backend.guard.sample()
+        msg = result["choices"][0]["message"]
+        usage = result["usage"]
+        text = "".join(t for f, t, _ in events if f == "content")
+        case.update(
+            ttft=round(events[0][2] - start, 5) if events else None,
+            input_tokens=usage.get("prompt_tokens"),
+            output_tokens=usage.get("completion_tokens"),
+            cached=usage.get("prompt_tokens_details", {}).get(
+                "cached_tokens", 0
+            ),
+            answer_sha256=sha(
+                json.dumps(
+                    [text, [(name, args) for _, name, args in calls(msg)]],
+                    sort_keys=True,
+                ).encode()
+            ),
+            stream_exact=text == (msg.get("content") or ""),
+            finish=result["choices"][0]["finish_reason"],
+            **result["nanoattention"],
+        )
+        if not case["stream_exact"]:
+            raise ValueError("Incomplete stream")
+        print(
+            arm,
+            seed,
+            label,
+            case["seconds"],
+            case["cached"],
+            case["finish"],
+            flush=True,
+        )
+        return msg
+
+    warm = turn(
+        "warmup",
+        [dict(role="user", content="Reply only with the digits 42.")],
+        cap=32,
+    )
+    row["warmup_ok"] = warm.get("content", "").strip() == "42"
+    ticket = f"Q-{seed}"
+    prompt = f'Read CI run {ticket} and report its status and receipt. Use read_ci_run. After the tool returns, reply only with JSON containing "status" and "receipt".'
+    messages = [
+        dict(
+            role="system",
+            content=SYSTEM
+            + "".join(
+                f"\nBuild {i}, checksum {sha(str(i).encode())[:8]}, reviewed offline."
+                for i in range(notes)
+            ),
+        ),
+        dict(role="user", content=prompt),
+    ]
+    first = turn("lookup", messages, TOOLS)
+    batch = calls(first)
+    if len(batch) != 1 or batch[0][1:] != ("read_ci_run", {"ticket": ticket}):
+        raise ValueError("Wrong tool or arguments")
+    expected = {"status": status, "receipt": sha(ticket.encode())[:10]}
+    messages.extend(
+        [first, tool_result(batch[0][0], batch[0][1], json.dumps(expected))]
+    )
+    answer = turn("receipt", messages, TOOLS)
+    row["receipt_ok"] = (
+        not answer.get("tool_calls")
+        and json.loads(answer["content"]) == expected
+    )
+    messages.extend(
+        [
+            answer,
+            dict(
+                role="user",
+                content="Repeat only the receipt code, no other text.",
+            ),
+        ]
+    )
+    text = turn("followup", messages, TOOLS)
+    row["followup_ok"] = text["content"].strip() == expected[
+        "receipt"
+    ] and not text.get("tool_calls")
+    check = turn("other_key", messages, TOOLS, identity="B")
+    row["isolated"] = (
+        row["calls"][-1]["cached"] == 0
+        and check["content"].strip() == expected["receipt"]
+        and not check.get("tool_calls")
+    )
+    row["job_seconds"] = round(sum(c["seconds"] for c in row["calls"][1:4]), 5)
+    row["passed"] = all(
+        row[k] for k in ("warmup_ok", "receipt_ok", "followup_ok", "isolated")
+    )
+    if extended:
+        # Long exact transformation, measured separately from the short CI task.
+        ids = [f"build-{seed + i}" for i in range(16)]
+        target = [{"build": name, "status": "passed"} for name in ids]
+        report = turn(
+            "report",
+            [
+                dict(role="system", content=SYSTEM),
+                dict(
+                    role="user",
+                    content=(
+                        "Create a JSON array for these passing CI builds in order. "
+                        'For each build output exactly {"build":"<id>","status":"passed"} '
+                        "with the actual ID. Return only JSON. IDs: "
+                        + ", ".join(ids)
+                    ),
+                ),
+            ],
+            cap=480,
+        )
+        row["report_ok"] = (
+            not report.get("tool_calls")
+            and row["calls"][-1]["finish"] == "stop"
+            and json.loads(report["content"]) == target
+        )
+        row["passed"] &= row["report_ok"]
+
+
+def main():
+    """Verify the shards and preserve every completed or failed arm."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--variant", default=paged_model.VARIANT)
+    parser.add_argument("--limit", type=int, default=12)
+    parser.add_argument("--arms", default="control,prefix,hybrid")
+    parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--notes", type=int, default=0)
+    parser.add_argument("--reader", type=Path)
+    parser.add_argument("--library", type=Path)
+    args = parser.parse_args()
+    arms = args.arms.split(",")
+    if not {a.removeprefix("rows-") for a in arms} <= {
+        "control",
+        "prefix",
+        "hybrid",
+        "metal",
+        "metal-q8",
+        "draft",
+        "wide",
+        "wider",
+        "wide-draft",
+        "product",
+        "product-draft",
+    }:
+        parser.error("Unknown experiment arm")
+    binary = args.reader or config.build_dir() / "llama/llama-server"
+    library = args.library or model_files.locations(args.variant)[0]
+    catalog = model_files.catalog()[args.variant]
+    record = dict(
+        variant=args.variant,
+        revision=catalog["revision"],
+        budget_gib=args.limit,
+        files=[],
+        arms=[],
+    )
+
+    def save():
+        tmp = args.output.with_suffix(".part")
+        tmp.write_text(json.dumps(record, indent=2) + "\n")
+        tmp.replace(args.output)
+
+    save()
+    if any(arm.endswith("draft") for arm in arms):
+        with DRAFT.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if digest != DRAFT_SHA:
+            raise ValueError("Unexpected DFlash2 snapshot")
+        record["draft_sha256"] = digest
+    for item in sorted(catalog["files"], key=lambda item: item["path"]):
+        path = library / item["path"]
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if (
+            "sha256:" + digest != item["digest"]
+            or path.stat().st_size != item["size"]
+        ):
+            raise ValueError("Unexpected GGUF snapshot")
+        record["files"].append(dict(path=item["path"], sha256=digest))
+        save()
+    model = library / record["files"][0]["path"]
+    limit = args.limit * GIB
+    with model_lease(config.model_path("target")):
+        for seed, order in [(104, arms), (209, list(reversed(arms)))]:
+            for arm in order:
+                if memory.pressure() in (2, 4):
+                    raise RuntimeError(
+                        "Memory pressure, stopped before next arm"
+                    )
+                row = dict(arm=arm, seed=seed, calls=[], passed=False)
+                record["arms"].append(row)
+                save()
+                reader = None
+                if arm in ("product", "product-draft"):
+                    reader = paged_model.reader(
+                        hardware.identity(),
+                        limit,
+                        args.variant,
+                        sparse=binary.with_name("evon-ple-v1").is_file(),
+                        draft=DRAFT if arm == "product-draft" else None,
+                    )
+                    row["kernel"] = reader.kernel
+                    row["microbatch"] = reader.microbatch
+                backend = gguf.GgufBackend(
+                    binary,
+                    model,
+                    dict(context=16384, slots=1, max_tokens=4096, effort="off"),
+                    limit,
+                    reader=reader,
+                )
+                backend.guard = memory.MemoryGuard(backend, limit)
+                use_rows = arm.startswith("rows-")
+                env = {
+                    "EVONINFER_PLE_MIB": "64" if use_rows else "0",
+                    "EVONINFER_PLE_TRACE": "1",
+                }
+                try:
+                    with (
+                        patch.dict(os.environ, env),
+                        row_stats(row),
+                        contextlib.nullcontext()
+                        if reader
+                        else patch.object(
+                            gguf,
+                            "worker_command",
+                            lambda *a, arm=arm: command(
+                                arm.removeprefix("rows-"), *a
+                            ),
+                        ),
+                    ):
+                        trial(
+                            backend, row, arm, seed, args.extended, args.notes
+                        )
+                    if use_rows and not row["ple"]["hits"]:
+                        raise ValueError("Missing native row cache hits")
+                except Exception as exc:
+                    row["passed"] = False
+                    row["error"] = (
+                        type(exc).__name__
+                        + ": "
+                        + str(exc).replace(str(library), "[snapshot]")[:180]
+                    )
+                    print(row["error"], flush=True)
+                finally:
+                    row["memory"] = backend.guard.snapshot()
+                    row["passed"] &= (
+                        0 < row["memory"]["peak_bytes"] <= limit
+                        and not row["memory"]["blocked"]
+                    )
+                    close_backend(backend)
+                    sample = hardware.sample()
+                    row["system"] = {
+                        k: sample.get(k)
+                        for k in (
+                            "pressure",
+                            "swap_used_bytes",
+                            "compressed_bytes",
+                        )
+                    }
+                    save()
+    return 0 if all(r["passed"] for r in record["arms"]) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

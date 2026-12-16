@@ -145,7 +145,16 @@ def check(resources):
             ]
         )
         modules = resources / "harness/node/node_modules"
-        signed_helper(modules)
+        helper = signed_helper(modules)
+        artwork = (
+            Path(__file__).resolve().parents[1]
+            / "desktop/src-tauri/icons/icon.icns"
+        )
+        for root in (resources, helper / "Contents/Resources"):
+            if (root / "icon.icns").read_bytes() != artwork.read_bytes():
+                raise RuntimeError(
+                    f"Packaged Mac icon differs from source in {root}"
+                )
         plugin = modules / "@evoninfer/work-browser/index.js"
         actual = subprocess.check_output(
             [*offline, plugin.parent / "bin/lightpanda", "version"],

@@ -4,6 +4,7 @@ import io
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,6 +12,63 @@ from evoninfer import paged_model, setup_plan, setup_runtime, work_access
 from evoninfer.connection import Connection
 from evoninfer.engine import gguf
 from evoninfer.store import Store
+
+
+def test_mac_permission_operations_are_fixed_and_do_not_expose_metadata(
+    monkeypatch,
+):
+    calls = []
+    monkeypatch.setattr(work_access, "_computer_helper", lambda: "/helper")
+
+    def run(command, **kwargs):
+        assert command == ["/helper"]
+        rpc = json.loads(kwargs["input"])
+        calls.append((rpc["method"], rpc["params"]))
+        state = dict(
+            platform="darwin",
+            accessibility=True,
+            screenRecording=False,
+            helper="/private",
+            opened=True,
+        )
+        return SimpleNamespace(
+            stdout=json.dumps(dict(id=rpc["id"], result=state))
+        )
+
+    monkeypatch.setattr(work_access.subprocess, "run", run)
+    assert work_access.mac_permission("status") == dict(
+        accessibility=True, screen=False
+    )
+    assert calls == [("permissionStatus", {})]
+    assert not work_access.mac_permission("request", "screen")["screen"]
+    assert calls[-1] == ("requestPermission", {"permission": "screenRecording"})
+    assert work_access.mac_permission("settings", "accessibility") == {
+        "opened": True
+    }
+    assert calls[-1][0] == "openPermissionSettings"
+    for action, pane in [
+        ("screenshot", "screen"),
+        ("status", "screen"),
+        ("request", "camera"),
+        ("request", None),
+        ("request", []),
+    ]:
+        with pytest.raises(ValueError):
+            work_access.mac_permission(action, pane)
+    assert len(calls) == 3
+
+
+def test_mac_permission_rejects_untrusted_response(monkeypatch):
+    monkeypatch.setattr(work_access, "_computer_helper", lambda: "/helper")
+    monkeypatch.setattr(
+        work_access.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            stdout='{"id":"wrong","result":{"opened":true}}'
+        ),
+    )
+    with pytest.raises(ValueError, match="did not respond"):
+        work_access.mac_permission("settings", "screen")
 
 
 def test_16gb_mac_prices_unified_memory_separately_from_model_storage(
@@ -124,6 +182,17 @@ def test_gguf_stream_preserves_function_arguments_usage_and_completion():
 def test_site_grants_are_exact_revocable_and_concurrent(tmp_path):
     path = tmp_path / "allowed-sites.json"
     assert work_access.read(path)["sites"] == []
+    assert work_access.read(path)["mode"] == "all"
+    with pytest.raises(ValueError):
+        work_access.edit(path, "mode", "allow-some")
+    path.write_text(
+        json.dumps(dict(revision="legacy", sites=["https://one.test"]))
+    )
+    assert work_access.read(path)["mode"] == "ask"
+    assert work_access.edit(path, "mode", "all")["mode"] == "all"
+    assert work_access.edit(path, "mode", "ask")["sites"] == [
+        "https://one.test"
+    ]
     assert work_access.origin("ExAmple.com:443/") == "https://example.com"
     assert work_access.origin("http://[::1]:5000") == "http://[::1]:5000"
     for bad in (

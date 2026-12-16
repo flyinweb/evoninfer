@@ -12,6 +12,7 @@ import time
 
 from evoninfer import config, paged_model
 from evoninfer.engine.admission import FusedGate
+from evoninfer.engine.sessions import conversation_key
 from evoninfer.http import RequestError
 from evoninfer.vendor import qwen4_adapter
 
@@ -35,54 +36,71 @@ class LocalConnection(http.client.HTTPConnection):
         self.sock.connect(self.path)
 
 
+def worker_command(binary, model, socket_path, context):
+    """Build a bounded single-slot reader without a second RAM prompt cache."""
+    return [
+        binary,
+        "--model",
+        model,
+        "--alias",
+        config.MODEL,
+        "--host",
+        socket_path,
+        "--ctx-size",
+        str(context),
+        "--parallel",
+        "1",
+        "--batch-size",
+        "128",
+        "--ubatch-size",
+        "64",
+        "--load-mode",
+        "mmap",
+        "--lazy-mode",
+        "on",
+        "--device",
+        "none",
+        "--n-gpu-layers",
+        "0",
+        "--cpu-moe",
+        "--fit",
+        "off",
+        "--cache-ram",
+        "0",
+        "--ctx-checkpoints",
+        "2",
+        "--checkpoint-min-step",
+        "512",
+        "--no-repack",
+        "--no-warmup",
+        "--no-mmproj",
+        "--offline",
+        "--no-webui",
+        "--jinja",
+        "--log-disable",
+    ]
+
+
 class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
-    def __init__(self, binary, model, context):
+    def __init__(self, binary, model, context, reader=None):
         self.folder = tempfile.TemporaryDirectory(
             prefix="evon-gguf-", dir="/tmp"
         )
         self.socket = self.folder.name + "/engine.sock"
         self.watcher = self.process = None
+        self.prefix_scope = None
         try:
+            argv = worker_command(binary, model, self.socket, context)
+            env = os.environ.copy()
+            if reader is not None:
+                argv = reader.configure(argv)
+                env["EVONINFER_PLE_MIB"] = str(reader.row_mib)
+                env.pop("EVONINFER_PLE_TRACE", None)
             self.process = subprocess.Popen(
-                [
-                    binary,
-                    "--model",
-                    model,
-                    "--alias",
-                    config.MODEL,
-                    "--host",
-                    self.socket,
-                    "--ctx-size",
-                    str(context),
-                    "--parallel",
-                    "1",
-                    "--batch-size",
-                    "128",
-                    "--ubatch-size",
-                    "64",
-                    "--load-mode",
-                    "mmap",
-                    "--lazy-mode",
-                    "on",
-                    "--device",
-                    "none",
-                    "--n-gpu-layers",
-                    "0",
-                    "--cpu-moe",
-                    "--fit",
-                    "off",
-                    "--cache-ram",
-                    "0",
-                    "--no-repack",
-                    "--no-warmup",
-                    "--no-mmproj",
-                    "--offline",
-                    "--no-webui",
-                    "--jinja",
-                    "--log-disable",
-                ],
+                argv,
+                env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 process_group=0,
@@ -157,18 +175,24 @@ class Worker:
 
 
 class GgufBackend:
-    """Run Qwen's SSD-backed CPU decoder behind EvonInfer admission and tracing."""
+    """Run one Metal or CPU Qwen worker behind EvonInfer admission and tracing."""
 
-    def __init__(self, binary, model, profile, limit):
+    def __init__(self, binary, model, profile, limit, reader=None):
         if not os.access(binary, os.X_OK):
             raise ValueError("Install the EvonWork disk-backed GGUF runtime.")
+        self.reader = reader
+        minimum = (
+            paged_model.MINIMUM[reader.variant]
+            if reader
+            else paged_model.MIN_BUDGET
+        )
         if (
-            limit < paged_model.MIN_BUDGET
+            limit < minimum
             or profile["slots"] != 1
             or profile["context"] > paged_model.MAX_CONTEXT
         ):
             raise ValueError(
-                "Disk-backed IQ1_S needs a 12 GiB engine budget, one conversation and at most 16,384 context tokens."
+                f"This disk-backed profile needs a {minimum >> 30} GiB engine budget, one conversation and at most 16,384 context tokens."
             )
         self.binary, self.model = binary, model
         self.context, self.maximum, self.effort = (
@@ -185,6 +209,10 @@ class GgufBackend:
         self.worker_starts = self.failures = 0
 
     def prepare(self, payload):
+        return self.prepare_scoped(payload, None)
+
+    def prepare_scoped(self, payload, application_id):
+        """Keep the owner, application key, user and first turn in separate namespaces."""
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
             payload, self.maximum, self.effort
         )
@@ -246,28 +274,41 @@ class GgufBackend:
                     self.context, length, budget
                 )
             request["max_tokens"] = room
-        return request, None
+        scope = conversation_key(payload)
+        return (
+            request,
+            None,
+            (application_id, scope) if scope is not None else None,
+        )
 
     def worker(self):
         with self.lock:
             if not self.native or self.native.process.poll() is not None:
                 if self.native:
                     self.native.close()
-                self.native = Worker(self.binary, self.model, self.context)
+                self.native = Worker(
+                    self.binary, self.model, self.context, self.reader
+                )
                 self.worker_starts += 1
             worker = self.native
         worker.ready()
         return worker
 
     def stream_plan(self, plan, emit):
-        return plan[0], emit
+        return plan[0], emit, plan[2]
 
     def execute(self, plan):
-        request, emit = plan
+        request, emit, scope = plan
         with self.lock:
             self.active = True
         try:
             worker = self.worker()
+            # Only a completed turn on this worker can seed the next one.
+            # The reader itself compares token IDs and restores exact state.
+            request["cache_prompt"] = (
+                scope is not None and scope == worker.prefix_scope
+            )
+            worker.prefix_scope = None
             with contextlib.closing(
                 LocalConnection(worker.socket, 300)
             ) as connection:
@@ -288,7 +329,9 @@ class GgufBackend:
                         )[:1000],
                         response.status,
                     )
-                return collect(response, emit)
+                answer = collect(response, emit)
+                worker.prefix_scope = scope
+                return answer
         except BaseException:
             self.failures += 1
             raise
@@ -355,6 +398,10 @@ def collect(response, emit):
         usage = chunk.get("usage") or usage
         if timings := chunk.get("timings"):
             metrics["decode_seconds"] = timings.get("predicted_ms", 0) / 1000
+            metrics["prefill_seconds"] = timings.get("prompt_ms", 0) / 1000
+            for name in ("predicted_n", "draft_n", "draft_n_accepted"):
+                if name in timings:
+                    metrics[name] = timings[name]
         for choice in chunk.get("choices", []):
             delta = choice.get("delta", {})
             for field in ("content", "reasoning_content"):

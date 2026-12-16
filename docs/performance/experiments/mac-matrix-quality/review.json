@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All four profiles passed four local CI tool sequences, four structured reports and eight strict GSM8K items each. Pooled report decode was 49.83, 48.80, 77.65 and 101.27 tok/s at 12, 24, 48 and 72 GiB respectively. The sampled peaks were 10.01, 11.91, 32.75 and 50.53 GiB.",
+  "limits": "One M2 Max with 96 GiB, one run of each profile. Replay switches the user on MLX and the key on GGUF. Neither the physical memory bandwidth of smaller machines nor general quantization loss is measured. The arithmetic and report grades saturate on this set.",
+  "lesson": "Use these results only as a reference for source profiles. Q4 with a draft generates long JSON faster but does not win these short CI flows. All grades being equal on a small sample is not evidence of zero accuracy loss.",
+  "next": "Freeze a more discriminating 25-item tool-selection sample with a paired argument-level check against Q4.",
+  "attempts": {
+    "20261216T103935Z-41a8164c": "9c4f2a2f8a09ef0d3c74598da2c06c1f2aeab090a9d2328173669d6836bbd384"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac-matrix-quality/attempts/20261216T103935Z-41a8164c/cases.json": "dadf5dae07e4bd24ad7169f8da69a48d266b3f6e40082d89576e8f1ba216e464"
+  },
+  "claims": []
+}

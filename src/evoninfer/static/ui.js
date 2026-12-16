@@ -64,6 +64,8 @@ const paths = {
   search: 'M10 3a7 7 0 100 14 7 7 0 000-14z M15 15l6 6',
   disk: 'M5 5h14l3 11v3H2v-3z M2 15h20m-6 2h2',
   gauge: 'M3 17a9 9 0 1118 0 M6 17h12m-6-3 4-5',
+  selfcheck:
+    'M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 14l3 3 5-6',
   check: 'M3 12l6 6L21 6',
   trash: 'M3 6h18M9 6V3h6v3 M6 6l1 15h10l1-15',
   braces: 'M9 3H7v6l-3 3 3 3v6h2m6-18h2v6l3 3-3 3v6h-2',

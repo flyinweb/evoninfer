@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Both three-turn CI jobs passed the warmup, tool, exact receipt, follow-up and second-key replay on all arms. CPU without reuse took 70.41 and 68.79 s. CPU with reuse took 24.79 and 25.69 s. Metal dense layers with CPU experts and reuse took 13.82 and 13.90 s. The highest sampled combined charge was 10.38 GiB. Neither second key reused prompt tokens.",
+  "limits": "Two synthetic short tasks on a 96 GiB M2 Max under a 12 GiB process budget. Filesystem caches are shared. No inference on actual 16 GiB hardware or on a signed installer. The tool-call step had no text TTFT.",
+  "lesson": "Exact prompt reuse saves a prefill after each tool response. Dense Metal offload reduces the first prefill. Neither alone establishes sustained generation speed.",
+  "next": "Test full expert offload, lower precision KV and a verified DFlash2 draft on the same tasks plus a longer exact transformation. Check headroom and isolation.",
+  "attempts": {
+    "20261216T094850Z-388de092": "9e73ca1aeb0afa40a9ef915f58cc57fd76ccbd1bab730bed67fd3ba173f72115"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-agent-prefix/attempts/20261216T094850Z-388de092/cases.json": "163de3e2fb01746e0c1bb9f6383b85cf00fa857a48663e090b0d96fe0cde6c11"
+  },
+  "claims": []
+}

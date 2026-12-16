@@ -309,7 +309,10 @@ export function settings(s) {
             </div>`
           : ''
       }`;
-  return html`${heading('Settings', 'Manage your engine, workspace and connection.')}
+  const identity = s.ws.build
+    ? `EvonWork ${s.ws.version} · Build ${s.ws.build}`
+    : `EvonWork ${s.ws.version} · Web`;
+  return html`${heading('Settings', identity)}
     <div class="settings-layout">
       ${nav}
       <section class="preferences">${body}</section>

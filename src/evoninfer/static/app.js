@@ -3,12 +3,13 @@ import * as v from './views.js';
 import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
 import { usage } from './usage.js';
+import * as reports from './reports.js';
 import { activeRequests, recentPaths } from './timeline.js';
 import * as pg from './playground.js';
 import * as onboarding from './setup.js';
 import { setTone } from './signal.js';
 import { attachLens } from './lens.js';
-import { paintBot, openBot, permissions } from './bot.js';
+import { paintBot, openBot, permissions, updateMacPermissions } from './bot.js';
 
 const main = document.getElementById('main');
 const modal = document.getElementById('dialog');
@@ -18,6 +19,7 @@ document.documentElement.toggleAttribute('data-native-toolbar', !!nativeMode);
 const pages = {
   playground: pg.page,
   setup: onboarding.page,
+  reports: reports.page,
   overview: v.overview,
   usage,
   datasets: v.library,
@@ -29,7 +31,7 @@ const pages = {
   settings,
 };
 const s = {
-  ws: { datasets: [], runs: [], version: '0.5.0' },
+  ws: { datasets: [], runs: [], version: '0.6.0' },
   d: { online: false },
   starting: false,
   restarting: false,
@@ -224,6 +226,9 @@ async function sync(foreground = true) {
     traces = (await api('traces')).items;
   }
   const changedConnection = s.ws.url && s.ws.url !== ws.url;
+  const changedEngine =
+    s.d.runtime_id !== d.runtime_id ||
+    s.d.verified_report_id !== d.verified_report_id;
   const saved =
     !s.ws.url || changedConnection ? await api('playground/session') : null;
   if (seq !== serial || (saved && saved.endpoint !== ws.url)) return;
@@ -273,6 +278,15 @@ async function sync(foreground = true) {
     }
   }
   if (s.page === 'usage') await refreshUsage();
+  if (
+    s.page === 'reports' &&
+    (first ||
+      changedConnection ||
+      changedEngine ||
+      onlineChanged ||
+      s.health?.data?.running)
+  )
+    await reports.open(s, { api, render }, changedConnection);
 }
 let usageSequence = 0;
 async function refreshUsage() {
@@ -328,6 +342,7 @@ function navigate(page, push = true) {
     s.usageError = '';
     refreshUsage().catch(errors);
   }
+  if (page === 'reports') reports.open(s, { api, render }, true).catch(errors);
   if (page === 'setup')
     onboarding.open(s, { api, render, notice }).catch(errors);
   if (push && location.hash !== '#' + page)
@@ -353,25 +368,47 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (action.startsWith('report-'))
+    return reports.action(action, id, s, { api, render, navigate, sync });
   if (
-    ['work-permissions', 'work-site-add', 'work-site-remove'].includes(action)
+    [
+      'work-permissions',
+      'work-site-add',
+      'work-site-remove',
+      'work-site-mode',
+    ].includes(action)
   ) {
-    const data =
-      action === 'work-permissions'
-        ? await api('bot/sites')
-        : await api('bot/sites', 'POST', {
-            action: action === 'work-site-add' ? 'add' : 'remove',
-            site:
-              action === 'work-site-add'
-                ? document.getElementById('work-site').value
-                : id,
-          });
-    dlg.show('Work permissions', permissions(data, s.bot));
-    document.getElementById('work-site')?.focus();
+    let data;
+    if (action === 'work-permissions') data = await api('bot/sites');
+    else if (action === 'work-site-mode') {
+      if (el.getAttribute('aria-pressed') === 'true') return;
+      data = await api('bot/sites', 'POST', { action: 'mode', mode: id });
+    } else {
+      const add = action === 'work-site-add';
+      data = await api('bot/sites', 'POST', {
+        action: add ? 'add' : 'remove',
+        site: add ? document.getElementById('work-site').value : id,
+      });
+    }
+    dlg.show(
+      'Work permissions',
+      permissions(data, s.bot, action === 'work-permissions' ? id : ''),
+    );
+    const selected = modal.querySelector(
+      '.website-modes [aria-pressed="true"]',
+    );
+    (document.getElementById('work-site') || selected)?.focus();
+    await updateMacPermissions(api);
     return;
   }
-  if (action === 'work-system-access') {
-    await api('bot/mac-permission', 'POST', { pane: id });
+  if (['work-refresh', 'work-request', 'work-settings'].includes(action)) {
+    if (action === 'work-refresh') await updateMacPermissions(api);
+    else
+      await updateMacPermissions(
+        api,
+        action === 'work-request' ? 'request' : 'settings',
+        id,
+      );
     return;
   }
   if (action === 'engine-settings' || (action === 'quick-restart' && s.dirty)) {
@@ -726,13 +763,28 @@ ${raw}</textarea>
     );
   }
 }
+window.addEventListener('focus', () => updateMacPermissions(api));
 window.addEventListener('message', (event) => {
   if (
     event.origin === location.origin &&
     event.source === document.getElementById('bot-client')?.contentWindow &&
-    event.data === 'evonwork-show-permissions'
-  )
-    act('work-permissions').catch(errors);
+    (event.data === 'evonwork-show-permissions' ||
+      event.data?.type === 'evonwork-show-permissions')
+  ) {
+    let site = '';
+    if (
+      typeof event.data.site === 'string' &&
+      /^https?:\/\//.test(event.data.site)
+    ) {
+      try {
+        const url = new URL(event.data.site);
+        if (url.origin === event.data.site) site = url.origin;
+      } catch {
+        /* A malformed suggestion never becomes a permission. */
+      }
+    }
+    act('work-permissions', site).catch(errors);
+  }
 });
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action],[data-page]');

@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Only the Q-209 256-token microbatch with DFlash2 passed the full sequence. Seven of eight trials failed at least one exact grade. The highest sampled peak was 23.622 GiB.",
+  "limits": "Two synthetic tickets and structured reports on a 96 GiB M2 Max with a 24 GiB guard. This result applies to this particular Q4_K_M snapshot and decoder.",
+  "lesson": "A larger prefill batch and a draft do not resolve the strict structured output failures. Keep this snapshot download-only.",
+  "next": "Test IQ2_XXS with the same grader and reserve memory for sustained local agent sessions.",
+  "attempts": {
+    "20261216T101711Z-ce656d60": "cce3deb33345ac80234d1088599d204e51dfcf2705a1e97dea3e5d4e5a4917bd"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac32-batch/attempts/20261216T101711Z-ce656d60/cases.json": "f5cf55d6b29fb5a523e2a0f91769048efbfea30a2aa5743f96ed0d2c0269bffd"
+  },
+  "claims": []
+}

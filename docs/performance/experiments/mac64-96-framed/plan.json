@@ -1,0 +1,31 @@
+{
+  "origin": "prospective",
+  "workload": "mac-native-framed-v2",
+  "baseline": "Fresh stock selection per engine cap. At 48 GiB use affine Q4 alone at 32K. At 72 GiB use the same target plus DFlash2 at 64K. Stock prefix limits and standard agent behavior. One slot per process.",
+  "change": "On each tier use the production throughput switches and Q4 with DFlash2, a first checkpoint after 512 tokens, and 1 GiB or 12 GiB of hot state at the lower or upper budget respectively. No change to the quantized target. The diagnostic adapter consumes the same opening, live deltas and verified final content tail as the public stream and checks every indexed tool call.",
+  "hypothesis": "Speculative verification plus reusable state can afford one complete agent workflow under 48 GiB. A larger prefix allowance at 72 GiB may also help but must be checked independently.",
+  "metric": "Complete three-step CI wall time per seed, correctness on warmup, tool call, receipt, followup, replay under a second user and 16-item JSON report, cache and sampled guard usage. Persist each failure in order.",
+  "controls": "M2 Max 96 GiB, local portable binaries and pinned SHA-verified affine Q4 and matched draft. Greedy with reasoning off, fresh state per arm. Q-104 stock then candidate, Q-209 reversed at each tier. Same fixture as mac16-metal-draft except the separate identity probe switches user, not key. No other inference worker during the experiment.",
+  "decision_rule": "Recommend an agent profile only if both complete transcripts and second-user isolation pass without guard blocks, combined peak is under the assigned limit, and pooled CI time is faster than the corresponding control. A failing or slower profile is not a new default. These are fixture results, not signed qualification or a public speed claim.",
+  "inputs": {
+    "driver": "scripts/measure_mac_agent_tiers.py",
+    "fixture": "scripts/measure_paged_agent.py",
+    "loader": "src/evoninfer/engine/load.py",
+    "worker": ".build/portable/native/bin/nano",
+    "fusion": ".build/portable/fusion/release/libnano_inferd_core.dylib",
+    "backend": "src/evoninfer/engine/backend.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "mac": "src/evoninfer/memory.py",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "knobs": "src/evoninfer/data/qwen4.json",
+    "preferences": "src/evoninfer/preferences.py",
+    "cli": "src/evoninfer/cli.py",
+    "framing": "src/evoninfer/streaming.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_mac_agent_tiers.py",
+    "{output}"
+  ]
+}

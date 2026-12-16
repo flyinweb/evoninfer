@@ -21,6 +21,8 @@ CLIENT_PATHS = (
     "src/evoninfer",
     "native/fusion",
     "native/nanoattention",
+    "native/evon-ple",
+    "scripts/build_paged_reader.py",
     "scripts/build_desktop.py",
     "scripts/build_native.py",
     "scripts/bundle_setup_engine.py",
@@ -41,6 +43,8 @@ def enabled(tag):
 
 def layout_roles(tag):
     """Add setup and settings to the signed gallery from their first qualified release."""
+    if version(tag) >= version("v0.6.0"):
+        return ("setup", "settings", "browser", "computer-use", "selfcheck")
     if version(tag) >= version("v0.4.0"):
         return ("setup", "settings", "browser", "computer-use")
     return ("setup", "settings") if version(tag) >= version("v0.2.1") else ()
@@ -48,6 +52,8 @@ def layout_roles(tag):
 
 def featured_roles(tag):
     """Keep Work tool evidence visible on both GitHub surfaces from 0.5.0."""
+    if version(tag) >= version("v0.6.0"):
+        return (*ROLES, "browser", "computer-use", "selfcheck")
     if version(tag) >= version("v0.5.0"):
         return (*ROLES, "browser", "computer-use")
     return ROLES
@@ -160,6 +166,21 @@ def check_edit_routing(record, report):
             )
 
 
+def check_selfcheck(report):
+    """Require both live outcomes and an honest scope on an endpoint-only check."""
+    rows = report.get("checks", {})
+    if not (
+        report.get("schema") == "evoninfer.selfcheck.v1"
+        and report.get("mode") == "verify"
+        and report.get("status") == "partial"
+        and rows.get("Streaming answer") == rows.get("Agent tools") == "pass"
+        and rows.get("Model integrity") == "skipped"
+        and report.get("tool_requests") == 2
+        and report.get("export_matches_history") is True
+    ):
+        raise ValueError("Invalid signed self-check or local export")
+
+
 def local(root, record, home, article):
     """Validate measured artifact identity, local bytes, and screenshots visible to readers."""
     tag = record["tag"]
@@ -194,10 +215,22 @@ def local(root, record, home, article):
                 raise ValueError(
                     f"Stale disk-backed Work measurement in {tag} article: {claim}"
                 )
+    if version(tag) >= version("v0.6.0"):
+        check_selfcheck(checks.get("selfcheck", {}))
+        if f'src="{folder}selfcheck.png"' not in home:
+            raise ValueError(
+                "Homepage must show the signed self-check screenshot"
+            )
+    if version(tag) >= version("v0.5.0"):
         routing = folder + "edit-routing.json"
-        check_edit_routing(
-            record, json.loads((public / routing[1:]).read_bytes())
-        )
+        report = json.loads((public / routing[1:]).read_bytes())
+        check_edit_routing(record, report)
+        if version(tag) > version("v0.5.0") and (
+            not receipt.get("build") or receipt["build"] != report.get("build")
+        ):
+            raise ValueError(
+                "The client and first-edit checks must identify the same build"
+            )
         if f'href="{routing}"' not in article:
             raise ValueError(
                 "Link the signed first-edit checks in the release article"
@@ -238,8 +271,19 @@ def local(root, record, home, article):
             and browser.get("origin_approved") is True
             and browser.get("form_submissions") == 1
             and browser.get("receipt_verified") is True
-            and helper.get("identifier") == "com.deepseek.harness.computer-use"
-            and helper.get("original_signature_verified") is True
+            and (
+                (
+                    helper.get("identifier")
+                    == "com.deepseek.harness.computer-use"
+                    and helper.get("original_signature_verified") is True
+                )
+                if version(tag) <= version("v0.5.0")
+                else (
+                    helper.get("identifier")
+                    == "app.evoninfer.studio.computer-use"
+                    and helper.get("signing_team_verified") is True
+                )
+            )
             and helper.get("components_running") == 3
             and (
                 version(tag) == version("v0.4.0")
@@ -256,6 +300,14 @@ def local(root, record, home, article):
         if version(tag) >= version("v0.5.0"):
             check_work_boundaries(browser, helper)
             standard = checks.get("standard_browser", {})
+            if version(tag) > version("v0.5.0") and any(
+                result.get("default_site_policy") != "all"
+                or result.get("tested_site_policy") != "ask"
+                for result in (browser, standard)
+            ):
+                raise ValueError(
+                    "Verify All websites and Ask first in both Work profiles"
+                )
             check_work_boundaries(
                 standard,
                 checks.get("standard_computer_use", {}),

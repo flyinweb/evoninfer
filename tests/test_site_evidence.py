@@ -913,6 +913,19 @@ def test_whole_system_record_binds_the_machine_installer_and_work(tmp_path):
         daily.check_whole_machine(tmp_path, release)
 
 
+def test_signed_edit_counts_are_not_a_speed_measurement():
+    record = gate.current_release()
+    edits = gate.edit_verification(record)
+    assert edits["edit_tag"] == record["tag"]
+    assert (
+        edits["edit_cases"]
+        == f"/assets/releases/{record['tag']}/edit-routing.json"
+    )
+    assert 0 < edits["edit_accepted"] <= edits["edit_tokens"]
+    with pytest.raises(ValueError, match="same signed installer"):
+        gate.edit_verification(dict(record, sha256="0" * 64))
+
+
 def test_daily_download_and_dated_measurements_stay_distinct(
     tmp_path, monkeypatch
 ):
@@ -954,7 +967,25 @@ def test_daily_download_and_dated_measurements_stay_distinct(
             "runtime_after": "2" * 32,
         },
     }
+    # A future daily build needs its own signed routing receipt as well.
+    original_load = gate.load
+    example = original_load(
+        gate.PUBLIC / "assets/releases/v0.5.0/edit-routing.json"
+    )
+
+    def load_fixture(path):
+        if path == gate.PUBLIC / "assets/releases/v99.0.0/edit-routing.json":
+            return dict(
+                example,
+                tag=release["tag"],
+                source=release["source"],
+                image_sha256=release["sha256"],
+            )
+        return original_load(path)
+
+    monkeypatch.setattr(gate, "load", load_fixture)
     data = gate.values(measured, release)
+    assert data["edit_tag"] == release["tag"]
     assert (
         data["tag"] == release["tag"]
         and data["measured_tag"] == measured["tag"]
@@ -1025,6 +1056,13 @@ def test_kernel_identity_tracks_build_inputs_independently_of_client_changes():
         for path in daily.KERNEL_INPUTS
     ]
     original = daily.kernel_hash(entries)
+    overlay = ("native/evon-ple/evon_ple.cpp", "100644 blob " + "c" * 40)
+    builder = ("scripts/build_paged_reader.py", "100644 blob " + "e" * 40)
+    with pytest.raises(ValueError, match="build_paged_reader"):
+        daily.kernel_hash([*entries, overlay])
+    with pytest.raises(ValueError, match="evon-ple"):
+        daily.kernel_hash([*entries, builder])
+    assert daily.kernel_hash([*entries, overlay, builder]) != original
     assert (
         daily.kernel_hash(
             [
@@ -1054,3 +1092,33 @@ def test_kernel_identity_tracks_build_inputs_independently_of_client_changes():
     )
     with pytest.raises(ValueError, match="Missing native kernel inputs"):
         daily.kernel_hash(entries[1:])
+
+
+def test_signed_selfcheck_requires_real_tool_and_export_evidence():
+    import release_surfaces
+
+    assert "selfcheck" in release_surfaces.featured_roles("v0.6.0")
+    assert "selfcheck" not in release_surfaces.layout_roles("v0.5.0")
+    report = {
+        "schema": "evoninfer.selfcheck.v1",
+        "mode": "verify",
+        "status": "partial",
+        "tool_requests": 2,
+        "checks": {
+            "Agent tools": "pass",
+            "Streaming answer": "pass",
+            "Model integrity": "skipped",
+        },
+        "export_matches_history": True,
+    }
+    release_surfaces.check_selfcheck(report)
+    for field, value in (
+        ("status", "pass"),
+        ("tool_requests", 1),
+        ("mode", "preflight"),
+        ("export_matches_history", False),
+        ("checks", report["checks"] | {"Agent tools": "fail"}),
+        ("checks", report["checks"] | {"Model integrity": "pass"}),
+    ):
+        with pytest.raises(ValueError, match="signed self-check"):
+            release_surfaces.check_selfcheck(report | {field: value})

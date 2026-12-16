@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const h = require('react').createElement;
     function mark({ size = 32 }) {
       return h('img', {
-        src: '/_evoninfer/brand.svg',
+        src: '/_evoninfer/brand.png',
         width: size,
         height: size,
         alt: '',
@@ -28,7 +28,7 @@ window.__ModuleLoader__.load({
                 h(
                   'p',
                   null,
-                  'Use a private browser from any Work conversation. Approve a site once or add it to your allowed websites.',
+                  'Browse all websites in a private session, or ask before visiting new sites. Work does not import your personal browser logins.',
                 ),
                 h(
                   'button',
@@ -39,7 +39,7 @@ window.__ModuleLoader__.load({
                       parent.postMessage('evonwork-show-permissions', '*');
                     },
                   },
-                  'Manage allowed websites',
+                  'Work permissions',
                 ),
               ),
           ),

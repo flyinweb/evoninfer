@@ -104,6 +104,7 @@ def installation():
     )
     return dict(
         available=available,
+        sparse_rows=(build / "llama/evon-ple-v1").is_file(),
         gguf_available=bool(
             command
             and os.access(build / "llama/llama-server", os.X_OK)
@@ -256,11 +257,14 @@ def verify(conn, store, check, report):
     if not grade["passed"]:
         raise ValueError("Agent verification failed. " + grade["detail"])
     diagnostics = conn.request("/nano/diagnostics", timeout=25)
-    if diagnostics.get("runtime_id") != initial.get("runtime_id"):
+    if not initial.get("runtime_id") or diagnostics.get(
+        "runtime_id"
+    ) != initial.get("runtime_id"):
         raise ValueError(
             "The engine restarted during the setup check. Run verification again."
         )
     return dict(
+        runtime_id=diagnostics.get("runtime_id"),
         text="".join(content)[:256],
         ttft_ms=round((first - started) * 1000),
         agent=grade["detail"],

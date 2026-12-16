@@ -68,7 +68,9 @@ const other = createServer((_req, response) => {
 });
 await new Promise((ready) => other.listen(0, '127.0.0.1', ready));
 const second = 'http://127.0.0.1:' + other.address().port;
+let requests = 0;
 const site = createServer((req, res) => {
+  requests++;
   res.setHeader('content-type', 'text/html; charset=utf-8');
   if (req.url === '/handoff') {
     res.writeHead(302, { Location: second + '/' });
@@ -96,7 +98,13 @@ const site = createServer((req, res) => {
 await new Promise((ready) => site.listen(0, '127.0.0.1', ready));
 const url = 'http://127.0.0.1:' + site.address().port;
 const tools = new Map();
+const settings = await mkdtemp(path.join(tmpdir(), 'evon-default-sites-'));
+const rulesPath = path.join(settings, 'permissions.json');
+process.env.EVONWORK_SITE_POLICY = rulesPath;
+const legacy =
+  process.argv.includes('--legacy') || process.argv.includes('--ask-only');
 let grant = false;
+let refusal = 'rejected';
 let prompts = 0;
 let dispose;
 apply({
@@ -121,7 +129,7 @@ apply({
         [url, second].some((origin) => request.reason.endsWith(origin + '?')),
       );
       prompts++;
-      return grant ? 'allowed-once' : 'rejected';
+      return grant ? 'allowed-once' : refusal;
     },
   },
 });
@@ -153,7 +161,34 @@ try {
     /HTTP or HTTPS/,
   );
   assert.equal(prompts, 0);
+  if (!legacy && !process.argv.includes('--measure')) {
+    const start = await invoke('browser_open', { url });
+    const next = await invoke('browser_click', {
+      ref: ref(start, 'link "Second site"'),
+    });
+    assert.match(next, /Second test site/);
+    const redirected = await invoke('browser_open', { url: url + '/handoff' });
+    assert.match(redirected, /Second test site/);
+    assert.ok(foreignLoads >= 2);
+    await assert.rejects(
+      invoke('browser_open', { url: 'https://user:secret@example.org' }),
+      /without credentials/,
+    );
+    assert.equal(prompts, 0);
+    await writeFile(
+      rulesPath,
+      JSON.stringify({ mode: 'ask', revision: 'restricted', sites: [] }),
+    );
+    await assert.rejects(invoke('browser_read', {}), /browser_open first/);
+    await invoke('browser_close', {});
+    requests = foreignLoads = 0;
+  }
+  await writeFile(
+    rulesPath,
+    JSON.stringify({ mode: 'ask', revision: 'a', sites: [] }),
+  );
   await assert.rejects(invoke('browser_open', { url }), /not approved/);
+  assert.equal(requests, 0);
   await assert.rejects(invoke('browser_read', {}), /browser_open first/);
   grant = true;
   const started = performance.now();
@@ -233,6 +268,30 @@ try {
         await assert.rejects(invoke('browser_read', {}), /not approved/);
         assert.equal(prompts, 6);
         await invoke('browser_close', {});
+        const before = requests;
+        if (!legacy) {
+          for (const reason of ['cancelled', 'unavailable']) {
+            refusal = reason;
+            await assert.rejects(
+              invoke('browser_open', { url }),
+              new RegExp(reason),
+            );
+            assert.equal(requests, before);
+          }
+          await writeFile(
+            policy,
+            JSON.stringify({ revision: 'bad', mode: 'typo', sites: [] }),
+          );
+          await assert.rejects(invoke('browser_open', { url }), /Cannot read/);
+          assert.equal(requests, before);
+          await writeFile(
+            policy,
+            JSON.stringify({ revision: '3', mode: 'all', sites: [] }),
+          );
+          assert.match(await invoke('browser_open', { url }), /Show receipt/);
+          assert.equal(prompts, 8);
+          await invoke('browser_close', {});
+        }
       } finally {
         if (oldPolicy === undefined) delete process.env.EVONWORK_SITE_POLICY;
         else process.env.EVONWORK_SITE_POLICY = oldPolicy;
@@ -254,6 +313,7 @@ try {
     );
 } finally {
   await dispose();
+  await rm(settings, { recursive: true, force: true });
   other.closeAllConnections();
   await new Promise((resolve) => other.close(resolve));
   site.closeAllConnections();

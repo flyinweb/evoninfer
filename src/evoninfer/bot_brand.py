@@ -42,7 +42,7 @@ def page(source):
     )
     return ICON.sub("", source).replace(
         "</head>",
-        '<link rel="icon" href="/_evoninfer/brand.svg" type="image/svg+xml">'
+        '<link rel="icon" href="/_evoninfer/brand.png" type="image/png">'
         '<link rel="stylesheet" href="/_evoninfer/harness-theme.css">'
         '<script defer src="/_evoninfer/harness-theme.js"></script></head>',
         1,

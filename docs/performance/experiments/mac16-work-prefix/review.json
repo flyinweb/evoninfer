@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Both product arms passed a 12,552-token initial lookup, exact receipt and follow-up, uncached second-key replay and ordered 196-token report. Same-key receipts reused 12,582 tokens. Sampled peak was 9.983 GiB. Pooled CI time was 46.84039 s vs 49.56785 s with the 256-token microbatch control. Product report decode was 51.59 and 51.29 tok/s. Initial lookup wall times were 21.91531 and 23.12749 s.",
+  "limits": "A 96 GiB M2 Max under a 12 GiB combined guard still has its real memory bandwidth and file cache. Only two synthetic jobs, output cap fitted to context. Product arms run without debug counters. Neither a 16 GB Mac measurement nor a signed image.",
+  "lesson": "Use the 512-token IQ1_S microbatch and private exact reuse. The first prompt dominates wall time. Short tool-turn decode and ordered report decode cannot describe the throughput of the whole job.",
+  "next": "Measure cold and repeated Work sessions on a physical 16 GB Mac, including system pressure, background memory use and sustained tool accuracy.",
+  "attempts": {
+    "20261216T102441Z-624a7343": "23ae256ae4d29deb48cf5c1efa572909b9cce55f94f666e4c560d53b141b9ff0"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-work-prefix/attempts/20261216T102441Z-624a7343/cases.json": "4511377114f05cecffcafb03990179e1eef7a958899d149609f9765ba2c54886"
+  },
+  "claims": []
+}

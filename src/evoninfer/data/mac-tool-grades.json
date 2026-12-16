@@ -1,0 +1,53 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "sha256": "c7382093648c2160207663aa1aaf1ac0a654c0c761e5df77445107e5371bc156",
+  "profiles": [
+    {
+      "variant": "MLX Q4",
+      "draft": false,
+      "passed": 21,
+      "count": 25,
+      "q4": 21,
+      "delta": 0,
+      "regressions": 0,
+      "recoveries": 0
+    },
+    {
+      "variant": "GGUF UD-IQ1_S",
+      "draft": false,
+      "passed": 22,
+      "count": 25,
+      "q4": 21,
+      "delta": 4,
+      "regressions": 1,
+      "recoveries": 2
+    },
+    {
+      "variant": "GGUF UD-IQ2_XXS",
+      "draft": false,
+      "passed": 19,
+      "count": 25,
+      "q4": 21,
+      "delta": -8,
+      "regressions": 4,
+      "recoveries": 2
+    },
+    {
+      "variant": "MLX Q4",
+      "draft": true,
+      "passed": 22,
+      "count": 25,
+      "q4": 21,
+      "delta": 4,
+      "regressions": 0,
+      "recoveries": 1
+    }
+  ]
+}

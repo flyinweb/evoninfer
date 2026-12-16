@@ -139,6 +139,27 @@ def checked_record(record, reference):
     return pool
 
 
+def edit_verification(release):
+    """Describe the exact signed build's routing checks without inferring speed."""
+    source = f"/assets/releases/{release['tag']}/edit-routing.json"
+    report = load(PUBLIC / source[1:])
+    release_surfaces.check_edit_routing(release, report)
+    checked = datetime.fromisoformat(report["checked_at"])
+    if checked.tzinfo is None or checked > datetime.now(
+        timezone.utc
+    ) + timedelta(minutes=5):
+        raise ValueError("Invalid first-edit check date")
+    edits = report["cases"][:2]
+    return dict(
+        edit_date=checked.astimezone(timezone.utc).date().isoformat(),
+        edit_tag=release["tag"],
+        edit_chip=report["host"]["chip"],
+        edit_accepted=sum(row["speculative_accepted"] for row in edits),
+        edit_tokens=sum(row["output_tokens"] for row in edits),
+        edit_cases=source,
+    )
+
+
 def values(record, release=None):
     """Derive every shipping KPI and comparison bar from its own case ledger."""
     docs = ROOT / "docs/evidence"
@@ -248,6 +269,7 @@ def values(record, release=None):
             )
         )
     check_journal(ROOT, required)
+    data.update(edit_verification(release or current_release(record)))
     release = release or record
     data["measured_tag"] = tag
     data["measured_title"] = data["title"]
@@ -319,6 +341,23 @@ def render(data, posts=None):
         'id="concurrent"', 1
     )[0]
     intro, chart = panel.split('id="four-client"', 1)
+    if (
+        not all(
+            "{{ " + key + " }}" in intro
+            for key in (
+                "edit_tag",
+                "edit_date",
+                "edit_chip",
+                "edit_accepted",
+                "edit_tokens",
+                "edit_cases",
+            )
+        )
+        or "Functional check only" not in intro
+    ):
+        raise ValueError(
+            "Keep the signed first-edit check separate from measured speed"
+        )
     if (
         re.findall(r"<h3>(.*?)</h3>", intro, re.S) != ["{{ peak_rate }}"]
         or not all(

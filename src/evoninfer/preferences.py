@@ -3,7 +3,7 @@
 import json
 import os
 
-from evoninfer import config, hardware
+from evoninfer import config, hardware, mac_profiles
 
 DEFAULTS = {
     "port": config.API_PORT,
@@ -72,10 +72,7 @@ def defaults(saved=None):
     )
     context = config.CONTEXT
     if host.get("arch") == "arm64" and host.get("os", "").startswith("macOS "):
-        if physical >= 96 * 2**30 and budget >= 72 * 2**30:
-            context = 65536
-        elif physical >= 64 * 2**30 and budget >= 48 * 2**30:
-            context = config.STANDARD_BOT_CONTEXT
+        context = mac_profiles.default_context(physical, budget)
     return DEFAULTS | {"context": context}
 
 

@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All eight transcripts passed. At 48 GiB the cache candidate pooled 18.56692 s vs 20.29970 s. At 72 GiB it pooled 18.10326 s vs 18.91324 s. On Q-209 the candidates took 6.21156 and 6.21011 s vs controls at 5.52673 and 5.59457 s. Both exceed the 5% per-job tolerance.",
+  "limits": "Two synthetic tickets per profile. The M2 Max has 96 GiB physically. The first 64 GB candidate paid a cold cache cost. This is a deployment configuration screen, not a sustained throughput measurement.",
+  "lesson": "DFlash2 helps some repeated contexts, but the earlier checkpoint is workload dependent. Keep standard Q4 target-only at 48 GiB and standard Q4 with draft at 72 GiB. Do not promote the shortened checkpoint.",
+  "next": "Grade the selected configurations against the same model in Q4 with full transcript and math checks. Retain the throughput and early cache profiles as explicit experiments.",
+  "attempts": {
+    "20261216T103418Z-a7600762": "277b75f12859e8dce89a0e5e2eae895a02bf57b009a9f65e3bab38d0a9a3a778"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac64-96-standard-prefix/attempts/20261216T103418Z-a7600762/cases.json": "cc7c70b1f6867ceb945ce5878eb2395a54ccf51ab6519948e163cf8311ae7fe1"
+  },
+  "claims": []
+}

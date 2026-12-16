@@ -1,0 +1,169 @@
+diff --git a/src/evoninfer/setup_plan.py b/src/evoninfer/setup_plan.py
+index c9b37e9..fd95030 100644
+--- a/src/evoninfer/setup_plan.py
++++ b/src/evoninfer/setup_plan.py
+@@ -7,6 +7,7 @@ from pathlib import Path
+ from evoninfer import (
+     config,
+     hardware,
++    mac_profiles,
+     memory,
+     model_files,
+     model_transfer,
+@@ -28,51 +29,34 @@ def _version(text):
+         return (0, 0, 0)
+ 
+ 
+-def _recommend(
+-    variants,
+-    native,
+-    budget,
+-    reference,
+-    arch,
+-    paged=False,
+-    physical=0,
+-    *,
+-    sparse_metal=False,
+-):
++def _recommend(variants, host, budget, native, paged, sparse, metal_limit):
++    """Use the same reviewed constraints for detection and every budget edit."""
++    plan = mac_profiles.recommend(
++        host,
++        budget,
++        native=native,
++        paged=paged,
++        sparse=sparse,
++        metal_limit=metal_limit,
++    )
+     weights = {v["name"]: v["weight_bytes"] for v in variants}
+-    if native and budget > weights[RELEASE]:
+-        selected = RELEASE
+-        reason = (
+-            "This installed Metal engine supports the pinned affine Q4 weights."
+-        )
+-    elif (
+-        sparse_metal
+-        and physical >= 32 * precision.GIB
+-        and budget >= 24 * precision.GIB
+-        and physical - budget >= 4 * precision.GIB
++    arch = host["arch"]
++    if plan:
++        selected = plan["variant"]
++        reason = {
++            "iq1": "Keep the large n-gram table on SSD and use one conversation. IQ1_S uses the lowest precision.",
++            "iq2": "Keep the n-gram table on SSD. IQ2_XXS preserves more weight precision than IQ1_S. A draft is optional for long answers.",
++            "q4": "Use affine Q4 directly on Metal. Target-only decoding leaves more room for your apps.",
++            "q4-draft": "Use affine Q4 with its matched DFlash2 draft and prefix cache for repeated turns.",
++        }[plan["id"]]
++    elif (host.get("ram_bytes") or 0) >= 64 * precision.GIB and (
++        native or paged
+     ):
+-        selected = paged_model.BALANCED
+-        reason = (
+-            "Use Metal for the model and keep the n-gram table on SSD. "
+-            "IQ2_XXS preserves more weight precision than IQ1_S and leaves room for the agent."
+-        )
+-    elif (
+-        paged
+-        and budget >= paged_model.MIN_BUDGET
+-        and physical - budget >= 4 * precision.GIB
+-    ):
+-        selected = paged_model.VARIANT
+-        reason = (
+-            f"This Mac gives Qwen4 {budget / precision.GIB:g} GiB and leaves "
+-            f"{(physical - budget) / precision.GIB:g} GiB for macOS and apps. "
+-            "The model reads selected weights from SSD for one conversation."
+-        )
++        selected = RELEASE
++        reason = "Keep Q4 precision on this Mac. Check Metal availability and allow at least 36 GiB for the engine and 4 GiB for macOS."
+     elif paged:
+         selected = paged_model.VARIANT
+-        reason = (
+-            f"This Mac has {physical / precision.GIB:g} GiB installed and a {budget / precision.GIB:g} GiB engine limit. "
+-            "Disk-backed Qwen4 needs 12 GiB for the engine and 4 GiB for macOS and apps. Adjust the limit, download files only or connect to another Mac."
+-        )
++        reason = "Disk-backed Qwen4 needs 12 GiB for the engine and 4 GiB for macOS and apps. Adjust the limit, download files only or connect to another Mac."
+     elif arch in ("x86_64", "i386", "AMD64"):
+         formats = sorted(
+             (v for v in variants if v["reader"] == "libllama"),
+@@ -90,11 +74,8 @@ def _recommend(
+     return dict(
+         recommended=selected,
+         reason=reason,
+-        draft_recommended=bool(
+-            selected == RELEASE
+-            and (reference or physical >= 96 * precision.GIB)
+-            and budget >= PEAK
+-        ),
++        draft_recommended=bool(plan and plan["draft"]),
++        hardware_profile=plan,
+     )
+ 
+ 
+@@ -139,15 +120,9 @@ def overview(store):
+         if paged
+         else []
+     )
++    metal_limit = profile["metal_limit_mib"] * memory.MIB
+     suggestion = _recommend(
+-        variants,
+-        native,
+-        budget,
+-        reference,
+-        host["arch"],
+-        paged,
+-        physical,
+-        sparse_metal=sparse and metal,
++        variants, host, budget, native, paged, sparse, metal_limit
+     )
+     return dict(
+         host=host,
+@@ -382,6 +357,29 @@ def review(store, conn, request, facts=None):
+             blocks.append(
+                 f"MLX Q4 needs the Apple silicon Metal runtime. Detected {facts['host']['arch']} on {facts['host'].get('os', 'an unknown OS')}. Choose Download files only or connect to a running server."
+             )
++        metal_limit = settings["profile"]["metal_limit_mib"] * memory.MIB
++        if (
++            paged
++            and selected_reader
++            and selected_reader.metal
++            and metal_limit
++            and metal_limit < budget
++        ):
++            blocks.append(
++                "The GGUF reader shares one CPU and GPU limit. Lower the engine limit to the Metal limit or raise the Metal limit in Settings."
++            )
++        if variant == RELEASE and facts["native"] and weight < budget:
++            if not paged_model.metal_available(facts["host"]):
++                blocks.append(
++                    "No Metal GPU was detected. Check the graphics device or choose the IQ1_S CPU reader."
++                )
++            if (
++                min(budget, metal_limit or budget) < 36 * precision.GIB
++                or physical - budget < 4 * precision.GIB
++            ):
++                blocks.append(
++                    "Reserve at least 36 GiB for Q4 working memory and 4 GiB for macOS."
++                )
+         if not paged and weight >= budget:
+             blocks.append(
+                 f"The weight files need {weight / precision.GIB:.2f} GiB before context and working memory. Your engine budget is {budget / precision.GIB:g} GiB."
+@@ -486,14 +484,12 @@ def review(store, conn, request, facts=None):
+         experimental=experimental,
+         suggested=_recommend(
+             facts["variants"],
+-            facts["native"],
++            facts["host"],
+             budget,
+-            facts["reference"],
+-            facts["host"]["arch"],
++            facts["native"],
+             facts.get("paged", False),
+-            physical,
+-            sparse_metal=facts.get("sparse_rows", False)
+-            and facts.get("paged_metal", False),
++            facts.get("sparse_rows", False),
++            settings["profile"]["metal_limit_mib"] * memory.MIB,
+         ),
+         prefix_disk_bytes=settings["profile"]["disk_mib"] * memory.MIB,
+         weights=weight,

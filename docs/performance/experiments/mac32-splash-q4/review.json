@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "UD-Q4_K_M loaded under 24 GiB and all primary lookups, receipts and followups passed. All six cross-user replays used zero cached tokens. Q-104's isolated replay generated 16 instead of 10 tokens and failed the exact answer check on all three arms. Five of six report outputs failed strict JSON parsing. Peak combined charge was 22.96 GiB on the original gather, 22.91 with sparse rows and 23.61 with a draft.",
+  "limits": "One 96 GiB M2 Max under a 24 GiB process cap, two synthetic fixtures and no signed artifact. A correct main turn does not make a failed replay correct. Do not advertise these speeds.",
+  "lesson": "A memory fit is insufficient. The same failures occur without the sparse store. Verify prefill shape and the exact production message format before changing the 32 GiB recommendation.",
+  "next": "Cross over larger prompt batches with the same unmodified grader. Keep the previous executable precision available if all higher-precision candidates fail.",
+  "attempts": {
+    "20261216T100744Z-bffcd4eb": "045f54d61152710252e88817b7c64eaea2bb7d82be89ef42612b3c6678aa8d96"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac32-splash-q4/attempts/20261216T100744Z-bffcd4eb/cases.json": "f055e4959ffee143e21daa3720c63381c7d4e77e108c5c2199adf4fe6d219e7a"
+  },
+  "claims": []
+}

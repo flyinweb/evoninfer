@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All six trials passed the task and report grades. Even the smallest sampled peak, 11.756 GiB with quantized KV, left less than 256 MiB inside the 12 GiB budget.",
+  "limits": "A sampled guard on a 96 GiB M2 Max cannot reproduce contention or swap on a physical 16 GB machine.",
+  "lesson": "Keep IQ1_S for this tier. Decoding the report above 30 tokens per second does not justify operating at the memory ceiling.",
+  "next": "Measure the IQ1_S production selector with a Work-sized system prompt.",
+  "attempts": {
+    "20261216T101908Z-9aa500ae": "65dfd4c15254d40b55698298d4219c920398e9977a1e9260d1fd97132fafe82f"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-iq2-ssd/attempts/20261216T101908Z-9aa500ae/cases.json": "71b535e6a3d4d86a06070ffafebe7fa0e28807b2f215fbc67147457f364b33db"
+  },
+  "claims": []
+}

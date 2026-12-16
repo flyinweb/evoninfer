@@ -1,6 +1,16 @@
 # EvonWork product report
 
-The benchmark tables below preserve their original run dates, workload and software revisions. The website shows the M2 Max single-client record and the matched four-client runtime comparison. The chart links to the current signed installer’s dated case records. [Mac benchmark results](https://evonwork.vercel.app/#mac-runtimes)
+## EvonWork 0.6.0 for Apple silicon
+
+Start in **Server → Model setup** to review the recommendation for your chip and installed memory. On a 16 GB Mac, the IQ1_S plan reserves 4 GiB for macOS and other apps, gives the engine 12 GiB and needs 19.81 GiB for the weights on disk. For the 32, 64 and 96 GB options see the [hardware matrix](performance/mac-hardware-matrix.md). The matrix identifies which combinations still need testing.
+
+In **Server → Diagnostics → Self-check**, inspect a preflight before downloading anything, or send a short streaming and tool test to your local engine. Open a previous run to compare the recorded settings. Review the JSON before sharing it. Local history holds ten reports. [How to interpret a partial report](adaptive-inference.md)
+
+In **Work**, new browser profiles allow websites by default. To review each new site, choose **Plugins → Browser use → Work permissions → Ask first**. Disable Browser use when working offline. Mac app permissions are separate. The [signed Work checks](../website/public/assets/releases/v0.6.0/capture.json) cover permission guidance and refusal. They do not establish that the assistant can operate a Mac with permissions granted.
+
+## Historical measurements and design notes
+
+The figures below retain their original workloads and software revisions. See the [Mac benchmark records](https://evonwork.vercel.app/#mac-runtimes) for the dated evidence.
 
 **Release candidate 0.1.0 · Apple silicon · Client revision December 9, 2026**
 

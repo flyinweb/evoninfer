@@ -7,17 +7,28 @@ export const inject = ['tools', 'approval', 'agentPresets'];
 
 async function sitePolicy() {
   try {
-    if (process.env.EVONWORK_SITE_POLICY)
-      return JSON.parse(
+    if (process.env.EVONWORK_SITE_POLICY) {
+      const policy = JSON.parse(
         await readFile(process.env.EVONWORK_SITE_POLICY, 'utf8'),
       );
+      if (
+        typeof policy?.revision !== 'string' ||
+        !policy.revision ||
+        !Array.isArray(policy.sites) ||
+        !policy.sites.every((s) => typeof s === 'string') ||
+        ![undefined, 'all', 'ask'].includes(policy.mode)
+      )
+        throw new Error('Invalid website permissions');
+      // Files written before the mode switch contain explicit owner rules.
+      return { mode: 'ask', ...policy };
+    }
   } catch (error) {
     if (error.code !== 'ENOENT')
       throw new Error(
         'Cannot read website permissions. Open Work permissions and try again.',
       );
   }
-  return { revision: 'initial', sites: [] };
+  return { revision: 'initial', mode: 'all', sites: [] };
 }
 
 const ref = {
@@ -28,7 +39,7 @@ const ref = {
 const actions = [
   [
     'browser_open',
-    'Open an HTTP(S) page in a private browser after site approval. For an existing signed-in browser window use computer_use.',
+    'Open any HTTP(S) page in a private browser. Work enforces the website settings. For an existing signed-in browser window use computer_use.',
     {
       url: { type: 'string', required: true, description: 'Full page URL.' },
     },
@@ -110,29 +121,45 @@ export function apply(ctx) {
           )
             throw new Error('Use a nonnegative character offset.');
           try {
-            return await task.dispatch(() =>
-              task.act(name, args, exec.signal, async (origin) => {
-                const policy = await sitePolicy();
-                if (
-                  policy.sites.includes(origin) ||
-                  task.approved.get(origin) === policy.revision
-                )
-                  return;
-                const outcome = await ctx.approval.request({
-                  agent,
-                  toolName: name,
-                  callId: exec.callId,
-                  signal: exec.signal,
-                  reason:
-                    'Allow this Browser task to read pages, fill forms and click controls on ' +
-                    origin +
-                    '?',
-                });
-                if (outcome !== 'allowed-once')
-                  throw new Error('The site was not approved.');
-                task.approved.set(origin, policy.revision);
-              }),
-            );
+            return await task.dispatch(async () => {
+              const policy = await sitePolicy();
+              return task.act(
+                name,
+                args,
+                exec.signal,
+                async (origin) => {
+                  if (
+                    policy.mode === 'all' ||
+                    policy.sites.includes(origin) ||
+                    task.approved.get(origin) === policy.revision
+                  )
+                    return;
+                  const outcome = await ctx.approval.request({
+                    agent,
+                    toolName: name,
+                    callId: exec.callId,
+                    signal: exec.signal,
+                    reason:
+                      'Allow this task to read pages, fill forms and click controls in a private browser on ' +
+                      origin +
+                      '?',
+                  });
+                  if (outcome !== 'allowed-once') {
+                    if (outcome === 'unavailable')
+                      throw new Error('Website approval is unavailable.');
+                    if (outcome === 'cancelled')
+                      throw new Error('Website approval was cancelled.');
+                    throw new Error('The site was not approved.');
+                  }
+                  if ((await sitePolicy()).revision !== policy.revision)
+                    throw new Error(
+                      'Website permissions changed. Open the page again.',
+                    );
+                  task.approved.set(origin, policy.revision);
+                },
+                policy.mode === 'all',
+              );
+            });
           } finally {
             if (tasks.get(key) === task) {
               if (task.client) task.scheduleClose();

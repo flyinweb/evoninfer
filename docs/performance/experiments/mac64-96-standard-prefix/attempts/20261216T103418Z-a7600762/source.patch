@@ -1,0 +1,167 @@
+diff --git a/scripts/build_paged_reader.py b/scripts/build_paged_reader.py
+index ec208a0..e27f303 100644
+--- a/scripts/build_paged_reader.py
++++ b/scripts/build_paged_reader.py
+@@ -28,11 +28,12 @@ def build_reader(work, temp):
+         bundle.extractall(temp, filter="data")
+     source = temp / f"llama.cpp-{UPSTREAM}"
+     out = temp / "evon-reader"
+-    subprocess.run(
+-        ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / "llama-b13104.patch"],
+-        cwd=source,
+-        check=True,
+-    )
++    for patch in ("llama-b13104.patch", "bundled-backends.patch"):
++        subprocess.run(
++            ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
++            cwd=source,
++            check=True,
++        )
+     # These tools are build dependencies only. The client needs neither.
+     cmake = [
+         "uv",
+@@ -58,7 +59,9 @@ def build_reader(work, temp):
+             "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3",
+             "-DBUILD_SHARED_LIBS=ON",
+             "-DGGML_NATIVE=OFF",
+-            "-DGGML_CPU_ARM_ARCH=armv8.5-a+dotprod+i8mm",
++            # Do not require the M2's int8 matrix instructions on M1 Macs.
++            "-DGGML_BACKEND_DL=ON",
++            "-DGGML_CPU_ALL_VARIANTS=ON",
+             "-DGGML_METAL=ON",
+             "-DGGML_METAL_EMBED_LIBRARY=ON",
+             "-DGGML_OPENMP=OFF",
+@@ -89,16 +92,38 @@ def install_gguf(stage, work, temp):
+     """Copy only the reader and the dylibs it loads in the private directory."""
+     root = build_reader(work, temp)
+     destination = stage / "libexec/llama"
+-    destination.mkdir(parents=True)
+-    for path in root.iterdir():
+-        if path.name in {
+-            "llama-server",
+-            "LICENSE",
+-            "LICENSE-Splash",
+-            "evon-ple-v1",
+-            "libllama-server-impl.dylib",
+-        } or (path.suffix == ".dylib" and "-impl." not in path.name):
+-            shutil.copy2(path, destination / path.name, follow_symlinks=False)
++    destination.parent.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(dir=destination.parent) as workdir:
++        new = Path(workdir) / "reader"
++        new.mkdir()
++        for path in root.iterdir():
++            if path.name in {
++                "llama-server",
++                "LICENSE",
++                "LICENSE-Splash",
++                "evon-ple-v1",
++                "libllama-server-impl.dylib",
++            } or (
++                path.suffix in (".dylib", ".so") and "-impl." not in path.name
++            ):
++                shutil.copy2(path, new / path.name, follow_symlinks=False)
++        for module in (
++            "cpu-apple_m1",
++            "cpu-apple_m2_m3",
++            "cpu-apple_m4",
++            "metal",
++        ):
++            if not (new / f"libggml-{module}.so").is_file():
++                raise ValueError(f"Missing packaged GGML module: {module}")
++        backup = Path(workdir) / "previous"
++        if destination.exists() or destination.is_symlink():
++            destination.rename(backup)
++        try:
++            new.rename(destination)
++        except OSError:
++            if backup.exists() or backup.is_symlink():
++                backup.rename(destination)
++            raise
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/scripts/bundle_setup_engine.py b/scripts/bundle_setup_engine.py
+index 20d39a4..e3dee7e 100644
+--- a/scripts/bundle_setup_engine.py
++++ b/scripts/bundle_setup_engine.py
+@@ -131,7 +131,7 @@ def bundle(resources, work):
+         install_runtime(stage, work, temp)
+         install_gguf(stage, work, temp)
+         (stage / "START-HERE.txt").write_text(
+-            "EvonWork includes its Python, Metal and disk-backed CPU runtimes. Open Server → Model setup "
++            "EvonWork includes Python, Metal and disk-backed Metal and CPU runtimes. Open Server → Model setup "
+             "to choose, download or verify local weights. From this folder run "
+             "./evoninfer selftest to check the bundled evaluation datasets.\n"
+         )
+diff --git a/scripts/desktop_licenses.py b/scripts/desktop_licenses.py
+index 640c4a0..5ac2fe4 100644
+--- a/scripts/desktop_licenses.py
++++ b/scripts/desktop_licenses.py
+@@ -55,6 +55,12 @@ def assemble(target):
+         "MIT",
+         [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE"],
+     )
++    add(
++        "Splash sparse row store and SSD readers",
++        "dc47951c3e2b778f3acae00dfd598eaa1be59c1b",
++        "Apache-2.0",
++        [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE-Splash"],
++    )
+     add(
+         "CPython",
+         sys.version.split()[0],
+diff --git a/scripts/release_qualification.py b/scripts/release_qualification.py
+index ee31971..822f112 100644
+--- a/scripts/release_qualification.py
++++ b/scripts/release_qualification.py
+@@ -25,6 +25,9 @@ KERNEL_INPUTS = (
+     "scripts/compile_qwen4_m2max.py",
+     "src/evoninfer/data/setup-files.json",
+ )
++# Pre-reader tags have neither path. Once the overlay is present, bind both
++# its native sources and the exact upstream revision and compiler options.
++PAGED_INPUTS = ("native/evon-ple", "scripts/build_paged_reader.py")
+ TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?")
+ 
+ 
+@@ -48,7 +51,17 @@ def kernel_id(root, commit):
+     if not re.fullmatch(r"[0-9a-f]{40}", commit):
+         raise ValueError("Expected a full release commit")
+     tree = subprocess.check_output(
+-        ["git", "ls-tree", "-r", "-z", commit, "--", *KERNEL_INPUTS], cwd=root
++        [
++            "git",
++            "ls-tree",
++            "-r",
++            "-z",
++            commit,
++            "--",
++            *KERNEL_INPUTS,
++            *PAGED_INPUTS,
++        ],
++        cwd=root,
+     )
+     entries = []
+     for row in tree.rstrip(b"\0").split(b"\0"):
+@@ -63,15 +76,17 @@ def kernel_hash(entries):
+     selected = {}
+     found = set()
+     for name, metadata in entries:
+-        for path in KERNEL_INPUTS:
++        for path in KERNEL_INPUTS + PAGED_INPUTS:
+             if name == path or name.startswith(path + "/"):
+                 selected[name] = metadata
+                 found.add(path)
+                 break
+-    if found != set(KERNEL_INPUTS):
++    required = set(KERNEL_INPUTS)
++    if found.intersection(PAGED_INPUTS):
++        required.update(PAGED_INPUTS)
++    if missing := required - found:
+         raise ValueError(
+-            "Missing native kernel inputs: "
+-            + ", ".join(sorted(set(KERNEL_INPUTS) - found))
++            "Missing native kernel inputs: " + ", ".join(sorted(missing))
+         )
+     digest = hashlib.sha256()
+     for name, metadata in sorted(selected.items()):

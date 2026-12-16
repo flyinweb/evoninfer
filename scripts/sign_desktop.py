@@ -88,6 +88,7 @@ def sign_app(app, identity, stage, run):
         ]:
             run([*sign, nested])
     helper = signed_helper(contents / "Resources/harness/node/node_modules")
+    run([*sign, helper])
     for path in sorted(contents.rglob("*")):
         if framework in path.parents or helper in path.parents:
             continue

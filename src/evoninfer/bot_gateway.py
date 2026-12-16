@@ -21,7 +21,7 @@ from aiohttp import (
     web,
 )
 
-from evoninfer import bot_brand
+from evoninfer import bot_brand, work_access
 from evoninfer.bot import WORKSPACE_PROTOCOL, binding
 from evoninfer.config import STANDARD_BOT_CONTEXT, validate_secret
 
@@ -45,7 +45,7 @@ REQUEST_HEADERS = (
     "Range",
     "If-None-Match",
 )
-SHELL_ASSETS = {"harness-theme.css", "harness-theme.js", "brand.svg"}
+SHELL_ASSETS = {"harness-theme.css", "harness-theme.js", "brand.png"}
 
 
 def output_error(code, message):
@@ -228,23 +228,85 @@ def matched_work_tool(call, result):
     return calls[0]["function"].get("name")
 
 
+SITE_REFUSALS = {
+    "Error: The site was not approved.": "Website access declined",
+    "Error: Website approval is unavailable.": "Website approval unavailable",
+    "Error: Website approval was cancelled.": "Website approval cancelled",
+}
+
+
+def _site_label(function):
+    """Only show a canonical origin. Query parameters may contain credentials."""
+    try:
+        args = json.loads(function.get("arguments", ""))
+        if isinstance(args, dict) and isinstance(args.get("url"), str):
+            url = urlsplit(args["url"])
+            if url.scheme in ("http", "https") and url.netloc:
+                return work_access.origin(f"{url.scheme}://{url.netloc}")
+    except (TypeError, ValueError):
+        pass
+    return ""
+
+
 def refused_work_access(payload):
-    """End tool access for this step on a matched Work permission refusal."""
+    """Return a final, local reply only for the current tool's own denial."""
     messages = payload.get("messages")
-    if not isinstance(messages, list) or len(messages) < 2:
-        return False
-    call, result = messages[-2:]
+    if not isinstance(messages, list):
+        return None
+    end = len(messages)
+    while end and isinstance(messages[end - 1], dict):
+        message = messages[end - 1]
+        if message.get("role") != "user" or work_request([message]):
+            break
+        end -= 1
+    if end < 2:
+        return None
+    call, result = messages[end - 2 : end]
     name = matched_work_tool(call, result)
-    if not isinstance(name, str) or not isinstance(result.get("content"), str):
-        return False
-    text = result["content"]
+    if not isinstance(name, str):
+        return None
+    text = result.get("content")
+    if isinstance(text, list) and len(text) == 1 and isinstance(text[0], dict):
+        text = text[0].get("text")
+    if not isinstance(text, str):
+        return None
+    text = text.strip()
     if name == "computer_use":
-        return text.startswith(
-            ("Error: SESSION_LOCKED:", "Error: APP_ACCESS_DENIED:")
+        if text.startswith("Error: SESSION_LOCKED:"):
+            return "The Mac is locked. Unlock it and ask me to try again."
+        if text.startswith("Error: APP_ACCESS_DENIED:"):
+            return "App access was declined. You can review app permissions in Plugins → Computer use."
+    if name.startswith("browser_") and text in SITE_REFUSALS:
+        site = _site_label(call["tool_calls"][0]["function"])
+        title = SITE_REFUSALS[text] + (f" for {site}" if site else "")
+        return (
+            title + ". I stopped before making this request. "
+            "Ask me to try again to approve once, or add the site in Work permissions → Websites."
         )
-    return (
-        name.startswith("browser_")
-        and text == "Error: The site was not approved."
+    return None
+
+
+def access_reply(model, message, stream):
+    """Finish a denied Work step without another model request or a tool retry."""
+    base = dict(
+        id="chatcmpl-" + secrets.token_hex(12),
+        model=model,
+        created=int(time.time()),
+    )
+    reply = dict(role="assistant", content=message)
+    if not stream:
+        choice = dict(index=0, message=reply, finish_reason="stop")
+        return web.json_response(
+            dict(base, object="chat.completion", choices=[choice])
+        )
+    events = []
+    for delta, finish in ((reply, None), ({}, "stop")):
+        choice = dict(index=0, delta=delta, finish_reason=finish)
+        chunk = dict(base, object="chat.completion.chunk", choices=[choice])
+        events.append("data: " + json.dumps(chunk) + "\n\n")
+    return web.Response(
+        text="".join(events) + "data: [DONE]\n\n",
+        content_type="text/event-stream",
     )
 
 
@@ -500,21 +562,20 @@ class BotGateway:
             self.endpoint
         ).hostname in {"localhost", "127.0.0.1", "::1"}
         fitted = None
-        if path == "/v1/chat/completions" and local_qwen:
+        if path == "/v1/chat/completions":
             try:
                 payload = json.loads(body)
             except (UnicodeError, ValueError) as error:
                 raise web.HTTPBadRequest(
                     text="Invalid inference JSON"
                 ) from error
-            if isinstance(payload, dict):
+            if isinstance(payload, dict) and (
+                refusal := refused_work_access(payload)
+            ):
+                return access_reply(self.model, refusal, payload.get("stream"))
+            if local_qwen and isinstance(payload, dict):
                 fitted = reply_budget(payload, self.maximum)
-                if payload.get("tools") and (
-                    refused_work_access(payload)
-                    or repeated_browser_read(payload)
-                ):
-                    # Keep the observations but remove all tools until the
-                    # next turn. A denial cannot turn into a substitute action.
+                if payload.get("tools") and repeated_browser_read(payload):
                     payload.pop("tools")
                     payload.pop("tool_choice", None)
                 if payload.get("tools"):

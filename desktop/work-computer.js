@@ -1,5 +1,17 @@
 // Ordinary Work conversations use the same native executor and app grants as PTC.
 export function registerWorkComputer(ctx, native) {
+  const methods = [
+    'getCapabilities',
+    'findApps',
+    'getApp',
+    'listWindows',
+    'getState',
+    'invoke',
+    'setValue',
+    'typeText',
+    'pressKey',
+    'screenshot',
+  ];
   ctx.tools.register(
     {
       name: 'computer_use',
@@ -10,18 +22,7 @@ export function registerWorkComputer(ctx, native) {
         properties: {
           method: {
             type: 'string',
-            enum: [
-              'getCapabilities',
-              'findApps',
-              'getApp',
-              'listWindows',
-              'getState',
-              'invoke',
-              'setValue',
-              'typeText',
-              'pressKey',
-              'screenshot',
-            ],
+            enum: methods,
           },
           params: {
             type: 'object',
@@ -34,6 +35,8 @@ export function registerWorkComputer(ctx, native) {
       },
       output: native.output,
       async execute(request, execution) {
+        if (!methods.includes(request.method))
+          throw new Error('This action is unavailable to a Work task.');
         if (request.method === 'getState') {
           request = {
             ...request,
@@ -47,7 +50,7 @@ export function registerWorkComputer(ctx, native) {
             permissions: result.permissions,
             nextStep: result.permissions?.accessibility
               ? 'Select the requested Mac app with getApp.'
-              : 'Open Work → Plugins → Computer use. Request Accessibility, then enable DSH Computer Use in System Settings.',
+              : 'Open Work permissions and request Accessibility for EvonWork Computer Use.',
           };
         }
         return result;

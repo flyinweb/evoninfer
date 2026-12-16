@@ -75,7 +75,25 @@ def local_form(requests=None):
             thread.join()
 
 
-def browser_dialog(agent, *, ordinary=True, timeout_s=120, preset=None):
+def verify_default_sites(page):
+    """Check the fresh profile before opting into the approval and refusal tests."""
+    toggle = page.get_by_role("button", name="Model activity", exact=True)
+    toggle.click()
+    page.get_by_role("button", name="Work permissions", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Work permissions")
+    expect(dialog.get_by_role("button", name="All websites")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    ask = dialog.get_by_role("button", name="Ask first")
+    ask.click()
+    expect(ask).to_have_attribute("aria-pressed", "true")
+    dialog.get_by_role("button", name="Close dialog").click()
+    toggle.click()
+
+
+def browser_dialog(
+    agent, *, ordinary=True, timeout_s=120, preset=None, page=None
+):
     """Ask local Qwen to submit a form, review the exact origin and grade its reply."""
     chooser = agent.get_by_title("Choose the agent preset for your new task")
     if not ordinary:
@@ -83,6 +101,8 @@ def browser_dialog(agent, *, ordinary=True, timeout_s=120, preset=None):
         agent.get_by_text("Browser", exact=True).last.click()
     preset = preset or ("Workspace essentials" if ordinary else "Browser")
     expect(chooser).to_have_text(preset)
+    if page is not None:
+        verify_default_sites(page)
     requests = []
     with local_form(requests) as (url, marker, submissions):
         editor = agent.locator("[contenteditable=true]").first
@@ -117,6 +137,11 @@ def browser_dialog(agent, *, ordinary=True, timeout_s=120, preset=None):
             )
         return {
             "preset": preset,
+            **(
+                {"default_site_policy": "all", "tested_site_policy": "ask"}
+                if page is not None
+                else {}
+            ),
             "origin_approved": True,
             "requests_before_approval": 0,
             "form_submissions": 1,
@@ -187,6 +212,14 @@ def check_revocation(page, agent, home, harness, *, timeout_s=150):
         )
         if len(requests) != before:
             raise ValueError("The browser contacted the revoked website.")
+        answer = agent.locator(
+            '[data-chat-turn="2"][data-chat-flow-kind="assistant-step"]'
+        )
+        expect(
+            answer.get_by_role("button", name="Review website")
+        ).to_be_visible()
+        if any("<tool_call>" in text for text in answer.all_inner_texts()):
+            raise ValueError("A declined website leaked model tool syntax.")
         calls = [
             event
             for kind, event in native_events(home, harness)
@@ -362,8 +395,8 @@ def native_panel(agent, *, ordinary=True):
 
 
 def native_permissions(harness):
-    """Query the upstream signed helper without requesting or changing OS access."""
-    helper = signed_helper(harness / "node/node_modules")
+    """Verify the helper's signing team and query it without changing access."""
+    helper = signed_helper(harness / "node/node_modules", distribution=True)
     info = plistlib.loads((helper / "Contents/Info.plist").read_bytes())
     binary = helper / "Contents/MacOS" / info["CFBundleExecutable"]
     methods = ("getCapabilities", "permissionStatus")
@@ -394,7 +427,7 @@ def native_permissions(harness):
         )
     return {
         "identifier": info["CFBundleIdentifier"],
-        "original_signature_verified": True,
+        "signing_team_verified": True,
         "accessibility_granted": status["accessibility"],
         "screen_recording_granted": status["screenRecording"],
     }
