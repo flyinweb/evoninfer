@@ -408,6 +408,10 @@
                   >Model setup<small>Hardware, weights and cache</small></span
                 ></a
               >
+              <a id="tab-selfcheck" href="#workspace-selfcheck" data-tab
+                ><svg class="icon"><use href="#i-trace" /></svg>
+                <span>Self-check<small>Live tests and local reports</small></span></a
+              >
               <a id="tab-sharing" href="#workspace-sharing" data-tab
                 ><svg class="icon"><use href="#i-stack" /></svg
                 ><span>Shared server<small>Connections and usage by key</small></span></a
@@ -482,8 +486,7 @@
                   <span class="figure-kind">EvonInfer setup</span>
                   <h3>Choose what goes on your machine.</h3>
                   <p>
-                    See installed memory, the engine limit and what remains for
-                    macOS before downloading. For a Mac with 16 GB total, the
+                    Setup flags an occupied port so you can test the running engine without starting a second copy. For a Mac with 16 GB total, the
                     disk-backed Qwen profile uses a 12 GiB engine limit and
                     19.81 GiB of weight files on your SSD.
                     <a href="#mac-matrix">Compare Mac profiles and tool accuracy.</a>
@@ -495,6 +498,20 @@
                   href="https://github.com/flyinweb/evoninfer/blob/main/docs/model-setup.md"
                   >Setup guide</a
                 >
+              </figcaption>
+            </figure>
+            <figure id="workspace-selfcheck" data-panel>
+              <a class="capture" href="/assets/releases/{{ tag }}/selfcheck.png" data-expand>
+                <img src="/assets/releases/{{ tag }}/selfcheck.png" width="1440" height="950" alt="Self-check shows a verified live stream, a fresh agent tool result and skipped file checks." loading="lazy" />
+                <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
+              </a>
+              <figcaption>
+                <div>
+                  <span class="figure-kind">Server diagnostics</span>
+                  <h3>Can this Mac answer and use tools?</h3>
+                  <p>Run a live check against the current engine. See which checks passed, which were skipped and what to do next. The last ten reports stay on your Mac. Preview a JSON export before you share it.</p>
+                </div>
+                <a class="text-link" href="/blog/releases/{{ tag }}/">Read a report</a>
               </figcaption>
             </figure>
             <figure id="workspace-sharing" data-panel>
@@ -520,13 +537,13 @@
               <figcaption>
                 <span class="figure-kind">Browser use</span>
                 <h3>Fill a form and bring back the receipt.</h3>
-                <p>Approve a site once or save it in Work permissions. EvonBot uses a private browser with its own sign-ins. Both Work presets returned a unique receipt after one submission each.</p>
+                <p>New profiles allow all websites in a private browser with separate sign-ins. Choose Ask first in Work permissions to review each site, or turn off Browser use to stay offline.</p>
               </figcaption>
               <a class="capture" href="/assets/releases/{{ tag }}/browser.png" data-expand>
                 <img src="/assets/releases/{{ tag }}/browser.png" width="1440" height="950" alt="EvonBot returns the one-time receipt from a local test form after approval in Work." loading="lazy" />
                 <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
               </a>
-              <p class="tools-result"><strong>0 requests</strong> reached the test sites before approval or after we removed access and declined the next visit.</p>
+              <p class="tools-result"><strong>0 requests</strong> reached the test sites in Ask first before approval or after we removed access and declined the next visit.</p>
             </figure>
             <figure id="computer-use">
               <figcaption>

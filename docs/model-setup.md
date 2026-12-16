@@ -1,10 +1,10 @@
 # Set up Qwen4 on a Mac
 
-[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in the source build.
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.6.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
-On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The 0.5.0 CPU reader maps them from disk. The [source-build hardware matrix](performance/mac-hardware-matrix.md) adds Metal with a bounded Splash row cache on compatible Macs and describes the 32, 64 and 96 GB paths. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
+On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The [hardware matrix](performance/mac-hardware-matrix.md) describes Metal with a bounded Splash row cache on compatible Macs, CPU fallback and the 32, 64 and 96 GB profiles. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
@@ -18,7 +18,7 @@ On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF 
 
 The native worker can serve the pinned MLX Q4 target. DFlash2 is optional. Choose a workload preset or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
 
-Automatic selects the bundled disk-backed CPU reader for IQ1_S and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
+Automatic considers supported Metal and CPU readers for IQ1_S and IQ2_XXS and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
 
 ## Review storage and memory
 

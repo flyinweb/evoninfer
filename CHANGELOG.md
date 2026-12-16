@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.6.0 · 2026-12-16
+
+- Run preflight and live checks in Server, review ten recent reports and preview a JSON export.
+- Compare Qwen4-35B-A3B profiles for your chip and memory. Calibrate candidates with local tasks before applying changes.
+- New Work browser profiles allow all websites. Switch to Ask first for per-site approval or turn off Browser use to stay offline.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.6.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.6.0)
+
 ## v0.5.0 · 2026-12-15
 
 - Browse websites and check Mac app access in Standard or Workspace essentials. Manage saved websites and inspect Mac permissions from Work.

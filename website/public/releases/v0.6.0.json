@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "protocol": "mac-usability-v1",
+  "tag": "v0.6.0",
+  "source": "434ea7843b156f7d4ce5d31cfe430907a7d50361",
+  "image": "EvonWork-0.6.0-arm64.dmg",
+  "bytes": 256497018,
+  "sha256": "156be1af3325625f84e4fb1acbe38f68bc29691a8448d1b7a9280e7f47b4de07",
+  "worker_sha256": "e3005d3a1b5ef46fe7a5657e4cfd8516a64ce7322a8fdcc0af65f18617ae69d5",
+  "kernel_source_sha256": "9a3374795d3b3e7aad9bf592eed5208b9de722cee7140bcabbb55389133f2b99",
+  "started_at": "2026-12-16T21:11:49+00:00",
+  "completed_at": "2026-12-16T21:13:43+00:00",
+  "checks": {
+    "offline_workspace": true,
+    "model_listed": true,
+    "streamed_answer": "42",
+    "tool_requests": 2,
+    "tool_receipt_verified": true
+  },
+  "performance_reference": {
+    "tag": "v0.2.0",
+    "source": "403a14c8eed6f6e3162b5ba814f5c4b6ad9ab42c",
+    "kernel_source_sha256": "d7cd325f049402bb018bcb6d7964593530ba0385ac2c2ca01d16fc285226e70a",
+    "case_ledger_sha256": "c531e71f3088e1b4758c8b61fc41709119715d9e4b00b66217a951e35642b71a",
+    "recurrent_ledger_sha256": "7de99ede21976bae1db2a43cbed289891d44ddc4f0b770c4463ba2417f0c24f2"
+  },
+  "background_service": {
+    "launcher_exit_answer": "42",
+    "recovered_answer": "42",
+    "runtime_before": "5591838df69d4892a0d3776f10797082",
+    "runtime_after": "84acdeba1f214fe39873652e2307b07b",
+    "managed_pid_changed": true,
+    "manual_stop_survived_throttle": true,
+    "agent_profile": "throughput"
+  },
+  "paged_model": {
+    "measured_at": "2026-12-16T21:13:33.565740+00:00",
+    "host": {
+      "chip": "Apple M2 Max",
+      "os": "macOS 26.6.2",
+      "arch": "arm64",
+      "cpu_cores": 12,
+      "gpu_cores": 38,
+      "ram_bytes": 103079215104
+    },
+    "model_identifier": "Mac14,5",
+    "os_build": "25G83",
+    "virtual_mac": false,
+    "physical_16gb": false,
+    "model_revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+    "files": [
+      {
+        "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+        "size": 9752076384,
+        "digest": "sha256:4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+      },
+      {
+        "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+        "size": 11520258240,
+        "digest": "sha256:419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "variant": "GGUF UD-IQ1_S",
+    "reader": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+    "context": 16384,
+    "slots": 1,
+    "budget_bytes": 12884901888,
+    "system_before": {
+      "sampled_at": 1797455614602,
+      "pressure": "Normal",
+      "swap_used_bytes": 4727829954,
+      "compressed_bytes": 5009195008,
+      "wired_bytes": 4589256704
+    },
+    "result": {
+      "runtime_id": "0829c1e6c8e14a25b8f68a93c52e74fb",
+      "text": "42",
+      "ttft_ms": 5669,
+      "agent": "Verified tool, status and receipt",
+      "tool_requests": 2,
+      "peak_bytes": 10708041728,
+      "worker_pid": 8103,
+      "profile": {
+        "port": 65256,
+        "context": 16384,
+        "max_tokens": 4096,
+        "slots": 1,
+        "effort": "low",
+        "hot_mib": 0,
+        "disk_mib": 12288,
+        "prefix_first_tokens": 2048,
+        "metal_limit_mib": 0,
+        "total_mib": 12288,
+        "idle_seconds": 900,
+        "dflash": false,
+        "agent_profile": "default",
+        "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+        "disk_backed": true,
+        "gguf_variant": "GGUF UD-IQ1_S",
+        "ple_cache_mib": 64,
+        "prompt_microbatch": 512
+      },
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "archive_hits": null
+    },
+    "memory": {
+      "limit_bytes": 12884901888,
+      "accounted_bytes": 10708041728,
+      "peak_bytes": 10708041728,
+      "peak_resident_bytes": 10708041728,
+      "peak_footprint_bytes": 896705368,
+      "blocked": false,
+      "last_unload": null,
+      "idle_seconds": 900
+    },
+    "system_after": {
+      "sampled_at": 1797455622119,
+      "pressure": "Normal",
+      "swap_used_bytes": 4727829954,
+      "compressed_bytes": 5002674176,
+      "wired_bytes": 15246311424
+    },
+    "passed": true,
+    "reader_sha256": "b6a999b660fd266e52858b06d2201acfd1410b87c48a761c5e5fa7340a27a591"
+  }
+}

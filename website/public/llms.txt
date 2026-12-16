@@ -36,6 +36,7 @@
 
 ## Release deep dives
 
+- [EvonWork 0.6.0 helps you check Qwen on your Mac](https://evonwork.vercel.app/blog/releases/v0.6.0/). A model can load successfully and still fail the first tool call. EvonWork now tests a complete answer and a fresh tool result on the running engine. You can inspect the results, compare local settings and decide what leaves your Mac.
 - [EvonWork 0.5.0 brings browser tasks and Mac permissions into Work](https://evonwork.vercel.app/blog/releases/v0.5.0/). Ask EvonBot to fill out a form without leaving your conversation. See which sites it can revisit and which Mac permissions it needs. EvonInfer adds live token traces, parallel verification for draft tokens and a disk-backed Qwen option for Macs with 16 GB of memory.
 - [EvonWork 0.3.1 fits a local agent into an 8K context window](https://evonwork.vercel.app/blog/releases/v0.3.1/). Work can answer a question and read a workspace file on an 8,192-token Qwen server, including a Mac running the Q4 target alone. Larger Macs gain more room for a conversation with the full tool catalog.
 - [EvonWork 0.4.0 gives local Qwen a browser and Mac app controls](https://evonwork.vercel.app/blog/releases/v0.4.0/). Ask EvonBot to fill a web form with the bundled headless Lightpanda browser or use an approved Mac app. Both adapters run on the Mac hosting Work. The Browser preset fits an 8,192-token Qwen task.

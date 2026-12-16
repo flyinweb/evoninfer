@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B on Apple silicon
 
-**Source profiles · 16 December 2026.** The table describes one local Work conversation with an automatic engine limit. It applies to the source reader and worker identified in the [quality](experiments/mac-matrix-quality/review.json) and [tool](experiments/mac-matrix-tools/review.json) studies. EvonWork 0.5.0 predates this matrix. The signed installer has its own [qualification](../../website/public/releases/v0.5.0.json).
+**Source profiles · 16 December 2026.** The table describes one local Work conversation with an automatic engine limit. It applies to the source reader and worker identified in the [quality](experiments/mac-matrix-quality/review.json) and [tool](experiments/mac-matrix-tools/review.json) studies. EvonWork 0.6.0 includes the profile selector. The signed installer has its own [qualification](../../website/public/releases/v0.6.0.json).
 
 ## Decide on this Mac
 

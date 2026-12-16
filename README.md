@@ -5,13 +5,15 @@
 EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for conversations, tools and files. **Server** runs EvonInfer for local Qwen inference, shared API access, evaluations and request traces. Both workspaces are also available in the browser.
 
 <!-- current Mac release -->
-## EvonWork 0.5.0 for Mac
+## EvonWork 0.6.0 for Mac
 
-[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.5.0/EvonWork-0.5.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.5.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
+[Download the signed and notarized arm64 DMG](https://github.com/flyinweb/evoninfer/releases/download/v0.6.0/EvonWork-0.6.0-arm64.dmg) · [Release notes and requirements](https://evonwork.vercel.app/blog/releases/v0.6.0/) · [Changelog](https://evonwork.vercel.app/changelog/)
 
-Ask EvonBot to fill in a web form or report its Mac permissions in an ordinary Work conversation. The private browser has its own session. External sites receive the requests you approve. **Work permissions → Websites** lets you add and remove individual origins. **Plugins → Computer use** shows app approvals and the macOS permissions needed for interaction and screenshots. The private browser requires macOS 15.8.3 or later. [Work and permissions](https://evonwork.vercel.app/blog/releases/v0.5.0/)
+Open **Server → Diagnostics → Self-check** to review your Mac, run a preflight or verify streaming and agent tools on the current engine. Inspect the last ten reports and preview a local JSON export. A live check leaves file integrity marked as skipped. [Understand the checks and calibrate a profile](docs/adaptive-inference.md)
 
-For an Apple silicon Mac with **16 GB total unified memory**, choose **Server → Model setup → Prepare and start**. Setup recommends **GGUF UD-IQ1_S** and shows its **19.81 GiB of SSD storage**, **12 GiB engine limit** and **4 GiB for macOS and other apps**. The disk-backed CPU reader serves the same Qwen4-35B-A3B with one conversation and up to 16,384 tokens. An earlier candidate (build 11) ran in a six-vCPU macOS guest with 16 GiB total. Work answered a greeting in 138 seconds and read a workspace file in 271 seconds while Chromium reported offline. [Setup screenshot](website/public/assets/releases/v0.5.0/setup-16gb.png) · [Model calls and whole-system memory samples](website/public/assets/releases/v0.5.0/macos-16gb.json)
+![Self-check showing live results and checks outside the scope of a running endpoint](website/public/assets/releases/v0.6.0/selfcheck.png)
+
+**Model setup** recommends a Qwen4-35B-A3B profile using the detected chip, installed memory and available readers. On a Mac with **16 GB total**, the IQ1_S profile allows **12 GiB for the engine**, leaves **4 GiB for macOS and other apps**, and needs **19.81 GiB of weight files on SSD**. The [installer check](website/public/releases/v0.6.0.json) uses this cap on a 96 GiB M2 Max. Physical 16 GB performance remains unverified. [Compare profiles](https://evonwork.vercel.app/#mac-matrix)
 
 Click the server icon in the macOS menu bar to start or stop local inference, check active requests and see today's usage by key (UTC). To keep serving after quitting the client, enable **Server → Settings → Engine → Run Server in the background**, save and start the engine.
 
@@ -19,24 +21,24 @@ Choose **Agent throughput** in Model setup with Q4 and DFlash2 to verify draft p
 
 | Browser use · approved form | Computer use · permission guidance |
 | --- | --- |
-| ![EvonBot returns a unique form receipt](website/public/assets/releases/v0.5.0/browser.png) | ![Computer use shows Mac access controls](website/public/assets/releases/v0.5.0/computer-use.png) |
+| ![EvonBot returns a unique form receipt](website/public/assets/releases/v0.6.0/browser.png) | ![Computer use shows Mac access controls](website/public/assets/releases/v0.6.0/computer-use.png) |
 
-We tested 8K Workspace essentials and 64K Standard separately. Each session submitted the test form once and returned the correct receipt. The sites saw zero requests before approval or after revocation and refusal. A locked Mac refused the Calculator request before app approval. The [signed Work checks](website/public/assets/releases/v0.5.0/capture.json) cover Mac permission guidance and refusal only.
+We tested 8K Workspace essentials and 64K Standard separately. Each session submitted the test form once and returned the correct receipt. With **Ask first** enabled, the sites saw zero requests before approval or after revocation and refusal. A locked Mac refused the Calculator request before app approval. The [signed Work checks](website/public/assets/releases/v0.6.0/capture.json) cover Mac permission guidance and refusal only.
 
-![Work showing a completed EvonBot file read](website/public/assets/releases/v0.5.0/work.png)
+![Work showing a completed EvonBot file read](website/public/assets/releases/v0.6.0/work.png)
 
 | Server controls after an engine restart | Usage by API key |
 | --- | --- |
-| ![Server overview and restart control](website/public/assets/releases/v0.5.0/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.5.0/usage.png) |
+| ![Server overview and restart control](website/public/assets/releases/v0.6.0/server.png) | ![Requests and tokens for two application keys](website/public/assets/releases/v0.6.0/usage.png) |
 
-These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.5.0/setup.png) and [Settings](website/public/assets/releases/v0.5.0/settings.png) show the signed Mac layout at 1280 CSS pixels. See a [completed browser form](website/public/assets/releases/v0.5.0/browser.png) and the [native Mac permissions](website/public/assets/releases/v0.5.0/computer-use.png). [Signed gallery and checks](website/public/assets/releases/v0.5.0/capture.json)
+These captures come from the WebKit console bundled in the signed disk image. [Model setup](website/public/assets/releases/v0.6.0/setup.png) and [Settings](website/public/assets/releases/v0.6.0/settings.png) show the signed Mac layout at 1280 CSS pixels. See a [completed browser form](website/public/assets/releases/v0.6.0/browser.png) and the [native Mac permissions](website/public/assets/releases/v0.6.0/computer-use.png). [Signed gallery and checks](website/public/assets/releases/v0.6.0/capture.json)
 <!-- end current Mac release -->
 
 ## Quick start
 
-**Building from source?** New profiles use **All websites** in the private Work browser.
+New profiles use **All websites** in the private Work browser.
 Choose **Work permissions → Ask first** to approve individual sites. Existing site
-rules stay in effect. The signed 0.5.0 download above still asks by site.
+rules stay in effect. Websites receive requests. Disable Browser use for offline tasks.
 See [Work permissions](docs/operator-guide.md#work-in-evonbot) for Mac access and signed-in tabs.
 
 Download the signed installer from the [Mac download page](https://evonwork.vercel.app/#start) for Apple silicon on macOS 15 or later. Open it and drag **EvonWork** into Applications. The app includes EvonBot, EvonInfer and their runtimes. Model setup can download the selected weights or reuse a local copy.

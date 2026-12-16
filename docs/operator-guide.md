@@ -4,7 +4,7 @@
 
 Open **Server → Model setup** and review the detected Mac, the engine limit and the amount left for macOS. On Apple silicon with the bundled disk-backed reader, choose **GGUF UD-IQ1_S**, **Prepare and start**, **Automatic**, and one conversation. An engine budget of zero uses the hardware default. On a 16 GB Mac that is **12 GiB for the engine and 4 GiB for macOS and other applications**. The profile supports up to 16,384 context tokens.
 
-The two pinned weight files use **19.81 GiB of storage**. The CPU maps the quantized weights and loads rows of the large per-layer tables on demand from the local SSD. This profile uses target-only decoding. The wizard verifies a complete streamed answer and a fresh graded tool result before marking the engine ready. Precision and SSD speed affect results on larger tasks. The memory limit covers both the API and worker, including resident mapped pages.
+The two pinned weight files use **19.81 GiB of storage**. On compatible GPUs, the Metal reader uses a bounded Splash cache to fetch embedding rows from SSD. The CPU fallback maps the quantized files and loads rows on demand. This profile uses target-only decoding. The wizard verifies a complete streamed answer and a fresh graded tool result before marking the engine ready. Precision and SSD speed affect results on larger tasks. The memory limit covers both the API and worker, including resident mapped pages.
 
 The complete Mac installer requires Apple silicon and macOS 15 or later. The standalone CPU reader runs from macOS 13.3. Computer use requires macOS 14.0 or later. The private Lightpanda browser requires macOS 15.8.3 or later. Each supported plugin appears in ordinary Work conversations.
 

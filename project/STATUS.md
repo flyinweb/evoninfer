@@ -1,6 +1,6 @@
 # Requirements, issues and delivery board
 
-EvonWork 0.5.0 · [Signed Mac qualification](../website/public/releases/v0.5.0.json) and [release checks](release.md). The evidence index in the [technical report](../docs/technical-report.md) is the source for measured results. These issue IDs are local to the repository and can be carried into a public tracker.
+EvonWork 0.6.0 · [Signed Mac qualification](../website/public/releases/v0.6.0.json) and [release checks](release.md). The evidence index in the [technical report](../docs/technical-report.md) is the source for measured results. These issue IDs are local to the repository and can be carried into a public tracker.
 
 | ID | Requirement and milestone | Acceptance evidence | State |
 | --- | --- | --- | --- |
@@ -29,11 +29,16 @@ EvonWork 0.5.0 · [Signed Mac qualification](../website/public/releases/v0.5.0.j
 | EVO-033 | Work · Browser use and Computer use | Verify the form receipt, site revocation and an identified refusal in a regular Work session. [Signed Work results](../website/public/assets/releases/v0.5.0/capture.json) | 8K Workspace essentials and 64K Standard passed the same grant and revocation checks. Both stopped after one refusal on the locked Mac. Authorized input and capture remain untested. |
 | EVO-034 | Runtime · First file edit | Require exact streamed answers and draft sources for two edits, plus a target-only lookup. [Signed routing record](../website/public/assets/releases/v0.5.0/edit-routing.json) | Optional Agent throughput profile. Installer speed comparisons remain separate. |
 | EVO-035 | Setup · Disk-backed IQ1_S | Qualify the engine under a 12 GiB cap and keep the actual host visible. [Small Mac evidence](../docs/model-setup.md) | Tested on a capped M2 Max. Physical 16 GB qualification is open. |
-| EVO-036 | Work · Website access | Open two local origins and follow a redirect without prompts. In Ask first, reject access with zero site requests. Exercise [browser tools](../scripts/check_work_browser.mjs) and [WebKit controls](../tests/test_setup_browser.py). | Local checks passed. Signed capture pending. |
+| EVO-036 | Work · Website access | Open two local origins and follow a redirect without prompts. In Ask first, reject access with zero site requests. Exercise [browser tools](../scripts/check_work_browser.mjs) and [WebKit controls](../tests/test_setup_browser.py). | Both browser policies verified in the signed Work checks. |
 | EVO-037 | Work · Mac permissions | The same helper probes, requests and uses permissions. Querying status never requests access. Verify refusal, retry guidance and focus refresh. [Host tests](../tests/test_low_memory_work.py) | Status and simulated refusal checked. End-user approval remains untested. |
-| EVO-038 | Client · Artwork and build identity | [Generate](../scripts/build_mac_icons.sh) the icons together. Show the bundle build in Settings. Match the signed gallery and edit checks to the same build. | Local build. Distribution pending. |
-| EVO-039 | Website · Installer evidence | Bind each file edit and lookup to the signed image. Keep developer timings separate from public throughput and show the actual verification date. [Site tests](../tests/test_site_evidence.py) | Local render. Production update pending. |
+| EVO-038 | Client · Artwork and build identity | [Generate](../scripts/build_mac_icons.sh) the icons together. Show the bundle build in Settings. Match the signed gallery and edit checks to the same build. | Build 18 identified by the signed Settings and first-edit checks. |
+| EVO-039 | Website · Installer evidence | Bind each file edit and lookup to the signed image. Keep developer timings separate from public throughput and show the actual verification date. [Site tests](../tests/test_site_evidence.py) | The release links the three signed cases to the build and image digest. |
 | EVO-040 | Setup · Preserve the selected agent profile | Exercise the [wizard](../tests/test_setup_browser.py) and verify the [managed worker arguments](../tests/test_setup.py) for target-only, standard DFlash2 and Agent throughput. | Local launch tests passed. These checks do not measure inference speed. |
+| EVO-041 | Local profile selection and self-check | [Guide](../docs/adaptive-inference.md) · [Signed live check and export](../website/public/assets/releases/v0.6.0/capture.json) | Verify streaming, fresh tool receipt, report history and export on the shipped client |
+
+## What shipped in 0.6.0
+
+The [installer ledger](../website/public/releases/v0.6.0.json) covers a normal launch, stream, fresh tool result, service recovery and a second run with IQ1_S on Metal. The [signed gallery](../website/public/assets/releases/v0.6.0/capture.json) records the live self-check and export, two Work profiles, both browser policies and Mac permission refusal. The [first-edit checks](../website/public/assets/releases/v0.6.0/edit-routing.json) compare exact answers and token sources. The [hardware table](../docs/performance/mac-hardware-matrix.md) retains the separate source studies and gaps in physical-device coverage.
 
 ## What shipped in 0.5.0
 

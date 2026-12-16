@@ -1,6 +1,6 @@
 # Local inference selection and self-checks
 
-These controls are in the source build. The published 0.5.0 installer predates them.
+Available in EvonWork 0.6.0 for Apple silicon. [Signed self-check and export verification](../website/public/assets/releases/v0.6.0/capture.json)
 
 ## Check this Mac
 
