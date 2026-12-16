@@ -1,0 +1,28 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-agent-prefix-v1",
+  "baseline": "The shipped IQ1_S reader configuration, one CPU slot with lazy mmap and disabled prompt reuse. Rebuild from cba2fce settings in the same source harness. Use the same pinned b13104 reader for every arm.",
+  "change": "Prefix keeps two bounded recurrent checkpoints spaced at 512 tokens and allows exact prefix reuse within one application, user and conversation. Hybrid also places dense layers on Metal while keeping MoE on CPU. Neither enables a second RAM cache.",
+  "hypothesis": "Repeating an agent tool catalog dominates CPU time. Reusing exact prefix tokens should cut time spent replaying the CI conversation, without carrying state across application keys. Hybrid placement may reduce cold prefill but can cost unified memory.",
+  "metric": "Sum backend wall time from prompt preparation through final streamed output for lookup, receipt and follow-up. Record each turn's token counts, cache reuse, first emitted text, output hash, exact tool call, receipt and isolated-key verdict. Track sampled combined resident and footprint peaks, swap and pressure. Report setup and isolation separately.",
+  "controls": "Local pinned Qwen4-35B-A3B UD-IQ1_S shards verified by SHA-256 in driver. Host M2 Max 96 GiB with a 12 GiB engine cap. One slot, context 16384, greedy reasoning off, no draft, exact 36-line synthetic repository instructions. One fresh process per arm. Grade the warmup, two deterministic CI tickets and a repeated transcript on a second key. Order control, prefix, hybrid for Q-104 and reverse for Q-209. No other inference process allowed. Record every failure. Disk cache is shared across arms.",
+  "decision_rule": "Require all graded steps and the isolation replay to pass on both tickets, no blocked worker, each measured peak at or below 12 GiB, positive reuse on each job, pooled job time at least 15% below control and no slower job. Retain CPU if hybrid cannot also beat prefix by 10% or lacks reliable memory evidence. This is a source diagnostic and does not establish 16 GiB physical hardware performance or authorize a public record.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/llama/llama-server",
+    "server": ".build/llama/libllama-server-impl.dylib",
+    "runtime": ".build/llama/libllama.1.1.1.dylib",
+    "cpu": ".build/llama/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/llama/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}"
+  ]
+}

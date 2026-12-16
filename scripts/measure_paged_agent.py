@@ -1,0 +1,270 @@
+"""Measure the disk-backed Qwen worker with a fixed multi-step tool conversation."""
+
+import argparse
+import hashlib
+import json
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+from evoninfer import config, hardware, memory, model_files, paged_model
+from evoninfer.client import calls, tool_result, tools_for
+from evoninfer.engine import gguf
+from evoninfer.engine.host import close_backend
+from evoninfer.instance import model_lease
+
+GIB = 1 << 30
+TOOLS = tools_for(
+    [
+        {
+            "name": "read_ci_run",
+            "description": "Get CI state and receipt for the exact run ID.",
+            "parameters": {
+                "type": "object",
+                "properties": {"ticket": {"type": "string"}},
+                "required": ["ticket"],
+            },
+        }
+    ]
+)
+SYSTEM = (
+    gguf.DEFAULT_SYSTEM
+    + "\nThe following archived project notes are background only.\n"
+    + "\n".join(
+        f"Module {i} contains the offline parser and its unit tests."
+        for i in range(36)
+    )
+)
+COMMAND = gguf.worker_command
+
+
+def sha(data):
+    """Fingerprint a model input or a normalized answer."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def command(arm, *args):
+    """Change only checkpoint capacity and the declared placement options."""
+    argv = COMMAND(*args)
+    if arm == "control":
+        i = argv.index("--ctx-checkpoints")
+        del argv[i : i + 4]
+    elif arm == "hybrid":
+        argv[argv.index("--device") + 1] = "MTL0"
+        argv[argv.index("--n-gpu-layers") + 1] = "999"
+    return argv
+
+
+def trial(backend, row, arm, seed):
+    """Run a scoped three-turn job and an isolated-key replay."""
+
+    def turn(label, messages, tools=None, identity="A", cap=96):
+        payload = dict(
+            model=config.MODEL,
+            messages=messages,
+            user="demo",
+            max_tokens=cap,
+            temperature=0,
+            reasoning_effort="off",
+            stream=True,
+        )
+        if tools:
+            payload["tools"] = tools
+        events = []
+        case = dict(
+            step=label,
+            key=identity,
+            input_sha256=sha(json.dumps(payload, sort_keys=True).encode()),
+        )
+        row["calls"].append(case)
+
+        def emit(field, text):
+            events.append((field, text, time.monotonic()))
+
+        start = time.monotonic()
+        try:
+            backend.guard.check()
+            plan = backend.prepare_scoped(payload, identity)
+            if arm == "control":
+                plan = plan[0], None, None
+            result = backend.execute(backend.stream_plan(plan, emit))
+        finally:
+            case["seconds"] = round(time.monotonic() - start, 5)
+            backend.guard.sample()
+        msg = result["choices"][0]["message"]
+        usage = result["usage"]
+        text = "".join(t for f, t, _ in events if f == "content")
+        case.update(
+            ttft=round(events[0][2] - start, 5) if events else None,
+            input_tokens=usage.get("prompt_tokens"),
+            output_tokens=usage.get("completion_tokens"),
+            cached=usage.get("prompt_tokens_details", {}).get(
+                "cached_tokens", 0
+            ),
+            answer_sha256=sha(
+                json.dumps(
+                    [text, [(name, args) for _, name, args in calls(msg)]],
+                    sort_keys=True,
+                ).encode()
+            ),
+            stream_exact=text == (msg.get("content") or ""),
+            finish=result["choices"][0]["finish_reason"],
+            **result["nanoattention"],
+        )
+        if not case["stream_exact"]:
+            raise ValueError("Incomplete stream")
+        print(
+            arm,
+            seed,
+            label,
+            case["seconds"],
+            case["cached"],
+            case["finish"],
+            flush=True,
+        )
+        return msg
+
+    warm = turn(
+        "warmup",
+        [dict(role="user", content="Reply only with the digits 42.")],
+        cap=32,
+    )
+    row["warmup_ok"] = warm.get("content", "").strip() == "42"
+    ticket = f"Q-{seed}"
+    prompt = f'Read CI run {ticket} and report its status and receipt. Use read_ci_run. After the tool returns, reply only with JSON containing "status" and "receipt".'
+    messages = [
+        dict(role="system", content=SYSTEM),
+        dict(role="user", content=prompt),
+    ]
+    first = turn("lookup", messages, TOOLS)
+    batch = calls(first)
+    if len(batch) != 1 or batch[0][1:] != ("read_ci_run", {"ticket": ticket}):
+        raise ValueError("Wrong tool or arguments")
+    expected = {"status": "passed", "receipt": sha(ticket.encode())[:10]}
+    messages.extend(
+        [first, tool_result(batch[0][0], batch[0][1], json.dumps(expected))]
+    )
+    answer = turn("receipt", messages, TOOLS)
+    row["receipt_ok"] = (
+        not answer.get("tool_calls")
+        and json.loads(answer["content"]) == expected
+    )
+    messages.extend(
+        [
+            answer,
+            dict(
+                role="user",
+                content="Repeat only the receipt code, no other text.",
+            ),
+        ]
+    )
+    text = turn("followup", messages, TOOLS)
+    row["followup_ok"] = text["content"].strip() == expected[
+        "receipt"
+    ] and not text.get("tool_calls")
+    check = turn("other_key", messages, TOOLS, identity="B")
+    row["isolated"] = (
+        row["calls"][-1]["cached"] == 0
+        and check["content"].strip() == expected["receipt"]
+        and not check.get("tool_calls")
+    )
+    row["job_seconds"] = round(sum(c["seconds"] for c in row["calls"][1:4]), 5)
+    row["passed"] = all(
+        row[k] for k in ("warmup_ok", "receipt_ok", "followup_ok", "isolated")
+    )
+
+
+def main():
+    """Verify the shards and preserve every completed or failed arm."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--variant", default=paged_model.VARIANT)
+    parser.add_argument("--limit", type=int, default=12)
+    parser.add_argument("--arms", default="control,prefix,hybrid")
+    args = parser.parse_args()
+    arms = args.arms.split(",")
+    if not set(arms) <= {"control", "prefix", "hybrid"}:
+        parser.error("Unknown experiment arm")
+    binary = config.build_dir() / "llama/llama-server"
+    library = model_files.locations(args.variant)[0]
+    catalog = model_files.catalog()[args.variant]
+    record = dict(
+        variant=args.variant,
+        revision=catalog["revision"],
+        budget_gib=args.limit,
+        files=[],
+        arms=[],
+    )
+
+    def save():
+        tmp = args.output.with_suffix(".part")
+        tmp.write_text(json.dumps(record, indent=2) + "\n")
+        tmp.replace(args.output)
+
+    save()
+    for item in sorted(catalog["files"], key=lambda item: item["path"]):
+        path = library / item["path"]
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if (
+            "sha256:" + digest != item["digest"]
+            or path.stat().st_size != item["size"]
+        ):
+            raise ValueError("Unexpected GGUF snapshot")
+        record["files"].append(dict(path=item["path"], sha256=digest))
+        save()
+    model = library / record["files"][0]["path"]
+    limit = args.limit * GIB
+    with model_lease(config.model_path("target")):
+        for seed, order in [(104, arms), (209, list(reversed(arms)))]:
+            for arm in order:
+                if memory.pressure() in (2, 4):
+                    raise RuntimeError(
+                        "Memory pressure, stopped before next arm"
+                    )
+                row = dict(arm=arm, seed=seed, calls=[], passed=False)
+                record["arms"].append(row)
+                save()
+                backend = gguf.GgufBackend(
+                    binary,
+                    model,
+                    dict(context=16384, slots=1, max_tokens=4096, effort="off"),
+                    limit,
+                )
+                backend.guard = memory.MemoryGuard(backend, limit)
+                try:
+                    with patch.object(
+                        gguf,
+                        "worker_command",
+                        lambda *a, arm=arm: command(arm, *a),
+                    ):
+                        trial(backend, row, arm, seed)
+                except Exception as exc:
+                    row["error"] = (
+                        type(exc).__name__
+                        + ": "
+                        + str(exc).replace(str(library), "[snapshot]")[:180]
+                    )
+                    print(row["error"], flush=True)
+                finally:
+                    row["memory"] = backend.guard.snapshot()
+                    row["passed"] &= (
+                        0 < row["memory"]["peak_bytes"] <= limit
+                        and not row["memory"]["blocked"]
+                    )
+                    close_backend(backend)
+                    sample = hardware.sample()
+                    row["system"] = {
+                        k: sample.get(k)
+                        for k in (
+                            "pressure",
+                            "swap_used_bytes",
+                            "compressed_bytes",
+                        )
+                    }
+                    save()
+    return 0 if all(r["passed"] for r in record["arms"]) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

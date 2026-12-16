@@ -451,7 +451,10 @@ class ApiHandler(Handler):
             if guard:
                 guard.check()
             with m.span("prepare"):
-                plan = backend.prepare(payload)
+                if hasattr(backend, "prepare_scoped"):
+                    plan = backend.prepare_scoped(payload, self.application_id)
+                else:
+                    plan = backend.prepare(payload)
             m.data["prepare_ms"] = round(m.ms() - tick, 3)
             if payload.get("stream"):
                 self._stream(backend, plan, route, body, m, headers)

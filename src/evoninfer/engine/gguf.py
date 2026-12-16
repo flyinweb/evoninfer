@@ -12,6 +12,7 @@ import time
 
 from evoninfer import config, paged_model
 from evoninfer.engine.admission import FusedGate
+from evoninfer.engine.sessions import conversation_key
 from evoninfer.http import RequestError
 from evoninfer.vendor import qwen4_adapter
 
@@ -35,6 +36,51 @@ class LocalConnection(http.client.HTTPConnection):
         self.sock.connect(self.path)
 
 
+def worker_command(binary, model, socket_path, context):
+    """Build a bounded single-slot reader without a second RAM prompt cache."""
+    return [
+        binary,
+        "--model",
+        model,
+        "--alias",
+        config.MODEL,
+        "--host",
+        socket_path,
+        "--ctx-size",
+        str(context),
+        "--parallel",
+        "1",
+        "--batch-size",
+        "128",
+        "--ubatch-size",
+        "64",
+        "--load-mode",
+        "mmap",
+        "--lazy-mode",
+        "on",
+        "--device",
+        "none",
+        "--n-gpu-layers",
+        "0",
+        "--cpu-moe",
+        "--fit",
+        "off",
+        "--cache-ram",
+        "0",
+        "--ctx-checkpoints",
+        "2",
+        "--checkpoint-min-step",
+        "512",
+        "--no-repack",
+        "--no-warmup",
+        "--no-mmproj",
+        "--offline",
+        "--no-webui",
+        "--jinja",
+        "--log-disable",
+    ]
+
+
 class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
@@ -44,45 +90,10 @@ class Worker:
         )
         self.socket = self.folder.name + "/engine.sock"
         self.watcher = self.process = None
+        self.prefix_scope = None
         try:
             self.process = subprocess.Popen(
-                [
-                    binary,
-                    "--model",
-                    model,
-                    "--alias",
-                    config.MODEL,
-                    "--host",
-                    self.socket,
-                    "--ctx-size",
-                    str(context),
-                    "--parallel",
-                    "1",
-                    "--batch-size",
-                    "128",
-                    "--ubatch-size",
-                    "64",
-                    "--load-mode",
-                    "mmap",
-                    "--lazy-mode",
-                    "on",
-                    "--device",
-                    "none",
-                    "--n-gpu-layers",
-                    "0",
-                    "--cpu-moe",
-                    "--fit",
-                    "off",
-                    "--cache-ram",
-                    "0",
-                    "--no-repack",
-                    "--no-warmup",
-                    "--no-mmproj",
-                    "--offline",
-                    "--no-webui",
-                    "--jinja",
-                    "--log-disable",
-                ],
+                worker_command(binary, model, self.socket, context),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 process_group=0,
@@ -185,6 +196,10 @@ class GgufBackend:
         self.worker_starts = self.failures = 0
 
     def prepare(self, payload):
+        return self.prepare_scoped(payload, None)
+
+    def prepare_scoped(self, payload, application_id):
+        """Keep the owner, application key, user and first turn in separate namespaces."""
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
             payload, self.maximum, self.effort
         )
@@ -246,7 +261,12 @@ class GgufBackend:
                     self.context, length, budget
                 )
             request["max_tokens"] = room
-        return request, None
+        scope = conversation_key(payload)
+        return (
+            request,
+            None,
+            (application_id, scope) if scope is not None else None,
+        )
 
     def worker(self):
         with self.lock:
@@ -260,14 +280,20 @@ class GgufBackend:
         return worker
 
     def stream_plan(self, plan, emit):
-        return plan[0], emit
+        return plan[0], emit, plan[2]
 
     def execute(self, plan):
-        request, emit = plan
+        request, emit, scope = plan
         with self.lock:
             self.active = True
         try:
             worker = self.worker()
+            # Only a completed turn on this worker can seed the next one.
+            # The reader itself compares token IDs and restores exact state.
+            request["cache_prompt"] = (
+                scope is not None and scope == worker.prefix_scope
+            )
+            worker.prefix_scope = None
             with contextlib.closing(
                 LocalConnection(worker.socket, 300)
             ) as connection:
@@ -288,7 +314,9 @@ class GgufBackend:
                         )[:1000],
                         response.status,
                     )
-                return collect(response, emit)
+                answer = collect(response, emit)
+                worker.prefix_scope = scope
+                return answer
         except BaseException:
             self.failures += 1
             raise
@@ -355,6 +383,7 @@ def collect(response, emit):
         usage = chunk.get("usage") or usage
         if timings := chunk.get("timings"):
             metrics["decode_seconds"] = timings.get("predicted_ms", 0) / 1000
+            metrics["prefill_seconds"] = timings.get("prompt_ms", 0) / 1000
         for choice in chunk.get("choices", []):
             delta = choice.get("delta", {})
             for field in ("content", "reasoning_content"):
