@@ -96,7 +96,7 @@ def verify(name):
     ).hexdigest()
 
 
-def run(profile, arm, save, paths):
+def run(profile, arm, save, paths, suite=None):
     """Exercise one verified snapshot under a fresh isolated engine home."""
     tier, variant, draft, context = PROFILES[profile]
     paged = variant != "MLX Q4"
@@ -131,6 +131,9 @@ def run(profile, arm, save, paths):
     engine = backend if paged else FramedBackend(backend)
     arm["kernel"] = backend.profile["kernel"]
     try:
+        if suite is not None:
+            suite(engine, arm, save)
+            return
         for example in json.loads((DATA / "agent-tools.json").read_text())[
             "cases"
         ]:
@@ -182,7 +185,7 @@ def run(profile, arm, save, paths):
         save()
 
 
-def main():
+def main(suite=None):
     """Serialize configurations, preserve failures and never repurpose the user's state."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -240,7 +243,7 @@ def main():
                     },
                 ),
             ):
-                run(profile, arm, save, paths)
+                run(profile, arm, save, paths, suite)
 
 
 if __name__ == "__main__":
