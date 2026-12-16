@@ -507,7 +507,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.5.0",
+                version="0.6.0",
                 build=client_build(),
             )
         if method == "GET" and route == "/api/diagnostics":
