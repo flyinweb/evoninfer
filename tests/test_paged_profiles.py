@@ -97,6 +97,30 @@ def test_host_and_installed_reader_gate_new_precisions(wizard):
         wizard(16, draft=True)
 
 
+def test_offline_tool_scores_are_bound_to_the_reader_target_and_draft(wizard):
+    for size, passed, delta in (
+        (16, 22, 4),
+        (32, 19, -8),
+        (64, 21, 0),
+        (96, 22, 4),
+    ):
+        score = wizard(size)[1]["tool_reference"]
+        assert score["chip"] == "Apple M2 Max" and score["ram"] == 96
+        assert (score["count"], score["passed"], score["delta"]) == (
+            25,
+            passed,
+            delta,
+        )
+        assert (
+            score["passed"] - score["q4"]
+            == score["recoveries"] - score["regressions"]
+        )
+    assert wizard(32, draft=True)[1]["tool_reference"] is None
+    assert wizard(16, kernel="cpu")[1]["tool_reference"] is None
+    assert wizard(16, sparse=False)[1]["tool_reference"] is None
+    assert wizard(96, agent_profile="throughput")[1]["tool_reference"] is None
+
+
 def test_gguf_draft_has_its_own_lock_and_cost(wizard):
     _, target = wizard(32)
     _, pair = wizard(32, draft=True)

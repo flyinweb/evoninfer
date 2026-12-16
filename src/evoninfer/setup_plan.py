@@ -345,10 +345,6 @@ def review(store, conn, request, facts=None):
             if archive or kernel not in ("auto", "cpu"):
                 blocks.append("Select Automatic to use the disk-backed kernel.")
             if selected_reader:
-                if variant == paged_model.BALANCED:
-                    notes.append(
-                        "Tool accuracy warning. On a 96 GiB M2 Max, IQ2_XXS passed 19 of 25 tool choices versus 21 for Q4. Try IQ1_S for a smaller working set and verify your own tools."
-                    )
                 notes.append(
                     "Exact prompt reuse is limited to one conversation and API key. "
                     "The n-gram table stays on SSD."
@@ -475,6 +471,20 @@ def review(store, conn, request, facts=None):
     }
     return dict(
         choice=choice,
+        tool_reference=mac_profiles.tool_reference(variant, draft)
+        if intent == "serve"
+        and not blocks
+        and not archive
+        and agent_profile == "default"
+        and (
+            not paged
+            or (
+                selected_reader
+                and selected_reader.metal
+                and selected_reader.row_mib
+            )
+        )
+        else None,
         token=stamp,
         settings_revision=settings["revision"],
         launch_fingerprint=hashlib.sha256(

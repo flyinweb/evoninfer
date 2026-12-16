@@ -90,6 +90,21 @@ def recommend(host, budget, *, native, paged, sparse, metal_limit=0):
     return None
 
 
+@functools.lru_cache(maxsize=1)
+def _tool_grades():
+    return json.loads((config.DATA / "mac-tool-grades.json").read_bytes())
+
+
+def tool_reference(variant, draft):
+    """Match the studied target and draft combination, including target-only Q4."""
+    data = _tool_grades()
+    for score in data["profiles"]:
+        if (score["variant"], score["draft"]) == (variant, draft):
+            host = data["host"]
+            return dict(score, chip=host["chip"], ram=host["ram_bytes"] // GIB)
+    return None
+
+
 def profiles():
     """Enumerate documented memory options, never a Cartesian product of nonexistent Macs."""
     for item in catalog()["devices"]:

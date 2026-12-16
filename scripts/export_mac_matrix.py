@@ -95,6 +95,43 @@ def table(index):
     return "\n".join(lines)
 
 
+def tool_summary(records):
+    """Bundle only aggregate paired scores, never user prompts, for offline setup."""
+    import site_mac_matrix
+
+    tools = json.loads(records["tools.json"])
+    quality = json.loads(records["quality.json"])
+    reference = site_mac_matrix._passed(tools["profiles"]["q4"])
+    scores = []
+    for name, arm in tools["profiles"].items():
+        metrics = site_mac_matrix._metrics(
+            quality["profiles"][name], arm, reference
+        )
+        scores.append(
+            dict(
+                variant=arm["variant"],
+                draft=arm["draft"],
+                passed=metrics["passed"],
+                count=len(arm["cases"]),
+                q4=len(reference),
+                delta=metrics["delta"],
+                regressions=len(metrics["lost"]),
+                recoveries=len(metrics["gained"]),
+            )
+        )
+    return (
+        json.dumps(
+            dict(
+                host=tools["host"],
+                sha256=sha(records["tools.json"]),
+                profiles=scores,
+            ),
+            indent=2,
+        )
+        + "\n"
+    ).encode()
+
+
 def export(site, write=False):
     """Check or write both surfaces without changing the shipped client tree."""
     records = snapshot()
@@ -112,6 +149,7 @@ def export(site, write=False):
     )
     files = {path / key: value for key, value in records.items()}
     files[DOC] = body.encode()
+    files[config.DATA / "mac-tool-grades.json"] = tool_summary(records)
     for output, data in files.items():
         if write:
             output.parent.mkdir(parents=True, exist_ok=True)

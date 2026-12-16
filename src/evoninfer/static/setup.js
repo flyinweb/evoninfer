@@ -43,15 +43,22 @@ function isPaged(o, variant) {
   return o.paged && (o.paged_variants || [lowMemory]).includes(variant);
 }
 function canDraft(o, c) {
-  return c.variant === 'MLX Q4' ||
-    (isPaged(o, c.variant) && c.variant === 'GGUF UD-IQ2_XXS' &&
-      o.sparse_rows && o.paged_metal && c.kernel !== 'cpu');
+  return (
+    c.variant === 'MLX Q4' ||
+    (isPaged(o, c.variant) &&
+      c.variant === 'GGUF UD-IQ2_XXS' &&
+      o.sparse_rows &&
+      o.paged_metal &&
+      c.kernel !== 'cpu')
+  );
 }
 function kernels(o, variant) {
   if (isPaged(o, variant)) {
     if (!o.paged_metal) return { auto: 'Automatic · disk-backed CPU' };
     return {
-      auto: o.sparse_rows ? 'Automatic · Metal + Splash SSD cache' : 'Automatic · Metal + SSD',
+      auto: o.sparse_rows
+        ? 'Automatic · Metal + Splash SSD cache'
+        : 'Automatic · Metal + SSD',
       ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
     };
   }
@@ -59,13 +66,16 @@ function kernels(o, variant) {
   return {
     auto: 'Automatic · standard Q4 Metal',
     standard: 'Standard Q4 Metal',
-    ...Object.fromEntries(Object.entries(o.kernels).map(([id, k]) => [id, k.label])),
+    ...Object.fromEntries(
+      Object.entries(o.kernels).map(([id, k]) => [id, k.label]),
+    ),
   };
 }
 function readiness(p, o) {
   if (!p) return html`<p role="status">Checking this Mac…</p>`;
   const blocked = p.blocks.length > 0;
   const serving = p.choice.intent === 'serve';
+  const score = p.tool_reference;
   const title = blocked
     ? serving
       ? 'Cannot start this configuration'
@@ -82,6 +92,26 @@ function readiness(p, o) {
     <strong>${title}</strong>
     ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
     ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
+    ${
+      score
+        ? html`<p>
+            <strong
+              >${score.delta < -5 ? 'Tool accuracy warning' : 'Tool accuracy reference'}</strong
+            >
+            · ${score.passed}/${score.count} on ${score.chip} (${score.ram}
+            GiB), source build.
+            ${
+              score.variant === 'MLX Q4' && !score.draft
+                ? 'Target-only Q4 is the control.'
+                : html`Change vs Q4 (${score.q4}/${score.count}) ·
+                  ${score.delta > 0 ? '+' : ''}${score.delta} percentage points.
+                  Newly missed ${score.regressions}, recovered
+                  ${score.recoveries}.`
+            }
+            ${score.delta < -5 ? 'Compare IQ1_S on your own tools before choosing.' : ''}
+          </p>`
+        : ''
+    }
     ${serving && p.paged && !blocked ? html`<p>${p.kernel} · One conversation. Qwen4 reads selected weights from SSD. Lower precision can affect tool accuracy. Setup verifies a streamed answer and a tool call before saving this engine.</p>` : ''}
   </div>`;
 }
@@ -201,9 +231,13 @@ function estimateContent(x) {
   const { choice: c, plan: p } = x;
   const suggested = p?.suggested || x.data;
   const fit = suggested.hardware_profile;
-  const differs = c.variant !== suggested.recommended ||
-    (fit && (c.draft !== fit.draft || c.context !== fit.context ||
-      c.kernel !== 'auto' || c.slots !== 1));
+  const differs =
+    c.variant !== suggested.recommended ||
+    (fit &&
+      (c.draft !== fit.draft ||
+        c.context !== fit.context ||
+        c.kernel !== 'auto' ||
+        c.slots !== 1));
   return html`<h3>
       ${c.intent === 'verify' ? 'Verification' : 'Estimated resources'}
     </h3>
@@ -212,9 +246,16 @@ function estimateContent(x) {
         ? html`<p class="setup-recommend">
             <strong>Recommended · ${suggested.recommended}</strong
             ><span>${suggested.reason}</span>
-            ${fit ? html`<span>${fit.engine} · ${number(fit.context)} tokens · 1 conversation</span>
-              ${fit.device.family && fit.engine.startsWith('Metal') ? html`<span>Apple GPU family ${fit.device.family}${isPaged(x.data, fit.variant) ? ' · CPU dispatch: ' + fit.device.cpu : ''}</span>` : ''}
-              ${isPaged(x.data, fit.variant) ? html`<span>Lower precision can change tool choices and arguments. Verify on your own tasks.</span>` : ''}` : ''}
+            ${
+              fit
+                ? html`<span
+                      >${fit.engine} · ${number(fit.context)} tokens · 1
+                      conversation</span
+                    >
+                    ${fit.device.family && fit.engine.startsWith('Metal') ? html`<span>Apple GPU family ${fit.device.family}${isPaged(x.data, fit.variant) ? ' · CPU dispatch: ' + fit.device.cpu : ''}</span>` : ''}
+                    ${isPaged(x.data, fit.variant) ? html`<span>Lower precision can change tool choices and arguments. Verify on your own tasks.</span>` : ''}`
+                : ''
+            }
             ${differs ? btn('Use recommendation', 'setup-recommend', null, 'flat') : ''}
           </p>`
         : ''
@@ -524,17 +565,15 @@ export async function open(s, ux) {
         intent: s.d.online
           ? 'verify'
           : (data.native && selected === 'MLX Q4') ||
-              (isPaged(data, selected) &&
-                data.budget_bytes >= 12 * 2 ** 30)
+              (isPaged(data, selected) && data.budget_bytes >= 12 * 2 ** 30)
             ? 'serve'
             : 'download',
         draft: data.draft_recommended,
         kernel: 'auto',
         workload: 'agent',
-        context:
-          isPaged(data, selected)
-            ? Math.min(16384, data.workloads.agent[0])
-            : data.workloads.agent[0],
+        context: isPaged(data, selected)
+          ? Math.min(16384, data.workloads.agent[0])
+          : data.workloads.agent[0],
         slots: data.workloads.agent[1],
         total_mib: data.budget_mib,
       };
@@ -577,7 +616,8 @@ export async function update(s, ux, el) {
   if (!canDraft(x.data, c)) c.draft = false;
   // Apply dependent fields immediately. A later estimate may arrive after the
   // operator has tabbed away, started typing or pressed Space on a checkbox.
-  if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve') c.agent_profile = 'default';
+  if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve')
+    c.agent_profile = 'default';
   if (['intent', 'variant', 'workload', 'draft', 'kernel'].includes(name)) {
     const focused = document.activeElement === el;
     x.plan = null;
@@ -619,8 +659,8 @@ export async function action(id, s, ux) {
       ...(tip.hardware_profile
         ? { slots: 1, context: tip.hardware_profile.context, workload: 'agent' }
         : isPaged(x.data, tip.recommended)
-        ? { slots: 1, context: Math.min(x.choice.context, 16384) }
-        : {}),
+          ? { slots: 1, context: Math.min(x.choice.context, 16384) }
+          : {}),
       draft: tip.draft_recommended,
       agent_profile: 'default',
       kernel: 'auto',
