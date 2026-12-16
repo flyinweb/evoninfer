@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All six arms passed the CI sequence, isolated-key replay, stream and ordered report. At microbatches 64, 256 and 512, pooled CI wall times were respectively 17.47307, 12.12512 and 11.40539 seconds. The 512 configuration peaked at 9.977 GiB. Its two reports decoded at 53.66 and 56.36 tok/s and delivered 40.48 and 40.85 tok/s including prefill.",
+  "limits": "These are two synthetic jobs per profile on the clean-built local reader, under a 12 GiB guard on a 96 GiB M2 Max. The long report is a separate, repetitive workload. A cold first process paid additional pipeline compilation cost outside the CI job.",
+  "lesson": "A larger Metal prefill batch cuts time to the first tool in this workload without materially increasing peak memory. Choose 512 for the IQ1_S GPU path and retain the small CPU fallback.",
+  "next": "Verify the selected shape on a Work-sized prompt above 12,000 tokens and independently test the 2-bit weights.",
+  "attempts": {
+    "20261216T101448Z-d43b2aa2": "29f23837b8afffcc2954be88353650b46be1b75378a15a949e0e14f9744a5675"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-batch/attempts/20261216T101448Z-d43b2aa2/cases.json": "2626e71de7145c7d399c3503fb8903b07afa2f15d28eb89196de705466907876"
+  },
+  "claims": []
+}

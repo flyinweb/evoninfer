@@ -125,6 +125,11 @@ def trial(backend, row, arm, seed, extended=False, notes=0):
         )
         if tools:
             payload["tools"] = tools
+            if notes >= 560:
+                payload["max_tokens"] = 4096
+                payload["nanoattention_options"] = {
+                    "fit_output_to_context": True
+                }
         events = []
         case = dict(
             step=label,
@@ -285,6 +290,8 @@ def main():
         "wide",
         "wider",
         "wide-draft",
+        "product",
+        "product-draft",
     }:
         parser.error("Unknown experiment arm")
     binary = args.reader or config.build_dir() / "llama/llama-server"
@@ -333,11 +340,23 @@ def main():
                 row = dict(arm=arm, seed=seed, calls=[], passed=False)
                 record["arms"].append(row)
                 save()
+                reader = None
+                if arm in ("product", "product-draft"):
+                    reader = paged_model.reader(
+                        hardware.identity(),
+                        limit,
+                        args.variant,
+                        sparse=binary.with_name("evon-ple-v1").is_file(),
+                        draft=DRAFT if arm == "product-draft" else None,
+                    )
+                    row["kernel"] = reader.kernel
+                    row["microbatch"] = reader.microbatch
                 backend = gguf.GgufBackend(
                     binary,
                     model,
                     dict(context=16384, slots=1, max_tokens=4096, effort="off"),
                     limit,
+                    reader=reader,
                 )
                 backend.guard = memory.MemoryGuard(backend, limit)
                 use_rows = arm.startswith("rows-")
@@ -349,7 +368,9 @@ def main():
                     with (
                         patch.dict(os.environ, env),
                         row_stats(row),
-                        patch.object(
+                        contextlib.nullcontext()
+                        if reader
+                        else patch.object(
                             gguf,
                             "worker_command",
                             lambda *a, arm=arm: command(

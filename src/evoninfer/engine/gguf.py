@@ -84,7 +84,7 @@ def worker_command(binary, model, socket_path, context):
 class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
-    def __init__(self, binary, model, context):
+    def __init__(self, binary, model, context, reader=None):
         self.folder = tempfile.TemporaryDirectory(
             prefix="evon-gguf-", dir="/tmp"
         )
@@ -92,8 +92,15 @@ class Worker:
         self.watcher = self.process = None
         self.prefix_scope = None
         try:
+            argv = worker_command(binary, model, self.socket, context)
+            env = os.environ.copy()
+            if reader is not None:
+                argv = reader.configure(argv)
+                env["EVONINFER_PLE_MIB"] = str(reader.row_mib)
+                env.pop("EVONINFER_PLE_TRACE", None)
             self.process = subprocess.Popen(
-                worker_command(binary, model, self.socket, context),
+                argv,
+                env=env,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 process_group=0,
@@ -168,18 +175,24 @@ class Worker:
 
 
 class GgufBackend:
-    """Run Qwen's SSD-backed CPU decoder behind EvonInfer admission and tracing."""
+    """Run one Metal or CPU Qwen worker behind EvonInfer admission and tracing."""
 
-    def __init__(self, binary, model, profile, limit):
+    def __init__(self, binary, model, profile, limit, reader=None):
         if not os.access(binary, os.X_OK):
             raise ValueError("Install the EvonWork disk-backed GGUF runtime.")
+        self.reader = reader
+        minimum = (
+            paged_model.MINIMUM[reader.variant]
+            if reader
+            else paged_model.MIN_BUDGET
+        )
         if (
-            limit < paged_model.MIN_BUDGET
+            limit < minimum
             or profile["slots"] != 1
             or profile["context"] > paged_model.MAX_CONTEXT
         ):
             raise ValueError(
-                "Disk-backed IQ1_S needs a 12 GiB engine budget, one conversation and at most 16,384 context tokens."
+                f"This disk-backed profile needs a {minimum >> 30} GiB engine budget, one conversation and at most 16,384 context tokens."
             )
         self.binary, self.model = binary, model
         self.context, self.maximum, self.effort = (
@@ -273,7 +286,9 @@ class GgufBackend:
             if not self.native or self.native.process.poll() is not None:
                 if self.native:
                     self.native.close()
-                self.native = Worker(self.binary, self.model, self.context)
+                self.native = Worker(
+                    self.binary, self.model, self.context, self.reader
+                )
                 self.worker_starts += 1
             worker = self.native
         worker.ready()
