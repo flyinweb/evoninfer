@@ -4,7 +4,25 @@ These controls are in the source build. The published 0.5.0 installer predates t
 
 ## Check this Mac
 
-Open **Server → Model setup → Run preflight**. The wizard checks the proposed
+Open **Server → Diagnostics → Self-check**. You can also reach this page
+from Overview or **View full report** in Model setup.
+
+- **Run preflight** checks the last verified weight selection with saved limits.
+  On a new Mac it checks the hardware recommendation.
+- **Run live check** sends a fixed streaming prompt and a sample tool task to
+  the running local engine. It does not inspect model files. **Live tests passed**
+  means both tests passed. The exported overall status remains `partial`
+  when file or configuration checks were skipped.
+- Select a dated report in **History** to see the recorded Mac, selected
+  settings, engine observations, memory budget, and recommendations. A
+  verified badge applies only to the latest successful check tied to the
+  current engine instance. A restart makes that evidence historical.
+- Expand **Build and model revisions** to inspect the fingerprints, then
+  **Preview exported JSON** to review exactly what **Export JSON** saves.
+  Reports are available only with the local engine selected.
+
+To inspect unsaved changes, use **Server → Model setup → Run preflight**.
+The wizard checks the proposed
 local configuration even if the current action is download only. It looks up
 installed readers, memory limits, pressure, context, storage, the API port and
 model verification receipts. It never fetches weights, starts inference or
@@ -19,7 +37,7 @@ marker, and grades a tool call with a fresh receipt. It compares runtime IDs
 before and after the test. Use **Test running engine** to exercise the endpoint
 without preparing files or starting a second worker.
 
-Open **Reports** or the completed job to inspect checks and export JSON.
+Open **Self-check** or the completed job to inspect checks and export JSON.
 The CLI uses the same local report store.
 
 ```sh

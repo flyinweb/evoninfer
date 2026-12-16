@@ -118,12 +118,22 @@ def test_authenticated_preflight_and_local_policy(system, local):
         assert str(store.path.parent) not in json.dumps(result)
         assert result["checks"][-1]["status"] == "skipped"
         assert client.get("/api/setup").json()["reports"][0] == result
+        summary = client.get("/api/setup/reports").json()
+        assert summary["reports"] == [result] and not summary["running"]
+        assert str(store.path.parent) not in json.dumps(summary)
+        assert (
+            client.post(
+                "/api/setup/reports", json={"intent": "serve"}
+            ).status_code
+            == 400
+        )
         assert store.setting("setup_job", None) is None
         assert client.post(
             "/api/setup/adaptive", json={"choice": {}, "action": "enable"}
         ).json()["enabled"]
         conn.configure("https://example.org/v1", "s" * 32)
-        for path in ("selfcheck", "adaptive"):
+        assert client.get("/api/setup/reports").status_code == 403
+        for path in ("selfcheck", "adaptive", "reports"):
             assert client.post("/api/setup/" + path, json={}).status_code == 403
 
 

@@ -3,6 +3,7 @@ import * as v from './views.js';
 import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
 import { usage } from './usage.js';
+import * as reports from './reports.js';
 import { activeRequests, recentPaths } from './timeline.js';
 import * as pg from './playground.js';
 import * as onboarding from './setup.js';
@@ -18,6 +19,7 @@ document.documentElement.toggleAttribute('data-native-toolbar', !!nativeMode);
 const pages = {
   playground: pg.page,
   setup: onboarding.page,
+  reports: reports.page,
   overview: v.overview,
   usage,
   datasets: v.library,
@@ -224,6 +226,9 @@ async function sync(foreground = true) {
     traces = (await api('traces')).items;
   }
   const changedConnection = s.ws.url && s.ws.url !== ws.url;
+  const changedEngine =
+    s.d.runtime_id !== d.runtime_id ||
+    s.d.verified_report_id !== d.verified_report_id;
   const saved =
     !s.ws.url || changedConnection ? await api('playground/session') : null;
   if (seq !== serial || (saved && saved.endpoint !== ws.url)) return;
@@ -273,6 +278,15 @@ async function sync(foreground = true) {
     }
   }
   if (s.page === 'usage') await refreshUsage();
+  if (
+    s.page === 'reports' &&
+    (first ||
+      changedConnection ||
+      changedEngine ||
+      onlineChanged ||
+      s.health?.data?.running)
+  )
+    await reports.open(s, { api, render }, changedConnection);
 }
 let usageSequence = 0;
 async function refreshUsage() {
@@ -328,6 +342,7 @@ function navigate(page, push = true) {
     s.usageError = '';
     refreshUsage().catch(errors);
   }
+  if (page === 'reports') reports.open(s, { api, render }, true).catch(errors);
   if (page === 'setup')
     onboarding.open(s, { api, render, notice }).catch(errors);
   if (push && location.hash !== '#' + page)
@@ -353,6 +368,8 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (action.startsWith('report-'))
+    return reports.action(action, id, s, { api, render, navigate, sync });
   if (
     [
       'work-permissions',

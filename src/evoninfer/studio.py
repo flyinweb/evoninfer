@@ -46,6 +46,8 @@ ASSETS = {
     "dialogs.js",
     "settings.js",
     "setup.js",
+    "reports.js",
+    "reports.css",
     "setup.css",
     "timeline.js",
     "playground.js",
@@ -362,6 +364,15 @@ class StudioHandler(Handler):
                 )
             from evoninfer import adaptive, selfcheck
 
+            if route == "/api/setup/reports":
+                if method == "GET":
+                    return selfcheck.summary(store, setup.status())
+                if method == "POST":
+                    if self.body(1024) != {}:
+                        raise ValueError(
+                            "Use Model setup to review custom choices."
+                        )
+                    return selfcheck.saved_preflight(store, conn)
             if method == "GET" and route == "/api/setup":
                 return {
                     "local": True,
@@ -501,7 +512,13 @@ class StudioHandler(Handler):
             )
         if method == "GET" and route == "/api/diagnostics":
             try:
-                return {"online": True, **conn.request("/nano/diagnostics")}
+                details = {"online": True, **conn.request("/nano/diagnostics")}
+                details.pop("verified_report_id", None)
+                if self.server.setup.local():
+                    proof = store.setting("setup_live_binding", {})
+                    if proof and proof["runtime"] == details.get("runtime_id"):
+                        details["verified_report_id"] = proof["report"]
+                return details
             except ConnectionError as error:
                 # Older OpenAI-compatible endpoints may omit evoninfer telemetry.
                 try:

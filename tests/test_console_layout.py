@@ -310,3 +310,56 @@ def test_local_engine_commands_and_settings_surface(system, engine):
                 capture(page, f"{engine}-settings-{tone}")
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize("engine,width", [("webkit", 390), ("chromium", 1280)])
+def test_customer_self_check(system, engine, width):
+    import json
+
+    system.store.set("local_endpoint", system.url)
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        try:
+            page = browser.new_page(viewport=dict(width=width, height=900))
+            errors = []
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            open_page(page, system, "reports", width)
+            expect(
+                page.get_by_role("heading", name="No reports yet")
+            ).to_be_visible()
+            page.get_by_role("button", name="Run preflight").click()
+            report = page.locator(".report-main")
+            expect(report).to_contain_text("Configuration only")
+            expect(report).to_contain_text("Skipped")
+            expect(report).to_contain_text("Hardware recommendation")
+            page.get_by_role("button", name="Run live check").click()
+            expect(report).to_contain_text("Live tests passed", timeout=12000)
+            expect(report).to_contain_text(
+                "Verified on the current engine instance", timeout=12000
+            )
+            expect(report).to_contain_text("Tool test requests")
+            capture(page, f"{engine}-reports-{width}")
+            history = page.locator(".report-history button")
+            expect(history).to_have_count(2)
+            history.last.click()
+            expect(report).to_contain_text("Configuration only")
+            page.get_by_text("Build and model revisions", exact=True).click()
+            page.get_by_text("Preview exported JSON", exact=True).click()
+            with page.expect_download() as saved:
+                page.get_by_role("button", name="Export JSON").click()
+            raw = saved.value.path().read_text()
+            assert system.key not in raw
+            assert json.loads(raw) == json.loads(
+                report.locator("pre").inner_text()
+            )
+            assert json.loads(raw)["mode"] == "preflight"
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            history.first.click()
+            system.api.runtime_id = "new-engine"
+            page.get_by_role("button", name="Refresh", exact=True).click()
+            expect(report).to_contain_text("Historical result")
+            assert not errors
+        finally:
+            browser.close()

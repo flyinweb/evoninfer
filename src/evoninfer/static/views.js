@@ -34,6 +34,7 @@ export const groups = [
   [
     'Diagnostics',
     [
+      ['reports', 'Self-check', 'selfcheck'],
       ['hardware', 'Hardware & cache', 'cpu'],
       ['traces', 'Request traces', 'trace'],
     ],
@@ -326,7 +327,7 @@ export function overview(s) {
   const model = d.model === 'qwen4-35b-a3b' ? 'Qwen4-35B-A3B' : d.model;
   const gpu = h.gpu_system_in_use_bytes;
   const local = d.online && !d.external;
-  return html`${heading('Workspace overview', '', btn('New evaluation', 'new-run', 'plus', 'primary'))}
+  return html`${heading('Workspace overview', '', html`${btn('Self-check', 'navigate', 'selfcheck', '', 'reports')}${btn('New evaluation', 'new-run', 'plus', 'primary')}`)}
     <section class="runtime-hero">
       <div class="hero-content">
         <div class="hero-label">${icon('cpu')} Inference engine</div>

@@ -1,3 +1,4 @@
+import { download, label } from './reports.js';
 import { html, icon, btn, number, progress } from './ui.js';
 
 const gib = (n) =>
@@ -264,7 +265,7 @@ function estimateContent(x) {
 }
 function receipt(report) {
   return html`<div class="setup-report">
-    <h3>Self-check · ${report.status}</h3>
+    <h3>Self-check · ${label(report)}</h3>
     <small
       >${report.mode} · ${new Date(report.created).toLocaleString()} ·
       ${report.selection?.variant || report.model}</small
@@ -277,7 +278,9 @@ function receipt(report) {
           ><span>${row.message}</span>
         </div>`,
     )}
-    ${btn('Export JSON', 'setup-export-' + report.id, null, 'flat')}
+    <div class="actions">
+      ${btn('View full report', 'report-open', 'selfcheck', '', report.id)}${btn('Export JSON', 'setup-export-' + report.id, null, 'flat')}
+    </div>
   </div>`;
 }
 
@@ -288,7 +291,7 @@ function diagnostics(x) {
     <div class="actions">
       ${btn('Run preflight', 'setup-preflight', 'cpu', 'flat')}
       ${btn('Local tuning', 'setup-tune', 'settings', 'flat')}
-      ${reports.length ? btn('Reports (' + reports.length + ')', 'setup-reports', null, 'flat') : ''}
+      ${reports.length ? btn('Reports (' + reports.length + ')', 'report-open', 'selfcheck', 'flat') : ''}
     </div>
     ${
       x.showReports && reports.length
@@ -297,16 +300,6 @@ function diagnostics(x) {
               keys.
             </p>
             ${receipt(reports[0])}
-            ${reports.slice(1).map(
-              (r) =>
-                html`<details class="setup-detail">
-                  <summary>
-                    ${new Date(r.created).toLocaleString()} · ${r.mode} ·
-                    ${r.status}
-                  </summary>
-                  ${receipt(r)}
-                </details>`,
-            )}
             <p class="setup-note">
               For a live check, select Test running engine under Setup action
               and confirm the review.
@@ -762,21 +755,14 @@ export async function action(id, s, ux) {
       (r) => r?.id === id.slice('setup-export-'.length),
     );
     if (!report) return;
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
-    );
-    link.download = 'evoninfer-' + report.id + '.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    download(report);
     return;
   }
-  if (id === 'setup-preflight' || id === 'setup-reports') {
-    if (id === 'setup-preflight') {
-      const report = await ux.api('setup/selfcheck', 'POST', x.choice);
-      x.data.reports = [report, ...(x.data.reports || [])].slice(0, 10);
-      x.showReports = true;
-    } else x.showReports = !x.showReports;
+  if (id === 'setup-preflight') {
+    const report = await ux.api('setup/selfcheck', 'POST', x.choice);
+    x.data.reports = [report, ...(x.data.reports || [])].slice(0, 10);
+    x.showReports = true;
+
     x.tuning = null;
     paint(s, ux);
     return;

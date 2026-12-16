@@ -4,18 +4,30 @@ import json
 import uuid
 from datetime import UTC, datetime
 
-from evoninfer import adaptive, config, setup_plan, setup_runtime
+from evoninfer import adaptive, config, preferences, setup_plan, setup_runtime
 
 HISTORY = "setup_selfchecks"
 
 
-def _save(store, report):
+def _save(store, report, runtime_id=None):
     with store.connection() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
             "SELECT value FROM settings WHERE key=?", (HISTORY,)
         ).fetchone()
         history = json.loads(row[0]) if row else []
+        if report["mode"] in ("serve", "verify"):
+            ok = report["status"] != "fail" and bool(runtime_id)
+            binding = (
+                {"runtime": runtime_id, "report": report["id"]} if ok else {}
+            )
+            db.executemany(
+                "INSERT OR REPLACE INTO settings VALUES (?,?)",
+                [
+                    ("adaptive_live_failure", json.dumps(not ok)),
+                    ("setup_live_binding", json.dumps(binding)),
+                ],
+            )
         db.execute(
             "INSERT OR REPLACE INTO settings VALUES (?,?)",
             (HISTORY, json.dumps([report, *history[:9]])),
@@ -255,9 +267,40 @@ def record(store, plan, *, facts=None, job=None, phase=None):
             )
             and type(v) in (bool, int)
         }
-    if mode in ("verify", "serve"):
-        store.set("adaptive_live_failure", bool(failed))
-    return _save(store, report)
+    if not live_only:
+        suggestion = plan["suggested"]
+        report["recommendation"] = dict(
+            variant=suggestion["recommended"],
+            draft=suggestion["draft_recommended"],
+            reason=suggestion["reason"],
+        )
+    return _save(store, report, result.get("runtime_id"))
+
+
+def summary(store, job):
+    """Expose only local receipts and the minimum setup progress metadata."""
+    return dict(
+        reports=store.setting(HISTORY, []),
+        client_build=adaptive.safe_build_id(),
+        saved=bool(store.setting("setup_last_ready", None)),
+        tuning_blocked=store.setting("adaptive_live_failure", False),
+        running=bool(job and job["state"] == "running"),
+        progress=(job or {}).get("stage")
+        if job and job["state"] == "running"
+        else None,
+    )
+
+
+def saved_preflight(store, conn):
+    """Use the last verified weights and the owner's current launch limits."""
+    saved = store.setting("setup_last_ready", {}) or {}
+    choice = dict(saved.get("choice", {}))
+    if choice:
+        profile = preferences.read(store)["profile"]
+        choice.update(
+            {k: profile[k] for k in ("context", "slots", "total_mib")}
+        )
+    return preflight(store, conn, choice)
 
 
 def preflight(store, conn, choice):
@@ -305,8 +348,7 @@ def doctor(store, live=False):
 
     conn = local_connection(store)
     if not live:
-        saved = store.setting("setup_last_ready", {}) or {}
-        return preflight(store, conn, saved.get("choice", {}))
+        return saved_preflight(store, conn)
     plan = setup_plan.review(store, conn, {"intent": "verify"})
     phase = "Checking engine"
 
