@@ -18,6 +18,7 @@ from pathlib import Path
 
 import release_surfaces
 import site_editorial
+import site_mac_matrix
 import site_metadata
 from desktop_updates import BUILD, NAMESPACE, RELEASE
 from desktop_updates import PUBLIC as UPDATE_KEY
@@ -435,6 +436,10 @@ def render(data, posts=None):
     if posts is None:
         posts = site_editorial.posts_from(ROOT / "website/posts")
     template = template.replace(marker, site_editorial.home_sections(posts))
+    marker = "<!-- mac hardware matrix -->"
+    if template.count(marker) != 1:
+        raise ValueError("Homepage needs one Mac hardware matrix")
+    template = template.replace(marker, site_mac_matrix.render(PUBLIC))
     return re.sub(
         r"{{ (\w+) }}",
         lambda m: html.escape(str(data[m[1]]), quote=True),
@@ -717,6 +722,7 @@ def main():
                         ),
                     )
                 )
+            assets.update(site_mac_matrix.ASSETS)
             assets.update(
                 img.get("src")
                 for post in posts
