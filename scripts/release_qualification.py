@@ -25,6 +25,9 @@ KERNEL_INPUTS = (
     "scripts/compile_qwen4_m2max.py",
     "src/evoninfer/data/setup-files.json",
 )
+# Pre-reader tags have neither path. Once the overlay is present, bind both
+# its native sources and the exact upstream revision and compiler options.
+PAGED_INPUTS = ("native/evon-ple", "scripts/build_paged_reader.py")
 TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?")
 
 
@@ -48,7 +51,17 @@ def kernel_id(root, commit):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Expected a full release commit")
     tree = subprocess.check_output(
-        ["git", "ls-tree", "-r", "-z", commit, "--", *KERNEL_INPUTS], cwd=root
+        [
+            "git",
+            "ls-tree",
+            "-r",
+            "-z",
+            commit,
+            "--",
+            *KERNEL_INPUTS,
+            *PAGED_INPUTS,
+        ],
+        cwd=root,
     )
     entries = []
     for row in tree.rstrip(b"\0").split(b"\0"):
@@ -63,15 +76,17 @@ def kernel_hash(entries):
     selected = {}
     found = set()
     for name, metadata in entries:
-        for path in KERNEL_INPUTS:
+        for path in KERNEL_INPUTS + PAGED_INPUTS:
             if name == path or name.startswith(path + "/"):
                 selected[name] = metadata
                 found.add(path)
                 break
-    if found != set(KERNEL_INPUTS):
+    required = set(KERNEL_INPUTS)
+    if found.intersection(PAGED_INPUTS):
+        required.update(PAGED_INPUTS)
+    if missing := required - found:
         raise ValueError(
-            "Missing native kernel inputs: "
-            + ", ".join(sorted(set(KERNEL_INPUTS) - found))
+            "Missing native kernel inputs: " + ", ".join(sorted(missing))
         )
     digest = hashlib.sha256()
     for name, metadata in sorted(selected.items()):

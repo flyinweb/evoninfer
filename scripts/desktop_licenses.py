@@ -56,6 +56,12 @@ def assemble(target):
         [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE"],
     )
     add(
+        "Splash sparse row store and SSD readers",
+        "dc47951c3e2b778f3acae00dfd598eaa1be59c1b",
+        "Apache-2.0",
+        [ROOT / ".build/desktop/local-engine/libexec/llama/LICENSE-Splash"],
+    )
+    add(
         "CPython",
         sys.version.split()[0],
         "Python-2.0",

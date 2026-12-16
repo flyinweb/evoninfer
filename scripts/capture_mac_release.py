@@ -195,7 +195,8 @@ def check_small_window(
                 or not 0
                 < memory["peak_resident_bytes"]
                 <= memory["limit_bytes"]
-                or profile["kernel"] != paged_model.KERNEL
+                or profile.get("gguf_variant") != paged_model.VARIANT
+                or not profile.get("disk_backed")
             ):
                 raise ValueError(
                     "The signed Work session exceeded its disk-backed profile."

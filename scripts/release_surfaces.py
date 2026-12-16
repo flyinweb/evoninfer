@@ -21,6 +21,8 @@ CLIENT_PATHS = (
     "src/evoninfer",
     "native/fusion",
     "native/nanoattention",
+    "native/evon-ple",
+    "scripts/build_paged_reader.py",
     "scripts/build_desktop.py",
     "scripts/build_native.py",
     "scripts/bundle_setup_engine.py",

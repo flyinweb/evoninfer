@@ -1056,6 +1056,13 @@ def test_kernel_identity_tracks_build_inputs_independently_of_client_changes():
         for path in daily.KERNEL_INPUTS
     ]
     original = daily.kernel_hash(entries)
+    overlay = ("native/evon-ple/evon_ple.cpp", "100644 blob " + "c" * 40)
+    builder = ("scripts/build_paged_reader.py", "100644 blob " + "e" * 40)
+    with pytest.raises(ValueError, match="build_paged_reader"):
+        daily.kernel_hash([*entries, overlay])
+    with pytest.raises(ValueError, match="evon-ple"):
+        daily.kernel_hash([*entries, builder])
+    assert daily.kernel_hash([*entries, overlay, builder]) != original
     assert (
         daily.kernel_hash(
             [

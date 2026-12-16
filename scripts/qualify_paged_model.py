@@ -55,7 +55,12 @@ def qualify(engine, library):
             for item in catalog["files"]
         ],
         variant=paged_model.VARIANT,
-        reader=paged_model.KERNEL,
+        reader=paged_model.reader(
+            host,
+            paged_model.MIN_BUDGET,
+            paged_model.VARIANT,
+            sparse=(engine / "libexec/llama/evon-ple-v1").is_file(),
+        ).kernel,
         context=paged_model.MAX_CONTEXT,
         slots=1,
         budget_bytes=paged_model.MIN_BUDGET,
@@ -120,7 +125,9 @@ def qualify(engine, library):
                     "The combined API and worker resident memory check failed."
                 )
             record["passed"] = (
-                "result" in record and "memory_error" not in record
+                "result" in record
+                and "memory_error" not in record
+                and record["result"]["profile"]["kernel"] == record["reader"]
             )
     return record
 

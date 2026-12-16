@@ -28,11 +28,12 @@ def build_reader(work, temp):
         bundle.extractall(temp, filter="data")
     source = temp / f"llama.cpp-{UPSTREAM}"
     out = temp / "evon-reader"
-    subprocess.run(
-        ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / "llama-b13104.patch"],
-        cwd=source,
-        check=True,
-    )
+    for patch in ("llama-b13104.patch", "bundled-backends.patch"):
+        subprocess.run(
+            ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
+            cwd=source,
+            check=True,
+        )
     # These tools are build dependencies only. The client needs neither.
     cmake = [
         "uv",
@@ -58,7 +59,9 @@ def build_reader(work, temp):
             "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3",
             "-DBUILD_SHARED_LIBS=ON",
             "-DGGML_NATIVE=OFF",
-            "-DGGML_CPU_ARM_ARCH=armv8.5-a+dotprod+i8mm",
+            # Do not require the M2's int8 matrix instructions on M1 Macs.
+            "-DGGML_BACKEND_DL=ON",
+            "-DGGML_CPU_ALL_VARIANTS=ON",
             "-DGGML_METAL=ON",
             "-DGGML_METAL_EMBED_LIBRARY=ON",
             "-DGGML_OPENMP=OFF",
@@ -89,16 +92,38 @@ def install_gguf(stage, work, temp):
     """Copy only the reader and the dylibs it loads in the private directory."""
     root = build_reader(work, temp)
     destination = stage / "libexec/llama"
-    destination.mkdir(parents=True)
-    for path in root.iterdir():
-        if path.name in {
-            "llama-server",
-            "LICENSE",
-            "LICENSE-Splash",
-            "evon-ple-v1",
-            "libllama-server-impl.dylib",
-        } or (path.suffix == ".dylib" and "-impl." not in path.name):
-            shutil.copy2(path, destination / path.name, follow_symlinks=False)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as workdir:
+        new = Path(workdir) / "reader"
+        new.mkdir()
+        for path in root.iterdir():
+            if path.name in {
+                "llama-server",
+                "LICENSE",
+                "LICENSE-Splash",
+                "evon-ple-v1",
+                "libllama-server-impl.dylib",
+            } or (
+                path.suffix in (".dylib", ".so") and "-impl." not in path.name
+            ):
+                shutil.copy2(path, new / path.name, follow_symlinks=False)
+        for module in (
+            "cpu-apple_m1",
+            "cpu-apple_m2_m3",
+            "cpu-apple_m4",
+            "metal",
+        ):
+            if not (new / f"libggml-{module}.so").is_file():
+                raise ValueError(f"Missing packaged GGML module: {module}")
+        backup = Path(workdir) / "previous"
+        if destination.exists() or destination.is_symlink():
+            destination.rename(backup)
+        try:
+            new.rename(destination)
+        except OSError:
+            if backup.exists() or backup.is_symlink():
+                backup.rename(destination)
+            raise
 
 
 if __name__ == "__main__":

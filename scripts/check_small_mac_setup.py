@@ -150,7 +150,8 @@ def _use_wizard(page, ticket, library, gallery):
     if (
         result["text"] != "42"
         or result["tool_requests"] != 2
-        or result["profile"]["kernel"] != paged_model.KERNEL
+        or result["profile"]["kernel"] != plan["kernel"]
+        or choice["variant"] != paged_model.VARIANT
         or result["profile"]["context"] != paged_model.MAX_CONTEXT
         or result["profile"]["slots"] != 1
     ):

@@ -110,7 +110,7 @@ def row_stats(row):
             row["ple"] = totals
 
 
-def trial(backend, row, arm, seed, extended=False, notes=0):
+def trial(backend, row, arm, seed, extended=False, notes=0, status="passed"):
     """Run a scoped three-turn job and an isolated-key replay."""
 
     def turn(label, messages, tools=None, identity="A", cap=96):
@@ -207,7 +207,7 @@ def trial(backend, row, arm, seed, extended=False, notes=0):
     batch = calls(first)
     if len(batch) != 1 or batch[0][1:] != ("read_ci_run", {"ticket": ticket}):
         raise ValueError("Wrong tool or arguments")
-    expected = {"status": "passed", "receipt": sha(ticket.encode())[:10]}
+    expected = {"status": status, "receipt": sha(ticket.encode())[:10]}
     messages.extend(
         [first, tool_result(batch[0][0], batch[0][1], json.dumps(expected))]
     )

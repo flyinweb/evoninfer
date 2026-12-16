@@ -131,7 +131,7 @@ def bundle(resources, work):
         install_runtime(stage, work, temp)
         install_gguf(stage, work, temp)
         (stage / "START-HERE.txt").write_text(
-            "EvonWork includes its Python, Metal and disk-backed CPU runtimes. Open Server → Model setup "
+            "EvonWork includes Python, Metal and disk-backed Metal and CPU runtimes. Open Server → Model setup "
             "to choose, download or verify local weights. From this folder run "
             "./evoninfer selftest to check the bundled evaluation datasets.\n"
         )
