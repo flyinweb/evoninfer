@@ -29,6 +29,13 @@ See the [512 MiB crossover](experiments/mac16-code-bank/review.json),
 The last comparison allocates the engine alone 16 GiB. Keep it out of the
 16 GB system profile.
 
+The reader's own timing fields localize the slowdown. Under the 16 GiB
+diagnostic guard, the eight edits spent 4.803 s in prefill and 2.712 s in
+decode with direct Metal, versus 23.875 s and 6.442 s with the wider bank.
+Prefill accounts for about 84% of the added wall time. Even with the 512 MiB
+bank under the smaller guard, the same split was 14.159 s and 8.865 s versus
+4.809 s and 2.722 s in the control.
+
 A separate [route audit](experiments/mac16-code-locality/review.json) counted
 40,608 selections in each order, including greetings and eligible small batches.
 The two traces touched 4,442 and 4,444 distinct layer/expert pairs across 40
@@ -37,6 +44,14 @@ Within each allocation group, sort by frequency using the whole trace. Pinning
 the best 738 slots at 512 MiB would cover 58.2–58.9% of selections. The best
 2,968 slots at 2 GiB would cover 95.2–95.4%. These are hindsight estimates
 for a fixed set. An online replacement policy can behave differently.
+
+The [native counter study](experiments/mac-code-expert-counters/review.json)
+measured actual dynamic hits separately from timing. For microbatches of up
+to eight tokens, the pooled rate rose from 29,274/57,094 (51.27%) at 512 MiB
+to 52,255/57,094 (91.52%) at 2 GiB. Across both recorded size buckets the
+reader reported 23.245 and 6.379 GiB of logical uploads, respectively. The
+counters include startup and greetings. They deduplicate experts within each
+layer lookup, unlike the frequency analysis above.
 
 The [pinned reader's lookup](https://github.com/ggml-org/llama.cpp/blob/60caf033b86575d49e4f8455c4f793d60fab9217/src/llama-moe-cache.cpp#L1519-L1599)
 reads routed IDs back, synchronizes the backend, plans slots on the host,
@@ -75,7 +90,9 @@ synthetic tickets per arm. All issued the correct function and arguments,
 returned the expected receipt and recalled it on a follow-up. Across 791
 replayed positions including the greetings, zero of 128 output vectors changed
 in the sham and all 128 changed in the nonzero replay before restoration.
-The single-pass jobs took 6.11 and 6.71 seconds, compared with 14.36 and 14.47
+The initial prompts and normalized answers matched across arms. Subsequent
+raw request hashes differ because the tool exchanges carry run-specific
+identifiers. The single-pass jobs took 6.11 and 6.71 seconds, compared with 14.36 and 14.47
 seconds for serial feedback. Even the control used a one-token compute
 microbatch. Normal parallel prefill was outside this test.
 

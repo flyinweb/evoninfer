@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "The first attempt emitted no parseable shutdown statistics in any arm. After writing the same internal counters to the private diagnostic stream, both orders graded all edits correctly. At 512 MiB small-batch hits were 14754/28555 and 14520/28539. At 2048 MiB they were 26150/28555 and 26105/28539. Total reported uploads across both recorded buckets fell from 23.245 to 6.379 GiB.",
+  "limits": "These are native per-layer lookups deduplicated within each microbatch, including startup and greetings. The small bucket has at most eight tokens. Eligible larger lookups are counted separately. Logical uploads are not SSD reads. Diagnostic guard 16 GiB on 96 GiB hardware. Do not use diagnostic timings.",
+  "lesson": "The wider bank improves measured hits and avoids uploads. The independent crossover still loses to direct Metal. Coordination and prefill remain relevant even when a decode-heavy bucket reaches 91.52 percent hits.",
+  "next": "Separate the router synchronization cost from host prefill. Test direct Metal with in-place page hints on physical low-memory hardware before adding any second resident copy.",
+  "attempts": {
+    "20261217T102040Z-2d59d6d7": "6304341a390fc8952e7c9f4fdf77846a7fa9955dede153406687894366295abe",
+    "20261217T102202Z-7519bd9e": "9ac5273c318a347ac3440aca419429a43d39225f5b8f0a3ed3f5421452403c7a"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac-code-expert-counters/attempts/20261217T102040Z-2d59d6d7/cases.json": "659d5d4486395b7bbfd6328a457a7e7ddc149bcf7eb142a24a14e4b495e7cb8a",
+    "docs/performance/experiments/mac-code-expert-counters/attempts/20261217T102202Z-7519bd9e/cases.json": "64730221657890c3e9b511d748fa6501caffc57f0bac84dce201a6ce56cdd2c6"
+  },
+  "claims": []
+}
