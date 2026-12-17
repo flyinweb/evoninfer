@@ -248,3 +248,26 @@ def test_restart_state_namespace_covers_kernel_options(checkpoint):
         ]
     }
     assert len(keys) == 4
+
+
+def test_capability_marker_and_compact_dependencies(checkpoint, monkeypatch):
+    binary, model, _ = checkpoint.inputs
+    reader = paged_model.Reader(paged_model.VARIANT, True, 64, 512)
+    profile = dict(
+        context=16384, slots=1, max_tokens=4096, effort="off", disk_mib=512
+    )
+    monkeypatch.setenv("EVONINFER_GGUF_COMPACT", "1")
+    monkeypatch.setenv("EVONINFER_GGUF_PREFIX", "1")
+    monkeypatch.setenv("EVONINFER_GGUF_JOIN_TAIL", "0")
+    monkeypatch.setenv("EVONINFER_GGUF_FUSED_GATE", "0")
+    with pytest.raises(ValueError, match="compact-capable"):
+        gguf.GgufBackend(binary, model, profile, 12 << 30, reader)
+    binary.with_name("evon-compact-v1").touch()
+    with pytest.raises(ValueError, match="joined tails"):
+        gguf.GgufBackend(binary, model, profile, 12 << 30, reader)
+    monkeypatch.setenv("EVONINFER_GGUF_JOIN_TAIL", "1")
+    backend = gguf.GgufBackend(binary, model, profile, 12 << 30, reader)
+    assert backend.compact and backend.store is not None
+    monkeypatch.setenv("EVONINFER_GGUF_FUSED_GATE", "1")
+    with pytest.raises(ValueError, match="original gate"):
+        gguf.GgufBackend(binary, model, profile, 12 << 30, reader)

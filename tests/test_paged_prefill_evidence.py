@@ -97,3 +97,23 @@ def test_wrong_host_never_allocates_a_physical_attempt(monkeypatch):
         )
         with pytest.raises(ValueError, match="16 GiB"):
             check_paged_prefill.measure_physical()
+
+
+def test_compact_repeats_include_the_first_cold_lookup():
+    attempts = STUDIES / "qwen-prefill-compact/attempts"
+    for name in ("20261217T120713Z-de99fcee", "20261217T121110Z-ced84d82"):
+        report = audit(attempts / name)
+        assert report["fresh_maps"] and report["matched_target"]
+        assert not report["physical_16_gib_target"]
+        result = report["arms"]["prefix-compact"]
+        assert result["tokens"] == 1502
+        assert all(
+            seed["restored"] == 2213 for seed in result["seeds"].values()
+        )
+        rows = json.loads((attempts / name / "cases.json").read_text())["arms"]
+        for row in rows:
+            assert not any("file_pages_after" in c for c in row["calls"])
+            if row["arm"] == "prefix-compact":
+                assert row["compact"] == dict(joins=12, reused=10)
+                assert row["calls"][0]["advised_bytes"] == 3 << 30
+                assert row["system"]["pressure"] == "Normal"
