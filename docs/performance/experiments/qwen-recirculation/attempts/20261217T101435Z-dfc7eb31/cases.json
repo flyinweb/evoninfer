@@ -1,0 +1,257 @@
+{
+  "variant": "GGUF UD-IQ1_S",
+  "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+  "budget_gib": 12,
+  "files": [
+    {
+      "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+      "sha256": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+    },
+    {
+      "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  ],
+  "arms": [
+    {
+      "arm": "single",
+      "seed": 104,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 3.83099
+        }
+      ],
+      "passed": false,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "ple": {
+        "stages": 0,
+        "ids": 0,
+        "unique": 0,
+        "hits": 0,
+        "reads": 0,
+        "ns": 0
+      },
+      "error": "RequestError: The disk-backed worker could not load both GGUF files. Check Model setup.",
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 37322752,
+        "peak_bytes": 10528653312,
+        "peak_resident_bytes": 10528653312,
+        "peak_footprint_bytes": 724214376,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3388260352
+      }
+    },
+    {
+      "arm": "sham",
+      "seed": 104,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 1.01778
+        }
+      ],
+      "passed": false,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "ple": {
+        "stages": 0,
+        "ids": 0,
+        "unique": 0,
+        "hits": 0,
+        "reads": 0,
+        "ns": 0
+      },
+      "error": "RequestError: The disk-backed worker could not load both GGUF files. Check Model setup.",
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 37978112,
+        "peak_bytes": 10370416640,
+        "peak_resident_bytes": 10370416640,
+        "peak_footprint_bytes": 566714792,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3388178432
+      }
+    },
+    {
+      "arm": "serial",
+      "seed": 104,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 0.98774
+        }
+      ],
+      "passed": false,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "ple": {
+        "stages": 0,
+        "ids": 0,
+        "unique": 0,
+        "hits": 0,
+        "reads": 0,
+        "ns": 0
+      },
+      "error": "RequestError: The disk-backed worker could not load both GGUF files. Check Model setup.",
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 38322176,
+        "peak_bytes": 10529783808,
+        "peak_resident_bytes": 10529783808,
+        "peak_footprint_bytes": 725295696,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387441152
+      }
+    },
+    {
+      "arm": "serial",
+      "seed": 209,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 0.9173
+        }
+      ],
+      "passed": false,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "ple": {
+        "stages": 0,
+        "ids": 0,
+        "unique": 0,
+        "hits": 0,
+        "reads": 0,
+        "ns": 0
+      },
+      "error": "RequestError: The disk-backed worker could not load both GGUF files. Check Model setup.",
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 38715392,
+        "peak_bytes": 10531454976,
+        "peak_resident_bytes": 10531454976,
+        "peak_footprint_bytes": 726966816,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387441152
+      }
+    },
+    {
+      "arm": "sham",
+      "seed": 209,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 0.90142
+        }
+      ],
+      "passed": false,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "ple": {
+        "stages": 0,
+        "ids": 0,
+        "unique": 0,
+        "hits": 0,
+        "reads": 0,
+        "ns": 0
+      },
+      "error": "RequestError: The disk-backed worker could not load both GGUF files. Check Model setup.",
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 39141376,
+        "peak_bytes": 10531667968,
+        "peak_resident_bytes": 10531667968,
+        "peak_footprint_bytes": 727179856,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387424768
+      }
+    },
+    {
+      "arm": "single",
+      "seed": 209,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 1.0643
+        }
+      ],
+      "passed": false,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "ple": {
+        "stages": 0,
+        "ids": 0,
+        "unique": 0,
+        "hits": 0,
+        "reads": 0,
+        "ns": 0
+      },
+      "error": "RequestError: The disk-backed worker could not load both GGUF files. Check Model setup.",
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 39534592,
+        "peak_bytes": 10046668800,
+        "peak_resident_bytes": 10046668800,
+        "peak_footprint_bytes": 232022128,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387424768
+      }
+    }
+  ]
+}

@@ -85,8 +85,10 @@ class SingleTokenTrial(PrefillTrial):
 
     def configure(self, argv):
         flags = super().configure(argv)
-        for name in ("--batch-size", "--ubatch-size"):
-            flags[flags.index(name) + 1] = "1"
+        # b13104 probes sequence removal with two tokens during startup.
+        # Only the compute microbatch should be limited to one token.
+        flags[flags.index("--batch-size") + 1] = "128"
+        flags[flags.index("--ubatch-size") + 1] = "1"
         return flags
 
 

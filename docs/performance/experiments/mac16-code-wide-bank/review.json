@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Both direct Metal controls completed all four edits. Both 2048 MiB bank arms passed the greeting but the guard unloaded them during the first edit. Peaks were 12885901312 and 12891373568 bytes against 12884901888 allowed.",
+  "limits": "The worker stopped at the sampled threshold so final required peak and throughput are unknown. The guard on a 96 GiB M2 Max does not reproduce a 16 GiB Mac.",
+  "lesson": "Do not increase the bank or relax the guard. Static coverage cannot substitute for an admissible working set.",
+  "next": "Prefer avoiding duplicate weight buffers on unified memory. Compare direct Metal with a bank on a separate higher budget only for diagnosis.",
+  "attempts": {
+    "20261217T101455Z-5d08b5f7": "2afd677c0d9a404db94311d3056b8b11b9180ea8405545ae20b8f9b22910e9db"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-code-wide-bank/attempts/20261217T101455Z-5d08b5f7/cases.json": "c41f4547b7c019ae0b4fda9f39b3dd2165b2d511322f2ea6e7a3f05d98a60c6c"
+  },
+  "claims": []
+}
