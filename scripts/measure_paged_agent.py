@@ -198,6 +198,7 @@ PREFILL = {
     **dict.fromkeys(BANKS, 512),
     **dict.fromkeys(FEEDBACK, 1),
     "prefill-512": 512,
+    "mapped-hot": 512,
     "prefill-1024": 1024,
     "lookahead": 512,
 }
@@ -278,6 +279,12 @@ def row_stats(row):
             data = log.read()
             if row["arm"].startswith("stats-"):
                 row["bank"] = bank_counters(data)
+            stats = re.findall(rb"^evon-experts (.+)$", data, re.MULTILINE)
+            if stats:
+                row["experts"] = {
+                    k.decode(): int(v)
+                    for k, v in re.findall(rb"([a-z]+)=(\d+)", stats[-1])
+                }
             replay = re.findall(
                 rb"evon-feedback output=(\d) changed=(\d)", data
             )
@@ -703,13 +710,26 @@ def main():
                         row["batch"] = reader.microbatch
                     row["kernel"] = reader.kernel
                     row["microbatch"] = reader.microbatch
-                backend = gguf.GgufBackend(
-                    binary,
-                    model,
-                    dict(context=16384, slots=1, max_tokens=4096, effort="off"),
-                    limit,
-                    reader=reader,
-                )
+                with patch.dict(
+                    os.environ,
+                    {
+                        "EVONINFER_GGUF_EXPERT_MIB": "512"
+                        if arm == "mapped-hot"
+                        else "0"
+                    },
+                ):
+                    backend = gguf.GgufBackend(
+                        binary,
+                        model,
+                        dict(
+                            context=16384,
+                            slots=1,
+                            max_tokens=4096,
+                            effort="off",
+                        ),
+                        limit,
+                        reader=reader,
+                    )
                 backend.guard = memory.MemoryGuard(backend, limit)
                 use_rows = arm.startswith("rows-")
                 env = {
@@ -745,6 +765,20 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
+                    if arm == "mapped-hot":
+                        stats = row.get("experts", {})
+                        if not (
+                            stats.get("steps")
+                            and stats["lookups"] == stats["steps"] * 40 * 8
+                            and stats["hot"]
+                            and stats["reuse"]
+                            and stats["queued"]
+                            and stats["overlap"]
+                            and not stats["errors"]
+                        ):
+                            raise ValueError(
+                                "Incomplete mapped expert diagnostics"
+                            )
                     if arm.startswith("stats-") and not row["bank"].get(
                         "small"
                     ):

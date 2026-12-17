@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import socket
 import subprocess
 import tempfile
@@ -48,6 +49,85 @@ def prefix_scope(payload, application_id):
         separators=(",", ":"),
     )
     return application_id, "agent", hashlib.sha256(raw.encode()).digest()
+
+
+def expert_scope(payload, application_id):
+    """Keep workspace heat across turns without retaining project text or paths."""
+    workspace = payload.get("prompt_cache_key")
+    if not workspace:
+        return None
+    metadata = payload.get("metadata")
+    metadata = metadata if isinstance(metadata, dict) else {}
+
+    def label(key):
+        value = metadata.get(key)
+        return value[:128] if isinstance(value, str) else ""
+
+    messages = payload.get("messages", [])
+    text = " ".join(
+        m["content"][:1024]
+        for m in messages[:8]
+        if m.get("role") in ("user", "system")
+        and isinstance(m.get("content"), str)
+    ).lower()
+    language = label("language") or next(
+        (
+            lang
+            for lang, pattern in (
+                ("python", r"\bpython\b|\.py\b|\bdef \w+\("),
+                ("rust", r"\brust\b|\.rs\b"),
+                ("swift", r"\bswift\b"),
+                ("typescript", r"\btypescript\b|\.tsx?\b"),
+                ("javascript", r"\bjavascript\b|\.jsx?\b"),
+                ("cpp", r"c\+\+|\.cpp\b"),
+                ("go", r"\bgolang\b|\.go\b"),
+            )
+            if re.search(pattern, text)
+        ),
+        "other",
+    )
+    task = label("task") or (
+        "tool"
+        if payload.get("tools")
+        else "code"
+        if language != "other"
+        else "chat"
+    )
+    raw = json.dumps(
+        [
+            application_id,
+            payload.get("user"),
+            workspace,
+            label("repository"),
+            language,
+            task,
+        ],
+        separators=(",", ":"),
+    ).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def expert_budget(binary, reader):
+    """Accept only a bounded local policy on the mapped, target-only worker."""
+    value = os.environ.get("EVONINFER_GGUF_EXPERT_MIB", "0")
+    if value == "0":
+        return 0
+    if value not in {"64", "128", "256", "512", "1024", "2048"}:
+        raise ValueError(
+            "Expert hints require 0, 64, 128, 256, 512, 1024 or 2048 MiB"
+        )
+    if not (
+        reader
+        and reader.metal
+        and reader.row_mib
+        and not reader.draft
+        and not getattr(reader, "feedback", None)
+        and Path(binary).with_name("evon-experts-v1").is_file()
+    ):
+        raise ValueError(
+            "Expert hints require a mapped Metal reader without a draft"
+        )
+    return int(value)
 
 
 class LocalConnection(http.client.HTTPConnection):
@@ -111,7 +191,9 @@ def worker_command(binary, model, socket_path, context):
 class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
-    def __init__(self, binary, model, context, reader=None):
+    def __init__(
+        self, binary, model, context, reader=None, *, expert_mib=0, limit=0
+    ):
         self.folder = tempfile.TemporaryDirectory(
             prefix="evon-gguf-", dir="/tmp"
         )
@@ -123,6 +205,15 @@ class Worker:
             env = os.environ.copy()
             # Only an explicit local study reader may change model semantics.
             env.pop("EVON_QWEN_FEEDBACK", None)
+            for key in (
+                "EVON_EXPERT_MIB",
+                "EVON_EXPERT_LIMIT_MIB",
+                "EVONINFER_GGUF_EXPERT_MIB",
+            ):
+                env.pop(key, None)
+            if expert_mib:
+                env["EVON_EXPERT_MIB"] = str(expert_mib)
+                env["EVON_EXPERT_LIMIT_MIB"] = str(limit >> 20)
             feedback = getattr(reader, "feedback", None)
             if feedback is not None:
                 if (
@@ -227,6 +318,8 @@ class GgufBackend:
         if not os.access(binary, os.X_OK):
             raise ValueError("Install the EvonWork disk-backed GGUF runtime.")
         self.reader = reader
+        self.expert_mib = expert_budget(binary, reader)
+        self.limit = limit
         minimum = (
             paged_model.MINIMUM[reader.variant]
             if reader
@@ -300,6 +393,10 @@ class GgufBackend:
         )
         if payload.get("prompt_cache_key") is not None:
             request["evon_agent_anchor"] = True
+            if self.expert_mib:
+                request["evon_expert_scope"] = expert_scope(
+                    payload, application_id
+                )
         if tools:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")
@@ -331,7 +428,12 @@ class GgufBackend:
                 if self.native:
                     self.native.close()
                 self.native = Worker(
-                    self.binary, self.model, self.context, self.reader
+                    self.binary,
+                    self.model,
+                    self.context,
+                    self.reader,
+                    expert_mib=self.expert_mib,
+                    limit=self.limit,
                 )
                 self.worker_starts += 1
             worker = self.native

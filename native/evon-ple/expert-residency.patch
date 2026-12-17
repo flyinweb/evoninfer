@@ -1,0 +1,103 @@
+--- a/src/llama-model.h
++++ b/src/llama-model.h
+@@ -1012,4 +1012,5 @@
+     std::unordered_set<const ggml_tensor *> can_prefetch;
+     std::shared_ptr<struct EvonPle> evon_ple;
++    std::shared_ptr<struct EvonExperts> evon_experts;
+ 
+     // statically allocated context for assigning
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -1,3 +1,4 @@
+ #include "llama-model.h"
++#include "evon_experts.h"
+ 
+ #include "llama-arch.h"
+@@ -1578,4 +1579,5 @@
+ 
+ llama_model::~llama_model() {
++    evon_experts.reset(); // join the advisor before releasing file mappings
+     for (auto * lora : loras) {
+         delete lora;
+@@ -2188,4 +2190,7 @@
+ 
+     load_tensors_hadamard();
++    if (arch == LLM_ARCH_QWEN4EXP && !ml.no_alloc) {
++        evon_experts = EvonOpenExperts(*this);
++    }
+ 
+     return true;
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -21,4 +21,8 @@
+ LLAMA_API bool evon_recirculating();
+ LLAMA_API int evon_recirculate(llama_context * ctx, llama_batch_ext * batch, llama_pos pos, bool output);
++
++// Decode-only residency advice for the private, single-slot Metal reader.
++LLAMA_API void evon_expert_begin(const llama_model * model, const std::string & scope, int task);
++LLAMA_API void evon_expert_end(const llama_model * model, bool ok);
+ 
+ // llama architecture queries
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -3,4 +3,5 @@
+ #include "llama-impl.h"
+ #include "llama-model.h"
++#include "evon_experts.h"
+ #include "llama-moe-cache.h"
+ #include "llama-batch.h"
+@@ -2578,4 +2579,8 @@
+     ggml_build_forward_expand(gf, weights);
+ 
++    if (model.evon_experts && ubatch.n_tokens == 1 && n_tokens == 1 && !moe_cache) {
++        EvonBindExperts(*model.evon_experts, *res, ctx0, gf, sched, selected_experts, il);
++    }
++
+     // benchmark only: the expert GEMMs use random ids, the router above is not changed
+     if (cparams.moe_random_routing && n_expert == hparams.n_expert && n_expert_used <= hparams.n_expert_used_max() && n_tokens <= ubatch.n_tokens) {
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -79,4 +79,5 @@
+     bool include_usage   = false;
+     bool evon_agent_anchor = false;
++    std::string evon_expert_scope;
+     bool cache_prompt    = true; // remember the prompt to avoid reprocessing all prompt
+     bool return_tokens   = false;
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -30,4 +30,14 @@
+             ->set_desc("Whether to include usage information in the stream"))
+         ->set_desc("Additional options for streaming responses"));
++
++    add((new field_str("evon_expert_scope"))
++        ->set_desc("Opaque local expert policy scope")
++        ->set_handler([](field_eval_context & ctx, const json & data) {
++            const auto key = data.at("evon_expert_scope").get<std::string>();
++            if (key.size() != 64 || key.find_first_not_of("0123456789abcdef") != std::string::npos) {
++                throw std::runtime_error("Invalid expert policy scope");
++            }
++            ctx.params.evon_expert_scope = key;
++        }));
+ 
+     add((new field_bool("evon_agent_anchor", params.evon_agent_anchor))
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -4696,4 +4696,10 @@
+         int ret = 0;
+         queue_tasks.yield_to_queue([&]() {
++            const bool profile = has_output && batch.view.size() == 1 && !batch.tokens[off].is_prompt &&
++                    slots.size() == 1 && !spec && slots.front().task &&
++                    !slots.front().task->params.evon_expert_scope.empty();
++            if (profile) {
++                evon_expert_begin(model_tgt, slots.front().task->params.evon_expert_scope, slots.front().task->id);
++            }
+             if (evon_recirculating()) {
+                 const auto & token = batch.tokens[off];
+@@ -4705,4 +4711,7 @@
+             if (ret == 0 && has_output) {
+                 llama_synchronize(ctx_tgt);
++            }
++            if (profile) {
++                evon_expert_end(model_tgt, ret == 0);
+             }
+         });
