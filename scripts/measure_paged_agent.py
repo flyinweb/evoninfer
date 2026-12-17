@@ -80,6 +80,30 @@ class LargeBank(ExpertTrial):
     capacity = 2048
 
 
+class BankCounters(ExpertTrial):
+    """Allow b13104 to print aggregate counters at clean shutdown."""
+
+    def configure(self, argv):
+        flags = super().configure(argv)
+        flags.remove("--log-disable")
+        return flags
+
+
+class LargeBankCounters(BankCounters):
+    """Measure the same counters with a wider bank."""
+
+    capacity = 2048
+
+
+BANKS = {
+    "expert-512": ExpertTrial,
+    "expert-timing": ExpertTrial,
+    "expert-2048": LargeBank,
+    "stats-512": BankCounters,
+    "stats-2048": LargeBankCounters,
+}
+
+
 class SingleTokenTrial(PrefillTrial):
     """Use identical token batching for the serial recurrence controls."""
 
@@ -117,6 +141,10 @@ def expert_stats(row, backend):
     if row["arm"] != "expert-512":
         with patch.dict(os.environ, {"LLAMA_MOE_CACHE_TRACE": ""}):
             yield
+            if row["arm"].startswith("stats-"):
+                worker = backend.native.process
+                worker.terminate()
+                worker.wait(timeout=15)
         return
     helper = (
         config.build_dir() / "iq1-lab/llama-b13104/scripts/moe-cache-tune.py"
@@ -182,9 +210,7 @@ def static_oracle(trace, n_slots):
 
 
 PREFILL = {
-    "expert-512": 512,
-    "expert-timing": 512,
-    "expert-2048": 512,
+    **dict.fromkeys(BANKS, 512),
     **dict.fromkeys(FEEDBACK, 1),
     "prefill-512": 512,
     "prefill-1024": 1024,
@@ -231,6 +257,23 @@ def command(arm, *args):
     return argv
 
 
+def bank_counters(data):
+    """Count distinct per-layer lookups, retaining no raw worker messages."""
+    result = {}
+    for bucket, hits, misses, cpu, mib in re.findall(
+        rb"llama_moe_cache: ubatch +([<>]=?) 8: hits = (\d+), misses = (\d+) "
+        rb"\((\d+) on the CPU\), hit rate = [0-9.]+%, uploaded = ([0-9.]+) MiB",
+        data,
+    ):
+        result["small" if bucket == b"<=" else "larger"] = dict(
+            hits=int(hits),
+            misses=int(misses),
+            cpu=int(cpu),
+            uploaded_mib=float(mib),
+        )
+    return result
+
+
 @contextlib.contextmanager
 def row_stats(row):
     """Collect only aggregate row counters from the private worker's stderr."""
@@ -248,6 +291,8 @@ def row_stats(row):
             os.close(saved)
             log.seek(0)
             data = log.read()
+            if row["arm"].startswith("stats-"):
+                row["bank"] = bank_counters(data)
             replay = re.findall(
                 rb"evon-feedback output=(\d) changed=(\d)", data
             )
@@ -663,15 +708,7 @@ def main():
                             raise ValueError(
                                 "This study requires Metal and Splash"
                             )
-                        shape = (
-                            ExpertTrial
-                            if arm in ("expert-512", "expert-timing")
-                            else PrefillTrial
-                        )
-                        if arm == "expert-2048":
-                            shape = LargeBank
-                        elif arm in FEEDBACK:
-                            shape = FEEDBACK[arm]
+                        shape = BANKS.get(arm, FEEDBACK.get(arm, PrefillTrial))
                         reader = shape(
                             **(
                                 dataclasses.asdict(reader)
@@ -723,6 +760,10 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
+                    if arm.startswith("stats-") and not row["bank"].get(
+                        "small"
+                    ):
+                        raise ValueError("Missing native expert counters")
                     if arm in FEEDBACK:
                         verify_feedback(row)
                     if arm == "lookahead" and not row.get("prefetch", {}).get(

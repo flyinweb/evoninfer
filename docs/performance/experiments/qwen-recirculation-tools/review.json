@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All six workers passed greeting, exact tool selection, receipt and later recall. Answer fingerprints matched across all three arms. Each replay arm committed 397 and 394 positions, respectively. Zero of 128 sham readouts changed and all 128 nonzero replay readouts changed before restoration. Three-call jobs took 6.113 and 6.709 seconds single-pass versus 14.362 and 14.474 seconds serial.",
+  "limits": "Two synthetic tool tickets on a 96 GiB M2 Max under a 12 GiB guard. The control also computes one token at a time. No normal parallel prefill, quality improvement, physical 16 GB or installer comparison. Changed logits are provisional and do not quantify downstream benefit.",
+  "lesson": "Retain the implementation for research only. Replaying every position costs more time, and neither job shows an accuracy gain.",
+  "next": "Test harder tracking and longer code tasks, compare downstream first-pass logits, then evaluate paired execution only if accuracy warrants it.",
+  "attempts": {
+    "20261217T101751Z-adc893cd": "bbd6722130c7cd94e5a1ac4dad5e3ef86f1a4e0dcb5da2e7eaf7094eff5a4b4e"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-recirculation-tools/attempts/20261217T101751Z-adc893cd/cases.json": "8733564871d557208b131c24004cbff465fcc9a13b5c80eb7d7e93067322a4c0"
+  },
+  "claims": []
+}
