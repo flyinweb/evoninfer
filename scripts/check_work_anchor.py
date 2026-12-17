@@ -219,14 +219,29 @@ def main():
         action="store_true",
         help="Restart both the gateway and the reader between graded tickets",
     )
+    parser.add_argument(
+        "--simulate-16",
+        action="store_true",
+        help="Test 16 GiB profile selection on a larger Mac, without performance claims",
+    )
     args = parser.parse_args()
+    if args.simulate_16 and not args.restart_prefix:
+        parser.error("--simulate-16 requires --restart-prefix")
     if args.restart_prefix and (args.tier != 16 or args.work_ui):
         parser.error("Use --restart-prefix with the 16 GB gateway test only")
     variant = paged_model.VARIANT if args.tier == 16 else paged_model.BALANCED
     model = paged_model.files(model_files.locations(variant)[0])[0]
     limit = (args.tier * 3 // 4) << 30
+    host = hardware.identity()
+    if args.simulate_16:
+        if host["ram_bytes"] <= 16 << 30:
+            parser.error("Run without --simulate-16 on a physical 16 GiB Mac")
+        print(
+            f"Simulated 16 GiB selection on a {host['ram_bytes'] >> 30} GiB host"
+        )
+        host = dict(host, ram_bytes=16 << 30)
     reader = paged_model.reader(
-        hardware.identity(),
+        host,
         limit,
         variant,
         sparse=args.reader.with_name("evon-ple-v1").is_file(),
@@ -241,11 +256,7 @@ def main():
         contextlib.ExitStack() as stack,
     ):
         if args.restart_prefix:
-            stack.enter_context(
-                patch.dict(
-                    os.environ, EVONINFER_HOME=temp, EVONINFER_GGUF_PREFIX="1"
-                )
-            )
+            stack.enter_context(patch.dict(os.environ, EVONINFER_HOME=temp))
         backend = gguf.GgufBackend(
             args.reader,
             model,
@@ -258,7 +269,21 @@ def main():
             ),
             limit,
             reader=reader,
+            study=paged_model.Prefill(True, False, False, False)
+            if args.restart_prefix and host["ram_bytes"] != 16 << 30
+            else None,
         )
+        if args.restart_prefix and host["ram_bytes"] == 16 << 30:
+            if not (
+                backend.store
+                and backend.compact
+                and backend.join_tail
+                and not backend.fused
+            ):
+                raise ValueError("Incomplete automatic 16 GiB prefill profile")
+            print(
+                "Automatic compact prefill, joined tails and persistence verified"
+            )
         backend.guard = memory.MemoryGuard(backend, limit)
         stack.callback(close_backend, backend)
         key = secrets.token_urlsafe(32)

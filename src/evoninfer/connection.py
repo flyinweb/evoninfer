@@ -94,6 +94,7 @@ def server_snapshot(store, backend, runtime_id=None):
         else None,
         worker_pid=process.pid if live else None,
         engine_profile=getattr(backend, "profile", {}),
+        startup=getattr(backend, "startup", None),
         memory_guard=backend.guard.snapshot()
         if hasattr(backend, "guard")
         else {},

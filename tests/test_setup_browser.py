@@ -129,6 +129,7 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
         lambda: dict(
             available=True,
             gguf_available=True,
+            reader_features=dict(compact=True, prefill=True, feedback=True),
             sparse_rows=True,
             minimum="15.0",
             dependencies=False,
@@ -157,6 +158,24 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
             expect(status).to_contain_text("Splash PLE 64 MiB")
             expect(status).to_contain_text("22/25 on Apple M2 Max")
             expect(status).to_contain_text("Newly missed 1, recovered 2")
+            kernel = page.get_by_label("Inference kernel")
+            expect(kernel).to_have_value("auto")
+            expect(
+                page.get_by_text("Compact prefill · Joined", exact=False)
+            ).to_be_visible()
+            kernel.select_option("recirculation")
+            expect(
+                page.get_by_text("Two passes per token", exact=False)
+            ).to_be_visible()
+            expect(status).to_contain_text("Recirculation")
+            expect(status).not_to_contain_text("22/25")
+            kernel.select_option("standard")
+            expect(status).not_to_contain_text("Recirculation")
+            expect(
+                page.get_by_text("Compact prefill · Joined", exact=False)
+            ).to_have_count(0)
+            kernel.select_option("auto")
+            expect(status).to_contain_text("22/25 on Apple M2 Max")
             page.get_by_role("button", name="Run preflight").click()
             report = page.locator(".setup-report").first
             expect(report).to_contain_text("Model integrity")

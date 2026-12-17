@@ -66,10 +66,9 @@ remains independent. macOS decides when to fetch or reclaim pages.
 Build the [patched reader](../../scripts/build_paged_reader.py) with the
 `evon-experts-v1` marker beside the binary. Select the mapped Metal GGUF
 reader with Splash rows enabled, no draft and no recurrent feedback.
-Set `EVONINFER_GGUF_EXPERT_MIB=512` in the local engine environment before
-startup. Allowed MiB values are 64, 128, 256, 512, 1024 and 2048. This caps
-logical coverage, with no reservation or page locking. Remove the variable
-or set it to zero and restart to disable. Clients cannot set this budget.
+The benchmark driver selects a 512 MiB advisory window for its mapped
+expert arms. This caps logical coverage without reserving or locking pages.
+Ordinary launches ignore inherited study switches. Clients cannot set this budget.
 
 The study driver's `PrefillTrial.trace_rows` sets `EVONINFER_PLE_TRACE=1`
 inside the private worker. The normal launcher strips inherited tracing.

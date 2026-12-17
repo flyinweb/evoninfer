@@ -254,7 +254,7 @@ class Worker:
                 env["EVON_PLE_FUSED_GATE"] = "1"
             if snapshots:
                 argv.extend(["--slot-save-path", self.folder.name + "/"])
-            # Only an explicit local study reader may change model semantics.
+            # Only an explicitly selected local reader may change model semantics.
             env.pop("EVON_QWEN_FEEDBACK", None)
             for key in (
                 "EVON_EXPERT_MIB",
@@ -293,6 +293,7 @@ class Worker:
                     env["EVONINFER_PLE_TRACE"] = "1"
                 else:
                     env.pop("EVONINFER_PLE_TRACE", None)
+                    env.pop("EVONINFER_PLE_LOOKAHEAD", None)
             self.process = subprocess.Popen(
                 argv,
                 env=env,
@@ -374,11 +375,15 @@ class Worker:
 class GgufBackend:
     """Run one Metal or CPU Qwen worker behind EvonInfer admission and tracing."""
 
-    def __init__(self, binary, model, profile, limit, reader=None):
+    def __init__(
+        self, binary, model, profile, limit, reader=None, *, study=None
+    ):
         if not os.access(binary, os.X_OK):
             raise ValueError("Install the EvonWork disk-backed GGUF runtime.")
         self.reader = reader
-        self.expert_mib = expert_budget(binary, reader)
+        self.expert_mib = (
+            expert_budget(binary, reader) if study is not None else 0
+        )
         self.limit = limit
         minimum = (
             paged_model.MINIMUM[reader.variant]
@@ -399,41 +404,21 @@ class GgufBackend:
             profile["max_tokens"],
             profile["effort"],
         )
-        self.compact = os.environ.get("EVONINFER_GGUF_COMPACT") == "1"
-        self.join_tail = os.environ.get("EVONINFER_GGUF_JOIN_TAIL") == "1"
-        self.fused = os.environ.get("EVONINFER_GGUF_FUSED_GATE") == "1"
-        persist = (
-            os.environ.get("EVONINFER_GGUF_PREFIX") == "1"
-            and profile.get("disk_mib", 0) > 0
+        policy = paged_model.prefill_policy(
+            reader,
+            paged_model.capabilities(binary),
+            profile.get("disk_mib", 0),
+            study=study,
         )
-        if (
-            self.compact
-            and not Path(binary).with_name("evon-compact-v1").is_file()
-        ):
-            raise ValueError(
-                "Compact prefill requires the compact-capable reader"
-            )
-        if self.compact and not (persist and self.join_tail and not self.fused):
-            raise ValueError(
-                "Compact prefill requires persistence, joined tails and the original gate"
-            )
-        if (persist or self.fused or self.join_tail) and not (
-            reader
-            and reader.variant == paged_model.VARIANT
-            and reader.metal
-            and reader.row_mib
-            and not reader.draft
-            and not getattr(reader, "feedback", None)
-            and Path(binary).with_name("evon-prefill-v1").is_file()
-        ):
-            raise ValueError(
-                "Prefill options require the patched IQ1_S Metal reader"
-            )
+        self.prefix_requested = policy.persist
+        self.compact = policy.compact
+        self.join_tail = policy.join_tail
+        self.fused = policy.fused
         self.prefix_stats = dict(
             writes=0, reads=0, failures=0, write_bytes=0, read_bytes=0
         )
         self.store = None
-        if persist:
+        if policy.persist:
             try:
                 self.store = PrefixStore(
                     binary,

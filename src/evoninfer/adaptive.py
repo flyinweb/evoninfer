@@ -60,10 +60,18 @@ def build_id():
         root / name
         for name in (
             "native/bin/nano",
-            "llama/llama-server",
             "fusion/release/libnano_inferd_core.dylib",
         )
     ]
+    reader = config.paged_dir(root)
+    paths.extend(
+        [
+            reader / "llama-server",
+            *sorted(reader.glob("evon-*-v1")),
+            *sorted(reader.glob("*.so")),
+            *sorted(reader.glob("*.dylib")),
+        ]
+    )
     paths.extend(
         [Path(sys.executable)]
         if frozen
@@ -82,7 +90,9 @@ def build_id():
                     ),
                 )
             )
-    return _hash([hashes, model_files.catalog(), config.MODEL])
+    return _hash(
+        [hashes, model_files.catalog(), config.mac_catalog(), config.MODEL]
+    )
 
 
 def safe_build_id():

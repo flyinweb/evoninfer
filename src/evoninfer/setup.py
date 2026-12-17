@@ -358,6 +358,7 @@ class Setup:
     def _run(self, lock, job, plan, conn):
         last_check = last_update = 0.0
         launched = None
+        previous_service = None
         phase = None
 
         def check():
@@ -437,8 +438,15 @@ class Setup:
                             )
                         report(
                             "Starting engine",
-                            "Preparing locked dependencies and loading the selected kernel",
+                            "Loading the model, testing streaming and tool calls, then saving a local report.",
                         )
+                        if (
+                            self.store.setting("background_enabled", False)
+                            and self.background.config.is_file()
+                        ):
+                            previous_service = json.loads(
+                                self.background.config.read_bytes()
+                            )
                         launched = self._launch(
                             plan, folders, conn.credentials()[1]
                         )
@@ -464,7 +472,12 @@ class Setup:
                     if choice["intent"] != "download":
                         check()
                         phase = "Checking engine"
-                        job["result"] = runtime.verify(
+                        checked = (
+                            selfcheck.startup_result(conn, self.store)
+                            if launched
+                            else None
+                        )
+                        job["result"] = checked or runtime.verify(
                             conn, self.store, check, report
                         )
                         check()
@@ -476,6 +489,16 @@ class Setup:
                             raise ValueError(
                                 "The requested archive recorded no Metal hits during verification"
                             )
+                        if launched:
+                            phase = "Saving startup report"
+                            job["selfcheck"] = selfcheck.record(
+                                self.store, plan, job=job, phase=phase
+                            )
+                            if job["selfcheck"]["status"] == "fail":
+                                raise ValueError(
+                                    "Startup checks failed. Review the local report."
+                                )
+                            check()
                         if (
                             launched
                             and launched is not self.background
@@ -487,6 +510,7 @@ class Setup:
                                 "setup_last_ready",
                                 dict(
                                     choice=choice,
+                                    report_id=job["selfcheck"]["id"],
                                     endpoint=plan["endpoint"],
                                     result=job["result"],
                                     build_id=adaptive.safe_build_id(),
@@ -526,9 +550,14 @@ class Setup:
                         if launched is self.background:
                             if not self.closing.is_set():
                                 self.background.stop()
+                                self.background.restore_unverified(
+                                    self.launch_spec, previous_service
+                                )
                         else:
                             self._stop(launched)
-                    if job["state"] in ("ready", "failed"):
+                    if job["state"] == "failed" or (
+                        job["state"] == "ready" and "selfcheck" not in job
+                    ):
                         try:
                             job["selfcheck"] = selfcheck.record(
                                 self.store, plan, job=job, phase=phase
@@ -573,6 +602,10 @@ class Setup:
                 args.extend(["--gguf-prompt-batch", str(c["prompt_batch"])])
             if c["kernel"] == "cpu":
                 args.append("--gguf-cpu")
+            elif c["kernel"] == "recirculation":
+                args.append("--gguf-recirculation")
+            elif c["kernel"] in ("standard", "compact"):
+                args.extend(["--gguf-prefill", c["kernel"]])
             if c["draft"]:
                 args.extend(["--gguf-draft", str(folders[1])])
         if c.get("agent_profile", "default") == "throughput":

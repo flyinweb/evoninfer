@@ -949,17 +949,6 @@ def main():
                     os.environ,
                     {
                         **({"EVONINFER_HOME": private} if private else {}),
-                        "EVONINFER_GGUF_COMPACT": "1"
-                        if arm == "prefix-compact"
-                        else "0",
-                        "EVONINFER_GGUF_JOIN_TAIL": "1"
-                        if arm
-                        in ("prefix-tail", "prefix-lead", "prefix-compact")
-                        else "0",
-                        "EVONINFER_GGUF_PREFIX": "1" if private else "0",
-                        "EVONINFER_GGUF_FUSED_GATE": "1"
-                        if arm in ("ple-fused", "prefix-restart")
-                        else "0",
                         "EVONINFER_GGUF_EXPERT_MIB": "512"
                         if arm
                         in (
@@ -983,6 +972,13 @@ def main():
                         ),
                         limit,
                         reader=reader,
+                        study=paged_model.Prefill(
+                            persist=bool(private),
+                            join_tail=arm
+                            in ("prefix-tail", "prefix-lead", "prefix-compact"),
+                            compact=arm == "prefix-compact",
+                            fused=arm in ("ple-fused", "prefix-restart"),
+                        ),
                     )
                 backend.guard = memory.MemoryGuard(backend, limit)
                 use_rows = arm.startswith("rows-")

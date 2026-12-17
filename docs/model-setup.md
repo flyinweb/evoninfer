@@ -8,6 +8,13 @@ On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF 
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
+## Automatic startup in the source build
+
+[How EvonWork selects a profile and qualifies a worker](mac-startup.md)
+covers first launch, engine restart, private cache controls and the optional
+Recirculation experiment. Check the version and capabilities of the installed
+reader before comparing an installer with the source build.
+
 ## Choose
 
 | Action | What happens after confirmation |

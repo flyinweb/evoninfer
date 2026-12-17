@@ -79,10 +79,10 @@ def _recommend(variants, host, budget, native, paged, sparse, metal_limit):
     )
 
 
-def overview(store):
+def overview(store, *, overrides=None):
     """Show all published variants and the evidence for the local recommendation."""
     host = hardware.identity()
-    profile = preferences.read(store)["profile"]
+    profile = preferences.read(store)["profile"] | (overrides or {})
     physical = host.get("ram_bytes") or 0
     budget = min(
         physical, memory.effective_limit(profile["total_mib"], physical)
@@ -137,6 +137,7 @@ def overview(store):
         paged_variants=supported,
         paged_metal=metal,
         sparse_rows=sparse,
+        reader_features=runtime_info.get("reader_features", {}),
         reference=reference,
         kernels=runtime.kernel_profiles(reference),
         runtime_minimum=runtime_info["minimum"],
@@ -212,11 +213,28 @@ def review(store, conn, request, facts=None):
         )
     draft_name = paged_model.DRAFT if paged else "DFlash2"
     kernel = request.get("kernel", "auto")
+    features = facts.get("reader_features", {})
+    recurrence = kernel == "recirculation"
+    if recurrence and not (
+        intent == "serve"
+        and paged
+        and variant == paged_model.VARIANT
+        and facts.get("paged_metal")
+        and facts.get("sparse_rows")
+        and features.get("feedback")
+    ):
+        raise ValueError(
+            "Recirculation needs Prepare and start with a patched IQ1_S Metal reader."
+        )
     archives = facts.get("kernels", {})
     if not isinstance(kernel, str) or kernel not in (
         "auto",
         "standard",
-        *(["cpu"] if paged and variant == paged_model.VARIANT else []),
+        *(
+            ["cpu", "compact", "recirculation"]
+            if paged and variant == paged_model.VARIANT
+            else []
+        ),
         *archives,
     ):
         raise ValueError("Choose a currently available kernel")
@@ -318,6 +336,7 @@ def review(store, conn, request, facts=None):
     port = urlsplit(url).port or 80
     listening = runtime.occupied(port)
     selected_reader = None
+    prefill = None
     admission_blocks = []
     if intent == "serve":
         if archive and not draft:
@@ -332,6 +351,10 @@ def review(store, conn, request, facts=None):
                     variant,
                     sparse=facts.get("sparse_rows", False),
                     cpu=kernel == "cpu",
+                    recirculation=recurrence,
+                    prefill=kernel
+                    if kernel in ("standard", "compact")
+                    else "auto",
                     prompt_batch=request.get("prompt_batch"),
                     draft=(
                         Path(packs[1]["directory"])
@@ -340,19 +363,37 @@ def review(store, conn, request, facts=None):
                         else None
                     ),
                 )
+                prefill = paged_model.prefill_policy(
+                    selected_reader, features, settings["profile"]["disk_mib"]
+                )
             except ValueError as exc:
                 blocks.append(str(exc))
             if slots != 1 or ctx > paged_model.MAX_CONTEXT:
                 blocks.append(
                     "Choose one conversation and at most 16,384 context tokens for disk-backed inference."
                 )
-            if archive or kernel not in ("auto", "cpu"):
+            if archive or kernel not in (
+                "auto",
+                "cpu",
+                "standard",
+                "compact",
+                "recirculation",
+            ):
                 blocks.append("Select Automatic to use the disk-backed kernel.")
-            if selected_reader:
+            if recurrence:
                 notes.append(
-                    "Exact prompt reuse is limited to one conversation and API key. "
-                    "The n-gram table stays on SSD."
+                    "Experimental Recirculation replays every prompt and output token. "
+                    "Expect slower replies. Quality gains are unverified. Disk prefix reuse is off."
                 )
+            elif selected_reader:
+                notes.append(
+                    "The n-gram table stays on SSD. Reuse requires matching prompt tokens and caller identity."
+                )
+                if prefill and prefill.persist:
+                    notes.append(
+                        "Work saves private prefix state on this Mac for reuse after restart. "
+                        "Set the disk cache limit to zero to disable new snapshots."
+                    )
         elif spec["name"] != RELEASE:
             blocks.append(
                 f"This installation can download {variant}. It has no local serving kernel for that format. Select a supported package to run Qwen on this Mac."
@@ -472,6 +513,7 @@ def review(store, conn, request, facts=None):
             for p in packs
         ],
         archive=archive,
+        prefill=vars(prefill) if prefill else None,
         native=facts["native"],
         paged=paged,
         reference=facts["reference"],
@@ -480,6 +522,11 @@ def review(store, conn, request, facts=None):
     stamp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
     launch_key = {
         "choice": choice,
+        **(
+            {"prefill": key["prefill"]}
+            if prefill and any(vars(prefill).values())
+            else {}
+        ),
         "host": [
             facts["host"].get(k)
             for k in ("os", "arch", "chip", "gpu_cores", "ram_bytes")
@@ -496,10 +543,12 @@ def review(store, conn, request, facts=None):
     }
     return dict(
         choice=choice,
+        prefill=key["prefill"],
         tool_reference=mac_profiles.tool_reference(variant, draft)
         if intent == "serve"
         and not blocks
         and not archive
+        and not recurrence
         and "prompt_batch" not in choice
         and "prefix_first_tokens" not in choice
         and agent_profile == "default"

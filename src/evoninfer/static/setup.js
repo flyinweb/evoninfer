@@ -60,6 +60,15 @@ function kernels(o, variant) {
       auto: o.sparse_rows
         ? 'Automatic · Metal + Splash SSD cache'
         : 'Automatic · Metal + SSD',
+      ...(variant === lowMemory && o.sparse_rows && o.reader_features?.prefill
+        ? {
+            standard: 'Standard · no disk prefix reuse',
+            ...(o.reader_features.compact ? { compact: 'Compact · agent prefill' } : {}),
+          }
+        : {}),
+      ...(variant === lowMemory && o.sparse_rows && o.reader_features?.feedback
+        ? { recirculation: 'Recirculation · experimental' }
+        : {}),
       ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
     };
   }
@@ -92,6 +101,9 @@ function readiness(p, o) {
   >
     <strong>${title}</strong>
     ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
+    ${p.choice.kernel === 'recirculation' ? html`<p>Experimental · Two passes per token. Slower replies, no disk prefix reuse and no proven quality gain. Choose Automatic to switch back.</p>` : ''}
+    ${p.prefill?.compact ? html`<p>Compact prefill · Joined prompt tails · ${p.prefill.persist ? 'Private disk prefix reuse on' : 'Disk prefix reuse off'}. Repeated tasks can skip matching instructions and tool definitions.</p>` : ''}
+    ${p.prefill?.join_tail && !p.prefill.compact ? html`<p>Joined prompt tails only. This reader lacks compact prefill.</p>` : ''}
     ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
     ${
       score
@@ -717,6 +729,7 @@ export async function update(s, ux, el) {
         ? Number(el.value)
         : el.value;
   if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
+  if (name === 'intent' && c.intent !== 'serve') c.kernel = 'auto';
   if (name === 'variant') {
     c.draft = false;
     c.kernel = 'auto';
@@ -832,6 +845,7 @@ export async function action(id, s, ux) {
     delete x.choice.prefix_first_tokens;
     delete x.choice.prompt_batch;
     x.choice.intent = 'download';
+    x.choice.kernel = 'auto';
     x.choice.agent_profile = 'default';
     await price(s, ux);
   }

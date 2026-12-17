@@ -132,6 +132,18 @@ class BackgroundService:
     def remember(self, spec):
         _write(self.config, json.dumps(spec).encode())
 
+    def restore_unverified(self, candidate, previous):
+        """Roll back only an unsuccessful setup attempt that still owns the file."""
+        with self.lock():
+            if self.plist.is_file() or not self.config.is_file():
+                return
+            if json.loads(self.config.read_bytes()) != candidate:
+                return
+            if previous is None:
+                self.config.unlink()
+            else:
+                self.remember(previous)
+
     def start(self, spec=None):
         """Install a single job and start it now. Never pass a bearer key to launchctl."""
         with self.lock():

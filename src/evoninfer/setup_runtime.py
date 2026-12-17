@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path
 
-from evoninfer import config, datasets, evaluation, hardware
+from evoninfer import config, datasets, evaluation, hardware, paged_model
 from evoninfer.client import Client
 
 
@@ -27,6 +27,7 @@ def installation():
     )
     build = project / "libexec" if frozen else config.build_dir()
     binary = build / "native/bin/nano"
+    reader = config.paged_dir(build) / "llama-server"
     minimum = None
     if binary.is_file():
         with binary.open("rb") as src:
@@ -104,10 +105,11 @@ def installation():
     )
     return dict(
         available=available,
-        sparse_rows=(build / "llama/evon-ple-v1").is_file(),
+        sparse_rows=reader.with_name("evon-ple-v1").is_file(),
+        reader_features=paged_model.capabilities(reader),
         gguf_available=bool(
             command
-            and os.access(build / "llama/llama-server", os.X_OK)
+            and os.access(reader, os.X_OK)
             and (build / "fusion/release/libnano_inferd_core.dylib").is_file()
         ),
         minimum=minimum,

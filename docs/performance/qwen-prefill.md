@@ -131,29 +131,33 @@ aggregate native prefill time fell 32.2%. Model-file checks, short-turn
 counters, call hashes and per-case timings are preserved in the
 [reviewed journal](experiments/qwen-prefill-compact/review.json).
 The narrow margin leaves little room for contention, longer tool schemas
-or slower storage. No default setting or website figure changed.
+or slower storage. The study itself did not change product defaults or public figures.
 
-## Try the development path
+## Automatic selection in the source build
 
-Build the [pinned offline reader](../../scripts/build_paged_reader.py)
-with the repository build dependencies and provision both verified model
-shards first. For the standalone build, point the server at the staged
-reader. Set MODEL_DIR to the snapshot directory containing UD-IQ1_S.
+On a physical 16 GiB Mac, use **Server → Model setup → Prepare and start**
+and keep **Automatic**. The current IQ1_S Metal reader enables compact
+prefill, joined tails and private prefix snapshots when the disk allowance
+is positive. See the [profile rules and startup checks](../mac-startup.md).
+After preparing the pinned files, the equivalent source launch is
 
 ```sh
 uv run python scripts/build_paged_reader.py
-export EVONINFER_BUILD="$PWD/.build/reader/libexec"
-export EVONINFER_GGUF_PREFIX=1
-export EVONINFER_GGUF_JOIN_TAIL=1
-export EVONINFER_GGUF_COMPACT=1
-uv run evoninfer serve --gguf "$MODEL_DIR" --slots 1 --context 16384 \
-  --max-tokens 4096 --total-mib 12288 --disk-mib 512
+make fusion
+uv run evoninfer serve
 ```
 
-The settings are local operator options for the patched IQ1_S Metal
-reader. Leave EVONINFER_GGUF_FUSED_GATE unset. Unset the three GGUF flags
-and restart to return to the prior behavior. A disk limit of zero disables
-disk snapshots. Existing files remain on disk until evicted or removed.
+On a larger Mac, select the installed IQ1_S snapshot explicitly to try
+the same strategy. The worker limit does not change the detected RAM.
+
+```sh
+uv run evoninfer serve --gguf "$MODEL_DIR" --gguf-prefill compact \
+  --slots 1 --context 16384 --max-tokens 4096 --total-mib 12288 --disk-mib 512
+```
+
+Use `--gguf-prefill standard` to disable the prefill bundle. Set the disk
+limit to zero to keep compact compute without new disk snapshots. Existing
+files remain on disk until evicted or removed.
 The local owner can inspect `agent_prefix` in `/nano/diagnostics` for the
 enabled state, reads, writes, byte counts and failures. No bearer token,
 workspace path, prompt or cache handle is included in these counters.

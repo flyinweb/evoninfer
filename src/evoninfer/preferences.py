@@ -73,7 +73,9 @@ def defaults(saved=None):
     context = config.CONTEXT
     if host.get("arch") == "arm64" and host.get("os", "").startswith("macOS "):
         context = mac_profiles.default_context(physical, budget)
-    return DEFAULTS | {"context": context}
+        # Match a fresh agent setup and bare serve. Saved choices overlay this.
+        return DEFAULTS | {"context": context, "slots": 1}
+    return DEFAULTS.copy()
 
 
 def read(store):

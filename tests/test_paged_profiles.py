@@ -47,6 +47,7 @@ def wizard(monkeypatch, tmp_path):
             lambda: dict(
                 available=True,
                 gguf_available=True,
+                reader_features=dict(compact=True, prefill=True, feedback=True),
                 sparse_rows=sparse,
                 minimum="15.0",
                 dependencies=False,
@@ -371,3 +372,83 @@ def test_gguf_agent_anchor_stays_private_and_clears_on_failure(monkeypatch):
     assert "private-namespace" not in json.dumps(sent)
     send("Q-3", key=None)
     assert "evon_agent_anchor" not in sent[-1] and not sent[-1]["cache_prompt"]
+
+
+def test_reviewed_prefill_and_experimental_selection(wizard):
+    _, default = wizard(16)
+    assert default["prefill"] == dict(
+        persist=True, compact=True, join_tail=True, fused=False
+    )
+    _, standard = wizard(16, kernel="standard")
+    assert not any(standard["prefill"].values())
+    _, feedback = wizard(16, kernel="recirculation")
+    assert "Recirculation" in feedback["kernel"]
+    assert feedback["experimental"] and not feedback["blocks"]
+    assert feedback["tool_reference"] is None
+    assert not any(feedback["prefill"].values())
+    assert (
+        len({p["launch_fingerprint"] for p in (default, standard, feedback)})
+        == 3
+    )
+    for size in (32, 64, 96):
+        with pytest.raises(ValueError, match="Recirculation"):
+            wizard(size, kernel="recirculation")
+    assert wizard(16, kernel="recirculation", prompt_batch=128)[1]["blocks"]
+    for options in (dict(gpu=0), dict(sparse=False), dict(intent="download")):
+        with pytest.raises(ValueError, match="Recirculation"):
+            wizard(16, kernel="recirculation", **options)
+
+
+@pytest.mark.parametrize("size", [16, 18, 24, 32, 64, 96])
+def test_prefill_uses_installed_ram_not_worker_limit(size, monkeypatch):
+    for key in ("PREFIX", "COMPACT", "JOIN_TAIL", "FUSED_GATE", "EXPERT_MIB"):
+        monkeypatch.setenv(
+            "EVONINFER_GGUF_" + key, "1" if key == "FUSED_GATE" else "0"
+        )
+    features = dict(prefill=True, compact=True, feedback=True)
+    selected = paged_model.reader(
+        host(size), 12 << 30, paged_model.VARIANT, sparse=True
+    )
+    assert selected.microbatch == 512
+    auto = paged_model.prefill_policy(selected, features, 512)
+    assert auto.persist == auto.join_tail == auto.compact == (size == 16)
+    assert not auto.fused
+    disabled = paged_model.prefill_policy(selected, features, 0)
+    assert not disabled.persist and disabled.compact == auto.compact
+    assert not paged_model.prefill_policy(selected, {}, 512).join_tail
+    fallback = paged_model.prefill_policy(selected, {"prefill": True}, 512)
+    assert fallback.join_tail == auto.join_tail and not fallback.compact
+
+
+@pytest.mark.parametrize("size", [16, 32, 64, 96])
+def test_bare_serve_resolves_the_reviewed_offline_profile(
+    size, wizard, monkeypatch
+):
+    from evoninfer import cli
+
+    for name in ("NANO_TARGET_DIR", "NANO_DRAFT_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    facts, plan = wizard(size)
+    paths = []
+
+    def snapshot(store, variant, library):
+        paths.append(variant)
+        return Path("/offline") / variant
+
+    monkeypatch.setattr(model_files, "verified_local_snapshot", snapshot)
+    selected = {}
+
+    def launch(args):
+        cli._select_local_profile(args, Store())
+        selected.update(vars(args))
+
+    monkeypatch.setattr(cli, "_inference", launch)
+    cli.main(["serve"])
+    expected = facts["hardware_profile"]
+    assert paths == [expected["variant"]] + (["DFlash2"] if size == 96 else [])
+    assert selected["context"] == plan["choice"]["context"]
+    assert selected["slots"] == 1 and not selected["gguf_recirculation"]
+    if size < 64:
+        assert selected["gguf_variant"] == expected["variant"]
+    else:
+        assert selected["no_draft"] == (size == 64)

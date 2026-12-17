@@ -270,6 +270,27 @@ def verify_file(path, file, check):
     return before
 
 
+def verified_local_snapshot(store, variant, library=None):
+    """Resolve installed weights offline. Never start a transfer from serve."""
+    receipts = store.setting("setup_file_receipts", {})
+    pack = inventory(variant, receipts, library=library)
+    folder = Path(pack["directory"])
+    if not all(
+        item["source"] and Path(item["source"]) == folder / item["path"]
+        for item in pack["files"]
+    ):
+        raise ValueError(
+            f"Prepare {variant} in Server > Model setup. No complete local snapshot was found."
+        )
+    for item in pack["files"]:
+        if not item["verified"]:
+            receipts[item["digest"]] = verify_file(
+                folder / item["path"], item, lambda: None
+            )
+            store.set("setup_file_receipts", receipts)
+    return folder
+
+
 def prepare(
     snapshot,
     receipts,

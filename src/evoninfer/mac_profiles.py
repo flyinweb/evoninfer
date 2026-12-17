@@ -9,10 +9,7 @@ from evoninfer import config, paged_model
 GIB = 1 << 30
 
 
-@functools.lru_cache(maxsize=1)
-def catalog():
-    """Load the reviewed SKUs and memory floors used by setup and the website."""
-    return json.loads((config.DATA / "mac-hardware.json").read_text())
+catalog = config.mac_catalog
 
 
 def chip_info(host):

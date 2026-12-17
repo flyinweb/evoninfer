@@ -1,8 +1,12 @@
 """Redacted local readiness and end-to-end verification receipts."""
 
 import json
+import secrets
+import tempfile
+import threading
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 from evoninfer import adaptive, config, preferences, setup_plan, setup_runtime
 
@@ -16,7 +20,7 @@ def _save(store, report, runtime_id=None):
             "SELECT value FROM settings WHERE key=?", (HISTORY,)
         ).fetchone()
         history = json.loads(row[0]) if row else []
-        if report["mode"] in ("serve", "verify"):
+        if report["mode"] in ("serve", "verify", "startup"):
             ok = report["status"] != "fail" and bool(runtime_id)
             binding = (
                 {"runtime": runtime_id, "report": report["id"]} if ok else {}
@@ -47,7 +51,7 @@ def record(store, plan, *, facts=None, job=None, phase=None):
     result = (job or {}).get("result") or {}
     checks = []
     mode = choice["intent"] if job else "preflight"
-    live_only = mode == "verify"
+    live_only = mode in ("verify", "startup")
     failed = job and job["state"] == "failed"
     checks.append(
         _check(
@@ -68,7 +72,20 @@ def record(store, plan, *, facts=None, job=None, phase=None):
             else f"{pressure}. Check Activity Monitor before starting.",
         )
     )
-    if mode in ("preflight", "serve"):
+    if mode == "startup":
+        admitted = bool(
+            result and result.get("profile", {}).get("engine_limit_bytes")
+        )
+        checks.append(
+            _check(
+                "Runtime and memory limits",
+                "pass" if admitted else "skipped",
+                "The worker started with a configured engine limit."
+                if admitted
+                else "No active memory limit was reported.",
+            )
+        )
+    elif mode in ("preflight", "serve"):
         blocks = plan["admission_blocks"]
         checks.append(
             _check(
@@ -122,7 +139,16 @@ def record(store, plan, *, facts=None, job=None, phase=None):
         )
     ):
         verified = len(files)
-    if not files:
+    snapshots = plan.get("verified_snapshots", [])
+    if mode == "startup" and snapshots:
+        checks.append(
+            _check(
+                "Model integrity",
+                "pass",
+                "Pinned local snapshots verified against the model catalog.",
+            )
+        )
+    elif not files:
         checks.append(
             _check(
                 "Model integrity",
@@ -183,6 +209,23 @@ def record(store, plan, *, facts=None, job=None, phase=None):
             ),
         ]
     )
+    active = result.get("profile") or {}
+    if active.get("prefix_requested") and not active.get("persistent_prefix"):
+        checks.append(
+            _check(
+                "Disk prefix reuse",
+                "warning",
+                "The private cache could not open. Inference uses memory only. Check storage and folder permissions.",
+            )
+        )
+    if active.get("recirculation"):
+        checks.append(
+            _check(
+                "Recirculation",
+                "warning",
+                "Experimental feedback is active. This check does not establish a quality or speed improvement.",
+            )
+        )
     if failed:
         checks.append(
             _check(
@@ -222,6 +265,31 @@ def record(store, plan, *, facts=None, job=None, phase=None):
         },
         checks=checks,
     )
+    if mode == "startup" and snapshots:
+        from evoninfer import model_files
+
+        report["snapshots"] = [
+            {"name": name, "revision": model_files.catalog()[name]["revision"]}
+            for name in snapshots
+        ]
+    if mode in ("startup", "serve"):
+        report["runtime_id"] = job.get("runtime_id") or result.get("runtime_id")
+        skipped = [c["name"] for c in checks if c["status"] == "skipped"]
+        report["decision"] = (
+            "Startup blocked. Review the failed check before retrying."
+            if status == "fail"
+            else "Startup checks passed with warnings. Review the details below."
+            if status == "warning"
+            else "Streaming and tool calls passed."
+            if skipped
+            else "Startup checks passed. The engine qualified for local requests."
+        )
+        if skipped and status != "fail":
+            report["decision"] += (
+                " The following checks did not run — "
+                + ", ".join(skipped)
+                + "."
+            )
     if not live_only:
         report["selection"] = {
             k: choice.get(k)
@@ -263,10 +331,37 @@ def record(store, plan, *, facts=None, job=None, phase=None):
                 "prefix_first_tokens",
                 "prompt_microbatch",
                 "ple_cache_mib",
+                "recirculation",
+                "engine_limit_bytes",
+                "compact_prefill",
+                "joined_tail",
+                "persistent_prefix",
                 "max_tokens",
             )
             and type(v) in (bool, int)
         }
+        if active.get("disk_backed") or active.get("dflash") is False:
+            report["active"].pop("prefix_first_tokens", None)
+        if mode in ("startup", "serve") and active:
+            from evoninfer import paged_model
+
+            variant = active.get("gguf_variant")
+            # Export known names only. A custom endpoint can return arbitrary text.
+            kernel = active.get("kernel")
+            if variant in paged_model.MINIMUM:
+                report["active"]["weights"] = variant
+                for device in ("Metal", "CPU"):
+                    if isinstance(kernel, str) and kernel.startswith(
+                        f"llama.cpp b13104 · {variant} · {device} · "
+                    ):
+                        report["active"]["kernel"] = (
+                            f"llama.cpp b13104 · {device}"
+                        )
+            elif kernel in (
+                "NanoAttention Metal · affine Q4",
+                "Qwen4 M2 Max Metal archive",
+            ):
+                report["active"].update(weights="MLX Q4", kernel=kernel)
     if not live_only:
         suggestion = plan["suggested"]
         report["recommendation"] = dict(
@@ -275,6 +370,92 @@ def record(store, plan, *, facts=None, job=None, phase=None):
             reason=suggestion["reason"],
         )
     return _save(store, report, result.get("runtime_id"))
+
+
+def qualify(store, backend, runtime_id):
+    """Test the actual worker on a private port before serving client traffic."""
+    from evoninfer.api import create_server
+    from evoninfer.connection import Connection
+    from evoninfer.store import Store
+
+    phase = "Checking engine"
+    plan = {
+        "choice": {"intent": "startup"},
+        "snapshots": [],
+        "verified_snapshots": getattr(backend, "profile", {}).get(
+            "verified_snapshots", []
+        ),
+    }
+
+    def progress(stage, _detail):
+        nonlocal phase
+        phase = stage
+
+    job = dict(state="failed", runtime_id=runtime_id)
+    try:
+        # A fresh store keeps real API keys out and synthetic traces and
+        # usage out of the operator's history. The model is never duplicated.
+        with tempfile.TemporaryDirectory() as folder:
+            isolated = Store(Path(folder) / "probe.db")
+            key = secrets.token_urlsafe(32)
+            with create_server(0, backend, key, isolated) as probe:
+                probe.runtime_id = runtime_id
+                thread = threading.Thread(
+                    target=probe.serve_forever, args=(0.05,), daemon=True
+                )
+                thread.start()
+                try:
+                    conn = Connection(
+                        f"http://127.0.0.1:{probe.server_port}/v1", key
+                    )
+                    result = setup_runtime.verify(
+                        conn, isolated, lambda: None, progress
+                    )
+                    if result["runtime_id"] != runtime_id:
+                        raise ValueError(
+                            "The checked engine changed during startup."
+                        )
+                finally:
+                    probe.shutdown()
+                    thread.join()
+        job.update(state="ready", result=result)
+    finally:
+        receipt = record(store, plan, job=job, phase=phase)
+    if receipt["status"] == "fail":
+        raise ValueError(
+            "Startup self-check failed. Review the local report before starting."
+        )
+    backend.startup = dict(
+        report_id=receipt["id"],
+        text=result["text"],
+        agent=result["agent"],
+        runtime_id=runtime_id,
+        ttft_ms=result["ttft_ms"],
+        tool_requests=result["tool_requests"],
+        peak_bytes=result.get("peak_bytes"),
+        archive_hits=result.get("archive_hits"),
+    )
+
+
+def startup_result(conn, store):
+    """Accept only this generation's local receipt during a managed launch."""
+    info = conn.request("/nano/diagnostics", timeout=25)
+    startup = info.get("startup") or {}
+    binding = store.setting("setup_live_binding", {})
+    if not (
+        info.get("runtime_id")
+        and startup.get("runtime_id") == info["runtime_id"]
+        and startup.get("report_id")
+        and binding
+        == {"runtime": info["runtime_id"], "report": startup["report_id"]}
+    ):
+        return None
+    return dict(
+        startup,
+        profile=info["engine_profile"],
+        kernel=info["engine_profile"].get("kernel"),
+        worker_pid=info.get("worker_pid"),
+    )
 
 
 def summary(store, job):

@@ -68,7 +68,7 @@ can access resident weights directly without another copy or a per-layer
 host synchronization. Never exclude a cold expert from the router to improve
 a cache statistic.
 
-## Research-only Recirculation
+## Optional Recirculation in the source build
 
 [Mozer et al., section 2, equations 1 and 2](https://arxiv.org/html/2608.17981v3#S2)
 describe changing what later positions can read. The first pass at position
@@ -99,8 +99,10 @@ seconds for serial feedback. Even the control used a one-token compute
 microbatch. Normal parallel prefill was outside this test.
 
 The Python worker removes the private feedback variable from inherited
-environments. Only explicit research readers in `scripts/measure_paged_agent.py`
-select the modified path. A missing marker, CPU reader or draft is rejected.
+environments. Select **Recirculation · experimental** under **Inference kernel**
+with IQ1_S and Splash Metal, or pass `--gguf-recirculation` with that snapshot.
+Choose **Automatic** to revert. A missing marker, CPU reader, prompt batch
+override or draft is rejected. Only the study driver can request a sham run.
 Keep test inputs synthetic. Configure the local b13104 study build and the
 two verified shards as specified by the plans, then reproduce with
 
