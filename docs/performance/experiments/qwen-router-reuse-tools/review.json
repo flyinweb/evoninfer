@@ -1,0 +1,16 @@
+{
+  "decision": "reject",
+  "observation": "The initial attempt failed full input equality after the lookup. After fixing synthetic replay IDs, all four tickets matched across the three arms, including full requests, answers and prefix counts. Both instrumented arms also matched routing fingerprints and admissions. Pooled time was 12.21884 s direct, 12.96845 s table and 13.34459 s for the eight-ID Metal copy. Copy decode took 4.45725 s versus 4.34178 s table and 4.20077 s direct.",
+  "limits": "Two orders on the 96 GiB M2 Max. File cache uncontrolled and the first direct arm had lower prefill latency. Only the instrumented arms have route fingerprints. Timing differences do not establish a hardware throughput limit.",
+  "lesson": "Keep the ID copy in the study harness only. It was slower than the table in both orders for both total time and decode. Use fixed cross-request IDs only in the synthetic grader.",
+  "next": "Test admission based on measured page residency before enabling either graph modification. Keep startup and follow-on work separate.",
+  "attempts": {
+    "20261217T105736Z-20780fb4": "d4622ffe1a1e2dede442f5b2cb85841cc1c55d29c7fa442a6fdf41a7e14dc480",
+    "20261217T110044Z-23f01ca7": "a412150ec7d4ab61d7fb77a1197f22dd63b941ff58ad6b78c0d9928633088ccd"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-router-reuse-tools/attempts/20261217T105736Z-20780fb4/cases.json": "39a30629a12879dcdc08efeb8e7a10c043bf4b097783160f29bbcd2892d474b4",
+    "docs/performance/experiments/qwen-router-reuse-tools/attempts/20261217T110044Z-23f01ca7/cases.json": "3780ba0d5152628e4b846df481d60e4afa1ab0690a4dfdbc0b9c2f4c8582dd34"
+  },
+  "claims": []
+}

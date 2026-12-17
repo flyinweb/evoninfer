@@ -15,9 +15,11 @@ int main() {
   assert(address != MAP_FAILED);
   const evon::Span range{reinterpret_cast<uintptr_t>(address), 32 * page};
   using evon::PageResult;
+  assert(evon::InspectPages(range, page) == PageResult::kCold);
   assert(evon::AdviseCold(range, page) == PageResult::kAdvised);
   auto* data = static_cast<volatile const char*>(address);
   for (size_t i = 0; i < range.size; i += page) assert(data[i] == 0);
+  assert(evon::InspectPages(range, page) == PageResult::kResident);
   assert(evon::AdviseCold(range, page) == PageResult::kResident);
   assert(evon::AdviseCold({range.first + 1, page}, page) == PageResult::kError);
   assert(evon::AdviseCold({range.first, page * 1025}, page) == PageResult::kError);

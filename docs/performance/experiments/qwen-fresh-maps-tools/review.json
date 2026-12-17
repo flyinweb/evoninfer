@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Each of the four verified APFS clones started at zero resident pages out of 1,298,361. After the greeting all four had 9.0824 GiB of file pages resident. The total was unchanged after the first lookup and on shutdown. All 636 sampled expert spans were resident and zero advice calls occurred. Both arms matched all four tickets and prefix counts. Six timed calls per order totaled 11.27907 s direct and 11.52084 s with the advisor. Greetings separately took 7.59903 s versus 7.72077 s.",
+  "limits": "First map residency is controlled, not the SSD controller cache. Counts do not identify which individual pages changed. The 96 GiB M2 Max does not reproduce 16 GB hardware or sustained memory pressure. Only the tested short CI workflow is covered.",
+  "lesson": "The absence of cold expert spans survived removal of checksum warming. Waiting until scoped decode to advise pages misses the cold startup window in this workload. No default promotion.",
+  "next": "Check actual expert ranges before building a graph and bypass the advisor when already warm. Separate model startup from the first long prompt on physical 16 GB hardware.",
+  "attempts": {
+    "20261217T105925Z-af601e6d": "811e1ab50bba3ba9e09e3bd0a36589fa3768a07d60b473df76e417a9a1abc3ff"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-fresh-maps-tools/attempts/20261217T105925Z-af601e6d/cases.json": "d10f0309c7042cb7655eece661924c0303bc286dd411e8ed6ba2132f6870e82a"
+  },
+  "claims": []
+}

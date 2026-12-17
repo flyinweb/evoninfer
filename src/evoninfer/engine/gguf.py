@@ -209,10 +209,13 @@ class Worker:
                 "EVON_EXPERT_MIB",
                 "EVON_EXPERT_LIMIT_MIB",
                 "EVON_EXPERT_ROUTES",
+                "EVON_EXPERT_AUTO",
                 "EVONINFER_GGUF_EXPERT_MIB",
             ):
                 env.pop(key, None)
             if expert_mib:
+                if getattr(reader, "check_expert_pages", False):
+                    env["EVON_EXPERT_AUTO"] = "1"
                 if getattr(reader, "trace_selected_ids", False):
                     env["EVON_EXPERT_ROUTES"] = "1"
                 env["EVON_EXPERT_MIB"] = str(expert_mib)

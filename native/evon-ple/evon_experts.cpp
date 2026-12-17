@@ -249,6 +249,10 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
       !policy->count || policy->count > 1024 || model.layers.size() < kLayers)
     return {};
   const auto mappings = model.get_mappings();
+  const bool automatic = std::getenv("EVON_EXPERT_AUTO") != nullptr;
+  bool warm = automatic;
+  size_t inspected = 0;
+  const auto started = Clock::now();
   for (size_t i = 0; i < kLayers; ++i) {
     const auto& layer = model.layers[i];
     auto& rows = policy->ranges[i];
@@ -262,6 +266,19 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
       if (!tensor->buffer || tensor->ne[2] != int64_t(policy->count) ||
           !std::strstr(ggml_backend_buffer_name(tensor->buffer), "_Mapped") ||
           !ggml_is_contiguous(tensor)) return {};
+      if (warm) {
+        evon::Span full{};
+        for (const auto& mapping : mappings) {
+          full = evon::PageSpan(reinterpret_cast<uintptr_t>(mapping.addr),
+              mapping.size, reinterpret_cast<uintptr_t>(tensor->data),
+              ggml_nbytes(tensor), policy->page);
+          if (full.size) break;
+        }
+        const auto state = evon::InspectPages(full, policy->page);
+        if (state == evon::PageResult::kError) return {};
+        warm = state == evon::PageResult::kResident;
+        ++inspected;
+      }
       for (size_t e = 0; e < policy->count; ++e) {
         evon::Span span{};
         for (const auto& mapping : mappings) {
@@ -280,6 +297,14 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
       policy->stride = std::max(size, policy->stride);
     }
   }
+  if (automatic && policy->trace) {
+    const auto us = std::chrono::duration_cast<std::chrono::microseconds>(
+        Clock::now() - started).count();
+    std::fprintf(stderr, "evon-admission warm=%d tensors=%zu us=%lld\n",
+                 int(warm), inspected, static_cast<long long>(us));
+  }
+  // A fully resident model needs no thread or graph side outputs.
+  if (warm) return {};
   policy->advisor = std::thread(&EvonExperts::Advise, policy.get());
   return policy;
 }

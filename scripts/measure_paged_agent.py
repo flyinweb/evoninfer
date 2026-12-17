@@ -60,6 +60,12 @@ class PrefillTrial(paged_model.Reader):
         return flags
 
 
+class AutoTrial(PrefillTrial):
+    """Skip the advisor graph entirely when all mapped expert pages are warm."""
+
+    check_expert_pages = True
+
+
 class RouteTrial(PrefillTrial):
     """Observe already computed Metal router IDs after logits are ready."""
 
@@ -206,6 +212,7 @@ PREFILL = {
     **dict.fromkeys(FEEDBACK, 1),
     "prefill-512": 512,
     "mapped-hot": 512,
+    "mapped-auto": 512,
     "mapped-routes": 512,
     "prefill-1024": 1024,
     "lookahead": 512,
@@ -287,6 +294,19 @@ def row_stats(row):
             data = log.read()
             if row["arm"].startswith("stats-"):
                 row["bank"] = bank_counters(data)
+            admission = re.findall(
+                rb"^evon-admission warm=(\d) tensors=(\d+) us=(\d+)",
+                data,
+                re.MULTILINE,
+            )
+            if admission:
+                row["admission"] = dict(
+                    zip(
+                        ("warm", "tensors", "us"),
+                        map(int, admission[-1]),
+                        strict=True,
+                    )
+                )
             stats = re.findall(rb"^evon-experts (.+)$", data, re.MULTILINE)
             if stats:
                 row["experts"] = {
@@ -773,6 +793,8 @@ def main():
                         shape = BANKS.get(arm, FEEDBACK.get(arm, PrefillTrial))
                         if arm == "mapped-routes":
                             shape = RouteTrial
+                        if arm == "mapped-auto":
+                            shape = AutoTrial
                         reader = shape(
                             **(
                                 dataclasses.asdict(reader)
@@ -786,7 +808,7 @@ def main():
                     os.environ,
                     {
                         "EVONINFER_GGUF_EXPERT_MIB": "512"
-                        if arm in ("mapped-hot", "mapped-routes")
+                        if arm in ("mapped-hot", "mapped-routes", "mapped-auto")
                         else "0"
                     },
                 ):
@@ -838,7 +860,18 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
-                    if arm in ("mapped-hot", "mapped-routes"):
+                    if arm == "mapped-auto":
+                        admission = row.get("admission", {})
+                        if not admission.get("tensors") or (
+                            admission["warm"]
+                            and (admission["tensors"] < 80 or "experts" in row)
+                        ):
+                            raise ValueError(
+                                "Invalid warm admission diagnostics"
+                            )
+                    if arm in ("mapped-hot", "mapped-routes") or (
+                        arm == "mapped-auto" and not admission["warm"]
+                    ):
                         stats = row.get("experts", {})
                         if not (
                             stats.get("steps")
