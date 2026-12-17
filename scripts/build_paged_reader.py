@@ -34,6 +34,7 @@ def build_reader(work, temp):
         "agent-anchor.patch",
         "prompt-lookahead.patch",
         "recirculation.patch",
+        "expert-counters.patch",
     ):
         subprocess.run(
             ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],

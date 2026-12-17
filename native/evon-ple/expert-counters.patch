@@ -1,0 +1,16 @@
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -1605,6 +1605,13 @@
+             if (n == 0) {
+                 return;
+             }
++            // The normal server logger can stop before model destruction.
++            // The study worker captures only counters on its private stderr.
++            if (std::getenv("EVONINFER_PLE_TRACE")) {
++                std::fprintf(stderr, "llama_moe_cache: %s: hits = %zu, misses = %zu (%zu on the CPU), hit rate = %.2f%%, uploaded = %.2f MiB\n",
++                        name, st.hits, st.misses, st.cpu, 100.0*st.hits/n, st.bytes/1024.0/1024.0);
++                return;
++            }
+             LLAMA_LOG_INFO("llama_moe_cache: %s: hits = %zu, misses = %zu (%zu on the CPU), hit rate = %.2f%%, uploaded = %.2f MiB\n",
+                 name, st.hits, st.misses, st.cpu, 100.0*st.hits/n, st.bytes/1024.0/1024.0);
+         };

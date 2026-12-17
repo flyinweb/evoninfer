@@ -80,27 +80,12 @@ class LargeBank(ExpertTrial):
     capacity = 2048
 
 
-class BankCounters(ExpertTrial):
-    """Allow b13104 to print aggregate counters at clean shutdown."""
-
-    def configure(self, argv):
-        flags = super().configure(argv)
-        flags.remove("--log-disable")
-        return flags
-
-
-class LargeBankCounters(BankCounters):
-    """Measure the same counters with a wider bank."""
-
-    capacity = 2048
-
-
 BANKS = {
     "expert-512": ExpertTrial,
     "expert-timing": ExpertTrial,
     "expert-2048": LargeBank,
-    "stats-512": BankCounters,
-    "stats-2048": LargeBankCounters,
+    "stats-512": ExpertTrial,
+    "stats-2048": LargeBank,
 }
 
 

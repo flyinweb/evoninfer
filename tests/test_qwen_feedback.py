@@ -131,3 +131,18 @@ def test_oracle_distinguishes_experts_across_layers_and_banks(study):
     assert result["unique_layer_experts"] == 3
     assert result["selections"] == 6
     assert result["capacity"]["512"] == dict(slots=2, covered=4)
+
+
+def test_native_bank_counters_keep_only_bucket_totals(study):
+    log = (
+        b"unused worker detail\n"
+        b"llama_moe_cache: ubatch <= 8: hits = 30, misses = 10 "
+        b"(0 on the CPU), hit rate = 75.00%, uploaded = 7.21 MiB\n"
+        b"llama_moe_cache: ubatch  > 8: hits = 2, misses = 8 "
+        b"(1 on the CPU), hit rate = 20.00%, uploaded = 4.95 MiB\n"
+    )
+    assert study.bank_counters(log) == {
+        "small": dict(hits=30, misses=10, cpu=0, uploaded_mib=7.21),
+        "larger": dict(hits=2, misses=8, cpu=1, uploaded_mib=4.95),
+    }
+    assert study.bank_counters(b"no statistics") == {}
