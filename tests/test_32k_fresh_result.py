@@ -62,3 +62,43 @@ def test_old_receipt_is_never_accepted_after_restore(fresh):
     recall["answer"] = fresh.result(0)("agent", "read_ci_run", args)["receipt"]
     with pytest.raises(ValueError, match="incorrect receipt"):
         fresh.validate(case, 1)
+
+
+def test_reviewed_changes_after_long_restores(fresh):
+    from perf_journal import ROOT, STUDIES, load, read_receipt, sha
+
+    directory = ROOT / STUDIES / "qwen-32k-fresh-result"
+    attempt = directory / "attempts/20261217T172113Z-3d12d4a4"
+    plan = directory / "plan.json"
+    status, digest = read_receipt(attempt, load(plan), sha(plan))
+    receipt = load(attempt / "receipt.json")
+    assert status == "complete" and digest == sha(attempt / "cases.json")
+    assert load(directory / "review.json")["attempts"][attempt.name] == sha(
+        attempt / "receipt.json"
+    )
+    for key, path in load(plan)["inputs"].items():
+        if path.startswith("scripts/"):
+            assert receipt["inputs_sha256"][key] == sha(ROOT / path)
+    data = load(attempt / "cases.json")
+    assert data["host"] == receipt["hardware"]
+    assert data["host"]["ram_bytes"] == 96 << 30
+    assert [arm["tier"] for arm in data["arms"]] == [64, 96]
+    for arm in data["arms"]:
+        assert "error" not in arm
+        assert arm["simulated_ram"] is (arm["tier"] == 64)
+        active = arm["startup"]["active"]
+        assert arm["startup"]["status"] == "pass"
+        assert active["dflash"] and active["adaptive_draft"]
+        assert active["context"] == 32768 and active["max_tokens"] == 4096
+        assert active["slots"] == 1 and active["weights"] == "MLX Q4"
+        limit = (arm["tier"] * 3 // 4) << 30
+        assert not arm["guard"]["blocked"]
+        assert (
+            0
+            < arm["guard"]["peak_bytes"]
+            <= arm["guard"]["limit_bytes"]
+            == limit
+        )
+        assert [c["state"] for c in arm["cases"]] == list(fresh.STATES)
+        for index, case in enumerate(arm["cases"]):
+            fresh.validate(case, index)

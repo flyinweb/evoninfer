@@ -1,0 +1,565 @@
+{
+  "schema": "evoninfer.fresh-result.v1",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "arms": [
+    {
+      "tier": 64,
+      "control": false,
+      "simulated_ram": true,
+      "experimental_window": false,
+      "cases": [
+        {
+          "kind": "agent",
+          "state": "pending",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "13dc041b6dfb55201fd9bb2c829616fd1a54fadb1535395376a9cceb307136c5",
+              "reserve": 4096,
+              "first_visible_s": 53.12021441664547,
+              "finish": "tool_calls",
+              "wall_s": 53.12047545798123,
+              "done": true,
+              "prompt": 27703,
+              "output": 32,
+              "cached": 0,
+              "prefill_s": 52.43799699936062,
+              "decode_s": 0.6501810001209378,
+              "proposed": 79,
+              "accepted": 20,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-78163"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "6efb55212e7b57f6411cf705af3dca48d393779b1c38fa8942130fc01ca42ba2",
+              "reserve": 4096,
+              "first_visible_s": 0.4237465839833021,
+              "finish": "stop",
+              "wall_s": 0.7198779992759228,
+              "done": true,
+              "prompt": 27797,
+              "output": 21,
+              "cached": 27736,
+              "prefill_s": 0.1997500006109476,
+              "decode_s": 0.30865899939090014,
+              "proposed": 0,
+              "accepted": 0,
+              "answer": "{\"status\": \"pending\", \"receipt\": \"f5d6acd5600a\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "fe279dfc48ffd99902621cac2ba9b9e94e8e21a9fa49fe853c5840599cb45b5d",
+              "reserve": 4096,
+              "first_visible_s": 0.2446480831131339,
+              "finish": "stop",
+              "wall_s": 0.33536749985069036,
+              "done": true,
+              "prompt": 27852,
+              "output": 10,
+              "cached": 27819,
+              "prefill_s": 0.14690500032156706,
+              "decode_s": 0.14263299945741892,
+              "proposed": 21,
+              "accepted": 8,
+              "answer": "f5d6acd5600a"
+            }
+          ]
+        },
+        {
+          "kind": "agent",
+          "state": "failed",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "13dc041b6dfb55201fd9bb2c829616fd1a54fadb1535395376a9cceb307136c5",
+              "reserve": 4096,
+              "first_visible_s": 3.391543666832149,
+              "finish": "tool_calls",
+              "wall_s": 3.3916478333994746,
+              "done": true,
+              "prompt": 27703,
+              "output": 32,
+              "cached": 26624,
+              "prefill_s": 2.5638549998402596,
+              "decode_s": 0.7972430000081658,
+              "proposed": 76,
+              "accepted": 20,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-78163"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "4e56f34a7df3e0e5cede66305f14443116332f8a2a571c6fce680e29bafddd2d",
+              "reserve": 4096,
+              "first_visible_s": 0.2671468323096633,
+              "finish": "stop",
+              "wall_s": 0.588924415409565,
+              "done": true,
+              "prompt": 27799,
+              "output": 23,
+              "cached": 27736,
+              "prefill_s": 0.20520300045609474,
+              "decode_s": 0.3345709992572665,
+              "proposed": 0,
+              "accepted": 0,
+              "answer": "{\"status\": \"failed\", \"receipt\": \"05413a10743c\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "c043b5f5f73d49296e2e8d08a10f3018be90633d12f4931f9baa7c9f4b634d1b",
+              "reserve": 4096,
+              "first_visible_s": 0.24624012503772974,
+              "finish": "stop",
+              "wall_s": 0.3373496662825346,
+              "done": true,
+              "prompt": 27856,
+              "output": 12,
+              "cached": 27823,
+              "prefill_s": 0.1464860001578927,
+              "decode_s": 0.14461399987339973,
+              "proposed": 22,
+              "accepted": 10,
+              "answer": "05413a10743c"
+            }
+          ]
+        },
+        {
+          "kind": "agent",
+          "state": "passed",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "13dc041b6dfb55201fd9bb2c829616fd1a54fadb1535395376a9cceb307136c5",
+              "reserve": 4096,
+              "first_visible_s": 3.0614409167319536,
+              "finish": "tool_calls",
+              "wall_s": 3.061608708463609,
+              "done": true,
+              "prompt": 27703,
+              "output": 32,
+              "cached": 26624,
+              "prefill_s": 2.343198999762535,
+              "decode_s": 0.6884009996429086,
+              "proposed": 76,
+              "accepted": 20,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-78163"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "00c5269d71312ea8b719d77a84ecea35e63c904393aa4c898bc643cede277e0c",
+              "reserve": 4096,
+              "first_visible_s": 0.2720886254683137,
+              "finish": "stop",
+              "wall_s": 0.5924063753336668,
+              "done": true,
+              "prompt": 27799,
+              "output": 23,
+              "cached": 27736,
+              "prefill_s": 0.2077580001205206,
+              "decode_s": 0.3327810000628233,
+              "proposed": 0,
+              "accepted": 0,
+              "answer": "{\"status\": \"passed\", \"receipt\": \"340b55198641\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "fd54022f2bfdef11929e1bfb17c2a7abc25d4ddb32c01b7399842c6f9fb623f5",
+              "reserve": 4096,
+              "first_visible_s": 0.24475299939513206,
+              "finish": "stop",
+              "wall_s": 0.43307983223348856,
+              "done": true,
+              "prompt": 27856,
+              "output": 12,
+              "cached": 27823,
+              "prefill_s": 0.14369599986821413,
+              "decode_s": 0.2425560001283884,
+              "proposed": 22,
+              "accepted": 10,
+              "answer": "340b55198641"
+            }
+          ]
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "bd5327fb7304471d80d47b9b84670881",
+        "created": "2026-12-17T17:21:44+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "51f8aa500723f9847d78e51381cc263d8f8fb172a87d82a994ae9d3a0b2c892c",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 68719476736,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "MLX Q4",
+            "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+          },
+          {
+            "name": "DFlash2",
+            "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+          }
+        ],
+        "runtime_id": "0e4a23493c8f4b5eb98d87c678066aa0",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 10481,
+          "peak_bytes": 36128981664,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "prefix_first_tokens": 2048,
+          "adaptive_draft": true,
+          "engine_limit_bytes": 51539607552,
+          "dflash": true,
+          "weights": "MLX Q4",
+          "kernel": "NanoAttention Metal \u00b7 affine Q4"
+        }
+      },
+      "guard": {
+        "limit_bytes": 51539607552,
+        "accounted_bytes": 37350457992,
+        "peak_bytes": 37350457992,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    },
+    {
+      "tier": 96,
+      "control": false,
+      "simulated_ram": false,
+      "experimental_window": false,
+      "cases": [
+        {
+          "kind": "agent",
+          "state": "pending",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "13dc041b6dfb55201fd9bb2c829616fd1a54fadb1535395376a9cceb307136c5",
+              "reserve": 4096,
+              "first_visible_s": 53.204992207698524,
+              "finish": "tool_calls",
+              "wall_s": 53.20540745742619,
+              "done": true,
+              "prompt": 27703,
+              "output": 32,
+              "cached": 0,
+              "prefill_s": 52.52569500077516,
+              "decode_s": 0.6461819997057319,
+              "proposed": 79,
+              "accepted": 20,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-78163"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "ee34d8aadc4c616c9d6d5600fa07470b55563ddcb74be40617b6538e93b4f56c",
+              "reserve": 4096,
+              "first_visible_s": 0.2601594999432564,
+              "finish": "stop",
+              "wall_s": 0.5516803748905659,
+              "done": true,
+              "prompt": 27797,
+              "output": 21,
+              "cached": 27736,
+              "prefill_s": 0.19485799968242645,
+              "decode_s": 0.303617000579834,
+              "proposed": 0,
+              "accepted": 0,
+              "answer": "{\"status\": \"pending\", \"receipt\": \"f5d6acd5600a\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "a374f544220ad3c762263cbb6289c712d8a673c549fc93f67e3b0692fb516481",
+              "reserve": 4096,
+              "first_visible_s": 0.24409154150635004,
+              "finish": "stop",
+              "wall_s": 0.33161833323538303,
+              "done": true,
+              "prompt": 27852,
+              "output": 10,
+              "cached": 27819,
+              "prefill_s": 0.14553499966859818,
+              "decode_s": 0.1382379997521639,
+              "proposed": 21,
+              "accepted": 8,
+              "answer": "f5d6acd5600a"
+            }
+          ]
+        },
+        {
+          "kind": "agent",
+          "state": "failed",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "13dc041b6dfb55201fd9bb2c829616fd1a54fadb1535395376a9cceb307136c5",
+              "reserve": 4096,
+              "first_visible_s": 3.2864220831543207,
+              "finish": "tool_calls",
+              "wall_s": 3.2865949580445886,
+              "done": true,
+              "prompt": 27703,
+              "output": 32,
+              "cached": 26624,
+              "prefill_s": 2.485340000130236,
+              "decode_s": 0.7682289993390441,
+              "proposed": 76,
+              "accepted": 20,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-78163"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "f15eaca282878a919ed3ff38d5546ef1d3e8d8424b774f3f434a1a43c1637cab",
+              "reserve": 4096,
+              "first_visible_s": 0.30976866744458675,
+              "finish": "stop",
+              "wall_s": 0.6756028328090906,
+              "done": true,
+              "prompt": 27799,
+              "output": 23,
+              "cached": 27736,
+              "prefill_s": 0.22935600019991398,
+              "decode_s": 0.380863000638783,
+              "proposed": 0,
+              "accepted": 0,
+              "answer": "{\"status\": \"failed\", \"receipt\": \"05413a10743c\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "8870fd2b5d01496eeb63d067728d70a7139fab5ab5f2ffc734b57f3cf3df5a74",
+              "reserve": 4096,
+              "first_visible_s": 0.2707822499796748,
+              "finish": "stop",
+              "wall_s": 0.38254562485963106,
+              "done": true,
+              "prompt": 27856,
+              "output": 12,
+              "cached": 27823,
+              "prefill_s": 0.14294599927961826,
+              "decode_s": 0.17362800054252148,
+              "proposed": 22,
+              "accepted": 10,
+              "answer": "05413a10743c"
+            }
+          ]
+        },
+        {
+          "kind": "agent",
+          "state": "passed",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "13dc041b6dfb55201fd9bb2c829616fd1a54fadb1535395376a9cceb307136c5",
+              "reserve": 4096,
+              "first_visible_s": 3.208252416923642,
+              "finish": "tool_calls",
+              "wall_s": 3.208404832519591,
+              "done": true,
+              "prompt": 27703,
+              "output": 32,
+              "cached": 26624,
+              "prefill_s": 2.5020610000938177,
+              "decode_s": 0.6681329999119043,
+              "proposed": 76,
+              "accepted": 20,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-78163"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "a64cfe3f33c60f135c862d9436a64bb27144de1fd58207ec90cac3beaded2489",
+              "reserve": 4096,
+              "first_visible_s": 0.2528212498873472,
+              "finish": "stop",
+              "wall_s": 0.5740105416625738,
+              "done": true,
+              "prompt": 27799,
+              "output": 23,
+              "cached": 27736,
+              "prefill_s": 0.18932600039988756,
+              "decode_s": 0.33369100000709295,
+              "proposed": 0,
+              "accepted": 0,
+              "answer": "{\"status\": \"passed\", \"receipt\": \"340b55198641\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "c47d02011fc4b7ee86f24bdf30c3fa61aa6a7d73e5669a3dcc6573b7b7866f89",
+              "reserve": 4096,
+              "first_visible_s": 0.245881125330925,
+              "finish": "stop",
+              "wall_s": 0.3363430416211486,
+              "done": true,
+              "prompt": 27856,
+              "output": 12,
+              "cached": 27823,
+              "prefill_s": 0.14368299953639507,
+              "decode_s": 0.14457100071012974,
+              "proposed": 22,
+              "accepted": 10,
+              "answer": "340b55198641"
+            }
+          ]
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "e8ef7e74ff134930ab9d044500975d32",
+        "created": "2026-12-17T17:23:12+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "51f8aa500723f9847d78e51381cc263d8f8fb172a87d82a994ae9d3a0b2c892c",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 103079215104,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "MLX Q4",
+            "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+          },
+          {
+            "name": "DFlash2",
+            "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+          }
+        ],
+        "runtime_id": "dafaae92810941c6b5e38010afa1f544",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 5780,
+          "peak_bytes": 54249226888,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "prefix_first_tokens": 2048,
+          "adaptive_draft": true,
+          "engine_limit_bytes": 77309411328,
+          "dflash": true,
+          "weights": "MLX Q4",
+          "kernel": "NanoAttention Metal \u00b7 affine Q4"
+        }
+      },
+      "guard": {
+        "limit_bytes": 77309411328,
+        "accounted_bytes": 55472538224,
+        "peak_bytes": 55472538224,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    }
+  ]
+}

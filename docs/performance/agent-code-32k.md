@@ -31,6 +31,12 @@ the daily installer checks intact.
 See the [follow-up prefill studies](32k-prefill.md) and [cold prompt results](32k-cold.md)
 for paired observations and failure analysis.
 
+The [latest reviewed matrix](32k-cold.md#shorter-format-cue-and-long-restores)
+is the default evidence for `make perf-32k-lint`. It passed 9/10 primary
+tasks. The IQ2_XXS exact-edit failure keeps the gate red. A separate
+`make perf-32k-replay-lint` requires six cold Q4 passes and eight warm Q4
+passes from the same journal. Neither supersedes physical 16 GiB testing.
+
 ## Read the timings
 
 The service loads the weights and runs its normal self-check before the timed

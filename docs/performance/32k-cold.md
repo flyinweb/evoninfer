@@ -189,3 +189,72 @@ A failed row has no useful throughput. A missing turn is never counted as a zero
 | 32 auto | Code | 27,761 | 0 | 56.99 | 58.64 | — | — | — | 12.38 | wrong edit |
 | 16 auto | Agent | 27,703 | 0 | 49.18 | 49.80 | 0.95 | 27,735 / 27,788 | 1.26 | 10.41 | Pass |
 | 16 auto | Code | 27,761 | 0 | 50.63 | 51.97 | 1.08 | 27,828 / 27,887 | 1.98 | 10.41 | Pass |
+
+### Shorter format cue and long restores
+
+[Full case ledger](experiments/qwen-32k-replay/attempts/20261217T170901Z-2c77713f/cases.json) · [Plan](experiments/qwen-32k-replay/plan.json) · [Review](experiments/qwen-32k-replay/review.json)
+
+The next build used one shorter, fixed instruction to treat tool results as
+data and preserve the requested format. The renderer adds it once after the
+first complete group of tool responses when tools are available, reasoning
+is off and the history reaches 16,384 tokens. It skips the insertion if the
+full output reserve would no longer fit. Neither tool text nor expected
+answers enter the instruction.
+
+The original gate passed **9/10** cold tasks. It remains red on the
+IQ2_XXS edit. All six Q4 primary tasks and eight additional Q4 replays
+passed their separate checks. Use `make perf-32k-lint` for the original
+matrix and `make perf-32k-replay-lint` for the Q4 rule. Do not interpret
+these repetitions as independent restarts, a broad agent quality score
+or a DFlash2 speed comparison. The same two inputs were used during
+development.
+
+| Tier and path | Task | First input | First hit | Prefill s | First s | Follow-ups s | Follow-up hits | Output tok/s | Peak GiB | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 64 target | Agent | 27,703 | 0 | 49.42 | 49.91 | 0.96 | 27,736 / 27,817 | 1.20 | 33.88 | Pass |
+| 64 target | Code | 27,761 | 0 | 51.66 | 52.64 | 1.09 | 27,829 / 27,916 | 1.90 | 33.88 | Pass |
+| 64 auto | Agent | 27,703 | 0 | 53.87 | 54.51 | 0.84 | 27,736 / 27,817 | 1.10 | 34.79 | Pass |
+| 64 auto | Code | 27,761 | 0 | 55.54 | 57.07 | 0.94 | 27,829 / 27,916 | 1.76 | 34.79 | Pass |
+| 96 auto | Agent | 27,703 | 0 | 52.83 | 53.47 | 0.91 | 27,736 / 27,817 | 1.12 | 51.67 | Pass |
+| 96 auto | Code | 27,761 | 0 | 54.53 | 55.97 | 0.92 | 27,829 / 27,916 | 1.79 | 51.67 | Pass |
+| 32 auto | Agent | 27,703 | 0 | 55.70 | 56.37 | 1.29 | 27,735 / 27,788 | 1.11 | 12.38 | Pass |
+| 32 auto | Code | 27,761 | 0 | 57.07 | 58.46 | — | — | — | 12.38 | wrong edit |
+| 16 auto | Agent | 27,703 | 0 | 48.82 | 49.48 | 1.03 | 27,735 / 27,788 | 1.27 | 10.41 | Pass |
+| 16 auto | Code | 27,761 | 0 | 50.14 | 51.43 | 1.27 | 27,828 / 27,887 | 1.99 | 10.41 | Pass |
+
+#### Warm repetitions only
+
+Each row is a complete three-turn repetition. Each pair followed the
+corresponding cold task on the same runtime and owner. The minimum for the
+first restore is 24,000 tokens. Repetitions cannot replace failed cold
+attempts or count toward the cold performance target.
+
+| Tier | Task | Repeat | First hit | First s | Follow-ups s | Output tokens | Verdict |
+|---|---|---:|---:|---:|---:|---:|---|
+| 64 | Agent | 1 | 26,624 | 3.15 | 0.91 | 61 | Pass |
+| 64 | Agent | 2 | 26,624 | 3.33 | 0.83 | 61 | Pass |
+| 64 | Code | 1 | 26,624 | 4.29 | 0.94 | 102 | Pass |
+| 64 | Code | 2 | 26,624 | 4.19 | 1.09 | 102 | Pass |
+| 96 | Agent | 1 | 26,624 | 3.43 | 0.82 | 61 | Pass |
+| 96 | Agent | 2 | 26,624 | 3.19 | 0.91 | 61 | Pass |
+| 96 | Code | 1 | 26,624 | 4.05 | 0.93 | 102 | Pass |
+| 96 | Code | 2 | 26,624 | 4.26 | 0.92 | 102 | Pass |
+
+### A changed ticket with changing results
+
+The [separate probe](experiments/qwen-32k-fresh-result/plan.json) used a new
+release and ticket after the renderer choice. Three requests began with
+identical input under one owner on each adaptive Q4 profile. Only after
+each correct tool call did the client supply its new status and receipt.
+
+| Result | Required receipt | 64 GiB profile | 96 GiB profile | Initial hit on each |
+|---|---|---|---|---:|
+| Pending | `f5d6acd5600a` | Pass | Pass | 0 |
+| Failed | `05413a10743c` | Pass | Pass | 26,624 |
+| Passed | `340b55198641` | Pass | Pass | 26,624 |
+
+All six tasks returned the current JSON and repeated the current receipt
+on the next turn. This is one additional synthetic ticket. It checks stale
+answers under prefix reuse and does not change the five-arm score.
+
+[Case ledger](experiments/qwen-32k-fresh-result/attempts/20261217T172113Z-3d12d4a4/cases.json) · [Review](experiments/qwen-32k-fresh-result/review.json)
