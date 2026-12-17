@@ -220,6 +220,7 @@ PREFILL = {
     "ple-fused": 512,
     "prefix-restart": 512,
     "prefix-only": 512,
+    "prefix-tail": 512,
     "mapped-hot": 512,
     "mapped-auto": 512,
     "mapped-sample": 512,
@@ -302,7 +303,12 @@ def row_stats(row):
             os.close(saved)
             log.seek(0)
             data = log.read()
-            if row["arm"] in ("ple-fused", "prefix-restart", "prefix-only"):
+            if row["arm"] in (
+                "ple-fused",
+                "prefix-restart",
+                "prefix-only",
+                "prefix-tail",
+            ):
                 row["metal_gate"] = b"evon-ple-gate metal=1" in data
             if row["arm"].startswith("stats-"):
                 row["bank"] = bank_counters(data)
@@ -481,7 +487,7 @@ def trial(
             and all(g["receipt_ok"] and g["followup_ok"] for g in row["grades"])
         )
         return
-    if arm in ("prefix-restart", "prefix-only"):
+    if arm in ("prefix-restart", "prefix-only", "prefix-tail"):
         turn(
             "prime",
             [
@@ -752,7 +758,11 @@ def main():
     if args.tickets and (
         not 2 <= args.tickets <= 100
         or args.tickets % 2
-        or arms != ["prefill-512", "prefix-only"]
+        or arms
+        not in (
+            ["prefill-512", "prefix-only"],
+            ["prefill-512", "prefix-only", "prefix-tail"],
+        )
         or args.extended
         or args.code
     ):
@@ -884,13 +894,16 @@ def main():
                     row["microbatch"] = reader.microbatch
                 private = (
                     snapshots.enter_context(tempfile.TemporaryDirectory())
-                    if arm in ("prefix-restart", "prefix-only")
+                    if arm in ("prefix-restart", "prefix-only", "prefix-tail")
                     else None
                 )
                 with patch.dict(
                     os.environ,
                     {
                         **({"EVONINFER_HOME": private} if private else {}),
+                        "EVONINFER_GGUF_JOIN_TAIL": "1"
+                        if arm == "prefix-tail"
+                        else "0",
                         "EVONINFER_GGUF_PREFIX": "1" if private else "0",
                         "EVONINFER_GGUF_FUSED_GATE": "1"
                         if arm in ("ple-fused", "prefix-restart")
@@ -1053,7 +1066,8 @@ def main():
         return 1
     check_route_parity(record["arms"])
     prefill_study = any(
-        arm in ("ple-fused", "prefix-restart", "prefix-only") for arm in arms
+        arm in ("ple-fused", "prefix-restart", "prefix-only", "prefix-tail")
+        for arm in arms
     )
     if args.fresh_maps or prefill_study:
         for seed in {row["seed"] for row in record["arms"]}:

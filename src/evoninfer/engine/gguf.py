@@ -202,6 +202,7 @@ class Worker:
         expert_mib=0,
         limit=0,
         fused=False,
+        join_tail=False,
         snapshots=False,
     ):
         self.folder = tempfile.TemporaryDirectory(
@@ -213,6 +214,9 @@ class Worker:
         try:
             argv = worker_command(binary, model, self.socket, context)
             env = os.environ.copy()
+            env.pop("EVON_PLE_JOIN_TAIL", None)
+            if join_tail:
+                env["EVON_PLE_JOIN_TAIL"] = "1"
             env.pop("EVON_PLE_FUSED_GATE", None)
             if fused:
                 env["EVON_PLE_FUSED_GATE"] = "1"
@@ -361,12 +365,13 @@ class GgufBackend:
             profile["max_tokens"],
             profile["effort"],
         )
+        self.join_tail = os.environ.get("EVONINFER_GGUF_JOIN_TAIL") == "1"
         self.fused = os.environ.get("EVONINFER_GGUF_FUSED_GATE") == "1"
         persist = (
             os.environ.get("EVONINFER_GGUF_PREFIX") == "1"
             and profile.get("disk_mib", 0) > 0
         )
-        if (persist or self.fused) and not (
+        if (persist or self.fused or self.join_tail) and not (
             reader
             and reader.variant == paged_model.VARIANT
             and reader.metal
@@ -378,21 +383,24 @@ class GgufBackend:
             raise ValueError(
                 "Prefill options require the patched IQ1_S Metal reader"
             )
-        self.store = (
-            PrefixStore(
-                binary,
-                model,
-                self.context,
-                reader,
-                profile["disk_mib"] << 20,
-                self.fused,
-            )
-            if persist
-            else None
-        )
         self.prefix_stats = dict(
             writes=0, reads=0, failures=0, write_bytes=0, read_bytes=0
         )
+        self.store = None
+        if persist:
+            try:
+                self.store = PrefixStore(
+                    binary,
+                    model,
+                    self.context,
+                    reader,
+                    profile["disk_mib"] << 20,
+                    self.fused,
+                    self.join_tail,
+                )
+            except (OSError, ValueError):
+                # Optional disk state must never prevent ordinary cold inference.
+                self.prefix_stats["failures"] += 1
         self.gate = FusedGate(15)
         self.lock = threading.Lock()
         self.native = None
@@ -488,6 +496,7 @@ class GgufBackend:
                     self.reader,
                     expert_mib=self.expert_mib,
                     fused=self.fused,
+                    join_tail=self.join_tail,
                     snapshots=self.store is not None,
                     limit=self.limit,
                 )

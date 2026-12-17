@@ -119,7 +119,20 @@
      add((new field_bool("evon_agent_anchor", params.evon_agent_anchor))
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -4591,4 +4591,26 @@
+@@ -4517,4 +4517,12 @@
+                             bool should_break = false;
+                             for (int offset : checkpoint_offsets) {
++                                // A scoped agent already has a checkpoint at the user boundary.
++                                // Avoid an extra four-token GPU pass on short tool continuations.
++                                if (offset == 4 && slot.task->params.evon_agent_anchor &&
++                                        !spec && !has_mtmd && slots.size() == 1 &&
++                                        slot.task->n_tokens() >= 512 && !spans.spans.empty() &&
++                                        std::getenv("EVON_PLE_JOIN_TAIL")) {
++                                    continue;
++                                }
+                                 const int n_last = std::min(n_batch, offset);
+                                 if (slot.task->n_tokens() == slot.prompt.n_tokens() + n_last) {
+@@ -4591,4 +4599,26 @@
                      // note: we create the checkpoint before calling llama_decode(), so the current batch is not
                      //       yet processed and therefore it is not part of the checkpoint.
 +                    if (do_checkpoint && slot.task->params.evon_capture_prefix &&

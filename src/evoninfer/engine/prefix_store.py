@@ -42,7 +42,9 @@ def _private(path, directory=False):
 class PrefixStore:
     """Persist complete sequence state, never a partially decoded conversation."""
 
-    def __init__(self, binary, model, context, reader, budget, fused):
+    def __init__(
+        self, binary, model, context, reader, budget, fused, join_tail=False
+    ):
         self.root = config.state_dir() / "gguf-prefix-v1"
         self.root.mkdir(mode=0o700, exist_ok=True)
         _private(self.root, directory=True)
@@ -61,7 +63,13 @@ class PrefixStore:
         )
         self.inputs = (binary, *libs, *shards)
         self.identity = [_identity(path) for path in self.inputs]
-        self.profile = [context, reader.variant, reader.microbatch, fused]
+        self.profile = [
+            context,
+            reader.variant,
+            reader.microbatch,
+            fused,
+            join_tail,
+        ]
         self.trim()
 
     def key(self, scope, request):
