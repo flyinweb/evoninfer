@@ -36,6 +36,7 @@ def build_reader(work, temp):
         "recirculation.patch",
         "expert-counters.patch",
         "expert-residency.patch",
+        "prefill.patch",
     ):
         subprocess.run(
             ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
@@ -94,6 +95,7 @@ def build_reader(work, temp):
     shutil.copy2(OVERLAY / "splash/LICENSE", binary / "LICENSE-Splash")
     (binary / "evon-ple-v1").write_text(UPSTREAM + "\n")
     (binary / "evon-feedback-v1").write_text(UPSTREAM + "\n")
+    (binary / "evon-prefill-v1").write_text(UPSTREAM + "\n")
     (binary / "evon-experts-v1").write_text(UPSTREAM + "\n")
     return binary
 
@@ -114,6 +116,7 @@ def install_gguf(stage, work, temp):
                 "evon-ple-v1",
                 "evon-feedback-v1",
                 "evon-experts-v1",
+                "evon-prefill-v1",
                 "libllama-server-impl.dylib",
             } or (
                 path.suffix in (".dylib", ".so") and "-impl." not in path.name

@@ -217,6 +217,9 @@ PREFILL = {
     **dict.fromkeys(BANKS, 512),
     **dict.fromkeys(FEEDBACK, 1),
     "prefill-512": 512,
+    "ple-fused": 512,
+    "prefix-restart": 512,
+    "prefix-only": 512,
     "mapped-hot": 512,
     "mapped-auto": 512,
     "mapped-sample": 512,
@@ -299,6 +302,8 @@ def row_stats(row):
             os.close(saved)
             log.seek(0)
             data = log.read()
+            if row["arm"] in ("ple-fused", "prefix-restart", "prefix-only"):
+                row["metal_gate"] = b"evon-ple-gate metal=1" in data
             if row["arm"].startswith("stats-"):
                 row["bank"] = bank_counters(data)
             admission = re.findall(
@@ -444,6 +449,22 @@ def trial(
             case["file_pages_after"] = probe()
         return msg
 
+    if arm in ("prefix-restart", "prefix-only"):
+        turn(
+            "prime",
+            [
+                ticket_system(notes),
+                dict(role="user", content="Reply only with the digits 42."),
+            ],
+            TOOLS,
+            cap=16,
+        )
+        row["prime"] = row["calls"].pop()
+        row["prefix"] = dict(backend.prefix_stats)
+        if not backend.prefix_stats["writes"]:
+            raise ValueError("No pre-user snapshot created")
+        if not backend.unload_if_idle():
+            raise ValueError("Failed to stop priming worker")
     warm = turn(
         "warmup",
         [dict(role="user", content="Reply only with the digits 42.")],
@@ -545,19 +566,24 @@ def run_code(turn, row, seed):
     row["edit_seconds"] = round(sum(c["seconds"] for c in row["calls"][1:]), 5)
 
 
+def ticket_system(notes, compact=False):
+    """Build the same stable system message for priming and measured calls."""
+    return dict(
+        role="system",
+        content=(gguf.DEFAULT_SYSTEM if compact else SYSTEM)
+        + "".join(
+            f"\nBuild {i}, checksum {sha(str(i).encode())[:8]}, reviewed offline."
+            for i in range(notes)
+        ),
+    )
+
+
 def run_ticket(turn, row, seed, notes, status, *, compact=False):
     """Require a fresh lookup, exact tool receipt and follow-up."""
     ticket = f"Q-{seed}"
     prompt = f'Read CI run {ticket} and report its status and receipt. Use read_ci_run. After the tool returns, reply only with JSON containing "status" and "receipt".'
     messages = [
-        dict(
-            role="system",
-            content=(gguf.DEFAULT_SYSTEM if compact else SYSTEM)
-            + "".join(
-                f"\nBuild {i}, checksum {sha(str(i).encode())[:8]}, reviewed offline."
-                for i in range(notes)
-            ),
-        ),
+        ticket_system(notes, compact),
         dict(role="user", content=prompt),
     ]
     first = turn("lookup", messages, TOOLS)
@@ -813,9 +839,19 @@ def main():
                         row["batch"] = reader.microbatch
                     row["kernel"] = reader.kernel
                     row["microbatch"] = reader.microbatch
+                private = (
+                    snapshots.enter_context(tempfile.TemporaryDirectory())
+                    if arm in ("prefix-restart", "prefix-only")
+                    else None
+                )
                 with patch.dict(
                     os.environ,
                     {
+                        **({"EVONINFER_HOME": private} if private else {}),
+                        "EVONINFER_GGUF_PREFIX": "1" if private else "0",
+                        "EVONINFER_GGUF_FUSED_GATE": "1"
+                        if arm in ("ple-fused", "prefix-restart")
+                        else "0",
                         "EVONINFER_GGUF_EXPERT_MIB": "512"
                         if arm
                         in (
@@ -824,13 +860,14 @@ def main():
                             "mapped-auto",
                             "mapped-sample",
                         )
-                        else "0"
+                        else "0",
                     },
                 ):
                     backend = gguf.GgufBackend(
                         binary,
                         model,
                         dict(
+                            disk_mib=512 if private else 0,
                             context=16384,
                             slots=1,
                             max_tokens=4096,
@@ -875,6 +912,23 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
+                    if private:
+                        row["prefix"] = dict(
+                            backend.prefix_stats, workers=backend.worker_starts
+                        )
+                        if (
+                            backend.worker_starts != 2
+                            or row["prefix"]["reads"] != 1
+                            or row["prefix"]["failures"]
+                            or row["calls"][1]["cached"] < 512
+                        ):
+                            raise ValueError(
+                                "Missing restart reuse or cache failure"
+                            )
+                    if row.get("metal_gate", False) != (
+                        arm in ("ple-fused", "prefix-restart")
+                    ):
+                        raise ValueError("Unexpected Metal gate dispatch")
                     gated = arm in ("mapped-auto", "mapped-sample")
                     if gated:
                         admission = row.get("admission", {})
@@ -951,11 +1005,18 @@ def main():
     if not all(r["passed"] for r in record["arms"]):
         return 1
     check_route_parity(record["arms"])
-    if args.fresh_maps:
+    prefill_study = any(
+        arm in ("ple-fused", "prefix-restart", "prefix-only") for arm in arms
+    )
+    if args.fresh_maps or prefill_study:
         for seed in {row["seed"] for row in record["arms"]}:
             matched = {
                 tuple(
-                    (c["input_sha256"], c["answer_sha256"], c["cached"])
+                    (
+                        c["input_sha256"],
+                        c["answer_sha256"],
+                        None if prefill_study else c["cached"],
+                    )
                     for c in row["calls"]
                 )
                 for row in record["arms"]

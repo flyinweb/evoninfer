@@ -15,6 +15,7 @@ from pathlib import Path
 
 from evoninfer import config, paged_model
 from evoninfer.engine.admission import FusedGate
+from evoninfer.engine.prefix_store import PrefixStore
 from evoninfer.engine.sessions import conversation_key
 from evoninfer.http import RequestError
 from evoninfer.vendor import qwen4_adapter
@@ -192,7 +193,16 @@ class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
     def __init__(
-        self, binary, model, context, reader=None, *, expert_mib=0, limit=0
+        self,
+        binary,
+        model,
+        context,
+        reader=None,
+        *,
+        expert_mib=0,
+        limit=0,
+        fused=False,
+        snapshots=False,
     ):
         self.folder = tempfile.TemporaryDirectory(
             prefix="evon-gguf-", dir="/tmp"
@@ -203,6 +213,11 @@ class Worker:
         try:
             argv = worker_command(binary, model, self.socket, context)
             env = os.environ.copy()
+            env.pop("EVON_PLE_FUSED_GATE", None)
+            if fused:
+                env["EVON_PLE_FUSED_GATE"] = "1"
+            if snapshots:
+                argv.extend(["--slot-save-path", self.folder.name + "/"])
             # Only an explicit local study reader may change model semantics.
             env.pop("EVON_QWEN_FEEDBACK", None)
             for key in (
@@ -346,6 +361,38 @@ class GgufBackend:
             profile["max_tokens"],
             profile["effort"],
         )
+        self.fused = os.environ.get("EVONINFER_GGUF_FUSED_GATE") == "1"
+        persist = (
+            os.environ.get("EVONINFER_GGUF_PREFIX") == "1"
+            and profile.get("disk_mib", 0) > 0
+        )
+        if (persist or self.fused) and not (
+            reader
+            and reader.variant == paged_model.VARIANT
+            and reader.metal
+            and reader.row_mib
+            and not reader.draft
+            and not getattr(reader, "feedback", None)
+            and Path(binary).with_name("evon-prefill-v1").is_file()
+        ):
+            raise ValueError(
+                "Prefill options require the patched IQ1_S Metal reader"
+            )
+        self.store = (
+            PrefixStore(
+                binary,
+                model,
+                self.context,
+                reader,
+                profile["disk_mib"] << 20,
+                self.fused,
+            )
+            if persist
+            else None
+        )
+        self.prefix_stats = dict(
+            writes=0, reads=0, failures=0, write_bytes=0, read_bytes=0
+        )
         self.gate = FusedGate(15)
         self.lock = threading.Lock()
         self.native = None
@@ -440,6 +487,8 @@ class GgufBackend:
                     self.context,
                     self.reader,
                     expert_mib=self.expert_mib,
+                    fused=self.fused,
+                    snapshots=self.store is not None,
                     limit=self.limit,
                 )
                 self.worker_starts += 1
@@ -449,6 +498,39 @@ class GgufBackend:
 
     def stream_plan(self, plan, emit):
         return plan[0], emit, plan[2]
+
+    def _restore(self, worker, request, scope):
+        if not self.store or request["cache_prompt"]:
+            return None
+        key = self.store.key(scope, request)
+        if not key:
+            return None
+        incoming = Path(worker.folder.name) / "restore.bin"
+        try:
+            path = self.store.stage(key, incoming)
+            if path:
+                try:
+                    result = worker.json(
+                        "/slots/0?action=restore", {"filename": incoming.name}
+                    )
+                    if not 0 < result.get("n_restored", 0) < self.context:
+                        raise ValueError("Invalid restored token count")
+                    self.prefix_stats["reads"] += 1
+                    self.prefix_stats["read_bytes"] += incoming.stat().st_size
+                    request["cache_prompt"] = True
+                    return None
+                except (
+                    OSError,
+                    ValueError,
+                    RequestError,
+                    http.client.HTTPException,
+                ):
+                    path.unlink(missing_ok=True)
+                    self.prefix_stats["failures"] += 1
+        finally:
+            incoming.unlink(missing_ok=True)
+        request["evon_capture_prefix"] = True
+        return key
 
     def execute(self, plan):
         request, emit, scope = plan
@@ -462,6 +544,16 @@ class GgufBackend:
                 scope is not None and scope == worker.prefix_scope
             )
             worker.prefix_scope = None
+            key = None
+            if self.store:
+                try:
+                    for name in ("prefix.tmp", "prefix.bin"):
+                        (Path(worker.folder.name) / name).unlink(
+                            missing_ok=True
+                        )
+                    key = self._restore(worker, request, scope)
+                except (OSError, ValueError):
+                    self.prefix_stats["failures"] += 1
             with contextlib.closing(
                 LocalConnection(worker.socket, 300)
             ) as connection:
@@ -484,6 +576,17 @@ class GgufBackend:
                     )
                 answer = collect(response, emit)
                 worker.prefix_scope = scope
+                if key:
+                    output = Path(worker.folder.name) / "prefix.bin"
+                    try:
+                        size = self.store.save(key, output)
+                        self.prefix_stats["writes"] += int(size > 0)
+                        self.prefix_stats["write_bytes"] += size
+                    except (OSError, ValueError):
+                        self.prefix_stats["failures"] += 1
+                    finally:
+                        with contextlib.suppress(OSError):
+                            output.unlink(missing_ok=True)
                 return answer
         except BaseException:
             self.failures += 1

@@ -60,7 +60,7 @@ def state_dir() -> Path:
 
 def local_secret(name: str) -> str:
     """Create a secret atomically, or read the existing owner-only file."""
-    if name not in {"api.key", "studio.key"}:
+    if name not in {"api.key", "studio.key", "prefix.key"}:
         raise ValueError("Unknown credential")
     path = state_dir() / name
     if not path.exists():
