@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import dataclasses
 import hashlib
 import json
 import os
@@ -42,6 +43,18 @@ SYSTEM = (
 COMMAND = gguf.worker_command
 DRAFT = config.build_dir() / "iq1-lab/Qwen4-35B-A3B-DFlash2-BF16.gguf"
 DRAFT_SHA = "f06ee2892f8fb7c7124eb8487c1c36a7739dce41fb295cc6e29f3fe4941b7d5b"
+
+
+class PrefillTrial(paged_model.Reader):
+    """Keep the explicit study sizes independent of future product defaults."""
+
+    def configure(self, argv):
+        flags = super().configure(argv)
+        flags[flags.index("--batch-size") + 1] = str(self.microbatch)
+        return flags
+
+
+PREFILL = {"prefill-512": 512, "prefill-1024": 1024}
 
 
 def sha(data):
@@ -133,7 +146,7 @@ def trial(
             reasoning_effort="off",
             stream=True,
         )
-        if paired and arm in ("agent-key", "anchor"):
+        if paired and arm in ("agent-key", "anchor", *PREFILL):
             payload["prompt_cache_key"] = "ci-workspace"
         if tools:
             payload["tools"] = tools
@@ -321,6 +334,7 @@ def main():
     args = parser.parse_args()
     arms = args.arms.split(",")
     if not {a.removeprefix("rows-") for a in arms} <= {
+        *PREFILL,
         "control",
         "prefix",
         "hybrid",
@@ -385,6 +399,7 @@ def main():
                 save()
                 reader = None
                 if arm in (
+                    *PREFILL,
                     "product",
                     "product-draft",
                     "first-turn",
@@ -398,6 +413,18 @@ def main():
                         sparse=binary.with_name("evon-ple-v1").is_file(),
                         draft=DRAFT if arm == "product-draft" else None,
                     )
+                    if arm in PREFILL:
+                        if not reader.metal or not reader.row_mib:
+                            raise ValueError(
+                                "This study requires Metal and Splash"
+                            )
+                        reader = PrefillTrial(
+                            **(
+                                dataclasses.asdict(reader)
+                                | {"microbatch": PREFILL[arm]}
+                            )
+                        )
+                        row["batch"] = reader.microbatch
                     row["kernel"] = reader.kernel
                     row["microbatch"] = reader.microbatch
                 backend = gguf.GgufBackend(
@@ -434,7 +461,8 @@ def main():
                             seed,
                             args.extended,
                             args.notes,
-                            paired=arm in ("first-turn", "agent-key", "anchor"),
+                            paired=arm
+                            in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
                     if use_rows and not row["ple"]["hits"]:
                         raise ValueError("Missing native row cache hits")
