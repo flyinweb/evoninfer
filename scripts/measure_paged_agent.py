@@ -375,6 +375,12 @@ def trial(
         cap=32,
     )
     row["warmup_ok"] = warm.get("content", "").strip() == "42"
+    if arm in FEEDBACK and extended:
+        run_ticket(turn, row, seed, 0, status, compact=True)
+        row["passed"] = (
+            row["warmup_ok"] and row["receipt_ok"] and row["followup_ok"]
+        )
+        return
     if arm in FEEDBACK:
         answer = turn(
             "state",
@@ -464,14 +470,14 @@ def run_code(turn, row, seed):
     row["edit_seconds"] = round(sum(c["seconds"] for c in row["calls"][1:]), 5)
 
 
-def run_ticket(turn, row, seed, notes, status):
+def run_ticket(turn, row, seed, notes, status, *, compact=False):
     """Require a fresh lookup, exact tool receipt and follow-up."""
     ticket = f"Q-{seed}"
     prompt = f'Read CI run {ticket} and report its status and receipt. Use read_ci_run. After the tool returns, reply only with JSON containing "status" and "receipt".'
     messages = [
         dict(
             role="system",
-            content=SYSTEM
+            content=(gguf.DEFAULT_SYSTEM if compact else SYSTEM)
             + "".join(
                 f"\nBuild {i}, checksum {sha(str(i).encode())[:8]}, reviewed offline."
                 for i in range(notes)
@@ -552,7 +558,9 @@ def verify_feedback(row):
         raise ValueError(
             f"Missing recirculation passes, expected {expected} positions"
         )
-    if bool(counts["changed"]) != (row["arm"] == "serial"):
+    if counts["changed"] != (
+        counts["outputs"] if row["arm"] == "serial" else 0
+    ):
         raise ValueError("Unexpected replay logit change")
 
 

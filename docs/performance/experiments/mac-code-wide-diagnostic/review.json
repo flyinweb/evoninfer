@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Both arms matched all eight edits and warmups. Direct Metal took 3.755 and 3.781 s versus 15.070 and 15.268 s for the 2048 MiB bank. Worst sampled charge was 9.974 GiB versus 12.155 GiB. All later edits restored 1479 tokens.",
+  "limits": "The 16 GiB engine guard on a 96 GiB machine is only for diagnosis. This is not a feasible 16 GB laptop preset. The route replay and this dynamic bank are distinct, with no measured online hit fraction or attribution to any single operation.",
+  "lesson": "Larger capacity did not recover latency even with more memory. Keep the mapped Metal control. Capacity alone cannot remove fixed host placement and dispatch costs.",
+  "next": "Quantify the cost of routing, staging and host execution separately before considering an in-place managed residency strategy.",
+  "attempts": {
+    "20261217T101632Z-996644e5": "08352653a57bf9b9f3318ab88b36041a5ff88d1057de9e951a582c57f0e3026f"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac-code-wide-diagnostic/attempts/20261217T101632Z-996644e5/cases.json": "9b2220ced1a796167b4c0f10684351245a31e2a954606f15d540910f37c29c46"
+  },
+  "claims": []
+}

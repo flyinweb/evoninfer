@@ -16,6 +16,7 @@ struct EvonStep {
   ggml_tensor* source = nullptr;
   ggml_tensor* destination = nullptr;
   std::vector<float> correction;
+  bool injected = false;
 };
 
 // Input binding runs on the llama_process thread, including on graph reuse.
@@ -32,6 +33,7 @@ struct EvonFeedback final : llm_graph_input_i {
         active_step->correction.size() == size_t(ggml_nelements(delta))) {
       ggml_backend_tensor_set(delta, active_step->correction.data(), 0,
                               ggml_nbytes(delta));
+      active_step->injected = true;
     } else {
       ggml_backend_tensor_memset(delta, 0, 0, ggml_nbytes(delta));
     }
@@ -110,7 +112,8 @@ int evon_recirculate(llama_context* ctx, llama_batch_ext* batch, llama_pos pos,
       llama_state_seq_set_data_ext(ctx, checkpoint.data(), checkpoint.size(),
                                    0, flags) != checkpoint.size()) return -3;
   if (!llama_memory_seq_rm(mem, 0, pos, -1) ||
-      llama_memory_seq_pos_max(mem, 0) != pos - 1 || !process()) return -3;
+      llama_memory_seq_pos_max(mem, 0) != pos - 1 || !process() ||
+      !step.injected) return -3;
 
   // Only future positions use the revised state. Never sample the second pass.
   bool changed = false;
