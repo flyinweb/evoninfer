@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import tempfile
 import time
 from pathlib import Path
@@ -56,7 +57,68 @@ class PrefillTrial(paged_model.Reader):
         return flags
 
 
-PREFILL = {"prefill-512": 512, "prefill-1024": 1024, "lookahead": 512}
+class ExpertTrial(PrefillTrial):
+    """Test a bounded Metal expert bank backed by mapped host experts."""
+
+    def configure(self, argv):
+        return super().configure(argv) + [
+            "--cpu-moe",
+            "--moe-cache-mib",
+            "512",
+            "--moe-cache-cpu-share",
+            "0",
+        ]
+
+
+@contextlib.contextmanager
+def expert_stats(row, backend):
+    """Replay small-batch expert routes without storing any request paths."""
+    if row["arm"] != "expert-512":
+        with patch.dict(os.environ, {"LLAMA_MOE_CACHE_TRACE": ""}):
+            yield
+        return
+    helper = (
+        config.build_dir() / "iq1-lab/llama-b13104/scripts/moe-cache-tune.py"
+    )
+    if (
+        sha(helper.read_bytes())
+        != "53f8ddb7b70e4d023e3f456e50d6f65c76eac0fd44934e793419b72b56a0386b"
+    ):
+        raise ValueError("Expected the pinned b13104 replay helper")
+    replay = runpy.run_path(str(helper))
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "routes"
+        with patch.dict(os.environ, {"LLAMA_MOE_CACHE_TRACE": str(path)}):
+            yield
+        # Let llama.cpp flush the private trace before reading its final record.
+        worker = backend.native.process
+        worker.terminate()
+        worker.wait(timeout=15)
+        if not path.is_file() or not path.stat().st_size:
+            raise ValueError("No Metal expert trace")
+        trace = replay["read_trace"](path)
+        if not trace[3]:
+            raise ValueError("No Metal expert lookups")
+        row["expert_cache"] = {
+            "records": len(trace[3]),
+            "layers": len({record[0] for record in trace[3]}),
+            "lookup_tokens": replay["trace_tokens"](trace),
+            "replayed_mib_per_lookup_token": {
+                str(mib): [
+                    round(value * 1024, 4)
+                    for value in replay["replay"](trace, mib, 0.0, 0)
+                ]
+                for mib in (256, 512, 1024, 2048)
+            },
+        }
+
+
+PREFILL = {
+    "expert-512": 512,
+    "prefill-512": 512,
+    "prefill-1024": 1024,
+    "lookahead": 512,
+}
 
 
 def sha(data):
@@ -433,7 +495,10 @@ def main():
                             raise ValueError(
                                 "This study requires Metal and Splash"
                             )
-                        reader = PrefillTrial(
+                        shape = (
+                            ExpertTrial if arm == "expert-512" else PrefillTrial
+                        )
+                        reader = shape(
                             **(
                                 dataclasses.asdict(reader)
                                 | {"microbatch": PREFILL[arm]}
@@ -462,6 +527,7 @@ def main():
                     with (
                         patch.dict(os.environ, env),
                         row_stats(row),
+                        expert_stats(row, backend),
                         contextlib.nullcontext()
                         if reader
                         else patch.object(
