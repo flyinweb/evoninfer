@@ -101,6 +101,7 @@ def preserve_apply(kind, name, args):
 
 
 def run(client, case, persist):
+    """Grade the alternate full-line contract separately from the frozen task."""
     if case["policy"] == "preserve":
         with (
             patch.object(study, "fixture", preserve_fixture),
@@ -117,6 +118,7 @@ def run(client, case, persist):
 
 
 def main(output):
+    """Keep the diagnostic independent of automatic runtime guidance."""
     host = hardware.identity()
     require(
         not output.exists()
@@ -199,6 +201,9 @@ def main(output):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--worker"]:
-        with patch.object(gguf.GgufBackend, "prepare_scoped", annotated):
+        with (
+            patch.object(gguf.GgufBackend, "prepare_scoped", annotated),
+            patch.object(gguf, "indentation_history", return_value=None),
+        ):
             raise SystemExit(study.worker())
     main(Path(sys.argv[1]))

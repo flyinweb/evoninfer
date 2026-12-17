@@ -27,6 +27,48 @@ DEFAULT_SYSTEM = (
 )
 
 
+# Give the model both forms. Changing tool arguments after generation can
+# silently change the source line being replaced.
+INDENTATION_EXAMPLE = (
+    "Check the first character of each tool argument. If the user asks for "
+    "unindented text, begin immediately with the first nonblank character "
+    '(e.g. "let x = 1", never "    let x = 1"). Otherwise preserve leading '
+    "whitespace exactly. Keep all internal whitespace."
+)
+INDENTATION_REQUEST = re.compile(
+    r"\b(?:unindent(?:ed)?|indent(?:s|ed|ation|ing)?|dedent(?:ed)?|leading (?:spaces?|tabs?|whitespace))\b|缩进|行首空(?:格|白)",
+    re.IGNORECASE,
+)
+
+
+def indentation_history(messages):
+    """Keep one fixed example next to the user's whitespace instruction."""
+    for index, message in enumerate(messages):
+        text = message.get("content")
+        if (
+            message["role"] == "user"
+            and isinstance(text, str)
+            and INDENTATION_REQUEST.search(text)
+        ):
+            return [
+                *messages[: index + 1],
+                {"role": "system", "content": INDENTATION_EXAMPLE},
+                *messages[index + 1 :],
+            ]
+    return None
+
+
+def prompt_length(worker, request):
+    """Measure the actual private chat template, including tool definitions."""
+    prompt = worker.json("/apply-template", request)["prompt"]
+    return len(
+        worker.json(
+            "/tokenize",
+            dict(content=prompt, add_special=True, parse_special=True),
+        )["tokens"]
+    )
+
+
 def prefix_scope(payload, application_id):
     """Allow explicit reuse across tickets in one private agent namespace."""
     key = payload.get("prompt_cache_key")
@@ -503,13 +545,20 @@ class GgufBackend:
         if payload.get("response_format"):
             request["response_format"] = payload["response_format"]
         worker = self.worker()
-        prompt = worker.json("/apply-template", request)["prompt"]
-        length = len(
-            worker.json(
-                "/tokenize",
-                dict(content=prompt, add_special=True, parse_special=True),
-            )["tokens"]
-        )
+        length = prompt_length(worker, request)
+        if (
+            tools
+            and effort == "off"
+            and self.reader
+            and self.reader.variant == paged_model.BALANCED
+            and 16384 <= length <= self.context - budget
+        ):
+            history = indentation_history(messages)
+            if history is not None:
+                candidate = dict(request, messages=history)
+                size = prompt_length(worker, candidate)
+                if size + budget <= self.context:
+                    request, length = candidate, size
         room = self.context - length
         if budget > room:
             if room <= 0 or not payload.get("nanoattention_options", {}).get(
