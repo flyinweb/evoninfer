@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All eight jobs passed. In reverse order 2048 reduced pooled cold prefill from 99.490 to 90.743 seconds, improving both tasks. Total API time fell from 103.822 to 95.017 seconds. Sampled engine peak was 10.500 GiB at 2048 and 10.413 GiB at 512. Exploratory 4096 and 8192 reduced combined prefill to 89.842 and 89.501 seconds at 10.624 and 10.864 GiB.",
+  "limits": "Two orders on one 96 GiB M2 Max. The 16 GiB profile enforces a 12 GiB guard. The Python wrapper differs between orders by IQ2-only guidance and an extracted token counter. IQ1 inputs, native binaries and first token counts match. No signed build or physical small Mac was tested.",
+  "lesson": "2048 clears the paired rule in each order. Two near-window tasks remain far below 30 completion tokens per API second. The larger exploratory batches add workspace for less than 1.5 percent reduction relative to 2048, without repeats.",
+  "next": "Expose 2048 as an explicit source pilot, keep the separate branch pilot for editing and verify both capacity and quality on a physical 16 GiB Mac. Profile long prompt GPU time before widening batches further.",
+  "attempts": {
+    "20261217T163119Z-c01a6a97": "0dd2da02fc76d34ef0039c52e2cbbce27ee5cdd27db31cf94be147e15c6b2fca"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-cold-wide/attempts/20261217T163119Z-c01a6a97/cases.json": "da3f4703e8afe892396fc37278470cfcb8266e07ceed958562cb4d79b4bf1fb1"
+  },
+  "claims": []
+}
