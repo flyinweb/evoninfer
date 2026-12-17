@@ -190,3 +190,61 @@ def test_gateway_namespace_requires_opt_in_and_a_local_workspace(tmp_path):
     assert namespace(tmp_path, "B" * 40) != key
     remote = "https://example.org/v1"
     assert namespace(tmp_path, url=remote) != namespace(tmp_path, url=remote)
+
+
+def test_advice_never_fetches_sparse_tables_or_ignores_pressure(
+    tmp_path, monkeypatch
+):
+    import fcntl
+    import struct
+    import sys
+
+    from evoninfer import memory
+
+    model = tmp_path / "model-00001-of-00002.gguf"
+    model.write_bytes(b"short")
+    monkeypatch.setattr(sys, "platform", "darwin")
+    hints = []
+    monkeypatch.setattr(
+        fcntl,
+        "fcntl",
+        lambda fd, cmd, payload: hints.append(
+            (cmd, *struct.unpack("@qi4x", payload))
+        ),
+    )
+    assert not gguf.advise_first_shard(model)
+    assert not gguf.advise_first_shard(
+        model.with_name("model-00002-of-00002.gguf")
+    )
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        os, "fstat", lambda _: SimpleNamespace(st_size=9752076384)
+    )
+    levels = iter((1, 1, 2))
+    monkeypatch.setattr(memory, "pressure", lambda: next(levels))
+    assert gguf.advise_first_shard(model) == 256 << 20
+    assert hints == [(44, 0, 128 << 20), (44, 128 << 20, 128 << 20)]
+    monkeypatch.setattr(memory, "pressure", lambda: 1)
+    hints.clear()
+    assert gguf.advise_first_shard(model) == 3 << 30
+    assert len(hints) == 24
+    assert hints[-1][1] + hints[-1][2] == 3 << 30
+
+
+def test_restart_state_namespace_covers_kernel_options(checkpoint):
+    binary, model, _ = checkpoint.inputs
+    reader = paged_model.Reader(paged_model.VARIANT, True, 64, 512)
+    keys = {
+        cache_key(
+            PrefixStore(binary, model, 16384, reader, 32, gate, tail, compact),
+            request(),
+        )
+        for gate, tail, compact in [
+            (False, False, False),
+            (True, False, False),
+            (False, True, False),
+            (False, True, True),
+        ]
+    }
+    assert len(keys) == 4

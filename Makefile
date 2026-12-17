@@ -50,6 +50,10 @@ perf-short-state-lint:
 	uv run --locked python scripts/check_m2_short_state.py "$(SHORT_STATE_EVIDENCE)" $(if $(SHORT_STATE_WORKER),--worker "$(SHORT_STATE_WORKER)") $(if $(SHORT_STATE_BUNDLE),--bundle "$(SHORT_STATE_BUNDLE)")
 	uv run --locked python scripts/check_m2_tool_trajectory.py "$(TOOL_STATE_EVIDENCE)" --state "$(SHORT_STATE_EVIDENCE)"
 
+.PHONY: perf-prefill-16
+perf-prefill-16:
+	uv run --locked python scripts/check_paged_prefill.py --measure-physical-16
+
 perf-journal-lint:
 	$(PYTHON) scripts/perf_journal.py check
 

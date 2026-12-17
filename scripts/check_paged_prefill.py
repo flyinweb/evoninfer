@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-from perf_journal import load, read_receipt, sha
+from perf_journal import ROOT, STUDIES, load, read_receipt, run, sha
 
 
 def require(condition, reason):
@@ -136,6 +136,37 @@ def score(rows, arms, *, fresh):
     return scores
 
 
+def physical_16(hardware):
+    """Fail closed when host memory or a hardware Metal GPU is unknown."""
+    return (
+        hardware.get("ram_bytes") == 16 << 30
+        and hardware.get("arch") == "arm64"
+        and (hardware.get("gpu_cores") or 0) > 0
+        and hardware.get("os", "").startswith("macOS ")
+        and hardware.get("chip", "").startswith("Apple M")
+    )
+
+
+def measure_physical():
+    """Run only the registered cold-map workload on the intended hardware."""
+    from evoninfer import hardware, memory
+
+    require(
+        physical_16(hardware.identity()),
+        "This study requires a 16 GiB Apple silicon Mac with a detected GPU",
+    )
+    require(memory.pressure() == 1, "Wait for normal system memory pressure")
+    study = ROOT / STUDIES / "qwen-prefill-physical-16"
+    attempts = study / "attempts"
+    before = set(attempts.glob("*"))
+    require(
+        run(ROOT, study) == 0, "Measurement failed. Review the retained attempt"
+    )
+    new = set(attempts.glob("*")) - before
+    require(len(new) == 1, "Expected exactly one new measurement")
+    return new.pop()
+
+
 def audit(attempt):
     """Separate a measured source result from a physical 16 GiB qualification."""
     path = attempt.parent.parent / "plan.json"
@@ -180,26 +211,29 @@ def audit(attempt):
         fresh_maps=fresh,
         arms=scores,
         matched_target=target,
-        physical_16_gib_target=target
-        and hardware["ram_bytes"] == 16 << 30
-        and hardware["arch"] == "arm64"
-        and hardware["gpu_cores"] > 0
-        and hardware["os"].startswith("macOS "),
+        physical_16_gib_target=target and physical_16(hardware),
     )
 
 
 def main():
     """Print all arms even when the requested performance threshold fails."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("attempt", type=Path)
+    parser.add_argument("attempt", type=Path, nargs="?")
+    parser.add_argument("--measure-physical-16", action="store_true")
     parser.add_argument("--require-physical-16", action="store_true")
     args = parser.parse_args()
+    if bool(args.attempt) == args.measure_physical_16:
+        parser.error("Supply an attempt directory or --measure-physical-16")
     try:
-        report = audit(args.attempt)
+        report = audit(
+            measure_physical() if args.measure_physical_16 else args.attempt
+        )
     except (KeyError, IndexError, TypeError, ValueError, OSError) as error:
         parser.exit(1, f"Invalid evidence: {error}\n")
     print(json.dumps(report, indent=2))
-    if args.require_physical_16 and not report["physical_16_gib_target"]:
+    if (args.require_physical_16 or args.measure_physical_16) and not report[
+        "physical_16_gib_target"
+    ]:
         parser.exit(1, "The 16 GiB Mac target has not been demonstrated.\n")
 
 
