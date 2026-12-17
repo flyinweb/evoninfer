@@ -133,7 +133,7 @@ def trial(
             reasoning_effort="off",
             stream=True,
         )
-        if paired and arm == "agent-key":
+        if paired and arm in ("agent-key", "anchor"):
             payload["prompt_cache_key"] = "ci-workspace"
         if tools:
             payload["tools"] = tools
@@ -157,6 +157,8 @@ def trial(
         try:
             backend.guard.check()
             plan = backend.prepare_scoped(payload, identity)
+            if arm == "agent-key":
+                plan[0].pop("evon_agent_anchor", None)
             if arm == "control":
                 plan = plan[0], None, None
             result = backend.execute(backend.stream_plan(plan, emit))
@@ -328,6 +330,7 @@ def main():
         "wide",
         "wider",
         "wide-draft",
+        "anchor",
         "agent-key",
         "first-turn",
         "product",
@@ -386,6 +389,7 @@ def main():
                     "product-draft",
                     "first-turn",
                     "agent-key",
+                    "anchor",
                 ):
                     reader = paged_model.reader(
                         hardware.identity(),
@@ -430,7 +434,7 @@ def main():
                             seed,
                             args.extended,
                             args.notes,
-                            paired=arm in ("first-turn", "agent-key"),
+                            paired=arm in ("first-turn", "agent-key", "anchor"),
                         )
                     if use_rows and not row["ple"]["hits"]:
                         raise ValueError("Missing native row cache hits")

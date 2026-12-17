@@ -278,6 +278,8 @@ class GgufBackend:
                 "enable_thinking": effort != "off",
             },
         )
+        if payload.get("prompt_cache_key") is not None:
+            request["evon_agent_anchor"] = True
         if tools:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")

@@ -1,0 +1,41 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-agent-anchor-v1",
+  "baseline": "Explicit agent namespace on IQ1_S, existing FIFO eviction of two checkpoints. Fresh b13104 development binary in both arms.",
+  "change": "Keep the earliest long checkpoint, preferring a user boundary, and rotate the latest tail within the same two-checkpoint limit. Only change the internal evon_agent_anchor flag.",
+  "hypothesis": "A tool exchange evicts the shared prompt before the next ticket. Saving its checkpoint within the original allocation should restore the unchanged token prefix.",
+  "metric": "Sum the second three-turn job wall times. Report primer times, restored tokens and both paired deltas. Exclude the greeting and final second-key replay from job time. Grade every call and compare normalized answer digests.",
+  "controls": "Physical M2 Max 96 GiB, simulated 12 GiB engine cap, normal pressure before each arm. IQ1_S pinned shards, 64 MiB Splash, 512/512, one slot, 16384 context, fit 4096 output, greedy off reasoning, 600 notes. Q-104 then 105 control/candidate, Q-209 then 210 candidate/control. One replicate each order. Uncontrolled file cache. No other inference.",
+  "decision_rule": "Retain for opt-in use only if all warmups, four primary jobs per profile and both other-key replays pass with matching normalized answers, other key restores zero tokens, each candidate second lookup restores at least 10000 tokens and beats its control by at least 20% in job time with at least 256 MiB headroom. Otherwise investigate without promotion. No physical 16 GB, installer or sustained performance claim.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py",
+    "anchor": "native/evon-ple/agent-anchor.patch"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "agent-key,anchor",
+    "--notes",
+    "600"
+  ]
+}

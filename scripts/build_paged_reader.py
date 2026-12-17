@@ -28,7 +28,11 @@ def build_reader(work, temp):
         bundle.extractall(temp, filter="data")
     source = temp / f"llama.cpp-{UPSTREAM}"
     out = temp / "evon-reader"
-    for patch in ("llama-b13104.patch", "bundled-backends.patch"):
+    for patch in (
+        "llama-b13104.patch",
+        "bundled-backends.patch",
+        "agent-anchor.patch",
+    ):
         subprocess.run(
             ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
             cwd=source,
