@@ -122,3 +122,39 @@ and recall steps in the rebuilt diagnostic. Two gave the ticket ID instead of
 a field from the tool. Two refused the last request. The restore fix does not
 explain failures on cold prompts or on the target-only path without native
 DFlash2 checkpoints. Treat result formatting and recall as separate problems.
+
+## Full matrix and separate replay tests
+
+The [initial sweep](experiments/agent-code-32k/review.json) passed 6/10 tasks.
+The [first boundary cue](experiments/qwen-32k-tool-context/review.json) passed
+7/10. Changes between sweeps include the engine and prompt renderer. A
+difference in counts cannot isolate their individual effects.
+
+### First sweep with a quotation reminder
+
+The constant reminder followed the first tool group. It contained no task
+values. Both 64 GiB arms passed. On 96 GiB the model found the right record
+and returned the right JSON, then refused to repeat the receipt. The 32 GiB
+edit added four spaces at the start of both arguments. We retained both
+failures and rejected all three [IQ2 formatting cues](experiments/qwen-32k-format-render/review.json).
+The grader never strips indentation or repairs a model response.
+
+[Full case ledger](experiments/qwen-32k-data/attempts/20261217T165553Z-fb926a26/cases.json) · [Plan](experiments/qwen-32k-data/plan.json) · [Review](experiments/qwen-32k-data/review.json)
+
+The 16 GiB row deliberately uses the automatic 512 batch for continuity with
+the original five-arm test. The cold pilot is measured separately above.
+First and follow-up times use the same definitions as the prefill tables.
+A failed row has no useful throughput. A missing turn is never counted as a zero-second answer.
+
+| Tier and path | Task | First input | First hit | Prefill s | First s | Follow-ups s | Follow-up hits | Output tok/s | Peak GiB | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 64 target | Agent | 27,703 | 0 | 49.39 | 49.88 | 1.00 | 27,736 / 27,832 | 1.20 | 33.87 | Pass |
+| 64 target | Code | 27,761 | 0 | 52.75 | 53.89 | 1.01 | 27,829 / 27,931 | 1.86 | 33.87 | Pass |
+| 64 auto | Agent | 27,703 | 0 | 53.89 | 54.53 | 0.90 | 27,736 / 27,832 | 1.10 | 34.79 | Pass |
+| 64 auto | Code | 27,761 | 0 | 55.82 | 57.48 | 1.03 | 27,829 / 27,931 | 1.74 | 34.79 | Pass |
+| 96 auto | Agent | 27,703 | 0 | 53.91 | 54.65 | — | 27,736 / 27,832 | — | 51.66 | incorrect recall |
+| 96 auto | Code | 27,761 | 0 | 55.58 | 56.99 | 1.11 | 27,829 / 27,931 | 1.76 | 51.66 | Pass |
+| 32 auto | Agent | 27,703 | 0 | 55.60 | 56.23 | 1.01 | 27,735 / 27,788 | 1.12 | 12.38 | Pass |
+| 32 auto | Code | 27,761 | 0 | 56.99 | 58.64 | — | — | — | 12.38 | wrong edit |
+| 16 auto | Agent | 27,703 | 0 | 49.18 | 49.80 | 0.95 | 27,735 / 27,788 | 1.26 | 10.41 | Pass |
+| 16 auto | Code | 27,761 | 0 | 50.63 | 51.97 | 1.08 | 27,828 / 27,887 | 1.98 | 10.41 | Pass |

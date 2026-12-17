@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Eight of ten cold three-turn tasks passed. Both 64 GiB paths passed both tasks. The 96 GiB Agent produced the exact tool call and JSON but refused the final recall. The 32 GiB Code edit included four extra leading spaces in each argument. All first prompts had zero cache hits. All guards held.",
+  "limits": "One M2 Max with 96 GiB. The lower capacities are simulated profiles with real engine limits. One cold task per kind and profile. The first sweep mixes changes to the renderer and restore, so counts cannot isolate an effect.",
+  "lesson": "Five of six Q4 tasks are insufficient. Quoting observations does not reliably preserve the final response. Retain strict whitespace and recall checks.",
+  "next": "Test the shorter format instruction across the full matrix with two separately graded warm repetitions after each passing DFlash2 task. Keep IQ2 unqualified.",
+  "attempts": {
+    "20261217T165553Z-fb926a26": "9b66911176d46fba3510c1f8281626939d685b4531139bc40fa9b6720b4c27ef"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-data/attempts/20261217T165553Z-fb926a26/cases.json": "1b04ab06ef5e5628983788e05c6a0b7a34f4fcc924fa9ab1d764d222cbf5563c"
+  },
+  "claims": []
+}
