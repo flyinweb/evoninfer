@@ -70,3 +70,18 @@ def test_reject_ineligible_runs(ledger, violation):
         first["prefill_s"] = float("nan")
     with pytest.raises(ValueError):
         gate.comparison(data, (512, 1024, 2048))
+
+
+def test_agent_budget_excludes_code_and_never_divides_by_a_deficit(ledger):
+    gate, data = ledger
+    candidate = data["arms"][-1]
+    budget = gate.agent_budget(candidate)
+    assert budget["agent_total_budget_s"] == pytest.approx(64 / 30)
+    assert budget["agent_prefill_budget_s"] == pytest.approx(
+        0.46849, abs=0.0001
+    )
+    assert budget["required_input_tok_s"] == pytest.approx(59132, abs=1)
+    candidate["cases"][0]["calls"][2]["wall_s"] += 1
+    budget = gate.agent_budget(candidate)
+    assert budget["agent_prefill_budget_s"] < 0
+    assert budget["required_input_tok_s"] is None

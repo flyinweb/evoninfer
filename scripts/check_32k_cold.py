@@ -47,6 +47,24 @@ def arm_metrics(arm, host):
     return times, wall, output
 
 
+def agent_budget(arm):
+    """Quantify first-prefill headroom if every other measured cost stays fixed."""
+    case = arm["cases"][0]
+    require(case["kind"] == "agent", "Expected Agent first")
+    result = validate_case(case)
+    row = case["calls"][0]
+    limit = result["tokens"] / 30
+    remaining = limit - (result["wall_s"] - row["prefill_s"])
+    return {
+        "agent_output_tok_s": result["tokens"] / result["wall_s"],
+        "agent_total_budget_s": limit,
+        "agent_prefill_budget_s": remaining,
+        "required_input_tok_s": row["prompt"] / remaining
+        if remaining > 0
+        else None,
+    }
+
+
 def comparison(data, order):
     """Apply the paired 5 percent decision rule without dropping either task."""
     host = data["host"]
@@ -70,6 +88,7 @@ def comparison(data, order):
         "prefill_s": [sum(old), sum(new)],
         "wall_s": [baseline, candidate],
         "output_tok_s": output / candidate,
+        **agent_budget(arms[2048]),
     }
 
 

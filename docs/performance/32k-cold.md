@@ -77,6 +77,17 @@ a hidden prime or dropping repository text would change the experiment.
 Do not substitute a warm decode or [shorter sustained workload](qwen-prefill.md)
 for this metric.
 
+For Agent alone the budget is tighter. At 64 actual output tokens the full
+three-call job has **2.133 seconds**. With zero cost outside prefill this
+already requires 12,986 input tok/s. Holding the other observed costs fixed
+would leave only 0.468 and 0.295 seconds for the first prefill, or about
+59,100 and 94,000 input tok/s respectively. These are conditional targets,
+not measured rates. The cold lint recalculates both from the source ledgers.
+This rules out a batch-size-only fix at the measured gains. Profile expert
+matrix products and attention independently before spending more memory on
+larger batches. Treat repository indexing or context selection as separate
+workloads because they change which tokens reach the model.
+
 ### Run the cold prompt pilot
 
 With the pinned IQ1_S weights and patched reader already installed, run
