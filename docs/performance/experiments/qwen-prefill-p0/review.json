@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All twelve tickets passed, normalized outputs and inputs matched and other keys reused zero tokens. The control took 11.99297 s for 246 tokens and the fused gate took 12.75668 s. Precomputing and restarting with the gate took 6.21298 s for the jobs (39.82 and 39.37 tok/s). Each primed worker wrote and its successor read 122927652 bytes and reused 2213 tokens. Priming cost 8.47305 s and new-worker greetings cost 2.00642 s, yielding 14.74 tok/s including those calls. First control greeting took 10.76071 s.",
+  "limits": "Development 96 GiB M2 Max with a 12 GiB charge guard, uncontrolled file cache, two pairs, no signed build or physical 16 GB test. The call sum excludes worker teardown. Persisted results combine two changes.",
+  "lesson": "Keep the fused gate off. Removing repeat prefill works after restart but moving the cost to a dummy request loses on short sessions.",
+  "next": "Isolate the checkpoint without fusion. Include startup, the first real ticket, stop and restart in a sustained two-session workload with no synthetic prime.",
+  "attempts": {
+    "20261217T114626Z-b56edbb9": "34e90c90b23041546e12e6ac41053dff18e33cd5afadd0ad1ec3b5002b861b52"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-p0/attempts/20261217T114626Z-b56edbb9/cases.json": "556a998dd3cc37474c5c32cec2def5f3a7da47eabd7cf878d1ef0e38e14db3ed"
+  },
+  "claims": []
+}

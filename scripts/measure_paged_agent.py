@@ -369,6 +369,7 @@ def trial(
     paired=False,
     code=False,
     probe=None,
+    tickets=0,
 ):
     """Run a scoped three-turn job and an isolated-key replay."""
 
@@ -449,6 +450,37 @@ def trial(
             case["file_pages_after"] = probe()
         return msg
 
+    if tickets:
+        # Start with a real cold call. Measure the entire restart, including
+        # teardown and loading, without a synthetic warmup or priming call.
+        row["grades"] = []
+        start = time.monotonic()
+        for offset in range(tickets):
+            if offset == tickets // 2:
+                if not backend.unload_if_idle():
+                    raise ValueError("Failed to restart the worker")
+            grade = {}
+            row["grades"].append(grade)
+            messages, receipt = run_ticket(
+                turn, grade, seed + offset, notes, status
+            )
+        row["elapsed"] = round(time.monotonic() - start, 5)
+        row["workers"] = backend.worker_starts
+        check = turn("other_key", messages, TOOLS, identity="B")
+        row["isolated"] = (
+            row["calls"][-1]["cached"] == 0
+            and check["content"].strip() == receipt
+            and not check.get("tool_calls")
+        )
+        restart = row["calls"][3 * (tickets // 2)]["cached"]
+        row["passed"] = (
+            row["isolated"]
+            and row["workers"] == 2
+            and row["calls"][0]["cached"] == 0
+            and (restart == 0 if arm == "prefill-512" else restart >= 512)
+            and all(g["receipt_ok"] and g["followup_ok"] for g in row["grades"])
+        )
+        return
     if arm in ("prefix-restart", "prefix-only"):
         turn(
             "prime",
@@ -704,6 +736,7 @@ def main():
     parser.add_argument("--variant", default=paged_model.VARIANT)
     parser.add_argument("--limit", type=int, default=12)
     parser.add_argument("--arms", default="control,prefix,hybrid")
+    parser.add_argument("--tickets", type=int, default=0)
     parser.add_argument("--code", action="store_true")
     parser.add_argument("--extended", action="store_true")
     parser.add_argument("--notes", type=int, default=0)
@@ -716,6 +749,16 @@ def main():
     )
     args = parser.parse_args()
     arms = args.arms.split(",")
+    if args.tickets and (
+        not 2 <= args.tickets <= 100
+        or args.tickets % 2
+        or arms != ["prefill-512", "prefix-only"]
+        or args.extended
+        or args.code
+    ):
+        parser.error(
+            "Restart study needs even ticket pairs and matched controls"
+        )
     if args.fresh_maps:
         from fresh_maps import file_identity, fresh_maps, residency
 
@@ -907,6 +950,7 @@ def main():
                             seed,
                             args.extended,
                             args.notes,
+                            tickets=args.tickets,
                             code=args.code,
                             probe=probe,
                             paired=arm
@@ -920,7 +964,10 @@ def main():
                             backend.worker_starts != 2
                             or row["prefix"]["reads"] != 1
                             or row["prefix"]["failures"]
-                            or row["calls"][1]["cached"] < 512
+                            or row["calls"][
+                                3 * (args.tickets // 2) if args.tickets else 1
+                            ]["cached"]
+                            < 512
                         ):
                             raise ValueError(
                                 "Missing restart reuse or cache failure"
