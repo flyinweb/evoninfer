@@ -93,6 +93,11 @@ def score(rows, arms, *, fresh):
             all(c["key"] == "A" and c["output_tokens"] > 0 for c in calls),
             "Invalid caller or output",
         )
+        if arm == "prefix-compact":
+            require(
+                calls[0]["advised_bytes"] > 0 and any(row["compact"].values()),
+                "Missing compact execution",
+            )
         restored = calls[18]["cached"]
         if arm == "prefill-512":
             require(restored == 0, "Control reused a restart checkpoint")
@@ -152,12 +157,13 @@ def audit(attempt):
         in (
             ["prefill-512", "prefix-only", "prefix-tail"],
             ["prefill-512", "prefix-tail"],
+            ["prefill-512", "prefix-tail", "prefix-compact"],
         ),
         "Missing matched controls",
     )
     fresh = "--fresh-maps" in command
     scores = score(data["arms"], arms, fresh=fresh)
-    candidate = scores["prefix-tail"]
+    candidate = scores[arms[-1]]
     target = all(
         entry["tok_s"] >= 30
         and all(

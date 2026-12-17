@@ -189,6 +189,31 @@ def worker_command(binary, model, socket_path, context):
     ]
 
 
+def advise_first_shard(model):
+    """Advise only the front of the IQ1_S transformer shard during launch."""
+    import fcntl
+    import struct
+    import sys
+
+    from evoninfer.memory import pressure
+
+    sent = 0
+    if sys.platform != "darwin" or not Path(model).name.endswith(
+        "-00001-of-00002.gguf"
+    ):
+        return sent
+    # Darwin sys/fcntl.h defines F_RDADVISE as 44 and struct radvisory
+    # as an off_t followed by an int. No data is copied to Python.
+    step = 128 << 20
+    with contextlib.suppress(OSError), open(model, "rb") as source:
+        if os.fstat(source.fileno()).st_size != 9752076384:
+            return 0
+        while sent < 3072 << 20 and pressure() == 1:
+            fcntl.fcntl(source, 44, struct.pack("@qi4x", sent, step))
+            sent += step
+    return sent
+
+
 class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
@@ -203,6 +228,8 @@ class Worker:
         limit=0,
         fused=False,
         join_tail=False,
+        compact=False,
+        first_launch=False,
         snapshots=False,
     ):
         self.folder = tempfile.TemporaryDirectory(
@@ -211,9 +238,14 @@ class Worker:
         self.socket = self.folder.name + "/engine.sock"
         self.watcher = self.process = None
         self.prefix_scope = None
+        self.compact = compact
+        self.launch_advice = 0
         try:
             argv = worker_command(binary, model, self.socket, context)
             env = os.environ.copy()
+            env.pop("EVON_PLE_COMPACT", None)
+            if compact:
+                env["EVON_PLE_COMPACT"] = "1"
             env.pop("EVON_PLE_JOIN_TAIL", None)
             if join_tail:
                 env["EVON_PLE_JOIN_TAIL"] = "1"
@@ -283,6 +315,8 @@ class Worker:
                 stderr=subprocess.DEVNULL,
                 process_group=self.process.pid,
             )
+            if compact and first_launch:
+                self.launch_advice = advise_first_shard(model)
         except BaseException:
             self.close()
             raise
@@ -299,7 +333,7 @@ class Worker:
                 pass
             finally:
                 connection.close()
-            time.sleep(0.1)
+            time.sleep(0.02 if self.compact else 0.1)
         raise RequestError(
             "The disk-backed worker could not load both GGUF files. Check Model setup.",
             503,
@@ -365,12 +399,24 @@ class GgufBackend:
             profile["max_tokens"],
             profile["effort"],
         )
+        self.compact = os.environ.get("EVONINFER_GGUF_COMPACT") == "1"
         self.join_tail = os.environ.get("EVONINFER_GGUF_JOIN_TAIL") == "1"
         self.fused = os.environ.get("EVONINFER_GGUF_FUSED_GATE") == "1"
         persist = (
             os.environ.get("EVONINFER_GGUF_PREFIX") == "1"
             and profile.get("disk_mib", 0) > 0
         )
+        if (
+            self.compact
+            and not Path(binary).with_name("evon-compact-v1").is_file()
+        ):
+            raise ValueError(
+                "Compact prefill requires the compact-capable reader"
+            )
+        if self.compact and not (persist and self.join_tail and not self.fused):
+            raise ValueError(
+                "Compact prefill requires persistence, joined tails and the original gate"
+            )
         if (persist or self.fused or self.join_tail) and not (
             reader
             and reader.variant == paged_model.VARIANT
@@ -397,6 +443,7 @@ class GgufBackend:
                     profile["disk_mib"] << 20,
                     self.fused,
                     self.join_tail,
+                    self.compact,
                 )
             except (OSError, ValueError):
                 # Optional disk state must never prevent ordinary cold inference.
@@ -497,6 +544,8 @@ class GgufBackend:
                     expert_mib=self.expert_mib,
                     fused=self.fused,
                     join_tail=self.join_tail,
+                    compact=self.compact,
+                    first_launch=self.worker_starts == 0,
                     snapshots=self.store is not None,
                     limit=self.limit,
                 )

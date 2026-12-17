@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "All 48 tickets passed with identical paired streams, one restart restore, zero cross-key hits and charge below 9.99 GiB. Bounded hints for 3072 MiB of the transformer shard reduced cold first lookups from 7.05638 and 6.97210 s to 6.05935 and 6.02589 s. Across all 1502 tokens the control took 51.64148 s and the candidate took 50.44241 s (29.79 and 29.76 tok/s by seed). Prompt computation itself rose from 16.80673 to 17.20765 s.",
+  "limits": "The 96 GiB host and cold APFS clones cannot validate physical 16 GB behavior. Darwin accepted the submitted hints, which does not establish the amount of data read from SSD.",
+  "lesson": "Advice improved the launch but missed 30 tok/s in both orders. Keep experimental. Do not spend memory on the second shard or claim a native prompt improvement from I/O.",
+  "next": "Check whether compact tool continuations can reuse a valid checkpoint instead of cutting a separate tiny batch. Keep first launch advice, skip it on same-process restarts and poll readiness more promptly.",
+  "attempts": {
+    "20261217T120138Z-7abffd9f": "dfa4f6e9b4ab23e5673f7412295cbf5e8409be67d179c4c923cba3194ef47f4f"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-advice/attempts/20261217T120138Z-7abffd9f/cases.json": "6f90c50f6a05253dfd52a0d7ba9050df01f7aa5720a32a77cbb0acd98b8c6a94"
+  },
+  "claims": []
+}

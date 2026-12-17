@@ -43,7 +43,15 @@ class PrefixStore:
     """Persist complete sequence state, never a partially decoded conversation."""
 
     def __init__(
-        self, binary, model, context, reader, budget, fused, join_tail=False
+        self,
+        binary,
+        model,
+        context,
+        reader,
+        budget,
+        fused,
+        join_tail=False,
+        compact=False,
     ):
         self.root = config.state_dir() / "gguf-prefix-v1"
         self.root.mkdir(mode=0o700, exist_ok=True)
@@ -69,6 +77,7 @@ class PrefixStore:
             reader.microbatch,
             fused,
             join_tail,
+            compact,
         ]
         self.trim()
 

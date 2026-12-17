@@ -105,6 +105,7 @@ def server_snapshot(store, backend, runtime_id=None):
             getattr(backend, "prefix_stats", {}),
             enabled=getattr(backend, "store", None) is not None
             and hasattr(backend, "prefix_stats"),
+            compact=getattr(backend, "compact", False),
             joined_tail=getattr(backend, "join_tail", False),
             fused_gate=getattr(backend, "fused", False),
         ),

@@ -119,7 +119,25 @@
      add((new field_bool("evon_agent_anchor", params.evon_agent_anchor))
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -4517,4 +4517,12 @@
+@@ -4502,5 +4502,16 @@
+                             const auto & checkpoints = slot.prompt.checkpoints;
+ 
+-                            if (pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back()->n_tokens + params_base.checkpoint_min_step) {
++                            // Keep the first user split. A very short continuation can instead
++                            // snapshot its beginning when a verified user anchor already exists.
++                            const bool compact = slot.task->params.evon_agent_anchor &&
++                                !spec && !has_mtmd && slots.size() == 1 && !checkpoints.empty() &&
++                                checkpoints.front()->n_tokens >= 512 && checkpoints.front()->n_tokens < pos &&
++                                spans.is_user_start(checkpoints.front()->n_tokens) &&
++                                batch.size() - n_tokens_prev <= 8 && slot.task->n_tokens() - pos <= 64 &&
++                                std::getenv("EVON_PLE_COMPACT");
++                            if (compact && std::getenv("EVONINFER_PLE_TRACE")) {
++                                fprintf(stderr, "evon-compact join=1\n");
++                            }
++                            if (!compact && (pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back()->n_tokens + params_base.checkpoint_min_step)) {
+                                 break;
+                             }
+@@ -4517,4 +4528,12 @@
                              bool should_break = false;
                              for (int offset : checkpoint_offsets) {
 +                                // A scoped agent already has a checkpoint at the user boundary.
@@ -132,7 +150,7 @@
 +                                }
                                  const int n_last = std::min(n_batch, offset);
                                  if (slot.task->n_tokens() == slot.prompt.n_tokens() + n_last) {
-@@ -4591,4 +4599,26 @@
+@@ -4591,4 +4610,39 @@
                      // note: we create the checkpoint before calling llama_decode(), so the current batch is not
                      //       yet processed and therefore it is not part of the checkpoint.
 +                    if (do_checkpoint && slot.task->params.evon_capture_prefix &&
@@ -156,6 +174,19 @@
 +                            }
 +                            break;
 +                        }
++                    }
++                    // The reader already invalidated checkpoints beyond the shared
++                    // token prefix. Do not recopy a matching recurrent anchor.
++                    if (do_checkpoint && slot.task->params.evon_agent_anchor &&
++                            !spec && !has_mtmd && slots.size() == 1 && is_user_start &&
++                            !slot.prompt.checkpoints.empty() && n_tokens_start >= 512 &&
++                            slot.prompt.checkpoints.front()->n_tokens == n_tokens_start &&
++                            slot.prompt.checkpoints.front()->pos_max == pos_max &&
++                            std::getenv("EVON_PLE_COMPACT")) {
++                        if (std::getenv("EVONINFER_PLE_TRACE")) {
++                            fprintf(stderr, "evon-compact reuse=1\n");
++                        }
++                        do_checkpoint = false;
 +                    }
                      if (do_checkpoint) {
                          create_checkpoint(slot, n_tokens_cur, pos_min, pos_max);

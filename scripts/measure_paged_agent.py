@@ -60,37 +60,12 @@ class PrefillTrial(paged_model.Reader):
         return flags
 
 
-def advise_first_shard(model):
-    """Advise only the front of the IQ1_S transformer shard during launch."""
-    import fcntl
-    import struct
-    import sys
-
-    from evoninfer.memory import pressure
-
-    sent = 0
-    if sys.platform != "darwin" or not Path(model).name.endswith(
-        "-00001-of-00002.gguf"
-    ):
-        return sent
-    # Darwin sys/fcntl.h defines F_RDADVISE as 44 and struct radvisory
-    # as an off_t followed by an int. No data is copied to Python.
-    step = 128 << 20
-    with contextlib.suppress(OSError), open(model, "rb") as source:
-        if os.fstat(source.fileno()).st_size != 9752076384:
-            return 0
-        while sent < 3072 << 20 and pressure() == 1:
-            fcntl.fcntl(source, 44, struct.pack("@qi4x", sent, step))
-            sent += step
-    return sent
-
-
 class LaunchWorker(gguf.Worker):
     """Send advisory reads while the child loads its Metal libraries."""
 
     def __init__(self, binary, model, *args, **kwargs):
         super().__init__(binary, model, *args, **kwargs)
-        self.launch_advice = advise_first_shard(model)
+        self.launch_advice = gguf.advise_first_shard(model)
 
 
 class AutoTrial(PrefillTrial):
@@ -255,6 +230,7 @@ PREFILL = {
     "prefix-only": 512,
     "prefix-tail": 512,
     "prefix-lead": 512,
+    "prefix-compact": 512,
     "mapped-hot": 512,
     "mapped-auto": 512,
     "mapped-sample": 512,
@@ -343,8 +319,14 @@ def row_stats(row):
                 "prefix-only",
                 "prefix-tail",
                 "prefix-lead",
+                "prefix-compact",
             ):
                 row["metal_gate"] = b"evon-ple-gate metal=1" in data
+            if row["arm"] == "prefix-compact":
+                row["compact"] = dict(
+                    joins=data.count(b"evon-compact join=1"),
+                    reused=data.count(b"evon-compact reuse=1"),
+                )
             if row["arm"].startswith("stats-"):
                 row["bank"] = bank_counters(data)
             admission = re.findall(
@@ -464,6 +446,8 @@ def trial(
             case["advised_bytes"] = backend.native.launch_advice
             if not case["advised_bytes"]:
                 raise ValueError("No launch hints issued")
+        if arm == "prefix-compact" and len(row["calls"]) == 1:
+            case["advised_bytes"] = backend.native.launch_advice
         msg = result["choices"][0]["message"]
         usage = result["usage"]
         text = "".join(t for f, t, _ in events if f == "content")
@@ -805,7 +789,9 @@ def main():
     if args.boundary_probes and not args.fresh_maps:
         parser.error("Boundary probes require --fresh-maps")
     arms = args.arms.split(",")
-    if "prefix-lead" in arms and (not args.tickets or not args.boundary_probes):
+    if {"prefix-lead", "prefix-compact"}.intersection(arms) and (
+        not args.tickets or not args.boundary_probes
+    ):
         parser.error("Launch hints require the cold restart study")
     if args.tickets and (
         not 2 <= args.tickets <= 100
@@ -815,6 +801,7 @@ def main():
             ["prefill-512", "prefix-only"],
             ["prefill-512", "prefix-tail"],
             ["prefix-tail", "prefix-lead"],
+            ["prefill-512", "prefix-tail", "prefix-compact"],
             ["prefill-512", "prefix-only", "prefix-tail"],
         )
         or args.extended
@@ -954,6 +941,7 @@ def main():
                         "prefix-only",
                         "prefix-tail",
                         "prefix-lead",
+                        "prefix-compact",
                     )
                     else None
                 )
@@ -961,8 +949,12 @@ def main():
                     os.environ,
                     {
                         **({"EVONINFER_HOME": private} if private else {}),
+                        "EVONINFER_GGUF_COMPACT": "1"
+                        if arm == "prefix-compact"
+                        else "0",
                         "EVONINFER_GGUF_JOIN_TAIL": "1"
-                        if arm in ("prefix-tail", "prefix-lead")
+                        if arm
+                        in ("prefix-tail", "prefix-lead", "prefix-compact")
                         else "0",
                         "EVONINFER_GGUF_PREFIX": "1" if private else "0",
                         "EVONINFER_GGUF_FUSED_GATE": "1"
@@ -1052,6 +1044,13 @@ def main():
                         arm in ("ple-fused", "prefix-restart")
                     ):
                         raise ValueError("Unexpected Metal gate dispatch")
+                    if arm == "prefix-compact" and (
+                        not row["calls"][0]["advised_bytes"]
+                        or not any(row["compact"].values())
+                    ):
+                        raise ValueError(
+                            "Missing compact path or early launch hints"
+                        )
                     gated = arm in ("mapped-auto", "mapped-sample")
                     if gated:
                         admission = row.get("admission", {})
@@ -1136,6 +1135,7 @@ def main():
             "prefix-only",
             "prefix-tail",
             "prefix-lead",
+            "prefix-compact",
         )
         for arm in arms
     )
