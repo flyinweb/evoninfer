@@ -166,6 +166,8 @@ def _build_backend(args, profile):
             prompt_microbatch=reader.microbatch,
             recirculation=bool(reader.feedback),
             compact_prefill=backend.compact,
+            recurrent_checkpoints=reader.checkpoints,
+            experimental_window=reader.prefill == paged_model.BRANCH_MODE,
             joined_tail=backend.join_tail,
             persistent_prefix=backend.store is not None,
         )
@@ -214,6 +216,23 @@ def _select_local_profile(args, store):
     """Resolve bare serve and login-service launches without downloading files."""
     from evoninfer import hardware, model_files, setup_plan
 
+    if args.gguf_prefill == paged_model.BRANCH_MODE:
+        if (
+            args.context not in (None, paged_model.BRANCH_CONTEXT)
+            or args.slots not in (None, 1)
+            or args.gguf_variant not in (None, paged_model.VARIANT)
+            or args.gguf_cpu
+            or args.gguf_draft
+            or args.gguf_prompt_batch
+        ):
+            raise ValueError(
+                "branch-32k needs one IQ1_S Metal slot, a 32,768-token window, "
+                "automatic batching and no draft."
+            )
+        args.context = paged_model.BRANCH_CONTEXT
+        args.slots = 1
+        args.gguf_variant = paged_model.VARIANT
+
     if (
         args.gguf
         or args.qwen4_m2max_bundle
@@ -234,7 +253,21 @@ def _select_local_profile(args, store):
     }
     facts = setup_plan.overview(store, overrides=overrides)
     match = facts["hardware_profile"]
-    if not match:
+    if args.gguf_prefill == paged_model.BRANCH_MODE:
+        # Automatic selection preserves Q4 on larger Macs. An explicit pilot
+        # may select IQ1_S there, subject to the same worker admission checks.
+        budget = facts["budget_bytes"]
+        if (
+            not facts["paged_metal"]
+            or not facts["sparse_rows"]
+            or budget < paged_model.MIN_BUDGET
+            or host["ram_bytes"] - budget < 4 * paged_model.GIB
+        ):
+            raise ValueError(
+                "branch-32k needs Metal with Splash PLE, at least 12 GiB for "
+                "the engine and 4 GiB outside it."
+            )
+    elif not match:
         raise ValueError(
             "No safe local profile fits this Mac. Open Server > Model setup to review the runtime and memory limits."
         )
@@ -538,8 +571,9 @@ def main(argv=None):
     strategy = p.add_mutually_exclusive_group()
     strategy.add_argument(
         "--gguf-prefill",
-        choices=("auto", "compact", "standard"),
-        help="Override hardware-selected IQ1_S prompt processing.",
+        choices=("auto", "compact", "standard", paged_model.BRANCH_MODE),
+        help="Override IQ1_S prompt processing. Experimental branch-32k uses "
+        "one Metal slot and four recurrent checkpoints for repository edits.",
     )
     strategy.add_argument(
         "--gguf-recirculation",

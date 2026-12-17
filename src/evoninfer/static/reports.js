@@ -62,6 +62,8 @@ function profile(r) {
     ['Max output tokens', number(p.max_tokens)],
     ['PLE cache (MiB)', number(p.ple_cache_mib)],
     ['Compact prefill', toggle(p.compact_prefill)],
+    ['Recurrent checkpoints', number(p.recurrent_checkpoints)],
+    ['Experimental 32K window', toggle(p.experimental_window)],
     ['Joined prompt tails', toggle(p.joined_tail)],
     ['Disk prefix reuse', toggle(p.persistent_prefix)],
     ['Recirculation', toggle(p.recirculation)],

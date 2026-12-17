@@ -41,7 +41,7 @@ AGENT_32K_EVIDENCE ?= docs/performance/experiments/agent-code-32k/attempts/20261
 perf-32k-lint:
 	uv run --locked python scripts/check_agent_32k.py "$(AGENT_32K_EVIDENCE)"
 
-BRANCH_32K_ATTEMPT ?= docs/performance/experiments/qwen-32k-branch/attempts/20261217T153201Z-beb76a59
+BRANCH_32K_ATTEMPT ?= docs/performance/experiments/qwen-32k-branch/attempts/20261217T154000Z-5b8e4054
 perf-32k-branch-lint:
 	uv run --locked python scripts/check_32k_branch.py "$(BRANCH_32K_ATTEMPT)"
 

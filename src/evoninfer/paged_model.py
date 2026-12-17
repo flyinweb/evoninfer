@@ -11,6 +11,8 @@ DRAFT = "GGUF DFlash2"
 GIB = 1 << 30
 MIN_BUDGET = 12 * GIB
 MAX_CONTEXT = 16384
+BRANCH_MODE = "branch-32k"
+BRANCH_CONTEXT = 32768
 KERNEL = "llama.cpp b13104 · disk-mapped IQ1_S"
 # A drive can hold several snapshots. Bind the choice to the exact two
 # reviewed shards, even for variants sharing the same repository revision.
@@ -46,9 +48,16 @@ class Reader:
         storage = f"Splash PLE {self.row_mib} MiB" if self.row_mib else "mmap"
         return f"llama.cpp b13104 · {self.variant} · {device} · {storage}"
 
+    @property
+    def checkpoints(self):
+        """Keep a near-tail state across tool and receipt turns in the 32K pilot."""
+        return 4 if self.prefill == BRANCH_MODE else 2
+
     def configure(self, argv):
         """Keep PLE on SSD even when every eligible transformer layer is on GPU."""
         argv = list(argv)
+        if self.prefill == BRANCH_MODE:
+            argv[argv.index("--ctx-checkpoints") + 1] = str(self.checkpoints)
         if self.metal:
             argv[argv.index("--device") + 1] = "MTL0"
             argv[argv.index("--n-gpu-layers") + 1] = "999"
@@ -124,6 +133,19 @@ def prefill_policy(reader, features, disk_mib, *, study=None):
     if reader and reader.feedback and not features.get("feedback"):
         raise ValueError("Recirculation requires a patched Metal reader.")
     mode = reader.prefill if reader else "auto"
+    if mode == BRANCH_MODE:
+        if (
+            study is not None
+            or not eligible
+            or reader.row_mib != 64
+            or reader.microbatch != 512
+            or not features.get("compact")
+        ):
+            raise ValueError(
+                "branch-32k requires compact IQ1_S Metal, 64 MiB Splash PLE, "
+                "a 512-token microbatch and no draft or Recirculation."
+            )
+        mode = "compact"
     if mode not in ("auto", "compact", "standard"):
         raise ValueError("Choose Automatic, Compact or Standard prefill.")
     if study is None:

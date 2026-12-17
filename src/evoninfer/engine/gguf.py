@@ -390,13 +390,18 @@ class GgufBackend:
             if reader
             else paged_model.MIN_BUDGET
         )
-        if (
-            limit < minimum
-            or profile["slots"] != 1
-            or profile["context"] > paged_model.MAX_CONTEXT
-        ):
+        if limit < minimum or profile["slots"] != 1:
             raise ValueError(
-                f"This disk-backed profile needs a {minimum >> 30} GiB engine budget, one conversation and at most 16,384 context tokens."
+                f"This disk-backed profile needs at least {minimum >> 30} GiB of engine memory and one conversation."
+            )
+        if reader and reader.prefill == paged_model.BRANCH_MODE:
+            if profile["context"] != paged_model.BRANCH_CONTEXT:
+                raise ValueError(
+                    "branch-32k needs exactly 32,768 context tokens."
+                )
+        elif profile["context"] > paged_model.MAX_CONTEXT:
+            raise ValueError(
+                f"This disk-backed profile allows at most {paged_model.MAX_CONTEXT:,} context tokens."
             )
         self.binary, self.model = binary, model
         self.context, self.maximum, self.effort = (

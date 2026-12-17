@@ -111,3 +111,39 @@ def test_branch_comparison_rejects_lost_tasks_or_false_savings(
         arms[1]["metrics"] = bad
         with pytest.raises(ValueError, match="No qualifying"):
             checker.compare(data)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("isolated", 1),
+        ("prompt", 8192),
+        ("guard", 12 << 30),
+        ("receipt", "wrong"),
+        ("persistent_prefix", False),
+        ("verified_process", False),
+    ],
+)
+def test_branch_regrades_isolation_guard_and_receipts(probes, field, value):
+    import check_32k_branch as checker
+
+    path = Path(__file__).resolve().parents[1] / (
+        "docs/performance/experiments/qwen-32k-branch/attempts/"
+        "20261217T154000Z-5b8e4054/cases.json"
+    )
+    arm = checker.load(path)["arms"][1]
+    checker.grade_arm(arm)
+    if field == "isolated":
+        arm["cases"][-1]["calls"][0]["cached"] = value
+    elif field == "guard":
+        arm["guard"]["peak_bytes"] = value
+    elif field == "receipt":
+        arm["cases"][1]["calls"][-1]["answer"] = value
+    elif field == "prompt":
+        arm["cases"][1]["calls"][0]["prompt"] = value
+    elif field == "persistent_prefix":
+        arm["startup"]["active"][field] = value
+    else:
+        arm[field] = value
+    with pytest.raises(ValueError):
+        checker.grade_arm(arm)

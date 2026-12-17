@@ -492,3 +492,112 @@ def test_64_gib_offline_draft_policy(mode, wizard, monkeypatch, capsys):
     assert paths == (
         ["MLX Q4"] if mode == "disabled" else ["MLX Q4", "DFlash2"]
     )
+
+
+def test_branch_window_has_a_narrow_admission_path(monkeypatch):
+    monkeypatch.setattr(gguf, "FusedGate", lambda _: None)
+    features = dict(prefill=True, compact=True)
+    monkeypatch.setattr(paged_model, "capabilities", lambda _: features)
+    pilot = paged_model.reader(
+        host(16),
+        12 << 30,
+        paged_model.VARIANT,
+        sparse=True,
+        prefill="branch-32k",
+    )
+    ordinary = paged_model.reader(
+        host(16), 12 << 30, paged_model.VARIANT, sparse=True
+    )
+    profile = dict(context=32768, max_tokens=4096, slots=1, effort="low")
+
+    def backend(reader, limit=12, **overrides):
+        return gguf.GgufBackend(
+            sys.executable, "model", profile | overrides, limit << 30, reader
+        )
+
+    assert paged_model.MAX_CONTEXT == 16384
+    for other in (ordinary, None):
+        with pytest.raises(ValueError, match="16,384"):
+            backend(other)
+    for opts in (
+        dict(context=16384),
+        dict(context=32769),
+        dict(slots=2),
+        dict(limit=11),
+    ):
+        with pytest.raises(ValueError):
+            backend(pilot, **opts)
+    engine = backend(pilot)
+    assert engine.compact and engine.join_tail and not engine.store
+    assert engine.context == 32768 and engine.limit == 12 << 30
+    base = gguf.worker_command("worker", "model", "sock", engine.context)
+    args = pilot.configure(base)
+    for flag, value in (
+        ("--ctx-checkpoints", "4"),
+        ("--checkpoint-min-step", "512"),
+        ("--ctx-size", "32768"),
+        ("--ubatch-size", "512"),
+        ("--parallel", "1"),
+        ("--cache-ram", "0"),
+    ):
+        assert args[args.index(flag) + 1] == value
+    assert base[base.index("--ctx-checkpoints") + 1] == "2"
+    for options in (dict(cpu=True), dict(sparse=False), dict(prompt_batch=256)):
+        incompatible = paged_model.reader(
+            host(16),
+            12 << 30,
+            paged_model.VARIANT,
+            prefill="branch-32k",
+            **({"sparse": True} | options),
+        )
+        with pytest.raises(ValueError, match="branch-32k"):
+            backend(incompatible)
+    features["compact"] = False
+    with pytest.raises(ValueError, match="branch-32k"):
+        backend(pilot)
+
+
+def test_branch_mode_is_explicit_and_respects_conflicting_flags(
+    wizard, monkeypatch
+):
+    from evoninfer import cli
+
+    wizard(96)
+    for key in ("NANO_TARGET_DIR", "NANO_DRAFT_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    paths = []
+
+    def snapshot(store, variant, library):
+        paths.append(variant)
+        return Path("/offline") / variant
+
+    monkeypatch.setattr(model_files, "verified_local_snapshot", snapshot)
+    seen = []
+
+    def launch(args):
+        cli._select_local_profile(args, Store())
+        seen.append(args)
+
+    monkeypatch.setattr(cli, "_inference", launch)
+    flags = ["serve", "--gguf-prefill", "branch-32k", "--total-mib", "12288"]
+    # A tight budget alone must not silently downgrade a high-memory Mac.
+    assert cli.main(["serve", "--total-mib", "12288"]) == 2
+    assert cli.main(flags) == 0
+    assert paths == [paged_model.VARIANT]
+    assert (seen[0].context, seen[0].slots) == (32768, 1)
+    for bad in (
+        ["--slots", "2"],
+        ["--context", "16384"],
+        ["--gguf-cpu"],
+        ["--gguf-variant", paged_model.BALANCED],
+        ["--gguf-prompt-batch", "128"],
+        ["--gguf-draft", "elsewhere"],
+        ["--total-mib", "11264"],
+        ["--total-mib", "95232"],
+    ):
+        assert cli.main(flags + bad) == 2
+    for options in (dict(gpu=0), dict(sparse=False)):
+        wizard(16, **options)
+        assert cli.main(flags) == 2
+    assert len(seen) == 1
+    assert paths == [paged_model.VARIANT]

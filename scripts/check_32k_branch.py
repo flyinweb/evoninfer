@@ -33,6 +33,10 @@ def grade_arm(arm):
         and active["prompt_microbatch"] == 512
         and active["compact_prefill"] is True
         and active["ple_cache_mib"] == 64
+        and active["joined_tail"] is True
+        and active["persistent_prefix"] is True
+        and active["recirculation"] is False
+        and active["kernel"] == "llama.cpp b13104 · Metal"
         and active["dflash"] is False
         and guard["blocked"] is False
         and 0
@@ -110,6 +114,10 @@ def main():
     path = attempt / "cases.json"
     data = load(path)
     receipt = load(attempt / "receipt.json")
+    if status == "complete" and receipt.get("untracked_source_sha256"):
+        raise ValueError(
+            "Diagnostic only: untracked source at measurement time"
+        )
     require(
         config["workload"] == "qwen-32k-branch-v1"
         and status == "complete"
@@ -117,6 +125,8 @@ def main():
         and receipt["hardware"] == data["host"]
         and receipt["inputs_sha256"]["driver"]
         == sha(Path(__file__).with_name("measure_32k_branch.py"))
+        and receipt["inputs_sha256"]["measure_agent_32k.py"]
+        == sha(Path(__file__).with_name("measure_agent_32k.py"))
         and receipt["inputs_sha256"]["agent_32k_cases.py"]
         == sha(Path(__file__).with_name("agent_32k_cases.py")),
         "Unbound 32K branch observation",

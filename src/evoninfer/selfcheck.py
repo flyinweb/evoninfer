@@ -343,6 +343,8 @@ def record(store, plan, *, facts=None, job=None, phase=None):
                 "recirculation",
                 "engine_limit_bytes",
                 "compact_prefill",
+                "recurrent_checkpoints",
+                "experimental_window",
                 "joined_tail",
                 "persistent_prefix",
                 "max_tokens",
