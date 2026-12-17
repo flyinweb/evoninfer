@@ -201,10 +201,10 @@ is off and the history reaches 16,384 tokens. It skips the insertion if the
 full output reserve would no longer fit. Neither tool text nor expected
 answers enter the instruction.
 
-The original gate passed **9/10** cold tasks. It remains red on the
-IQ2_XXS edit. All six Q4 primary tasks and eight additional Q4 replays
-passed their separate checks. Use `make perf-32k-lint` for the original
-matrix and `make perf-32k-replay-lint` for the Q4 rule. Do not interpret
+This sweep passed **9/10** cold tasks. The IQ2_XXS edit failed. See the
+[subsequent IQ2 study](iq2-spacing.md) for the scoped fix and current
+gate evidence. All six Q4 primary tasks and eight additional Q4 replays
+passed their separate checks in this sweep. Do not interpret
 these repetitions as independent restarts, a broad agent quality score
 or a DFlash2 speed comparison. The same two inputs were used during
 development.

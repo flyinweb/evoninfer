@@ -1,14 +1,17 @@
-"""Require cold Q4 tasks and all eight long restores in one reviewed sweep."""
+"""Verify Q4 restores and both IQ2 whitespace policies in the same sweep."""
 
 from pathlib import Path
+from unittest.mock import patch
 
+import check_agent_32k as grade
+import measure_iq2_spacing as spacing
 from agent_32k_cases import WINDOW
 from check_agent_32k import REFERENCE, require, validate_arm, validate_case
 from perf_journal import load, read_receipt, sha
 
 ROOT = Path(__file__).resolve().parents[1]
-STUDY = ROOT / "docs/performance/experiments/qwen-32k-replay"
-ATTEMPT = STUDY / "attempts/20261217T170901Z-2c77713f"
+STUDY = ROOT / "docs/performance/experiments/qwen-iq2-spacing-matrix"
+ATTEMPT = STUDY / "attempts/20261217T202230Z-572d3099"
 
 
 def reviewed():
@@ -27,11 +30,41 @@ def reviewed():
         and all(
             receipt["inputs_sha256"][key] == sha(ROOT / path)
             for key, path in plan["inputs"].items()
-            if path.startswith("scripts/") or key in ("restore", "backend")
+            if path.startswith("scripts/")
+            or key in ("restore", "backend", "gguf.py")
         ),
-        "Unbound Q4 replay evidence",
+        "Unbound 32K replay evidence",
     )
     return data
+
+
+def check_spacing(arm):
+    """Recompute both literal edit contracts and keep Agent free of extra text."""
+    active = arm["startup"]["active"]
+    require(
+        active["prompt_microbatch"] == 256
+        and active["ple_cache_mib"] == 64
+        and active["recurrent_checkpoints"] == 2
+        and active["kernel"] == "llama.cpp b13104 · Metal"
+        and active["recirculation"] is False
+        and active["compact_prefill"] is False,
+        "Unexpected IQ2 reader",
+    )
+    agent, edit = arm["cases"]
+    validate_case(agent)
+    validate_case(edit)
+    require(
+        agent["calls"][0]["prompt"] == 27703,
+        "Unexpected change to the IQ2 Agent prompt",
+    )
+    control = arm.get("indentation_control", {})
+    require(
+        control.get("kind") == "code" and control.get("policy") == "preserve",
+        "Missing IQ2 full-line control",
+    )
+    expected = spacing.payload("code", *spacing.preserve_fixture("code"))
+    with patch.object(grade, "apply", spacing.preserve_apply):
+        grade.validate_turns(control, spacing.fingerprint(expected))
 
 
 def check(data):
@@ -47,14 +80,17 @@ def check(data):
         "Expected the original five-arm reference matrix",
     )
     for arm in data["arms"]:
-        for case in validate_arm(arm, host):
+        cases = validate_arm(arm, host)
+        if arm["tier"] == 32:
+            check_spacing(arm)
+        for case in cases:
             first = case["calls"][0]
             require(first["cached"] == 0, "Expected a cold first prompt")
             draft = arm["tier"] >= 64 and not arm["control"]
             replays = case.get("replays", [])
             require(len(replays) == (2 if draft else 0), "Wrong replay count")
             if arm["tier"] < 64:
-                # The independent five-arm gate grades both GGUF tasks.
+                # The independent five-arm gate also grades IQ1_S.
                 continue
             validate_case(case)
             for replay in replays:
@@ -74,5 +110,5 @@ if __name__ == "__main__":
     except (ValueError, KeyError, TypeError, OSError, IndexError) as exc:
         raise SystemExit(str(exc)) from exc
     print(
-        "Q4 only · 6/6 cold tasks and 8/8 warm tasks passed. See perf-32k-lint for GGUF."
+        "Q4 passed 6/6 cold and 8/8 warm tasks. IQ2 passed Agent and both edit contracts."
     )

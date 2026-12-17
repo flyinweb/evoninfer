@@ -65,3 +65,43 @@ def test_reject_unqualified_replays(matrix, change):
         data["arms"].reverse()
     with pytest.raises(ValueError):
         gate.check(data)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "reader",
+        "missing",
+        "old",
+        "new",
+        "agent",
+        "omit",
+        "digest",
+        "recall",
+        "cold",
+    ],
+)
+def test_reject_changed_iq2_controls(matrix, change):
+    gate, data = matrix
+    arm = data["arms"][3]
+    control = arm["indentation_control"]["calls"]
+    agent, edit = arm["cases"]
+    if change == "reader":
+        arm["startup"]["active"]["prompt_microbatch"] = 128
+    elif change == "missing":
+        del arm["indentation_control"]
+    elif change in ("old", "new"):
+        args = control[0]["arguments"]
+        args[change] = args[change].lstrip()
+    elif change == "agent":
+        agent["calls"][0]["prompt"] += 1
+    elif change == "omit":
+        edit["calls"][0]["arguments"]["new"] = control[0]["arguments"]["new"]
+    elif change == "digest":
+        control[0]["input_sha256"] = edit["calls"][0]["input_sha256"]
+    elif change == "recall":
+        control[2]["answer"] = "stale"
+    elif change == "cold":
+        edit["calls"][0]["cached"] = 1
+    with pytest.raises(ValueError):
+        gate.check(data)

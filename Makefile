@@ -37,7 +37,7 @@ perf-lint:
 
 # Grade near-window use independently of daily release usability checks.
 .PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-32k-physical
-AGENT_32K_EVIDENCE ?= docs/performance/experiments/qwen-32k-replay/attempts/20261217T170901Z-2c77713f/cases.json
+AGENT_32K_EVIDENCE ?= docs/performance/experiments/qwen-iq2-spacing-matrix/attempts/20261217T202230Z-572d3099/cases.json
 perf-32k-lint:
 	uv run --locked python scripts/check_agent_32k.py "$(AGENT_32K_EVIDENCE)"
 

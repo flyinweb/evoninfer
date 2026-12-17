@@ -217,21 +217,24 @@ def _select_local_profile(args, store):
     from evoninfer import hardware, model_files, setup_plan
 
     if args.gguf_prefill in paged_model.LONG_BATCHES:
+        target_variant, minimum, reserve = paged_model.long_profile(
+            args.gguf_prefill
+        )
         if (
             args.context not in (None, paged_model.LONG_CONTEXT)
             or args.slots not in (None, 1)
-            or args.gguf_variant not in (None, paged_model.VARIANT)
+            or args.gguf_variant not in (None, target_variant)
             or args.gguf_cpu
             or args.gguf_draft
             or args.gguf_prompt_batch
         ):
             raise ValueError(
-                f"{args.gguf_prefill} needs one IQ1_S Metal slot, a 32,768-token window, "
+                f"{args.gguf_prefill} needs one {target_variant} Metal slot, a 32,768-token window, "
                 "automatic batching and no draft."
             )
         args.context = paged_model.LONG_CONTEXT
         args.slots = 1
-        args.gguf_variant = paged_model.VARIANT
+        args.gguf_variant = target_variant
 
     if (
         args.gguf
@@ -255,17 +258,18 @@ def _select_local_profile(args, store):
     match = facts["hardware_profile"]
     if args.gguf_prefill in paged_model.LONG_BATCHES:
         # Automatic selection preserves Q4 on larger Macs. An explicit pilot
-        # may select IQ1_S there, subject to the same worker admission checks.
+        # uses its pinned reader and must leave enough memory for macOS.
         budget = facts["budget_bytes"]
         if (
             not facts["paged_metal"]
             or not facts["sparse_rows"]
-            or budget < paged_model.MIN_BUDGET
-            or host["ram_bytes"] - budget < 4 * paged_model.GIB
+            or budget < minimum
+            or host["ram_bytes"] - budget < reserve
         ):
             raise ValueError(
-                f"{args.gguf_prefill} needs Metal with Splash PLE, at least 12 GiB for "
-                "the engine and 4 GiB outside it."
+                f"{args.gguf_prefill} needs Metal with Splash PLE, at least "
+                f"{minimum // paged_model.GIB} GiB for the engine and "
+                f"{reserve // paged_model.GIB} GiB outside it."
             )
     elif not match:
         raise ValueError(
@@ -572,8 +576,8 @@ def main(argv=None):
     strategy.add_argument(
         "--gguf-prefill",
         choices=("auto", "compact", "standard", *paged_model.LONG_BATCHES),
-        help="Override IQ1_S prompt processing. Experimental 32K modes use one Metal slot. "
-        "Choose branch-32k for edited prompts or cold-32k for new prompts.",
+        help="Override GGUF prompt processing. Experimental 32K modes use one Metal slot. "
+        "Choose branch-32k or cold-32k for IQ1_S, or iq2-32k for IQ2_XXS.",
     )
     strategy.add_argument(
         "--gguf-recirculation",

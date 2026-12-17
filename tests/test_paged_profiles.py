@@ -608,3 +608,81 @@ def test_long_mode_is_explicit_and_respects_conflicting_flags(
         assert cli.main(flags) == 2
     assert len(seen) == 1
     assert paths == [paged_model.VARIANT]
+
+
+def test_iq2_32k_requires_the_reviewed_reader(monkeypatch):
+    monkeypatch.setattr(gguf, "FusedGate", lambda _: None)
+
+    def make_reader(size=32, limit=24, **options):
+        return paged_model.reader(
+            host(size),
+            limit << 30,
+            paged_model.BALANCED,
+            sparse=True,
+            prefill="iq2-32k",
+            **options,
+        )
+
+    reader = make_reader()
+    assert (reader.microbatch, reader.row_mib, reader.checkpoints) == (
+        256,
+        64,
+        2,
+    )
+    policy = paged_model.prefill_policy(reader, {}, 4096)
+    assert policy == paged_model.Prefill(False, False, False, False)
+    backend = gguf.GgufBackend(
+        sys.executable,
+        "model",
+        dict(context=32768, max_tokens=4096, slots=1, effort="off"),
+        24 << 30,
+        reader,
+    )
+    assert backend.context == 32768
+    assert not backend.compact and not backend.prefix_requested
+    for invalid in (
+        dict(limit=23),
+        dict(limit=25),
+        dict(size=24),
+        dict(cpu=True),
+        dict(prompt_batch=128),
+        dict(draft=Path("draft.gguf")),
+        dict(recirculation=True),
+    ):
+        with pytest.raises(ValueError):
+            make_reader(**invalid)
+
+
+def test_iq2_32k_launch_is_explicit(wizard, monkeypatch):
+    from evoninfer import cli
+
+    wizard(32)
+    for key in ("NANO_TARGET_DIR", "NANO_DRAFT_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(
+        model_files,
+        "verified_local_snapshot",
+        lambda store, variant, library: Path("/verified") / variant,
+    )
+    seen = []
+
+    def launch(args):
+        cli._select_local_profile(args, Store())
+        seen.append(args)
+
+    monkeypatch.setattr(cli, "_inference", launch)
+    flags = ["serve", "--gguf-prefill", "iq2-32k", "--total-mib", "24576"]
+    assert cli.main(flags) == 0
+    assert seen[0].gguf_variant == paged_model.BALANCED
+    assert (seen[0].context, seen[0].slots) == (32768, 1)
+    for bad in (
+        ["--slots", "2"],
+        ["--context", "16384"],
+        ["--gguf-cpu"],
+        ["--gguf-variant", paged_model.VARIANT],
+        ["--gguf-draft", "elsewhere"],
+        ["--total-mib", "23552"],
+        ["--total-mib", "25600"],
+    ):
+        assert cli.main(flags + bad) == 2
+    assert len(seen) == 1

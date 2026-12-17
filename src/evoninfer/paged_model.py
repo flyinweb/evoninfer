@@ -13,12 +13,22 @@ MIN_BUDGET = 12 * GIB
 MAX_CONTEXT = 16384
 BRANCH_MODE = "branch-32k"
 COLD_MODE = "cold-32k"
-LONG_BATCHES = {BRANCH_MODE: 512, COLD_MODE: 2048}
+IQ2_MODE = "iq2-32k"
+LONG_BATCHES = {BRANCH_MODE: 512, COLD_MODE: 2048, IQ2_MODE: 256}
 LONG_CONTEXT = 32768
 KERNEL = "llama.cpp b13104 · disk-mapped IQ1_S"
 # A drive can hold several snapshots. Bind the choice to the exact two
 # reviewed shards, even for variants sharing the same repository revision.
 MINIMUM = {VARIANT: MIN_BUDGET, BALANCED: 16 * GIB}
+
+
+def long_profile(mode):
+    """Return the target weights, minimum engine budget and OS reserve."""
+    if mode == IQ2_MODE:
+        return BALANCED, 24 * GIB, 8 * GIB
+    if mode in (BRANCH_MODE, COLD_MODE):
+        return VARIANT, MIN_BUDGET, 4 * GIB
+    raise ValueError("Unknown 32K reader mode.")
 
 
 def metal_available(host):
@@ -137,6 +147,20 @@ def prefill_policy(reader, features, disk_mib, *, study=None):
     if reader and reader.feedback and not features.get("feedback"):
         raise ValueError("Recirculation requires a patched Metal reader.")
     mode = reader.prefill if reader else "auto"
+    if mode == IQ2_MODE:
+        if (
+            study is not None
+            or reader.variant != BALANCED
+            or not reader.metal
+            or reader.row_mib != 64
+            or reader.microbatch != LONG_BATCHES[mode]
+            or reader.draft
+            or reader.feedback
+        ):
+            raise ValueError(
+                "iq2-32k requires target-only IQ2_XXS Metal with 64 MiB Splash PLE and a 256-token microbatch."
+            )
+        return Prefill(False, False, False, False)
     if mode in LONG_BATCHES:
         if (
             study is not None
@@ -202,6 +226,19 @@ def reader(
     if variant not in MINIMUM:
         raise ValueError("Select a supported Qwen4 GGUF variant.")
     minimum = MINIMUM[variant]
+    if prefill == IQ2_MODE:
+        target, minimum, reserve = long_profile(prefill)
+        if (
+            variant != target
+            or draft
+            or prompt_batch is not None
+            or (host.get("ram_bytes") or 0) - budget < reserve
+            or budget < minimum
+        ):
+            raise ValueError(
+                "iq2-32k needs target-only IQ2_XXS with automatic batching, "
+                "at least 24 GiB for the engine and 8 GiB outside it."
+            )
     if budget < minimum:
         raise ValueError(
             f"{variant} needs at least {minimum // GIB} GiB of engine memory."
