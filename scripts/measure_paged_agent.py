@@ -12,6 +12,7 @@ import runpy
 import tempfile
 import time
 from collections import Counter
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -335,6 +336,7 @@ def trial(
     *,
     paired=False,
     code=False,
+    probe=None,
 ):
     """Run a scoped three-turn job and an isolated-key replay."""
 
@@ -411,6 +413,8 @@ def trial(
             case["finish"],
             flush=True,
         )
+        if probe and len(row["calls"]) <= 2:
+            case["file_pages_after"] = probe()
         return msg
 
     warm = turn(
@@ -534,8 +538,18 @@ def run_ticket(turn, row, seed, notes, status, *, compact=False):
     if len(batch) != 1 or batch[0][1:] != ("read_ci_run", {"ticket": ticket}):
         raise ValueError("Wrong tool or arguments")
     expected = {"status": status, "receipt": sha(ticket.encode())[:10]}
+    # The server assigns a random correlation ID. Give the synthetic
+    # history a stable ID on both sides of the link, after grading the
+    # actual tool name and arguments, so every arm receives identical JSON.
+    if not isinstance(batch[0][0], str) or not batch[0][0]:
+        raise ValueError("Missing tool call ID")
+    correlation = f"call_ci_{seed}"
+    entry = dict(first["tool_calls"][0], id=correlation)
     messages.extend(
-        [first, tool_result(batch[0][0], batch[0][1], json.dumps(expected))]
+        [
+            dict(first, tool_calls=[entry]),
+            tool_result(correlation, batch[0][1], json.dumps(expected)),
+        ]
     )
     answer = turn("receipt", messages, TOOLS)
     row["receipt_ok"] = (
@@ -642,8 +656,16 @@ def main():
     parser.add_argument("--notes", type=int, default=0)
     parser.add_argument("--reader", type=Path)
     parser.add_argument("--library", type=Path)
+    parser.add_argument(
+        "--fresh-maps",
+        action="store_true",
+        help="Use private APFS clones and report file pages per arm.",
+    )
     args = parser.parse_args()
     arms = args.arms.split(",")
+    if args.fresh_maps:
+        from fresh_maps import file_identity, fresh_maps, residency
+
     if not {a.removeprefix("rows-") for a in arms} <= {
         *PREFILL,
         "control",
@@ -685,8 +707,11 @@ def main():
         if digest != DRAFT_SHA:
             raise ValueError("Unexpected DFlash2 snapshot")
         record["draft_sha256"] = digest
+    verified = {}
     for item in sorted(catalog["files"], key=lambda item: item["path"]):
         path = library / item["path"]
+        if args.fresh_maps:
+            verified[path] = file_identity(path)
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         if (
@@ -698,7 +723,10 @@ def main():
         save()
     model = library / record["files"][0]["path"]
     limit = args.limit * GIB
-    with model_lease(config.model_path("target")):
+    with (
+        model_lease(config.model_path("target")),
+        contextlib.ExitStack() as snapshots,
+    ):
         for seed, order in [(104, arms), (209, list(reversed(arms)))]:
             for arm in order:
                 if memory.pressure() in (2, 4):
@@ -708,6 +736,19 @@ def main():
                 row = dict(arm=arm, seed=seed, calls=[], passed=False)
                 record["arms"].append(row)
                 save()
+                probe = None
+                if args.fresh_maps:
+                    copies = snapshots.enter_context(
+                        fresh_maps(list(verified), verified)
+                    )
+                    model = copies[0]
+                    probe = partial(residency, copies)
+                    row["file_pages_before"] = probe()
+                    save()
+                    if row["file_pages_before"]["resident"]:
+                        raise ValueError(
+                            "Fresh mapping already contains resident pages"
+                        )
                 reader = None
                 if arm in (
                     *PREFILL,
@@ -793,6 +834,7 @@ def main():
                             args.extended,
                             args.notes,
                             code=args.code,
+                            probe=probe,
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
@@ -840,6 +882,9 @@ def main():
                         and not row["memory"]["blocked"]
                     )
                     close_backend(backend)
+                    if probe:
+                        row["file_pages_final"] = probe()
+                        snapshots.close()
                     sample = hardware.sample()
                     row["system"] = {
                         k: sample.get(k)
@@ -853,6 +898,20 @@ def main():
     if not all(r["passed"] for r in record["arms"]):
         return 1
     check_route_parity(record["arms"])
+    if args.fresh_maps:
+        for seed in {row["seed"] for row in record["arms"]}:
+            matched = {
+                tuple(
+                    (c["input_sha256"], c["answer_sha256"], c["cached"])
+                    for c in row["calls"]
+                )
+                for row in record["arms"]
+                if row["seed"] == seed
+            }
+            if len(matched) != 1:
+                raise ValueError(
+                    f"Fresh map answer or prefix mismatch on seed {seed}"
+                )
     return 0
 
 
