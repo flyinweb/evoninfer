@@ -1,0 +1,457 @@
+{
+  "variant": "GGUF UD-IQ1_S",
+  "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+  "budget_gib": 12,
+  "files": [
+    {
+      "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+      "sha256": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+    },
+    {
+      "path": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  ],
+  "arms": [
+    {
+      "arm": "single",
+      "seed": 104,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 1.33673,
+          "ttft": 1.3016,
+          "input_tokens": 32,
+          "output_tokens": 3,
+          "cached": 0,
+          "answer_sha256": "f73a75f39461cbeb061fa610327b0812afff457ac45913ea204a7bfa1610d064",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.035088999999999995,
+          "prefill_seconds": 0.526169,
+          "predicted_n": 3,
+          "reused_prefix_tokens": 0,
+          "new_prefill_tokens": 32
+        },
+        {
+          "step": "state",
+          "key": "A",
+          "input_sha256": "f8405792591a9796e3fa7e9e1d65ab8781c39751ad1b3295844f82a144a46b53",
+          "seconds": 0.71669,
+          "ttft": 0.66992,
+          "input_tokens": 45,
+          "output_tokens": 4,
+          "cached": 13,
+          "answer_sha256": "f1113525c740a5cef25c14eb63a08db57f08047c2f903709deb63d03a7e4c70b",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.04675,
+          "prefill_seconds": 0.668194,
+          "predicted_n": 4,
+          "reused_prefix_tokens": 13,
+          "new_prefill_tokens": 32
+        }
+      ],
+      "passed": true,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "warmup_ok": true,
+      "ple": {
+        "stages": 71,
+        "ids": 1136,
+        "unique": 1136,
+        "hits": 232,
+        "reads": 904,
+        "ns": 4304461
+      },
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 10685120512,
+        "peak_bytes": 10685120512,
+        "peak_resident_bytes": 10685120512,
+        "peak_footprint_bytes": 884581160,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387228160
+      }
+    },
+    {
+      "arm": "sham",
+      "seed": 104,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 2.07008,
+          "ttft": 1.92267,
+          "input_tokens": 32,
+          "output_tokens": 3,
+          "cached": 0,
+          "answer_sha256": "f73a75f39461cbeb061fa610327b0812afff457ac45913ea204a7bfa1610d064",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.14727099999999999,
+          "prefill_seconds": 1.1513769999999999,
+          "predicted_n": 3,
+          "reused_prefix_tokens": 0,
+          "new_prefill_tokens": 32
+        },
+        {
+          "step": "state",
+          "key": "A",
+          "input_sha256": "f8405792591a9796e3fa7e9e1d65ab8781c39751ad1b3295844f82a144a46b53",
+          "seconds": 1.40141,
+          "ttft": 1.28745,
+          "input_tokens": 45,
+          "output_tokens": 4,
+          "cached": 13,
+          "answer_sha256": "f1113525c740a5cef25c14eb63a08db57f08047c2f903709deb63d03a7e4c70b",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.113939,
+          "prefill_seconds": 1.285165,
+          "predicted_n": 4,
+          "reused_prefix_tokens": 13,
+          "new_prefill_tokens": 32
+        }
+      ],
+      "passed": true,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "warmup_ok": true,
+      "feedback": {
+        "positions": 69,
+        "outputs": 7,
+        "changed": 0
+      },
+      "ple": {
+        "stages": 140,
+        "ids": 2240,
+        "unique": 2240,
+        "hits": 1336,
+        "reads": 904,
+        "ns": 5515297
+      },
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 10750001152,
+        "peak_bytes": 10750181376,
+        "peak_resident_bytes": 10750181376,
+        "peak_footprint_bytes": 949576536,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387228160
+      }
+    },
+    {
+      "arm": "serial",
+      "seed": 104,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 2.17545,
+          "ttft": 2.09544,
+          "input_tokens": 32,
+          "output_tokens": 3,
+          "cached": 0,
+          "answer_sha256": "f73a75f39461cbeb061fa610327b0812afff457ac45913ea204a7bfa1610d064",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.080045,
+          "prefill_seconds": 1.226888,
+          "predicted_n": 3,
+          "reused_prefix_tokens": 0,
+          "new_prefill_tokens": 32
+        },
+        {
+          "step": "state",
+          "key": "A",
+          "input_sha256": "f8405792591a9796e3fa7e9e1d65ab8781c39751ad1b3295844f82a144a46b53",
+          "seconds": 1.33363,
+          "ttft": 1.21428,
+          "input_tokens": 45,
+          "output_tokens": 4,
+          "cached": 13,
+          "answer_sha256": "f1113525c740a5cef25c14eb63a08db57f08047c2f903709deb63d03a7e4c70b",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.11938700000000001,
+          "prefill_seconds": 1.21247,
+          "predicted_n": 4,
+          "reused_prefix_tokens": 13,
+          "new_prefill_tokens": 32
+        }
+      ],
+      "passed": true,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "warmup_ok": true,
+      "feedback": {
+        "positions": 69,
+        "outputs": 7,
+        "changed": 7
+      },
+      "ple": {
+        "stages": 140,
+        "ids": 2240,
+        "unique": 2240,
+        "hits": 1336,
+        "reads": 904,
+        "ns": 3749293
+      },
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 10753916928,
+        "peak_bytes": 10754179072,
+        "peak_resident_bytes": 10754179072,
+        "peak_footprint_bytes": 952656752,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3387228160
+      }
+    },
+    {
+      "arm": "serial",
+      "seed": 209,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 2.18219,
+          "ttft": 2.1029,
+          "input_tokens": 32,
+          "output_tokens": 3,
+          "cached": 0,
+          "answer_sha256": "f73a75f39461cbeb061fa610327b0812afff457ac45913ea204a7bfa1610d064",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.079293,
+          "prefill_seconds": 1.33464,
+          "predicted_n": 3,
+          "reused_prefix_tokens": 0,
+          "new_prefill_tokens": 32
+        },
+        {
+          "step": "state",
+          "key": "A",
+          "input_sha256": "f201db694fdba3bbd6ac8d3eb5ad11ceebbfc647970ca1bda69ebb1475e08ff5",
+          "seconds": 1.35953,
+          "ttft": 1.23282,
+          "input_tokens": 45,
+          "output_tokens": 4,
+          "cached": 13,
+          "answer_sha256": "be1922ab4a297abd70b18e512c9db799bcba55c1ef7fc61750a814e71b24cbb8",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.126588,
+          "prefill_seconds": 1.2310150000000002,
+          "predicted_n": 4,
+          "reused_prefix_tokens": 13,
+          "new_prefill_tokens": 32
+        }
+      ],
+      "passed": true,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "warmup_ok": true,
+      "feedback": {
+        "positions": 69,
+        "outputs": 7,
+        "changed": 7
+      },
+      "ple": {
+        "stages": 140,
+        "ids": 2240,
+        "unique": 2240,
+        "hits": 1328,
+        "reads": 912,
+        "ns": 4413206
+      },
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 10752966656,
+        "peak_bytes": 10753228800,
+        "peak_resident_bytes": 10753228800,
+        "peak_footprint_bytes": 951640872,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3365437440
+      }
+    },
+    {
+      "arm": "sham",
+      "seed": 209,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 2.29956,
+          "ttft": 2.22061,
+          "input_tokens": 32,
+          "output_tokens": 3,
+          "cached": 0,
+          "answer_sha256": "f73a75f39461cbeb061fa610327b0812afff457ac45913ea204a7bfa1610d064",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.078976,
+          "prefill_seconds": 1.243245,
+          "predicted_n": 3,
+          "reused_prefix_tokens": 0,
+          "new_prefill_tokens": 32
+        },
+        {
+          "step": "state",
+          "key": "A",
+          "input_sha256": "f201db694fdba3bbd6ac8d3eb5ad11ceebbfc647970ca1bda69ebb1475e08ff5",
+          "seconds": 1.31938,
+          "ttft": 1.20022,
+          "input_tokens": 45,
+          "output_tokens": 4,
+          "cached": 13,
+          "answer_sha256": "be1922ab4a297abd70b18e512c9db799bcba55c1ef7fc61750a814e71b24cbb8",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.119146,
+          "prefill_seconds": 1.1984780000000002,
+          "predicted_n": 4,
+          "reused_prefix_tokens": 13,
+          "new_prefill_tokens": 32
+        }
+      ],
+      "passed": true,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "warmup_ok": true,
+      "feedback": {
+        "positions": 69,
+        "outputs": 7,
+        "changed": 0
+      },
+      "ple": {
+        "stages": 140,
+        "ids": 2240,
+        "unique": 2240,
+        "hits": 1328,
+        "reads": 912,
+        "ns": 4167754
+      },
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 10755604480,
+        "peak_bytes": 10755604480,
+        "peak_resident_bytes": 10755604480,
+        "peak_footprint_bytes": 954622784,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3365437440
+      }
+    },
+    {
+      "arm": "single",
+      "seed": 209,
+      "calls": [
+        {
+          "step": "warmup",
+          "key": "A",
+          "input_sha256": "932d387b0fa3788b13838738948d306a2a88c2e8c1e78f10f964cb418d9bfe92",
+          "seconds": 1.32001,
+          "ttft": 1.28787,
+          "input_tokens": 32,
+          "output_tokens": 3,
+          "cached": 0,
+          "answer_sha256": "f73a75f39461cbeb061fa610327b0812afff457ac45913ea204a7bfa1610d064",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.032129,
+          "prefill_seconds": 0.5212490000000001,
+          "predicted_n": 3,
+          "reused_prefix_tokens": 0,
+          "new_prefill_tokens": 32
+        },
+        {
+          "step": "state",
+          "key": "A",
+          "input_sha256": "f201db694fdba3bbd6ac8d3eb5ad11ceebbfc647970ca1bda69ebb1475e08ff5",
+          "seconds": 0.58561,
+          "ttft": 0.53276,
+          "input_tokens": 45,
+          "output_tokens": 4,
+          "cached": 13,
+          "answer_sha256": "be1922ab4a297abd70b18e512c9db799bcba55c1ef7fc61750a814e71b24cbb8",
+          "stream_exact": true,
+          "finish": "stop",
+          "decode_seconds": 0.052932,
+          "prefill_seconds": 0.530956,
+          "predicted_n": 4,
+          "reused_prefix_tokens": 13,
+          "new_prefill_tokens": 32
+        }
+      ],
+      "passed": true,
+      "batch": 1,
+      "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+      "microbatch": 1,
+      "warmup_ok": true,
+      "ple": {
+        "stages": 71,
+        "ids": 1136,
+        "unique": 1136,
+        "hits": 224,
+        "reads": 912,
+        "ns": 4773123
+      },
+      "memory": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 10685530112,
+        "peak_bytes": 10685530112,
+        "peak_resident_bytes": 10685530112,
+        "peak_footprint_bytes": 884990736,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "system": {
+        "pressure": "Normal",
+        "swap_used_bytes": 4686935490,
+        "compressed_bytes": 3365437440
+      }
+    }
+  ]
+}
