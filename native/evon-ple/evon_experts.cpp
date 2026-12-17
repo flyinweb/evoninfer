@@ -1,7 +1,6 @@
 #include "evon_experts.h"
 
 #include <mach/mach.h>
-#include <sys/mman.h>
 #include <sys/sysctl.h>
 #include <unistd.h>
 
@@ -18,7 +17,7 @@
 #include <string>
 #include <thread>
 
-#include "expert_policy.h"
+#include "expert_pages.h"
 #include "llama-ext.h"
 #include "llama-graph.h"
 #include "llama-model.h"
@@ -55,6 +54,8 @@ struct Profile {
   Clock::time_point last = Clock::now();
   uint64_t tick = 0;
   size_t hits = 0, lookups = 0;
+  std::shared_ptr<std::atomic<size_t>> streak =
+      std::make_shared<std::atomic<size_t>>(0);
 };
 }  // namespace
 
@@ -74,6 +75,8 @@ struct EvonExperts {
   std::mutex mutex;
   std::condition_variable ready;
   Pages pending;
+  std::shared_ptr<std::atomic<size_t>> pending_streak;
+  size_t backoffs = 0;
   std::thread advisor;
 
   ~EvonExperts() {
@@ -89,32 +92,29 @@ struct EvonExperts {
   // The worker owns at most one in-flight prediction and one pending window.
   // All copied objects are addresses and sizes within immutable model maps.
   void Advise() {
-    std::array<char, 1024> pages{};
     for (;;) {
       Pages job;
+      std::shared_ptr<std::atomic<size_t>> streak;
       {
         std::unique_lock<std::mutex> lock(mutex);
         ready.wait(lock, [&] { return stop || !pending.empty(); });
         if (stop) return;
         job.swap(pending);
+        streak.swap(pending_streak);
       }
       if (Pressure() != 1 || Headroom(limit) <= 512 * kMiB) continue;
       for (const auto& span : job) {
         if (stop) return;
-        auto* addr = reinterpret_cast<char*>(span.first);
-        size_t n = span.size / page;
-        if (n > pages.size() || mincore(addr, span.size, pages.data()) != 0) {
-          ++errors;
-          continue;
-        }
+        const auto state = evon::AdviseCold(span, page);
         if (computing) ++overlaps;
-        if (std::all_of(pages.begin(), pages.begin() + n,
-                        [](char p) { return (p & 1) != 0; })) {
+        if (state == evon::PageResult::kResident) {
           ++resident;
-          continue;
+          ++(*streak);
+        } else {
+          *streak = 0;
+          if (state == evon::PageResult::kAdvised) ++advised;
+          else ++errors;
         }
-        if (madvise(addr, span.size, MADV_WILLNEED) == 0) ++advised;
-        else ++errors;
       }
     }
   }
@@ -152,7 +152,10 @@ struct EvonExperts {
     // previous tokens predict it. No CPU dependency between GPU layers.
     Pages next;
     size_t bytes = 0;
-    if (budget) {
+    if (!budget) *p.streak = 0;
+    const bool sample = evon::ProbeDue(p.tick, p.streak->load(), changed);
+    if (budget && !sample) ++backoffs;
+    if (budget && sample) {
       for (size_t offset = 0; offset < 4; ++offset) {
         size_t layer = (8 + 4 * p.tick + offset) % kLayers;
         const auto& hot = p.layers[layer].hot;
@@ -170,6 +173,7 @@ struct EvonExperts {
       skipped += pending.size();
       submitted += next.size();
       pending.swap(next);
+      pending_streak = p.streak;
       if (!pending.empty()) ready.notify_one();
     }
     computing = true;
@@ -204,10 +208,10 @@ struct EvonExperts {
     ++p.tick;
     ++steps;
     if (trace) {
-      std::fprintf(stderr, "evon-experts steps=%zu lookups=%zu hot=%zu profiles=%zu reuse=%zu budget=%zu queued=%zu resident=%zu advised=%zu errors=%zu overlap=%zu throttled=%zu skipped=%zu\n",
+      std::fprintf(stderr, "evon-experts steps=%zu lookups=%zu hot=%zu profiles=%zu reuse=%zu budget=%zu queued=%zu resident=%zu advised=%zu errors=%zu overlap=%zu throttled=%zu skipped=%zu backoffs=%zu\n",
                    steps, lookups, hits, switches, reuses, budget, submitted,
                    resident.load(), advised.load(), errors.load(), overlaps.load(),
-                   throttles, skipped);
+                   throttles, skipped, backoffs);
     }
   }
 };

@@ -3,6 +3,7 @@
 import hashlib
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -105,6 +106,10 @@ def test_native_admission_decay_and_page_bounds(tmp_path):
 #include <cassert>
 int main() {
   using namespace evon;
+  assert(ProbeDue(1, 63, false));
+  assert(!ProbeDue(1, 64, false));
+  assert(ProbeDue(7, 64, false));
+  assert(ProbeDue(1, 64, true));
   Heat heat(4);
   heat.Observe(1); heat.Observe(1); heat.Observe(0); heat.Observe(0);
   heat.Observe(3); heat.Observe(4);
@@ -131,5 +136,26 @@ int main() {
   assert(!PageSpan(UINTPTR_MAX-8,16,UINTPTR_MAX-8,4,4).size);
 }
 """,
+    )
+    subprocess.run([exe], check=True)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="Darwin mincore semantics")
+def test_advisor_on_disposable_cold_and_warm_file(tmp_path):
+    compiler = shutil.which("c++")
+    if not compiler:
+        pytest.skip("C++ compiler not available")
+    exe = tmp_path / "pages"
+    subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-I",
+            str(ROOT / "native/evon-ple"),
+            str(ROOT / "tests/expert_pages_probe.cpp"),
+            "-o",
+            str(exe),
+        ],
+        check=True,
     )
     subprocess.run([exe], check=True)

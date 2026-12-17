@@ -55,6 +55,12 @@ struct Heat {
   std::vector<size_t> hot;
 };
 
+// Sample again on every task boundary. Seven is coprime with the ten
+// four-layer windows so a warm model still checks every layer over time.
+inline bool ProbeDue(uint64_t tick, size_t resident_streak, bool new_task) {
+  return new_task || resident_streak < 64 || tick % 7 == 0;
+}
+
 inline size_t ExpertBudget(size_t cap, int pressure, size_t headroom,
                            size_t hits, size_t lookups) {
   constexpr size_t reserve = 512ull << 20;
