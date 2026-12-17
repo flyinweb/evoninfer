@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "All four synthetic tickets matched across both orders. Follow-up lookups reused 2213 tokens and isolated callers reused zero. Direct Metal took 5.655 and 6.902 s versus 6.785 and 6.833 s for the mapped advisor. All 2640 checked spans were already resident. Worst guard charge rose from 9.975 to 9.992 GiB.",
+  "limits": "Two orders on one 96 GiB M2 Max with a 12 GiB guard, no cold expert pages. The host decode interval is not a GPU timing measurement. Timing variance and overhead are not separated.",
+  "lesson": "Keep the existing default. Scoped reuse and isolation worked but did not meet the speed gate.",
+  "next": "Reduce redundant probing, confirm cold-page advice on a disposable mapping and repeat the fixed tool trials.",
+  "attempts": {
+    "20261217T103423Z-9fa36c77": "3c5bc91df88bed15ac96a4baa0de1965c5c99bd14239fef32214f6f8e0ca55fc"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-mapped-tools/attempts/20261217T103423Z-9fa36c77/cases.json": "d3433fffe216452e019d5447310bbe7c9dcf555a96ec2c19790dcd33b099ff5f"
+  },
+  "claims": []
+}
