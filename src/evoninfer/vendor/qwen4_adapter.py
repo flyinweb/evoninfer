@@ -172,6 +172,20 @@ class Qwen4Backend(base.Backend):
         if not isinstance(response, dict) or "tokens" not in response:
             raise AdapterError("warm-up failed", 502)
 
+    def render_ids(self, rendered, tools, effort, splices, budget):
+        """Render history separately from the original messages and cache records."""
+        text = self.tokenizer.apply_chat_template(
+            rendered, tokenize=False, tools=tools, add_generation_prompt=True, reasoning_effort=effort
+        )
+        for index, (raw, thinking_prefilled) in splices.items():
+            wrapper = WRAPPER.format(SENTINEL.format(index))
+            if text.count(wrapper) != 1:
+                raise AdapterError("recorded model turn did not render as expected", 500)
+            open_prefix = "<|im_start|>assistant\n<think>" if thinking_prefilled else "<|im_start|>assistant\n<think></think>"
+            text = text.replace(wrapper, open_prefix + raw + "\n")
+
+        return list(self.tokenizer.encode(text, add_special_tokens=False))
+
     def prepare(self, payload):
         if self.closed:
             raise AdapterError("adapter is closed", 503)
@@ -208,17 +222,7 @@ class Qwen4Backend(base.Backend):
             rendered[index] = dict(role="assistant", content=SENTINEL.format(index))
             splices[index] = (record["raw"], record["thinking_prefilled"])
 
-        text = self.tokenizer.apply_chat_template(
-            rendered, tokenize=False, tools=tools, add_generation_prompt=True, reasoning_effort=effort
-        )
-        for index, (raw, thinking_prefilled) in splices.items():
-            wrapper = WRAPPER.format(SENTINEL.format(index))
-            if text.count(wrapper) != 1:
-                raise AdapterError("recorded model turn did not render as expected", 500)
-            open_prefix = "<|im_start|>assistant\n<think>" if thinking_prefilled else "<|im_start|>assistant\n<think></think>"
-            text = text.replace(wrapper, open_prefix + raw + "\n")
-
-        ids = list(self.tokenizer.encode(text, add_special_tokens=False))
+        ids = self.render_ids(rendered, tools, effort, splices, budget)
         if not ids or any(type(token) is not int or not 0 <= token < self.vocab_size for token in ids):
             raise AdapterError("invalid template token IDs", 500)
         if len(ids) + budget > self.context:
