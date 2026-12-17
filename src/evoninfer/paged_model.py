@@ -12,7 +12,9 @@ GIB = 1 << 30
 MIN_BUDGET = 12 * GIB
 MAX_CONTEXT = 16384
 BRANCH_MODE = "branch-32k"
-BRANCH_CONTEXT = 32768
+COLD_MODE = "cold-32k"
+LONG_BATCHES = {BRANCH_MODE: 512, COLD_MODE: 2048}
+LONG_CONTEXT = 32768
 KERNEL = "llama.cpp b13104 · disk-mapped IQ1_S"
 # A drive can hold several snapshots. Bind the choice to the exact two
 # reviewed shards, even for variants sharing the same repository revision.
@@ -64,7 +66,9 @@ class Reader:
             argv.remove("--cpu-moe")
             argv.extend(["--flash-attn", "on"])
             if self.microbatch > 64:
-                argv[argv.index("--batch-size") + 1] = "512"
+                argv[argv.index("--batch-size") + 1] = str(
+                    max(512, self.microbatch)
+                )
                 argv[argv.index("--ubatch-size") + 1] = str(self.microbatch)
         if self.draft:
             argv.extend(
@@ -133,17 +137,17 @@ def prefill_policy(reader, features, disk_mib, *, study=None):
     if reader and reader.feedback and not features.get("feedback"):
         raise ValueError("Recirculation requires a patched Metal reader.")
     mode = reader.prefill if reader else "auto"
-    if mode == BRANCH_MODE:
+    if mode in LONG_BATCHES:
         if (
             study is not None
             or not eligible
             or reader.row_mib != 64
-            or reader.microbatch != 512
+            or reader.microbatch != LONG_BATCHES[mode]
             or not features.get("compact")
         ):
             raise ValueError(
-                "branch-32k requires compact IQ1_S Metal, 64 MiB Splash PLE, "
-                "a 512-token microbatch and no draft or Recirculation."
+                f"{mode} requires compact IQ1_S Metal, 64 MiB Splash PLE, "
+                f"a {LONG_BATCHES[mode]}-token microbatch and no draft or Recirculation."
             )
         mode = "compact"
     if mode not in ("auto", "compact", "standard"):
@@ -237,7 +241,7 @@ def reader(
         return RecirculatingReader(
             variant, metal, rows, 1, physical_bytes=host["ram_bytes"]
         )
-    microbatch = spec["prompt_batch"] if rows else 64
+    microbatch = LONG_BATCHES.get(prefill, spec["prompt_batch"]) if rows else 64
     if prompt_batch is not None:
         if (
             not rows

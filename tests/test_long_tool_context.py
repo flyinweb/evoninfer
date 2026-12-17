@@ -106,9 +106,9 @@ def test_paged_format_note_preserves_payload_and_output(
     before = copy.deepcopy(payload)
     request, _, _ = reader.prepare_scoped(payload, "owner")
     assert payload == before and request["max_tokens"] == 4096
-    expected = (
+    expected = HISTORY[:1] + (
         [dict(role="system", content=gguf.ARGUMENT_GUIDANCE)]
         if annotated
         else []
-    ) + HISTORY[:1]
+    )
     assert request["messages"] == expected

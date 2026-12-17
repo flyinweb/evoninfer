@@ -494,7 +494,12 @@ def test_64_gib_offline_draft_policy(mode, wizard, monkeypatch, capsys):
     )
 
 
-def test_branch_window_has_a_narrow_admission_path(monkeypatch):
+@pytest.mark.parametrize(
+    "mode,width,states", [("branch-32k", 512, 4), ("cold-32k", 2048, 2)]
+)
+def test_long_window_has_a_narrow_admission_path(
+    monkeypatch, mode, width, states
+):
     monkeypatch.setattr(gguf, "FusedGate", lambda _: None)
     features = dict(prefill=True, compact=True)
     monkeypatch.setattr(paged_model, "capabilities", lambda _: features)
@@ -503,7 +508,7 @@ def test_branch_window_has_a_narrow_admission_path(monkeypatch):
         12 << 30,
         paged_model.VARIANT,
         sparse=True,
-        prefill="branch-32k",
+        prefill=mode,
     )
     ordinary = paged_model.reader(
         host(16), 12 << 30, paged_model.VARIANT, sparse=True
@@ -533,10 +538,11 @@ def test_branch_window_has_a_narrow_admission_path(monkeypatch):
     base = gguf.worker_command("worker", "model", "sock", engine.context)
     args = pilot.configure(base)
     for flag, value in (
-        ("--ctx-checkpoints", "4"),
+        ("--ctx-checkpoints", str(states)),
         ("--checkpoint-min-step", "512"),
         ("--ctx-size", "32768"),
-        ("--ubatch-size", "512"),
+        ("--batch-size", str(width)),
+        ("--ubatch-size", str(width)),
         ("--parallel", "1"),
         ("--cache-ram", "0"),
     ):
@@ -547,18 +553,19 @@ def test_branch_window_has_a_narrow_admission_path(monkeypatch):
             host(16),
             12 << 30,
             paged_model.VARIANT,
-            prefill="branch-32k",
+            prefill=mode,
             **({"sparse": True} | options),
         )
-        with pytest.raises(ValueError, match="branch-32k"):
+        with pytest.raises(ValueError, match=mode):
             backend(incompatible)
     features["compact"] = False
-    with pytest.raises(ValueError, match="branch-32k"):
+    with pytest.raises(ValueError, match=mode):
         backend(pilot)
 
 
-def test_branch_mode_is_explicit_and_respects_conflicting_flags(
-    wizard, monkeypatch
+@pytest.mark.parametrize("mode", ["branch-32k", "cold-32k"])
+def test_long_mode_is_explicit_and_respects_conflicting_flags(
+    wizard, monkeypatch, mode
 ):
     from evoninfer import cli
 
@@ -579,7 +586,7 @@ def test_branch_mode_is_explicit_and_respects_conflicting_flags(
         seen.append(args)
 
     monkeypatch.setattr(cli, "_inference", launch)
-    flags = ["serve", "--gguf-prefill", "branch-32k", "--total-mib", "12288"]
+    flags = ["serve", "--gguf-prefill", mode, "--total-mib", "12288"]
     # A tight budget alone must not silently downgrade a high-memory Mac.
     assert cli.main(["serve", "--total-mib", "12288"]) == 2
     assert cli.main(flags) == 0

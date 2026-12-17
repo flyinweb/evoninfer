@@ -167,7 +167,7 @@ def _build_backend(args, profile):
             recirculation=bool(reader.feedback),
             compact_prefill=backend.compact,
             recurrent_checkpoints=reader.checkpoints,
-            experimental_window=reader.prefill == paged_model.BRANCH_MODE,
+            experimental_window=reader.prefill in paged_model.LONG_BATCHES,
             joined_tail=backend.join_tail,
             persistent_prefix=backend.store is not None,
         )
@@ -216,9 +216,9 @@ def _select_local_profile(args, store):
     """Resolve bare serve and login-service launches without downloading files."""
     from evoninfer import hardware, model_files, setup_plan
 
-    if args.gguf_prefill == paged_model.BRANCH_MODE:
+    if args.gguf_prefill in paged_model.LONG_BATCHES:
         if (
-            args.context not in (None, paged_model.BRANCH_CONTEXT)
+            args.context not in (None, paged_model.LONG_CONTEXT)
             or args.slots not in (None, 1)
             or args.gguf_variant not in (None, paged_model.VARIANT)
             or args.gguf_cpu
@@ -226,10 +226,10 @@ def _select_local_profile(args, store):
             or args.gguf_prompt_batch
         ):
             raise ValueError(
-                "branch-32k needs one IQ1_S Metal slot, a 32,768-token window, "
+                f"{args.gguf_prefill} needs one IQ1_S Metal slot, a 32,768-token window, "
                 "automatic batching and no draft."
             )
-        args.context = paged_model.BRANCH_CONTEXT
+        args.context = paged_model.LONG_CONTEXT
         args.slots = 1
         args.gguf_variant = paged_model.VARIANT
 
@@ -253,7 +253,7 @@ def _select_local_profile(args, store):
     }
     facts = setup_plan.overview(store, overrides=overrides)
     match = facts["hardware_profile"]
-    if args.gguf_prefill == paged_model.BRANCH_MODE:
+    if args.gguf_prefill in paged_model.LONG_BATCHES:
         # Automatic selection preserves Q4 on larger Macs. An explicit pilot
         # may select IQ1_S there, subject to the same worker admission checks.
         budget = facts["budget_bytes"]
@@ -264,7 +264,7 @@ def _select_local_profile(args, store):
             or host["ram_bytes"] - budget < 4 * paged_model.GIB
         ):
             raise ValueError(
-                "branch-32k needs Metal with Splash PLE, at least 12 GiB for "
+                f"{args.gguf_prefill} needs Metal with Splash PLE, at least 12 GiB for "
                 "the engine and 4 GiB outside it."
             )
     elif not match:
@@ -571,9 +571,9 @@ def main(argv=None):
     strategy = p.add_mutually_exclusive_group()
     strategy.add_argument(
         "--gguf-prefill",
-        choices=("auto", "compact", "standard", paged_model.BRANCH_MODE),
-        help="Override IQ1_S prompt processing. Experimental branch-32k uses "
-        "one Metal slot and four recurrent checkpoints for repository edits.",
+        choices=("auto", "compact", "standard", *paged_model.LONG_BATCHES),
+        help="Override IQ1_S prompt processing. Experimental 32K modes use one Metal slot. "
+        "Choose branch-32k for edited prompts or cold-32k for new prompts.",
     )
     strategy.add_argument(
         "--gguf-recirculation",

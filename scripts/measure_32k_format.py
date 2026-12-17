@@ -34,16 +34,10 @@ prepare = gguf.GgufBackend.prepare_scoped
 
 
 def annotated(self, payload, application_id):
-    """Test only fixed notes and never copy tool values into instructions."""
-    rows = list(payload["messages"])
-    if payload.get("tools") and payload.get("reasoning_effort") == "off":
-        note = NOTES[Path(os.environ["STUDY_STYLE_FILE"]).read_text()]
-        if note:
-            pos = next(i for i, m in enumerate(rows) if m["role"] == "user")
-            rows.insert(pos + 1, dict(role="system", content=note))
-    # Suppress the earlier IQ2 prefix candidate in this private single-slot study.
-    with patch.object(gguf.paged_model, "BALANCED", "study-disabled"):
-        return prepare(self, dict(payload, messages=rows), application_id)
+    """Apply each style inside the reader, after validating the actual API input."""
+    note = NOTES[Path(os.environ["STUDY_STYLE_FILE"]).read_text()]
+    with patch.object(gguf, "ARGUMENT_GUIDANCE", note):
+        return prepare(self, payload, application_id)
 
 
 def main(output):
