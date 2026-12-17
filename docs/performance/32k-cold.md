@@ -94,6 +94,24 @@ For repeated edits near the same repository tail, the separate
 Omit both overrides for normal hardware selection. The paired study used an
 instrumented launcher to verify the actual Metal process arguments.
 
+A separate direct CLI smoke test ran the command above in a fresh temporary
+home on the 96 GiB reference machine. Startup self-check passed. The running
+reader reported 2,048 for both batch sizes and two checkpoints. It streamed
+a short answer, then passed both frozen tasks with zero first hits.
+This checks usability only.
+
+### Qualify a physical 16 GiB Mac
+
+After installing the patched reader and IQ1_S weights, run
+`make perf-32k-physical`. The [physical protocol](experiments/qwen-32k-physical/plan.json)
+checks macOS hardware before allocating a journal attempt. It launches two
+independent private servers with the real CLI. It does not change hardware
+detection or the reader's context ceiling. Both Agent runs must independently
+achieve 30 output tok/s with cold inputs. Both Code tasks must also pass.
+Inspect the recorded cases and memory guard even if the measurement command
+exits successfully. Recording a failed target is a valid experiment.
+The reference Mac fails this hardware preflight as intended.
+
 ## A separate correctness bug on long Q4 restores
 
 The native engine resets its sequence position to zero before restoring

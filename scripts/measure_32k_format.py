@@ -42,6 +42,11 @@ def annotated(self, payload, application_id):
 
 def main(output):
     """Inspect exact grades, retaining full task order and any failures."""
+    if not hasattr(gguf, "ARGUMENT_GUIDANCE"):
+        raise SystemExit(
+            "The IQ2 formatting candidate was rejected. "
+            "Reproduce this diagnostic from commit 8a1689c."
+        )
     host = hardware.identity()
     if output.exists() or (
         host["chip"],
