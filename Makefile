@@ -36,10 +36,14 @@ perf-lint:
 	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-uplift-lint
 
 # Grade near-window use independently of daily release usability checks.
-.PHONY: perf-32k-lint perf-32k-local
+.PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint
 AGENT_32K_EVIDENCE ?= docs/performance/experiments/agent-code-32k/attempts/20261217T140520Z-831987b4/cases.json
 perf-32k-lint:
 	uv run --locked python scripts/check_agent_32k.py "$(AGENT_32K_EVIDENCE)"
+
+BRANCH_32K_ATTEMPT ?= docs/performance/experiments/qwen-32k-branch/attempts/20261217T153201Z-beb76a59
+perf-32k-branch-lint:
+	uv run --locked python scripts/check_32k_branch.py "$(BRANCH_32K_ATTEMPT)"
 
 perf-32k-local:
 	@mkdir -p .build/performance

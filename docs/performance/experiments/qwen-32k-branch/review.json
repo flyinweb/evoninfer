@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Both readers passed all five tasks. The sum of the two edited prompt times fell from 85.23 s to 2.00 s. The separate workspace reused zero tokens in both arms.",
+  "limits": "One run with a simulated memory tier. The checker was untracked when recording started. Keep this attempt as a diagnostic only.",
+  "lesson": "Additional recurrent states retained both near-tail prefixes. First prompts still cost about 48 seconds each.",
+  "next": "Repeat the frozen protocol with all source files tracked and verify the receipt before deciding.",
+  "attempts": {
+    "20261217T153201Z-beb76a59": "d889eef6ca498f880d7c63711e348ec4e1775074109004e93ebf6b95f202de31"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-branch/attempts/20261217T153201Z-beb76a59/cases.json": "e428591979885ebda5d6d144593dab21a8672a9b3848d8a3ee91795445e3fc5d"
+  },
+  "claims": []
+}

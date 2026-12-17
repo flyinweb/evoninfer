@@ -28,6 +28,8 @@ the daily installer checks intact.
   marker. Check the live engine settings, startup receipt and memory guard.
   The reference sweep must retain all five arms.
 
+See the [follow-up prefill studies](32k-prefill.md) for paired observations and failure analysis.
+
 ## Read the timings
 
 The service loads the weights and runs its normal self-check before the timed

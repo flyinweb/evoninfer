@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "At 72 GiB, the two first prefill times totaled 111.90 s with standard execution and 101.89 s with MMA4. At 48 GiB, totals were 110.53 and 103.67 s. Only one of four MMA4 tasks passed versus three of four controls. All four short Agent probes passed. At 72 GiB, both independent 27822-token replays reused zero tokens and refused to return the receipt. At 48 GiB the MMA4 refusal included the actual receipt in an explanation.",
+  "limits": "Single observations under each budget on the same physical 96 GiB Mac, with reverse order between budgets and a fresh matched build per variant. FP32 summation order can change. The replay uses a new owner and rerenders history. This cannot distinguish every source of variation, establish a kernel-specific quality change or qualify a release.",
+  "lesson": "Reject promotion despite lower prompt times. A short prompt success and zero-cache failure can coexist. At least one long failure reproduced the requested value within an invalid response. Treat retrieval, copying a field, trust in a tool and exact formatting as separate checks.",
+  "next": "Isolate format sensitivity with paired instruction variants on the same tool histories, preserving the frozen grade. Before considering an arithmetic change, compare full logits and recurrent states at identical cold chunk boundaries over multiple independent workers.",
+  "attempts": {
+    "20261217T152033Z-25495d0c": "34b358fa2bdeded6b61abf6953039b44038b8623a38ee32c27e428dba80bd3a8"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-qsa/attempts/20261217T152033Z-25495d0c/cases.json": "9f7ef9977a06b0fc9fba0659cc8b9cd7bac78a385c65c978724a12babc73651b"
+  },
+  "claims": []
+}

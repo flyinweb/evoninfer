@@ -29,6 +29,12 @@ def require(condition, message):
 def validate_case(case):
     """Recompute task correctness, context coverage and total API wall time."""
     kind = case["kind"]
+    return validate_turns(case, fingerprint(payload(kind, *fixture(kind))))
+
+
+def validate_turns(case, expected_input):
+    """Require a specific request digest before applying the shared three-turn rubric."""
+    kind = case["kind"]
     calls = case["calls"]
     require(
         kind in KINDS and case["passed"] is True and "error" not in case,
@@ -40,7 +46,7 @@ def validate_case(case):
     )
     first, response, follow = calls
     require(
-        first["input_sha256"] == fingerprint(payload(kind, *fixture(kind))),
+        first["input_sha256"] == expected_input,
         "changed task",
     )
     outcome = apply(kind, first["tool"], first["arguments"])
