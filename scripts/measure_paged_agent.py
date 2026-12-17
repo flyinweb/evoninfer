@@ -753,7 +753,14 @@ def main():
         action="store_true",
         help="Use private APFS clones and report file pages per arm.",
     )
+    parser.add_argument(
+        "--boundary-probes",
+        action="store_true",
+        help="Measure file residency only before launch and after shutdown.",
+    )
     args = parser.parse_args()
+    if args.boundary_probes and not args.fresh_maps:
+        parser.error("Boundary probes require --fresh-maps")
     arms = args.arms.split(",")
     if args.tickets and (
         not 2 <= args.tickets <= 100
@@ -966,7 +973,7 @@ def main():
                             args.notes,
                             tickets=args.tickets,
                             code=args.code,
-                            probe=probe,
+                            probe=None if args.boundary_probes else probe,
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
