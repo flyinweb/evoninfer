@@ -77,6 +77,23 @@ a hidden prime or dropping repository text would change the experiment.
 Do not substitute a warm decode or [shorter sustained workload](qwen-prefill.md)
 for this metric.
 
+### Run the cold prompt pilot
+
+With the pinned IQ1_S weights and patched reader already installed, run
+
+```sh
+evoninfer serve --gguf-prefill cold-32k --total-mib 12288
+```
+
+This explicit source option uses one 32K slot and two checkpoints. Inspect
+the startup report for a 2,048-token microbatch, 64 MiB PLE, compact prefill
+and a 12 GiB engine guard. A 16 GiB Mac still needs 4 GiB outside that guard.
+Do not add a draft, Recirculation or a manual microbatch override.
+For repeated edits near the same repository tail, the separate
+[branch-32k pilot](32k-prefill.md) retains four states with batches of 512.
+Omit both overrides for normal hardware selection. The paired study used an
+instrumented launcher to verify the actual Metal process arguments.
+
 ## A separate correctness bug on long Q4 restores
 
 The native engine resets its sequence position to zero before restoring

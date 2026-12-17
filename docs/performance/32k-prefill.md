@@ -7,6 +7,9 @@ after a file edit have different denominators. Measure each separately.
 Neither changing the allowed window nor accepting a malformed tool response
 counts as an optimization.
 
+See [cold 32K prefill and native restore correctness](32k-cold.md) for the
+subsequent empty-cache measurements and the cross-page regression.
+
 ## Why a smaller profile can pass
 
 A RAM tier changes the weight file, quantization and executor. The low-memory

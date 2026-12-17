@@ -28,7 +28,8 @@ the daily installer checks intact.
   marker. Check the live engine settings, startup receipt and memory guard.
   The reference sweep must retain all five arms.
 
-See the [follow-up prefill studies](32k-prefill.md) for paired observations and failure analysis.
+See the [follow-up prefill studies](32k-prefill.md) and [cold prompt results](32k-cold.md)
+for paired observations and failure analysis.
 
 ## Read the timings
 
@@ -94,7 +95,7 @@ length reported by the server on every turn, including after cache restore.
 A prompt of 32,768 *input* tokens with a 4,096-token output allowance would
 need at least 36,864 total tokens and is outside this study.
 
-## Reference run on 2026-12-17
+## Original reference run on 2026-12-17
 
 One source build on a 38-core M2 Max with 96 GiB. Only the 96 GiB row
 uses the installed capacity. The other rows change the RAM input to
@@ -122,8 +123,8 @@ no observation. Output rates include prefill and use short, strictly graded
 answers. They are sensitive to answer length and cannot be compared to
 a decode-only rate or extrapolated to sustained agent sessions.
 
-**Decision.** Six of ten tasks passed. Only the exploratory IQ1_S arm
-completed both tasks. Keep the full gate red. The five arms ran in fixed
+**Original decision.** Six of ten tasks passed. Only the exploratory IQ1_S arm
+completed both tasks. This ledger fails the full gate. The five arms ran in fixed
 order with one example per workload. This result does not establish an
 accuracy advantage for IQ1_S or a speed effect from DFlash2.
 
