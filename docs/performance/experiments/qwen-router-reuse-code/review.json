@@ -1,0 +1,18 @@
+{
+  "decision": "reject",
+  "observation": "Marking argsort and then retaining a view both failed route fingerprints on seed 104, with 10905 versus 10901 hot selections on seed 209. A Metal copy of eight IDs matched both route fingerprints, cached counts and eight correct answers. Total seconds were 7.80975 direct, 7.95682 table and 8.33153 copy. Copy decode took 1.4240 versus 1.3661 s and 1.4132 versus 1.4359 s for the table.",
+  "limits": "Warm synthetic Python getters on a 96 GiB M2 Max under a 12 GiB software guard. Route parity compares two instrumented advisors. Direct has no route sampling. The experiments do not isolate the precise reason the two views changed observed routes.",
+  "lesson": "Do not select either view or the copy for normal requests. The copy removes table uploads but does not beat the table for decode in both orders. Pooled prefill was 5.474 s for the copy versus 5.135 s for the table.",
+  "next": "Use untouched file mappings for the first prompt and distinguish cold startup from later decode. Preserve route parity checks on any future attempt.",
+  "attempts": {
+    "20261217T105420Z-4e45362f": "c1c978eb6229c63b7cd129d2c0fb3381f0874b015c4fce33c2ec4bd62674af01",
+    "20261217T105549Z-457dc607": "aaa06d0e4d865e376eb8d249392054e1afb9cc9dab9af3f2be0e5578c6b6a84b",
+    "20261217T105652Z-96b2f490": "c939bc4d27b639ce6a3ce3d0fa8a84ee663f27d6b4ff7071625be391b1cfb361"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-router-reuse-code/attempts/20261217T105420Z-4e45362f/cases.json": "ec3fb4361f5006412da0255e3fcbc0573bf818e697876c4207147a48eaf6c768",
+    "docs/performance/experiments/qwen-router-reuse-code/attempts/20261217T105549Z-457dc607/cases.json": "002921430ec6859fdca264eb8a1df62ddc83d68c27165ab4aafbf126a3bcce7b",
+    "docs/performance/experiments/qwen-router-reuse-code/attempts/20261217T105652Z-96b2f490/cases.json": "6f51921730408dfcce0ed61d69e324435a93f0ae49ae4cc49a034e2107eadea5"
+  },
+  "claims": []
+}
