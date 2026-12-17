@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All grades and normalized outputs matched. Initial lookup times were 20.25395 and 22.71772 seconds at 512 versus 22.39194 and 21.65487 at 1024. The pooled lookup rose from 42.97167 to 44.04681 seconds. Warm jobs totaled 3.72371 and 3.83624 seconds respectively. Each second lookup restored 12505 tokens and every other-key replay restored zero. Maximum sampled charge was 9.9822 and 10.0048 GiB.",
+  "limits": "One development M2 Max, 96 GiB with a 12 GiB guard, two synthetic prompt pairs and uncontrolled file cache. No physical 16 GB or installer measurement.",
+  "lesson": "Retain 512. The larger shape won in only one order and missed the pooled threshold.",
+  "next": "Use known prompt tokens for bounded asynchronous PLE reads while Metal processes the preceding batch. Compare demand reads and stage time as well as end-to-end latency.",
+  "attempts": {
+    "20261217T085220Z-ccc0052d": "5016a5eaafc547200eb255d5821167ba35904cbb16750a40292627d275a4ad5f"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-cold-prefill/attempts/20261217T085220Z-ccc0052d/cases.json": "88aac05a0b2fffa903a7595d91ebdb1a88688cc7ce0d9993917bd8578bbe4886"
+  },
+  "claims": []
+}
