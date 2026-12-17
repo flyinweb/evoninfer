@@ -1,0 +1,42 @@
+{
+  "origin": "prospective",
+  "workload": "qwen-32k-qsa-v1",
+  "baseline": "Rebuild the normal sparse GQA8 prefill path in isolation. Run the frozen 32K Q4 Agent and Code tasks with adaptive DFlash2, one slot and real engine limits of 72 and 48 GiB on a 96 GiB M2 Max.",
+  "change": "Dispatch the existing four-SIMD FP32 matrix kernel in 128-thread groups only for aligned GQA8 sparse prompt blocks of 128 rows or more. Preserve token order, QSA selections, weights, short continuations and the verifier. The FP32 reduction order changes. Never deploy the prototype on the strength of one sweep.",
+  "hypothesis": "Sharing eight queries over the same selected keys using SIMD-group matrix tiles may reduce cold prefill time. The short and cold-history probes distinguish long context sensitivity from an unconditional tool failure. They cannot isolate a specific kernel defect.",
+  "metric": "Compare first-request prefill seconds by task and their sum at each budget. Record first visible output, prompt and completion counts, cache reuse, guards and all stream grades. Never count short probes or independent replays as 32K task passes.",
+  "controls": "Order 96 control, 96 MMA4, simulated 64 MMA4, simulated 64 control. New process and private state per arm. Require the selected binary in the process list. Frozen 27500 to 28672 inputs with 4096 reserved. Agent then Code, followed by the same Agent record with distractor files removed. For each 96 arm rerender the last Agent receipt or recall request under an independent owner with zero reuse. Keep each outcome including early stops. No user data or generated code execution.",
+  "decision_rule": "Only retain a performance candidate for further qualification if both budgets pass both three-turn long tasks, startup, stream, zero cold cache, normal pressure and guard checks and both first-prefill sums improve by at least 5% over the matched controls. Otherwise reject deployment. Keep all diagnostics and do not infer physical 64 GiB, general accuracy or signed release performance.",
+  "inputs": {
+    "measure_agent_32k.py": "scripts/measure_agent_32k.py",
+    "agent_32k_cases.py": "scripts/agent_32k_cases.py",
+    "cli.py": "src/evoninfer/cli.py",
+    "setup-files.json": "src/evoninfer/data/setup-files.json",
+    "mac-hardware.json": "src/evoninfer/data/mac-hardware.json",
+    "qwen4.json": "src/evoninfer/data/qwen4.json",
+    "gguf.py": "src/evoninfer/engine/gguf.py",
+    "sessions.py": "src/evoninfer/engine/sessions.py",
+    "draft_policy.py": "src/evoninfer/engine/draft_policy.py",
+    "api.py": "src/evoninfer/api.py",
+    "streaming.py": "src/evoninfer/streaming.py",
+    "paged_model.py": "src/evoninfer/paged_model.py",
+    "libnano_inferd_core.dylib": ".build/fusion/release/libnano_inferd_core.dylib",
+    "builder": "scripts/experiments/build_32k_qsa.py",
+    "driver": "scripts/measure_32k_qsa.py",
+    "grader": "scripts/check_agent_32k.py",
+    "exec": "native/nanoattention/src/mega/exec.zig",
+    "kernels": "native/nanoattention/src/mega/qwen4.metal",
+    "control": ".build/qsa-32k/control/native/bin/nano",
+    "candidate": ".build/qsa-32k/mma4/native/bin/nano",
+    "fusion_static": ".build/fusion/release/libnano_inferd_core.a",
+    "loader": "src/evoninfer/engine/load.py",
+    "backend": "src/evoninfer/engine/backend.py",
+    "adapter": "src/evoninfer/vendor/qwen4_adapter.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_32k_qsa.py",
+    "{output}"
+  ]
+}
