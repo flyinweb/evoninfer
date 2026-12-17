@@ -26,6 +26,13 @@ uint64_t CacheBytes() {
   throw std::invalid_argument("Invalid PLE cache reservation");
 }
 
+uint32_t LookaheadRows(uint64_t budget, uint32_t width) {
+  const char* value = std::getenv("EVONINFER_PLE_LOOKAHEAD");
+  if (!value || std::string_view(value) != "1") return 0;
+  // Keep the read queue within the existing reservation, even for wide rows.
+  return std::min<uint64_t>(16384, budget / 8 / (width + 12));
+}
+
 void CheckSource(int fd, const sm::WeightSource& source) {
   struct stat file {};
   if (fstat(fd, &file) != 0 ||
@@ -40,13 +47,16 @@ void CheckSource(int fd, const sm::WeightSource& source) {
 struct EvonPle {
   EvonPle(sm::SparseRowTable table, std::shared_ptr<sm::WeightSource> source,
           uint64_t budget)
-      : rows(table, sm::openRowReader(source),
+      : lookahead(LookaheadRows(budget, table.rowBytes)),
+        rows(table, sm::openRowReader(source),
              {.cacheBytes = budget,
               .readers = std::make_shared<sm::SsdReaders>(sm::kSsdReaders),
+              .prefetchRows = lookahead,
               .stageRows = 4096}) {
     rows.commit();
   }
 
+  const uint32_t lookahead;
   sm::SparseRowStore rows;
 };
 
@@ -86,4 +96,17 @@ size_t StageEvonPle(EvonPle& store, std::vector<int32_t>& ids,
                  static_cast<unsigned long long>(result.nanoseconds));
   }
   return static_cast<size_t>(result.uniqueRows) * width;
+}
+
+size_t EvonPleLookahead(const EvonPle& store) { return store.lookahead; }
+
+void PrefetchEvonPle(EvonPle& store, const std::vector<uint32_t>& ids) {
+  store.rows.prefetch(ids);
+  if (std::getenv("EVONINFER_PLE_TRACE")) {
+    const auto stats = store.rows.stats();
+    std::fprintf(stderr, "evon-prefetch requested=%llu read=%llu dropped=%llu\n",
+                 static_cast<unsigned long long>(stats.prefetchRequestedRows),
+                 static_cast<unsigned long long>(stats.prefetchReadRows),
+                 static_cast<unsigned long long>(stats.prefetchDroppedRows));
+  }
 }

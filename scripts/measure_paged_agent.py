@@ -54,7 +54,7 @@ class PrefillTrial(paged_model.Reader):
         return flags
 
 
-PREFILL = {"prefill-512": 512, "prefill-1024": 1024}
+PREFILL = {"prefill-512": 512, "prefill-1024": 1024, "lookahead": 512}
 
 
 def sha(data):
@@ -112,7 +112,20 @@ def row_stats(row):
             os.dup2(saved, 2)
             os.close(saved)
             log.seek(0)
-            for match in re.finditer(pattern, log.read()):
+            data = log.read()
+            samples = re.findall(
+                rb"evon-prefetch requested=(\d+) read=(\d+) dropped=(\d+)", data
+            )
+            if samples:
+                # Last submission snapshot excludes any reads still in flight.
+                row["prefetch"] = dict(
+                    zip(
+                        ("requested", "read", "dropped"),
+                        map(int, samples[-1]),
+                        strict=True,
+                    )
+                )
+            for match in re.finditer(pattern, data):
                 totals["stages"] += 1
                 for name, value in zip(
                     ("ids", "unique", "hits", "reads", "ns"),
@@ -439,6 +452,9 @@ def main():
                 env = {
                     "EVONINFER_PLE_MIB": "64" if use_rows else "0",
                     "EVONINFER_PLE_TRACE": "1",
+                    "EVONINFER_PLE_LOOKAHEAD": "1"
+                    if arm == "lookahead"
+                    else "0",
                 }
                 try:
                     with (
@@ -464,6 +480,10 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
+                    if arm == "lookahead" and not row.get("prefetch", {}).get(
+                        "read"
+                    ):
+                        raise ValueError("No completed read-ahead observed")
                     if use_rows and not row["ple"]["hits"]:
                         raise ValueError("Missing native row cache hits")
                 except Exception as exc:

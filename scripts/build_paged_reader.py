@@ -32,6 +32,7 @@ def build_reader(work, temp):
         "llama-b13104.patch",
         "bundled-backends.patch",
         "agent-anchor.patch",
+        "prompt-lookahead.patch",
     ):
         subprocess.run(
             ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
