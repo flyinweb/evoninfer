@@ -59,6 +59,12 @@ class PrefillTrial(paged_model.Reader):
         return flags
 
 
+class RouteTrial(PrefillTrial):
+    """Observe already computed Metal router IDs after logits are ready."""
+
+    trace_selected_ids = True
+
+
 class ExpertTrial(PrefillTrial):
     """Test a bounded Metal expert bank backed by mapped host experts."""
 
@@ -199,6 +205,7 @@ PREFILL = {
     **dict.fromkeys(FEEDBACK, 1),
     "prefill-512": 512,
     "mapped-hot": 512,
+    "mapped-routes": 512,
     "prefill-1024": 1024,
     "lookahead": 512,
 }
@@ -601,6 +608,28 @@ def verify_feedback(row):
         raise ValueError("Unexpected replay logit change")
 
 
+def check_route_parity(rows):
+    """Fail closed if reusing router IDs changes any measured route or reply."""
+    for seed in {row["seed"] for row in rows}:
+        group = {row["arm"]: row for row in rows if row["seed"] == seed}
+        if not {"mapped-routes", "mapped-hot"} <= group.keys():
+            continue
+        old, new = group["mapped-hot"], group["mapped-routes"]
+        for key in ("steps", "lookups", "hot", "fingerprint"):
+            if old["experts"][key] != new["experts"][key]:
+                raise ValueError(f"Router mismatch on seed {seed} for {key}")
+
+        def signatures(row):
+            return [
+                (c["input_sha256"], c["answer_sha256"], c["cached"])
+                for c in row["calls"]
+            ]
+
+        for row in (old, group.get("prefill-512", old)):
+            if signatures(row) != signatures(new):
+                raise ValueError(f"Answer or prefix mismatch on seed {seed}")
+
+
 def main():
     """Verify the shards and preserve every completed or failed arm."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -701,6 +730,8 @@ def main():
                                 "This study requires Metal and Splash"
                             )
                         shape = BANKS.get(arm, FEEDBACK.get(arm, PrefillTrial))
+                        if arm == "mapped-routes":
+                            shape = RouteTrial
                         reader = shape(
                             **(
                                 dataclasses.asdict(reader)
@@ -714,7 +745,7 @@ def main():
                     os.environ,
                     {
                         "EVONINFER_GGUF_EXPERT_MIB": "512"
-                        if arm == "mapped-hot"
+                        if arm in ("mapped-hot", "mapped-routes")
                         else "0"
                     },
                 ):
@@ -765,11 +796,14 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
-                    if arm == "mapped-hot":
+                    if arm in ("mapped-hot", "mapped-routes"):
                         stats = row.get("experts", {})
                         if not (
                             stats.get("steps")
                             and stats["lookups"] == stats["steps"] * 40 * 8
+                            and stats.get("routes")
+                            == int(arm == "mapped-routes")
+                            and stats.get("fingerprint")
                             and stats["hot"]
                             and stats["reuse"]
                             and stats["queued"]
@@ -816,7 +850,10 @@ def main():
                         )
                     }
                     save()
-    return 0 if all(r["passed"] for r in record["arms"]) else 1
+    if not all(r["passed"] for r in record["arms"]):
+        return 1
+    check_route_parity(record["arms"])
+    return 0
 
 
 if __name__ == "__main__":

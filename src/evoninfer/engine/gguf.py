@@ -208,10 +208,13 @@ class Worker:
             for key in (
                 "EVON_EXPERT_MIB",
                 "EVON_EXPERT_LIMIT_MIB",
+                "EVON_EXPERT_ROUTES",
                 "EVONINFER_GGUF_EXPERT_MIB",
             ):
                 env.pop(key, None)
             if expert_mib:
+                if getattr(reader, "trace_selected_ids", False):
+                    env["EVON_EXPERT_ROUTES"] = "1"
                 env["EVON_EXPERT_MIB"] = str(expert_mib)
                 env["EVON_EXPERT_LIMIT_MIB"] = str(limit >> 20)
             feedback = getattr(reader, "feedback", None)

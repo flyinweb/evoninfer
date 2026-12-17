@@ -67,7 +67,8 @@ struct EvonExperts {
   std::list<Profile> profiles;
   std::array<ggml_tensor*, kLayers> results{};
   int task = -1;
-  bool active = false, trace = false;
+  bool active = false, trace = false, routes = false;
+  uint64_t fingerprint = 14695981039346656037ull;
   size_t budget = 0, steps = 0, hits = 0, lookups = 0, reuses = 0;
   size_t switches = 0, submitted = 0, skipped = 0, throttles = 0;
   std::atomic<size_t> resident{0}, advised{0}, errors{0}, overlaps{0};
@@ -189,17 +190,34 @@ struct EvonExperts {
       if (!rows || !rows->buffer || !ggml_is_contiguous(rows) ||
           std::strncmp(ggml_backend_buffer_name(rows->buffer), "MTL", 3) != 0)
         continue;
-      // The server already synchronized for logits. Read only a few signed
-      // indices, never any expert weights. Missing tags do not change output.
-      std::array<float, kMaxRoutes> values{};
-      ggml_backend_tensor_get(rows, values.data(), 0, ggml_nbytes(rows));
-      for (int j = 0; j < ggml_nelements(rows); ++j) {
-        float v = values[j];
-        if (!std::isfinite(v) || std::abs(v) < 1 || std::abs(v) > count) continue;
-        p.layers[i].Observe(static_cast<size_t>(std::abs(v)) - 1);
+      // Logits have already synchronized. A single-token top-k is a
+      // zero-offset view into argsort. Read only its selected I32 prefix.
+      const size_t n = ggml_nelements(rows);
+      if (!n || n > kMaxRoutes || ggml_nbytes(rows) != n * sizeof(int32_t))
+        continue;
+      std::array<int32_t, kMaxRoutes> ids{};
+      std::array<float, kMaxRoutes> tags{};
+      if (routes) {
+        if (rows->type != GGML_TYPE_I32) continue;
+        ggml_backend_tensor_get(rows, ids.data(), 0, ggml_nbytes(rows));
+      } else {
+        if (rows->type != GGML_TYPE_F32) continue;
+        ggml_backend_tensor_get(rows, tags.data(), 0, ggml_nbytes(rows));
+      }
+      for (size_t j = 0; j < n; ++j) {
+        if (!routes) {
+          const float tag = std::abs(tags[j]);
+          if (!std::isfinite(tag) || tag < 1 || tag > count) continue;
+          ids[j] = static_cast<int32_t>(tag) - 1;
+        }
+        if (ids[j] < 0 || static_cast<size_t>(ids[j]) >= count) continue;
+        const size_t id = ids[j];
+        if (trace) fingerprint = (fingerprint ^ id) * 1099511628211ull;
+        const bool hot = routes ? p.layers[i].tags[id] > 0 : tags[j] > 0;
+        p.layers[i].Observe(id);
         ++lookups;
         ++p.lookups;
-        if (v > 0) {
+        if (hot) {
           ++p.hits;
           ++hits;
         }
@@ -208,10 +226,11 @@ struct EvonExperts {
     ++p.tick;
     ++steps;
     if (trace) {
-      std::fprintf(stderr, "evon-experts steps=%zu lookups=%zu hot=%zu profiles=%zu reuse=%zu budget=%zu queued=%zu resident=%zu advised=%zu errors=%zu overlap=%zu throttled=%zu skipped=%zu backoffs=%zu\n",
+      std::fprintf(stderr, "evon-experts steps=%zu lookups=%zu hot=%zu profiles=%zu reuse=%zu budget=%zu queued=%zu resident=%zu advised=%zu errors=%zu overlap=%zu throttled=%zu skipped=%zu backoffs=%zu routes=%d fingerprint=%llu\n",
                    steps, lookups, hits, switches, reuses, budget, submitted,
                    resident.load(), advised.load(), errors.load(), overlaps.load(),
-                   throttles, skipped, backoffs);
+                   throttles, skipped, backoffs, int(routes),
+                   static_cast<unsigned long long>(fingerprint));
     }
   }
 };
@@ -224,6 +243,7 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
   policy->cap = std::strtoul(value, nullptr, 10) * kMiB;
   policy->limit = limit ? std::strtoul(limit, nullptr, 10) * kMiB : 0;
   policy->trace = std::getenv("EVONINFER_PLE_TRACE") != nullptr;
+  policy->routes = std::getenv("EVON_EXPERT_ROUTES") != nullptr;
   policy->count = model.hparams.n_expert;
   if (!policy->cap || policy->cap > 2048 * kMiB || !policy->limit ||
       !policy->count || policy->count > 1024 || model.layers.size() < kLayers)
@@ -272,11 +292,15 @@ struct ExpertInput final : llm_graph_input_i {
   ggml_tensor* rows;
   std::vector<float> empty;
   ExpertInput(EvonExperts& p, size_t i, ggml_tensor* t, ggml_tensor* r)
-      : policy(p), layer(i), table(t), rows(r), empty(p.count) {}
+      : policy(p), layer(i), table(t), rows(r), empty(t ? p.count : 0) {}
   bool can_reuse(const llm_graph_params& p) override {
     return p.ubatch.n_tokens == 1;
   }
   void set_input(const llama_ubatch*) override {
+    if (!table) {
+      if (policy.active) policy.results[layer] = rows;
+      return;
+    }
     const auto& values = policy.active ?
         policy.profiles.front().layers[layer].tags : empty;
     ggml_backend_tensor_set(table, values.data(), 0, ggml_nbytes(table));
@@ -294,6 +318,15 @@ void EvonBindExperts(EvonExperts& policy, llm_graph_result& result,
     auto backend = ggml_backend_sched_get_backend(sched, i);
     if (ggml_backend_dev_type(ggml_backend_get_device(backend)) != GGML_BACKEND_DEVICE_TYPE_GPU)
       continue;
+    if (policy.routes) {
+      // Keep argsort storage alive past all consumers. Marking only its
+      // top-k view would allow the allocator to recycle the backing rows.
+      if (ids->type != GGML_TYPE_I32 || !ggml_is_contiguous(ids) ||
+          ids->view_offs != 0 || ids->ne[0] != ggml_nelements(ids)) return;
+      ggml_set_output(ids->view_src ? ids->view_src : ids);
+      result.add_input(std::make_unique<ExpertInput>(policy, layer, nullptr, ids));
+      return;
+    }
     // Preserve the original Metal top-k and mul_mv_id address calculation.
     // The GPU looks up signed logical hot-set IDs without a host round trip.
     auto* table = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, 1, policy.count);
