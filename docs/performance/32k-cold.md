@@ -76,3 +76,32 @@ This bound is specific to these short answers. Generating padding, running
 a hidden prime or dropping repository text would change the experiment.
 Do not substitute a warm decode or [shorter sustained workload](qwen-prefill.md)
 for this metric.
+
+## A separate correctness bug on long Q4 restores
+
+The native engine resets its sequence position to zero before restoring
+cached state. Its buffers can shrink back to 4,096 positions. Older code
+unpacked one delta, then grew the sequence buffers as each subsequent page
+arrived. Growth copies only committed rows. The position is committed at the
+**end** of restore, so growing midway could discard already restored KV rows.
+
+The fix reserves space for the complete match before writing the first delta.
+The cursor stays at zero until restoration completes. It does not increase the
+configured window or allocate the maximum window on a miss. The Metal test in
+`kernel_tests.zig` checkpoints 4,096 tokens and a further 32, resets and
+restores both pages, then compares all 64 logits after another token with an
+uninterrupted run. The old implementation diverged at index zero. The same
+test on the fix matched bit for bit. The existing cartridge check is separate.
+
+On the [original binary](experiments/qwen-32k-grounding/attempts/20261217T162928Z-c92f9283/cases.json),
+the cold action passed. All six subsequent actions emitted text instead
+of a tool call. On the [rebuilt binary](experiments/qwen-32k-restore/attempts/20261217T163933Z-0eed3698/cases.json)
+the cold action and all six repeated actions used the correct tool and
+argument. The first input hash was unchanged. Each repeat reused 26,624 of
+27,703 tokens. Run `make perf-32k-restore-lint` to verify that distinction.
+
+The seven styles differ **after** the action. Only three completed the JSON
+and recall steps in the rebuilt diagnostic. Two gave the ticket ID instead of
+a field from the tool. Two refused the last request. The restore fix does not
+explain failures on cold prompts or on the target-only path without native
+DFlash2 checkpoints. Treat result formatting and recall as separate problems.

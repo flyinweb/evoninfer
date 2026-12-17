@@ -33,10 +33,10 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-uplift-lint
 
 # Grade near-window use independently of daily release usability checks.
-.PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint
+.PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint perf-32k-restore-lint
 AGENT_32K_EVIDENCE ?= docs/performance/experiments/agent-code-32k/attempts/20261217T140520Z-831987b4/cases.json
 perf-32k-lint:
 	uv run --locked python scripts/check_agent_32k.py "$(AGENT_32K_EVIDENCE)"
@@ -47,6 +47,9 @@ perf-32k-branch-lint:
 
 perf-32k-cold-lint:
 	uv run --locked python scripts/check_32k_cold.py
+
+perf-32k-restore-lint:
+	uv run --locked python scripts/check_32k_restore.py
 
 perf-32k-local:
 	@mkdir -p .build/performance
