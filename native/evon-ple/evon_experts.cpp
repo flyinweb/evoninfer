@@ -319,12 +319,14 @@ void EvonBindExperts(EvonExperts& policy, llm_graph_result& result,
     if (ggml_backend_dev_type(ggml_backend_get_device(backend)) != GGML_BACKEND_DEVICE_TYPE_GPU)
       continue;
     if (policy.routes) {
-      // Keep argsort storage alive past all consumers. Marking only its
-      // top-k view would allow the allocator to recycle the backing rows.
+      // A leaf view holds the storage until the graph ends. Do not mark
+      // argsort itself as an output: it is internal to Metal top-k fusion.
       if (ids->type != GGML_TYPE_I32 || !ggml_is_contiguous(ids) ||
           ids->view_offs != 0 || ids->ne[0] != ggml_nelements(ids)) return;
-      ggml_set_output(ids->view_src ? ids->view_src : ids);
-      result.add_input(std::make_unique<ExpertInput>(policy, layer, nullptr, ids));
+      auto* selected = ggml_view_1d(ctx, ids, ids->ne[0], 0);
+      ggml_set_output(selected);
+      ggml_build_forward_expand(graph, selected);
+      result.add_input(std::make_unique<ExpertInput>(policy, layer, nullptr, selected));
       return;
     }
     // Preserve the original Metal top-k and mul_mv_id address calculation.
