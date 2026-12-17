@@ -110,7 +110,17 @@ def row_stats(row):
             row["ple"] = totals
 
 
-def trial(backend, row, arm, seed, extended=False, notes=0, status="passed"):
+def trial(
+    backend,
+    row,
+    arm,
+    seed,
+    extended=False,
+    notes=0,
+    status="passed",
+    *,
+    paired=False,
+):
     """Run a scoped three-turn job and an isolated-key replay."""
 
     def turn(label, messages, tools=None, identity="A", cap=96):
@@ -123,6 +133,8 @@ def trial(backend, row, arm, seed, extended=False, notes=0, status="passed"):
             reasoning_effort="off",
             stream=True,
         )
+        if paired and arm == "agent-key":
+            payload["prompt_cache_key"] = "ci-workspace"
         if tools:
             payload["tools"] = tools
             if notes >= 560:
@@ -190,6 +202,38 @@ def trial(backend, row, arm, seed, extended=False, notes=0, status="passed"):
         cap=32,
     )
     row["warmup_ok"] = warm.get("content", "").strip() == "42"
+    if paired:
+        # A different first user message under the same long system prompt.
+        # The first ticket primes the slot. Both tickets need a fresh receipt.
+        first = {}
+        run_ticket(turn, first, seed, notes, status)
+        row["primer"] = first
+    messages, receipt = run_ticket(
+        turn, row, seed + 1 if paired else seed, notes, status
+    )
+    if paired:
+        row["primer_seconds"] = round(
+            sum(c["seconds"] for c in row["calls"][1:4]), 5
+        )
+
+    check = turn("other_key", messages, TOOLS, identity="B")
+    row["isolated"] = (
+        row["calls"][-1]["cached"] == 0
+        and check["content"].strip() == receipt
+        and not check.get("tool_calls")
+    )
+    row["job_seconds"] = round(
+        sum(c["seconds"] for c in row["calls"][-4:-1]), 5
+    )
+    row["passed"] = all(
+        row[k] for k in ("warmup_ok", "receipt_ok", "followup_ok", "isolated")
+    ) and (not paired or all(first.values()))
+    if extended:
+        measure_report(turn, row, seed)
+
+
+def run_ticket(turn, row, seed, notes, status):
+    """Require a fresh lookup, exact tool receipt and follow-up."""
     ticket = f"Q-{seed}"
     prompt = f'Read CI run {ticket} and report its status and receipt. Use read_ci_run. After the tool returns, reply only with JSON containing "status" and "receipt".'
     messages = [
@@ -229,42 +273,36 @@ def trial(backend, row, arm, seed, extended=False, notes=0, status="passed"):
     row["followup_ok"] = text["content"].strip() == expected[
         "receipt"
     ] and not text.get("tool_calls")
-    check = turn("other_key", messages, TOOLS, identity="B")
-    row["isolated"] = (
-        row["calls"][-1]["cached"] == 0
-        and check["content"].strip() == expected["receipt"]
-        and not check.get("tool_calls")
-    )
-    row["job_seconds"] = round(sum(c["seconds"] for c in row["calls"][1:4]), 5)
-    row["passed"] = all(
-        row[k] for k in ("warmup_ok", "receipt_ok", "followup_ok", "isolated")
-    )
-    if extended:
-        # Long exact transformation, measured separately from the short CI task.
-        ids = [f"build-{seed + i}" for i in range(16)]
-        target = [{"build": name, "status": "passed"} for name in ids]
-        report = turn(
-            "report",
-            [
-                dict(role="system", content=SYSTEM),
-                dict(
-                    role="user",
-                    content=(
-                        "Create a JSON array for these passing CI builds in order. "
-                        'For each build output exactly {"build":"<id>","status":"passed"} '
-                        "with the actual ID. Return only JSON. IDs: "
-                        + ", ".join(ids)
-                    ),
+    return messages, expected["receipt"]
+
+
+def measure_report(turn, row, seed):
+    """Grade an ordered report outside the ticket time."""
+    # Long exact transformation, measured separately from the short CI task.
+    ids = [f"build-{seed + i}" for i in range(16)]
+    target = [{"build": name, "status": "passed"} for name in ids]
+    report = turn(
+        "report",
+        [
+            dict(role="system", content=SYSTEM),
+            dict(
+                role="user",
+                content=(
+                    "Create a JSON array for these passing CI builds in order. "
+                    'For each build output exactly {"build":"<id>","status":"passed"} '
+                    "with the actual ID. Return only JSON. IDs: "
+                    + ", ".join(ids)
                 ),
-            ],
-            cap=480,
-        )
-        row["report_ok"] = (
-            not report.get("tool_calls")
-            and row["calls"][-1]["finish"] == "stop"
-            and json.loads(report["content"]) == target
-        )
-        row["passed"] &= row["report_ok"]
+            ),
+        ],
+        cap=480,
+    )
+    row["report_ok"] = (
+        not report.get("tool_calls")
+        and row["calls"][-1]["finish"] == "stop"
+        and json.loads(report["content"]) == target
+    )
+    row["passed"] &= row["report_ok"]
 
 
 def main():
@@ -290,6 +328,8 @@ def main():
         "wide",
         "wider",
         "wide-draft",
+        "agent-key",
+        "first-turn",
         "product",
         "product-draft",
     }:
@@ -341,7 +381,12 @@ def main():
                 record["arms"].append(row)
                 save()
                 reader = None
-                if arm in ("product", "product-draft"):
+                if arm in (
+                    "product",
+                    "product-draft",
+                    "first-turn",
+                    "agent-key",
+                ):
                     reader = paged_model.reader(
                         hardware.identity(),
                         limit,
@@ -379,7 +424,13 @@ def main():
                         ),
                     ):
                         trial(
-                            backend, row, arm, seed, args.extended, args.notes
+                            backend,
+                            row,
+                            arm,
+                            seed,
+                            args.extended,
+                            args.notes,
+                            paired=arm in ("first-turn", "agent-key"),
                         )
                     if use_rows and not row["ple"]["hits"]:
                         raise ValueError("Missing native row cache hits")

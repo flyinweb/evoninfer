@@ -1,6 +1,7 @@
 """Serve disk-mapped Qwen4 weights through a private, single-slot llama.cpp worker."""
 
 import contextlib
+import hashlib
 import http.client
 import json
 import os
@@ -21,6 +22,31 @@ DEFAULT_SYSTEM = (
     "return the JSON value directly without Markdown fences or a preamble. "
     "Use tool results for facts returned by tools."
 )
+
+
+def prefix_scope(payload, application_id):
+    """Allow explicit reuse across tickets in one private agent namespace."""
+    key = payload.get("prompt_cache_key")
+    if key is None:
+        scope = conversation_key(payload)
+        return (application_id, scope) if scope is not None else None
+    if not isinstance(key, str) or not key.strip() or len(key) > 256:
+        raise RequestError(
+            "prompt_cache_key must be a nonblank string of at most 256 characters"
+        )
+    # A key is a routing hint, never a credential or a substitute for the
+    # worker's exact token comparison. Keep different system prompts apart.
+    system = []
+    for message in payload["messages"]:
+        if message["role"] != "system":
+            break
+        system.append(message)
+    raw = json.dumps(
+        [payload.get("user"), key, system],
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return application_id, "agent", hashlib.sha256(raw.encode()).digest()
 
 
 class LocalConnection(http.client.HTTPConnection):
@@ -212,7 +238,8 @@ class GgufBackend:
         return self.prepare_scoped(payload, None)
 
     def prepare_scoped(self, payload, application_id):
-        """Keep the owner, application key, user and first turn in separate namespaces."""
+        """Scope exact state to a caller and conversation or explicit agent key."""
+        scope = prefix_scope(payload, application_id)
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
             payload, self.maximum, self.effort
         )
@@ -274,12 +301,7 @@ class GgufBackend:
                     self.context, length, budget
                 )
             request["max_tokens"] = room
-        scope = conversation_key(payload)
-        return (
-            request,
-            None,
-            (application_id, scope) if scope is not None else None,
-        )
+        return request, None, scope
 
     def worker(self):
         with self.lock:
