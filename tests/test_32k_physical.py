@@ -65,3 +65,12 @@ def test_requires_two_independent_full_launches(pair, error):
         data["arms"].pop()
     with pytest.raises(ValueError):
         physical.rates(data)
+
+
+def test_code_cannot_lift_agent_above_the_threshold(sample):
+    physical, _ = sample
+    physical.qualify([(30, 20), (30, 20)])
+    with pytest.raises(ValueError, match="Below"):
+        physical.qualify([(51, 80), (29.9999, 80)])
+    with pytest.raises(ValueError, match="Below"):
+        physical.qualify([(42, 42)])

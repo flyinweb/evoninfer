@@ -110,7 +110,9 @@ detection or the reader's context ceiling. Both Agent runs must independently
 achieve 30 output tok/s with cold inputs. Both Code tasks must also pass.
 Inspect the recorded cases and memory guard even if the measurement command
 exits successfully. Recording a failed target is a valid experiment.
-The reference Mac fails this hardware preflight as intended.
+The reference Mac fails this hardware preflight as intended. After review,
+run `make perf-32k-physical-lint PHYSICAL_ATTEMPT=path/to/attempt` to check
+the receipt, regrade the original streams and enforce the target.
 
 ## A separate correctness bug on long Q4 restores
 

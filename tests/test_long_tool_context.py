@@ -73,3 +73,44 @@ def test_empty_or_unfinished_tool_history_never_changes_the_first_request():
     assert backend.result_boundary(HISTORY[:2]) is None
     assert backend.result_boundary(HISTORY) == 4
     assert backend.result_boundary(HISTORY + HISTORY) == 4
+
+
+def test_recorded_turn_after_parallel_tools_keeps_its_original_sentinel():
+    from evoninfer.vendor.qwen4_adapter import SENTINEL, WRAPPER
+
+    class Tokenizer:
+        def apply_chat_template(self, history, **kwargs):
+            return "".join(
+                WRAPPER.format(message["content"])
+                if message["role"] == "assistant"
+                else message["content"]
+                for message in history
+            )
+
+        def encode(self, text, **kwargs):
+            return list(text.encode())
+
+    native = object.__new__(backend.LocalBackend)
+    native.context = 32768
+    native.tokenizer = Tokenizer()
+    history = copy.deepcopy(HISTORY)
+    history[0]["content"] += "x" * 16384
+    history[1]["content"] = SENTINEL.format(1)
+    history.append(dict(role="assistant", content=SENTINEL.format(4)))
+    history.append(dict(role="user", content="Next step?"))
+    ids = native.render_ids(
+        history, TOOLS, "off", {1: ("action", False), 4: ("reply", False)}, 4096
+    )
+    text = bytes(ids).decode()
+    assert text.count(backend.TOOL_DATA_GUIDANCE) == 1
+    assert "recorded-" not in text
+    assert (
+        text.index("action")
+        < text.index("second")
+        < text.index(backend.TOOL_DATA_GUIDANCE)
+    )
+    assert (
+        text.index(backend.TOOL_DATA_GUIDANCE)
+        < text.index("reply")
+        < text.index("Next step?")
+    )

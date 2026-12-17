@@ -51,6 +51,11 @@ perf-32k-cold-lint:
 perf-32k-restore-lint:
 	uv run --locked python scripts/check_32k_restore.py
 
+.PHONY: perf-32k-physical-lint
+perf-32k-physical-lint:
+	@test -n "$(PHYSICAL_ATTEMPT)" || { echo "Provide PHYSICAL_ATTEMPT=path/to/reviewed/attempt"; exit 1; }
+	uv run --locked python scripts/measure_32k_physical.py --grade "$(PHYSICAL_ATTEMPT)"
+
 perf-32k-physical:
 	uv run --locked --extra inference python scripts/measure_32k_physical.py --check-host
 	uv run --locked --extra inference python scripts/perf_journal.py run qwen-32k-physical

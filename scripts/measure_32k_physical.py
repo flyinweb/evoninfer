@@ -9,7 +9,7 @@ from agent_32k_cases import KINDS
 from check_32k_cold import arm_metrics
 from check_agent_32k import require, validate_case
 from measure_32k_cold import verify
-from perf_journal import save
+from perf_journal import ROOT, STUDIES, load, read_receipt, save, sha
 
 from evoninfer import hardware, memory
 
@@ -47,6 +47,38 @@ def rates(data):
         "Expected a new runtime per repetition",
     )
     return results
+
+
+def qualify(result):
+    """Require the Agent rate independently on both measured launches."""
+    require(
+        len(result) == 2 and all(agent >= 30 for agent, _ in result),
+        "Below the Agent target",
+    )
+
+
+def check_reviewed(attempt):
+    """Regrade a journaled attempt without trusting its printed summary."""
+    study_dir = ROOT / STUDIES / "qwen-32k-physical"
+    require(attempt.resolve().parent == study_dir / "attempts", "Wrong study")
+    plan = study_dir / "plan.json"
+    status, digest = read_receipt(attempt, load(plan), sha(plan))
+    receipt = load(attempt / "receipt.json")
+    data = load(attempt / "cases.json")
+    require(
+        status == "complete"
+        and digest == sha(attempt / "cases.json")
+        and receipt["hardware"] == data["host"]
+        and load(study_dir / "review.json")["attempts"][attempt.name]
+        == sha(attempt / "receipt.json")
+        and all(
+            receipt["inputs_sha256"][key] == sha(ROOT / path)
+            for key, path in load(plan)["inputs"].items()
+            if path.startswith("scripts/")
+        ),
+        "Unbound physical measurement",
+    )
+    qualify(rates(data))
 
 
 def main(output):
@@ -114,14 +146,22 @@ def main(output):
         print(
             f"Launch {index} · Agent {agent:.3f} · Agent + Code {pooled:.3f} output tok/s"
         )
-    print(
-        "Agent target met on both launches"
-        if all(a >= 30 for a, _ in result)
-        else "Below the Agent target"
-    )
+    try:
+        qualify(result)
+    except ValueError as exc:
+        print(exc)
+        return
+    print("Agent target met on both launches")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--grade"]:
+        try:
+            check_reviewed(Path(sys.argv[2]))
+        except (OSError, KeyError, ValueError, IndexError, TypeError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print("Both physical 16 GiB launches met the cold Agent target.")
+        raise SystemExit(0)
     if sys.argv[1:] == ["--check-host"]:
         try:
             physical(hardware.identity())
