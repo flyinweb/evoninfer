@@ -1,0 +1,50 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-code-bank-v1",
+  "baseline": "Qwen4 IQ1_S with all eligible layers on Metal, 512-token batches, 64 MiB Splash PLE, lookahead off, scoped two-state prefix anchor.",
+  "change": "Compare direct Metal and the 512 MiB Metal expert bank backed by host weights. Keep both timing arms free of route tracing. Run expert-512 separately with route tracing for replay only.",
+  "hypothesis": "Consecutive edits to the same Python module may narrow the active expert set enough to improve on a host-backed bank.",
+  "metric": "Total wall time for four Python completions after greeting, AST equivalence, stream equality, output fingerprints, prefix reuse and sampled peak guard charge. Trace replay is diagnostic only.",
+  "controls": "M2 Max 96 GiB, 12 GiB guard, one slot, 16384 context, greedy reasoning off, same 80-function module. Fields 104 through 107 and 209 through 212, fresh worker in each arm, reverse order on second seed. No other inference. File cache uncontrolled.",
+  "decision_rule": "Require two complete orders, correct warmups and eight matching correct edits, 1024 reused tokens on subsequent edits, at least 512 MiB lower worst peak and at most 5 percent slower in either order for a repeat. Otherwise keep direct Metal. No general coding or physical 16 GB claim.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py",
+    "anchor": "native/evon-ple/agent-anchor.patch",
+    "lookahead": "native/evon-ple/prompt-lookahead.patch",
+    "header": "native/evon-ple/evon_ple.h",
+    "replay": ".build/iq1-lab/llama-b13104/scripts/moe-cache-tune.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "prefill-512,expert-timing,expert-512",
+    "--code"
+  ],
+  "retain_inputs": [
+    "reader",
+    "server",
+    "cpu",
+    "metal",
+    "runtime"
+  ]
+}

@@ -1,6 +1,7 @@
 """Measure the disk-backed Qwen worker with a fixed multi-step tool conversation."""
 
 import argparse
+import ast
 import contextlib
 import dataclasses
 import hashlib
@@ -115,6 +116,7 @@ def expert_stats(row, backend):
 
 PREFILL = {
     "expert-512": 512,
+    "expert-timing": 512,
     "prefill-512": 512,
     "prefill-1024": 1024,
     "lookahead": 512,
@@ -210,6 +212,7 @@ def trial(
     status="passed",
     *,
     paired=False,
+    code=False,
 ):
     """Run a scoped three-turn job and an isolated-key replay."""
 
@@ -294,6 +297,9 @@ def trial(
         cap=32,
     )
     row["warmup_ok"] = warm.get("content", "").strip() == "42"
+    if code:
+        run_code(turn, row, seed)
+        return
     if paired:
         # A different first user message under the same long system prompt.
         # The first ticket primes the slot. Both tickets need a fresh receipt.
@@ -322,6 +328,45 @@ def trial(
     ) and (not paired or all(first.values()))
     if extended:
         measure_report(turn, row, seed)
+
+
+def run_code(turn, row, seed):
+    """Grade four edits to one synthetic Python module without running output."""
+
+    def getter(i):
+        return f'def field_{i}(record):\n    return record["field_{i}"]'
+
+    module = "\n\n".join(getter(i) for i in range(80))
+    row["passed"] = row["warmup_ok"]
+    for i in range(seed, seed + 4):
+        answer = turn(
+            f"field_{i}",
+            [
+                dict(
+                    role="system",
+                    content=gguf.DEFAULT_SYSTEM
+                    + "\nContinue this Python module.\n"
+                    + module,
+                ),
+                dict(
+                    role="user",
+                    content=f"Add field_{i}(record) returning record['field_{i}']. Output only the new Python definition. No explanation or fences.",
+                ),
+            ],
+            cap=64,
+        )
+        case = row["calls"][-1]
+        try:
+            tree = ast.parse((answer.get("content") or "").strip())
+            case["correct"] = (
+                ast.dump(tree) == ast.dump(ast.parse(getter(i)))
+                and not answer.get("tool_calls")
+                and case["finish"] == "stop"
+            )
+        except SyntaxError:
+            case["correct"] = False
+        row["passed"] &= case["correct"]
+    row["edit_seconds"] = round(sum(c["seconds"] for c in row["calls"][1:]), 5)
 
 
 def run_ticket(turn, row, seed, notes, status):
@@ -404,6 +449,7 @@ def main():
     parser.add_argument("--variant", default=paged_model.VARIANT)
     parser.add_argument("--limit", type=int, default=12)
     parser.add_argument("--arms", default="control,prefix,hybrid")
+    parser.add_argument("--code", action="store_true")
     parser.add_argument("--extended", action="store_true")
     parser.add_argument("--notes", type=int, default=0)
     parser.add_argument("--reader", type=Path)
@@ -496,7 +542,9 @@ def main():
                                 "This study requires Metal and Splash"
                             )
                         shape = (
-                            ExpertTrial if arm == "expert-512" else PrefillTrial
+                            ExpertTrial
+                            if arm in ("expert-512", "expert-timing")
+                            else PrefillTrial
                         )
                         reader = shape(
                             **(
@@ -545,6 +593,7 @@ def main():
                             seed,
                             args.extended,
                             args.notes,
+                            code=args.code,
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
