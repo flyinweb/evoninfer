@@ -1,13 +1,11 @@
 """Check renderer-only guidance, tool boundaries and the reserved output floor."""
 
 import copy
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from evoninfer import paged_model
-from evoninfer.engine import backend, gguf
+from evoninfer.engine import backend
 from evoninfer.vendor.qwen4_adapter import Qwen4Backend
 
 TOOLS = [
@@ -75,40 +73,3 @@ def test_empty_or_unfinished_tool_history_never_changes_the_first_request():
     assert backend.result_boundary(HISTORY[:2]) is None
     assert backend.result_boundary(HISTORY) == 4
     assert backend.result_boundary(HISTORY + HISTORY) == 4
-
-
-@pytest.mark.parametrize(
-    "variant, length, annotated",
-    [
-        (paged_model.BALANCED, 16000, False),
-        (paged_model.VARIANT, 24000, False),
-        (paged_model.BALANCED, 24000, True),
-        (paged_model.BALANCED, 28672, False),
-    ],
-)
-def test_paged_format_note_preserves_payload_and_output(
-    variant, length, annotated
-):
-    reader = object.__new__(gguf.GgufBackend)
-    reader.maximum, reader.context, reader.effort = 4096, 32768, "off"
-    reader.reader = SimpleNamespace(variant=variant)
-    worker = Mock()
-    worker.json.side_effect = [
-        {"prompt": "original"},
-        {"tokens": range(length)},
-        {"prompt": "formatted"},
-        {"tokens": range(length + 32)},
-    ]
-    reader.worker = lambda: worker
-    payload = dict(
-        user="person", tools=TOOLS, messages=HISTORY[:1], max_tokens=4096
-    )
-    before = copy.deepcopy(payload)
-    request, _, _ = reader.prepare_scoped(payload, "owner")
-    assert payload == before and request["max_tokens"] == 4096
-    expected = HISTORY[:1] + (
-        [dict(role="system", content=gguf.ARGUMENT_GUIDANCE)]
-        if annotated
-        else []
-    )
-    assert request["messages"] == expected
