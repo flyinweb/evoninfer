@@ -319,11 +319,12 @@ void EvonBindExperts(EvonExperts& policy, llm_graph_result& result,
     if (ggml_backend_dev_type(ggml_backend_get_device(backend)) != GGML_BACKEND_DEVICE_TYPE_GPU)
       continue;
     if (policy.routes) {
-      // A leaf view holds the storage until the graph ends. Do not mark
-      // argsort itself as an output: it is internal to Metal top-k fusion.
+      // Materialize just the selected I32 IDs on Metal. Never expose the
+      // full argsort tensor or upload a per-layer table in this path.
       if (ids->type != GGML_TYPE_I32 || !ggml_is_contiguous(ids) ||
           ids->view_offs != 0 || ids->ne[0] != ggml_nelements(ids)) return;
-      auto* selected = ggml_view_1d(ctx, ids, ids->ne[0], 0);
+      auto* selected = ggml_dup(ctx, ids);
+      ggml_backend_sched_set_tensor_backend(sched, selected, backend);
       ggml_set_output(selected);
       ggml_build_forward_expand(graph, selected);
       result.add_input(std::make_unique<ExpertInput>(policy, layer, nullptr, selected));
