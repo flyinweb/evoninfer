@@ -66,3 +66,65 @@ def test_long_prefix_anchor_qualification():
         assert control["calls"][4]["cached"] == 0
         assert candidate["calls"][4]["cached"] >= 10000
         assert candidate["job_seconds"] <= 0.8 * control["job_seconds"]
+
+
+def test_read_ahead_decision_uses_end_to_end_latency():
+    """Fewer synchronous row reads alone cannot justify a default change."""
+    study = STUDY.parent / "mac16-ple-lookahead"
+    attempt = study / "attempts/20261217T090114Z-9b3f4366"
+    receipt = json.loads((attempt / "receipt.json").read_text())
+    assert receipt["status"] == "complete"
+    raw = (attempt / "cases.json").read_bytes()
+    assert receipt["case_sha256"] == hashlib.sha256(raw).hexdigest()
+    data = json.loads(raw)
+    assert data["budget_gib"] == 12 and data["variant"] == "GGUF UD-IQ1_S"
+    rows = data["arms"]
+    assert [(row["arm"], row["seed"]) for row in rows] == [
+        ("prefill-512", 104),
+        ("lookahead", 104),
+        ("lookahead", 209),
+        ("prefill-512", 209),
+    ]
+    controls, candidates = [rows[0], rows[3]], rows[1:3]
+    for row in rows:
+        assert row["passed"] and row["isolated"] and row["batch"] == 512
+        assert 0 < row["memory"]["peak_bytes"] <= (12 << 30) - (512 << 20)
+        assert row["ple"]["reads"] > 0 and row["ple"]["ns"] > 0
+        calls = row["calls"]
+        assert len(calls) == 9
+        assert calls[4]["step"] == "lookup" and calls[4]["cached"] >= 10000
+        assert calls[7]["step"] == "other_key" and calls[7]["cached"] == 0
+        for call in calls:
+            assert call["reused_prefix_tokens"] == call["cached"]
+            assert (
+                call["new_prefill_tokens"]
+                == call["input_tokens"] - call["cached"]
+            )
+
+    for control, candidate in zip(controls, candidates, strict=True):
+        assert "prefetch" not in control and candidate["prefetch"]["read"] > 0
+        for a, b in zip(control["calls"], candidate["calls"], strict=True):
+            assert a["step"] == b["step"]
+            assert a["answer_sha256"] == b["answer_sha256"]
+            if a["step"] == "lookup":
+                assert a["input_sha256"] == b["input_sha256"]
+
+    for key in ("ns", "reads"):
+        assert sum(r["ple"][key] for r in candidates) <= 0.75 * sum(
+            r["ple"][key] for r in controls
+        )
+    baseline, paired = [
+        [row["calls"][1]["seconds"] for row in group]
+        for group in (controls, candidates)
+    ]
+    default_eligible = (
+        sum(paired) <= 0.95 * sum(baseline)
+        and all(a < b for a, b in zip(paired, baseline, strict=True))
+        and sum(r["job_seconds"] for r in candidates)
+        <= 1.1 * sum(r["job_seconds"] for r in controls)
+    )
+    assert not default_eligible
+    assert (
+        json.loads((study / "review.json").read_text())["decision"]
+        == "retain-observation"
+    )

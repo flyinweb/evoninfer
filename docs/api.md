@@ -67,6 +67,12 @@ Owner authentication authorizes `GET /evoninfer/keys`, `POST /evoninfer/keys` wi
 
 The owner can read `GET /evoninfer/usage/{days}` with `1`, `7`, or `30` UTC calendar days. Omitting the period selects seven days. The response includes live TCP connections, queued and generating requests, completed API requests, errors, input and output tokens, and the last request for each named key. `denied_requests` counts public API requests with invalid or missing credentials separately. These daily aggregates survive engine restarts and work when per-call tracing is off. Application keys receive HTTP 403 on this endpoint.
 
+For a completed GGUF request, the trace includes `native.reused_prefix_tokens` and
+`native.new_prefill_tokens` when the reader reports valid prompt and cache counts.
+Their sum is the input length. Zero means an observed miss. Missing counters mean
+the reader did not provide a usable measurement. These are conversation-state
+counts, independent of the SSD weight-row cache.
+
 Select **Request traces → Swimlanes** for overlapping calls on a shared wall clock. A request's detail uses its own monotonic clock. New native builds provide measured prefill and decode boundaries. Older records retain their aggregate fields. The guarded management endpoints expose `POST /evoninfer/unload` for a quiescent worker and `PUT /evoninfer/credential` for local API key rotation. The latter requires the active bearer key.
 
 Read `X-Request-ID` and `X-Evoninfer-Trace` from response headers. Recording defaults to off. Send `X-Evoninfer-Trace: on` or `off` to override the server setting for one request. An authorized failed data-plane request also records its final status when enabled. Management polling and unauthenticated traffic do not allocate trace rows. A record is visible after the handler finishes.

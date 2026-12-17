@@ -66,17 +66,74 @@ returned the count to zero on the same last ticket. All eight receipts
 matched. This checks the HTTP gateway and reader, excluding the desktop UI
 and the full Harness prompt. IQ2 throughput remains unmeasured here.
 
+## Work session check
+
+The full UI probe opens an isolated workspace and three new sessions. Each
+asks the local model to read a different file with a new random receipt.
+The probe checks the actual assistant answer, the tool name, exactly two
+model calls per session and the reader's restored token counts. It discards
+the workspace when finished. Use the development dependencies, the bundled
+Work harness and a local Chromium installation. Omit `--chromium` for
+Playwright's installed Chromium.
+
+```sh
+uv run --locked --extra bot python scripts/check_work_anchor.py \
+  .build/reader/libexec/llama/llama-server --tier 16 --work-ui \
+  --chromium "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+```
+
+On 17 December 2026 the development reader at `d7c2d5f` passed all six
+file checks on the reference 96 GiB M2 Max. These are functional checks with
+software limits. Neither profile was tested on a physically smaller Mac.
+
+| Weight and engine limit | Fresh session lookup tokens restored | File answer tokens restored | Verified files |
+| --- | --- | --- | ---: |
+| IQ1_S, 12 GiB | 0 / 2,053 / 2,053 | 2,335 / 2,336 / 2,336 | 3/3 |
+| IQ2_XXS, 24 GiB | 0 / 2,053 / 2,053 | 2,335 / 2,336 / 2,336 | 3/3 |
+
+The numbers differ from the gateway-only check because Work supplies its
+own tools and instructions. The first lookup in each fresh process starts
+cold. The two later sessions reuse instructions while asking for different
+files. The UI probe uses the stock profile with read-ahead off.
+
+## Cold prompt experiments
+
+The [batch crossover](experiments/mac16-cold-prefill/review.json) kept the
+IQ1_S prompt batch at 512. With 600 synthetic notes, the two first tool
+selections totaled 42.97 seconds at 512 and 44.05 at 1,024. Both second
+lookups restored 12,505 tokens in each arm. The larger batch won in only
+one of the two orders.
+
+The [read-ahead study](experiments/mac16-ple-lookahead/review.json) uses
+`EVONINFER_PLE_LOOKAHEAD=1` on the patched local reader. Leave it unset
+for the default. The server computes weight row hints from at most the next
+known prompt microbatch. It skips media and generated tokens. The queue
+holds at most 16,384 row IDs and reserves at most one eighth of the existing
+row budget for row data and destination pointers. This reduces the space
+available for cached rows. Scratch, allocator overhead and the model itself
+are still subject to the process guard.
+
+The foreground stage derives its own row IDs from live KV state. It never
+waits for a hint to become correct. It can load an outstanding row again.
+A read-ahead failure is retried on demand. A changed shard invalidates the
+store. The experiment counts synchronous reads separately from completed
+background reads. The latter counter is sampled at the last submission, so
+it can miss completions. Neither count measures physical SSD transactions.
+
+Across both complete orders, synchronous row reads fell from 83,562 to
+9,648 and staging time from 122.75 to 38.82 ms. At least 74,474 rows were
+read in the background. The two cold tool selections took 46.04 seconds
+with read-ahead versus 43.39 without it. Both were slower. The controls
+and candidates produced the same normalized outputs. These stage counters
+include other requests too, so they overstate how much cold latency can be
+removed by improving staging alone. Keep the current default off.
+
 ## Next decisions
 
-1. Measure real prompt changes between tool calls. Count system edits,
-   reordered tools and intervening title requests without recording text.
-   Moving volatile metadata must preserve authorization and tool semantics.
-2. Measure first-prompt latency separately. Compare prompt microbatches on
-   actual small Macs and keep cold and warm times separate.
-3. Profile SSD stalls under memory pressure. [Prior row counters](experiments/mac16-splash-rows/review.json)
-   recorded about 70 ms total inside staging over both short suites on the
-   reference Mac. Prefetch only known future prompt rows, cap in-flight
-   bytes and reject a policy that worsens end-to-end time or memory pressure.
-4. Compare fixed and adaptive row reservations against the same trace.
-   Use eviction, repeat misses, pressure and swap deltas together. Reject
-   a higher hit rate if job time, exact grading or system responsiveness worsens.
+1. Profile the cold prompt on a physical 16 GB Mac. Capture Metal time,
+   major faults, swap deltas and pressure along with the first tool call.
+2. Compare fixed and adaptive cache reservations with the same trace.
+   Look for repeat misses and evictions under pressure before growing the
+   store. Reject improved hit rates if the user waits longer.
+3. Check alternating tool catalogs and file reads across fresh sessions.
+   Keep credentials and distinct system instructions isolated.
