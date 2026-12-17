@@ -62,14 +62,51 @@ class PrefillTrial(paged_model.Reader):
 class ExpertTrial(PrefillTrial):
     """Test a bounded Metal expert bank backed by mapped host experts."""
 
+    capacity = 512
+
     def configure(self, argv):
         return super().configure(argv) + [
             "--cpu-moe",
             "--moe-cache-mib",
-            "512",
+            str(self.capacity),
             "--moe-cache-cpu-share",
             "0",
         ]
+
+
+class LargeBank(ExpertTrial):
+    """Test whether a wider dynamic bank can exploit code locality."""
+
+    capacity = 2048
+
+
+class SingleTokenTrial(PrefillTrial):
+    """Use identical token batching for the serial recurrence controls."""
+
+    def configure(self, argv):
+        flags = super().configure(argv)
+        for name in ("--batch-size", "--ubatch-size"):
+            flags[flags.index(name) + 1] = "1"
+        return flags
+
+
+class ShamTrial(SingleTokenTrial):
+    """Replay with zero correction to check state recovery."""
+
+    feedback = "sham"
+
+
+class SerialTrial(SingleTokenTrial):
+    """Feed layer 22 back into layer 12 at the same position."""
+
+    feedback = "serial"
+
+
+FEEDBACK = {
+    "single": SingleTokenTrial,
+    "sham": ShamTrial,
+    "serial": SerialTrial,
+}
 
 
 @contextlib.contextmanager
@@ -145,6 +182,8 @@ def static_oracle(trace, n_slots):
 PREFILL = {
     "expert-512": 512,
     "expert-timing": 512,
+    "expert-2048": 512,
+    **dict.fromkeys(FEEDBACK, 1),
     "prefill-512": 512,
     "prefill-1024": 1024,
     "lookahead": 512,
@@ -207,6 +246,15 @@ def row_stats(row):
             os.close(saved)
             log.seek(0)
             data = log.read()
+            replay = re.findall(
+                rb"evon-feedback output=(\d) changed=(\d)", data
+            )
+            if replay:
+                row["feedback"] = dict(
+                    positions=len(replay),
+                    outputs=sum(int(a) for a, _ in replay),
+                    changed=sum(int(b) for _, b in replay),
+                )
             samples = re.findall(
                 rb"evon-prefetch requested=(\d+) read=(\d+) dropped=(\d+)", data
             )
@@ -325,6 +373,23 @@ def trial(
         cap=32,
     )
     row["warmup_ok"] = warm.get("content", "").strip() == "42"
+    if arm in FEEDBACK:
+        answer = turn(
+            "state",
+            [
+                dict(
+                    role="user",
+                    content=f"x={seed}. Add 3, then subtract 1. Reply only with the final integer.",
+                )
+            ],
+            cap=16,
+        )
+        row["passed"] = (
+            row["warmup_ok"]
+            and answer["content"].strip() == str(seed + 2)
+            and row["calls"][-1]["finish"] == "stop"
+        )
+        return
     if code:
         run_code(turn, row, seed)
         return
@@ -470,6 +535,25 @@ def measure_report(turn, row, seed):
     row["passed"] &= row["report_ok"]
 
 
+def verify_feedback(row):
+    """Check that every consumed token committed exactly one replay."""
+    if row["arm"] == "single":
+        if "feedback" in row:
+            raise ValueError("Unexpected feedback on the control")
+        return
+    counts = row.get("feedback", {})
+    expected = sum(
+        c["input_tokens"] - c["cached"] + c["output_tokens"] - 1
+        for c in row["calls"]
+    )
+    if counts.get("positions") != expected or not counts.get("outputs"):
+        raise ValueError(
+            f"Missing recirculation passes, expected {expected} positions"
+        )
+    if bool(counts["changed"]) != (row["arm"] == "serial"):
+        raise ValueError("Unexpected replay logit change")
+
+
 def main():
     """Verify the shards and preserve every completed or failed arm."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -574,6 +658,10 @@ def main():
                             if arm in ("expert-512", "expert-timing")
                             else PrefillTrial
                         )
+                        if arm == "expert-2048":
+                            shape = LargeBank
+                        elif arm in FEEDBACK:
+                            shape = FEEDBACK[arm]
                         reader = shape(
                             **(
                                 dataclasses.asdict(reader)
@@ -625,6 +713,8 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
+                    if arm in FEEDBACK:
+                        verify_feedback(row)
                     if arm == "lookahead" and not row.get("prefetch", {}).get(
                         "read"
                     ):

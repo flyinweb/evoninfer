@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 from evoninfer import config, paged_model
 from evoninfer.engine.admission import FusedGate
@@ -120,6 +121,20 @@ class Worker:
         try:
             argv = worker_command(binary, model, self.socket, context)
             env = os.environ.copy()
+            # Only an explicit local study reader may change model semantics.
+            env.pop("EVON_QWEN_FEEDBACK", None)
+            feedback = getattr(reader, "feedback", None)
+            if feedback is not None:
+                if (
+                    feedback not in ("sham", "serial")
+                    or not reader.metal
+                    or reader.draft
+                    or not Path(binary).with_name("evon-feedback-v1").is_file()
+                ):
+                    raise ValueError(
+                        "Recirculation requires a patched single-slot Metal reader without a draft"
+                    )
+                env["EVON_QWEN_FEEDBACK"] = feedback
             if reader is not None:
                 argv = reader.configure(argv)
                 env["EVONINFER_PLE_MIB"] = str(reader.row_mib)

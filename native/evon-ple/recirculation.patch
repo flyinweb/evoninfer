@@ -1,0 +1,78 @@
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -16,6 +16,10 @@
+ // Private EvonInfer prompt read-ahead. Never used for generation.
+ LLAMA_API void evon_prefetch_prompt(const llama_model * model, const std::vector<llama_token> & tokens,
+                                     size_t first, size_t count);
++
++// Private, single-sequence Qwen research path. Disabled in the normal worker.
++LLAMA_API bool evon_recirculating();
++LLAMA_API int evon_recirculate(llama_context * ctx, llama_batch_ext * batch, llama_pos pos, bool output);
+ 
+ // llama architecture queries
+ //
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1,6 +1,7 @@
+ #include "models.h"
+ #include "evon_ple.h"
+ #include "llama-ext.h"
++#include "recirculation.h"
+ 
+ // A hint only. The graph still derives and validates all demanded rows from
+ // the live KV cells. No prompt, activation or speculative token is cached here.
+@@ -540,6 +541,10 @@
+             ggml_reshape_3d(ctx0, inpL, n_embd, 1, n_tokens),
+             n_embd, hc, n_tokens, 1);
+     cb(res_hc, "hc_init", -1);
++    EvonFeedback * feedback = nullptr;
++    if (evon_recirculating() && n_tokens == 1) {
++        feedback = static_cast<EvonFeedback *>(res->add_input(std::make_unique<EvonFeedback>()));
++    }
+     // make sure hc_init is in the same graph split as the first layer (-sm tensor)
+     ggml_build_forward_expand(gf, res_hc);
+ 
+@@ -598,6 +603,17 @@
+         res_hc = build_hc_combine(res_hc, cur, ffn_mix.inject, il);
+ 
+         res_hc = build_cvec(res_hc, il);
++        if (feedback && il == 12) {
++            feedback->destination = res_hc;
++            ggml_set_output(res_hc);
++            feedback->delta = ggml_new_tensor_3d(ctx0, GGML_TYPE_F32, n_embd, hc, 1);
++            ggml_set_input(feedback->delta);
++            res_hc = ggml_add(ctx0, res_hc, feedback->delta);
++        }
++        if (feedback && il == 22) {
++            feedback->source = res_hc;
++            ggml_set_output(res_hc);
++        }
+         cb(res_hc, "l_last", il);
+     }
+ 
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -3651,7 +3651,7 @@
+         int32_t off_next = 0;
+         int32_t n_batch = llama_n_batch(ctx_tgt);
+         for (int32_t off = 0; off < batch.size(); off = off_next) {
+-            const int32_t n_tokens = std::min(n_batch, batch.size() - off);
++            const int32_t n_tokens = evon_recirculating() ? 1 : std::min(n_batch, batch.size() - off);
+             try {
+                 scoped_timer t(t_decode, n_decode);
+                 // TODO @ngxson : maybe handle n_batch == 1 here instead of inside decode()
+@@ -4695,7 +4695,13 @@
+         // note: the sync is done here too, so that the wait is also covered by the yield
+         int ret = 0;
+         queue_tasks.yield_to_queue([&]() {
+-            ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, batch.view.get());
++            if (evon_recirculating()) {
++                const auto & token = batch.tokens[off];
++                ret = slots.size() != 1 || spec || token.id_slot != 0 || token.i_embd >= 0 || batch.view.size() != 1
++                        ? -1 : evon_recirculate(ctx_tgt, batch.view.get(), token.pos[0], has_output);
++            } else {
++                ret = llama_process(ctx_tgt, LLAMA_PROCESS_TYPE_DECODE, batch.view.get());
++            }
+             if (ret == 0 && has_output) {
+                 llama_synchronize(ctx_tgt);
+             }

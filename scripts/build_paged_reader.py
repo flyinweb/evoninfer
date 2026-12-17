@@ -33,6 +33,7 @@ def build_reader(work, temp):
         "bundled-backends.patch",
         "agent-anchor.patch",
         "prompt-lookahead.patch",
+        "recirculation.patch",
     ):
         subprocess.run(
             ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
@@ -90,6 +91,7 @@ def build_reader(work, temp):
     shutil.copy2(source / "LICENSE", binary / "LICENSE")
     shutil.copy2(OVERLAY / "splash/LICENSE", binary / "LICENSE-Splash")
     (binary / "evon-ple-v1").write_text(UPSTREAM + "\n")
+    (binary / "evon-feedback-v1").write_text(UPSTREAM + "\n")
     return binary
 
 
@@ -107,6 +109,7 @@ def install_gguf(stage, work, temp):
                 "LICENSE",
                 "LICENSE-Splash",
                 "evon-ple-v1",
+                "evon-feedback-v1",
                 "libllama-server-impl.dylib",
             } or (
                 path.suffix in (".dylib", ".so") and "-impl." not in path.name
