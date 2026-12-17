@@ -11,7 +11,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import httpx
-from measure_paged_agent import SYSTEM, TOOLS, sha
+from measure_paged_agent import SYSTEM, TOOLS, sha, ticket_system
+from prime_agent_prefix import prime
 
 from evoninfer import config, hardware, memory, model_files, paged_model
 from evoninfer.api import create_server
@@ -300,6 +301,25 @@ def main():
                 )
             print(
                 "Gateway and worker restart verified, unrelated workspace cold"
+            )
+            template = dict(
+                prompt_cache_key="static-owner-template",
+                messages=[ticket_system(80)],
+                tools=TOOLS,
+                reasoning_effort="off",
+            )
+            saved = prime(connection, template)
+            if saved["writes"] != 1 or not backend.unload_if_idle():
+                raise ValueError("Owner precomputation failed")
+            loaded = prime(connection, template)
+            if (
+                loaded["reads"] != 1
+                or loaded["failures"]
+                or loaded["reused_tokens"] < 512
+            ):
+                raise ValueError("Owner precomputation did not survive restart")
+            print(
+                f"Owner precomputation verified, restored {loaded['reused_tokens']} tokens"
             )
             return
         if args.work_ui:
