@@ -60,6 +60,39 @@ class PrefillTrial(paged_model.Reader):
         return flags
 
 
+def advise_first_shard(model):
+    """Advise only the front of the IQ1_S transformer shard during launch."""
+    import fcntl
+    import struct
+    import sys
+
+    from evoninfer.memory import pressure
+
+    sent = 0
+    if sys.platform != "darwin" or not Path(model).name.endswith(
+        "-00001-of-00002.gguf"
+    ):
+        return sent
+    # Darwin sys/fcntl.h defines F_RDADVISE as 44 and struct radvisory
+    # as an off_t followed by an int. No data is copied to Python.
+    step = 128 << 20
+    with contextlib.suppress(OSError), open(model, "rb") as source:
+        if os.fstat(source.fileno()).st_size != 9752076384:
+            return 0
+        while sent < 3072 << 20 and pressure() == 1:
+            fcntl.fcntl(source, 44, struct.pack("@qi4x", sent, step))
+            sent += step
+    return sent
+
+
+class LaunchWorker(gguf.Worker):
+    """Send advisory reads while the child loads its Metal libraries."""
+
+    def __init__(self, binary, model, *args, **kwargs):
+        super().__init__(binary, model, *args, **kwargs)
+        self.launch_advice = advise_first_shard(model)
+
+
 class AutoTrial(PrefillTrial):
     """Skip the advisor graph entirely when all mapped expert pages are warm."""
 
@@ -221,6 +254,7 @@ PREFILL = {
     "prefix-restart": 512,
     "prefix-only": 512,
     "prefix-tail": 512,
+    "prefix-lead": 512,
     "mapped-hot": 512,
     "mapped-auto": 512,
     "mapped-sample": 512,
@@ -308,6 +342,7 @@ def row_stats(row):
                 "prefix-restart",
                 "prefix-only",
                 "prefix-tail",
+                "prefix-lead",
             ):
                 row["metal_gate"] = b"evon-ple-gate metal=1" in data
             if row["arm"].startswith("stats-"):
@@ -421,6 +456,14 @@ def trial(
         finally:
             case["seconds"] = round(time.monotonic() - start, 5)
             backend.guard.sample()
+        if (
+            arm == "prefix-lead"
+            and label == "lookup"
+            and not (len(row["calls"]) - 1) % (3 * (tickets // 2))
+        ):
+            case["advised_bytes"] = backend.native.launch_advice
+            if not case["advised_bytes"]:
+                raise ValueError("No launch hints issued")
         msg = result["choices"][0]["message"]
         usage = result["usage"]
         text = "".join(t for f, t, _ in events if f == "content")
@@ -487,7 +530,7 @@ def trial(
             and all(g["receipt_ok"] and g["followup_ok"] for g in row["grades"])
         )
         return
-    if arm in ("prefix-restart", "prefix-only", "prefix-tail"):
+    if arm in ("prefix-restart", "prefix-only", "prefix-tail", "prefix-lead"):
         turn(
             "prime",
             [
@@ -762,6 +805,8 @@ def main():
     if args.boundary_probes and not args.fresh_maps:
         parser.error("Boundary probes require --fresh-maps")
     arms = args.arms.split(",")
+    if "prefix-lead" in arms and (not args.tickets or not args.boundary_probes):
+        parser.error("Launch hints require the cold restart study")
     if args.tickets and (
         not 2 <= args.tickets <= 100
         or args.tickets % 2
@@ -769,6 +814,7 @@ def main():
         not in (
             ["prefill-512", "prefix-only"],
             ["prefill-512", "prefix-tail"],
+            ["prefix-tail", "prefix-lead"],
             ["prefill-512", "prefix-only", "prefix-tail"],
         )
         or args.extended
@@ -902,7 +948,13 @@ def main():
                     row["microbatch"] = reader.microbatch
                 private = (
                     snapshots.enter_context(tempfile.TemporaryDirectory())
-                    if arm in ("prefix-restart", "prefix-only", "prefix-tail")
+                    if arm
+                    in (
+                        "prefix-restart",
+                        "prefix-only",
+                        "prefix-tail",
+                        "prefix-lead",
+                    )
                     else None
                 )
                 with patch.dict(
@@ -910,7 +962,7 @@ def main():
                     {
                         **({"EVONINFER_HOME": private} if private else {}),
                         "EVONINFER_GGUF_JOIN_TAIL": "1"
-                        if arm == "prefix-tail"
+                        if arm in ("prefix-tail", "prefix-lead")
                         else "0",
                         "EVONINFER_GGUF_PREFIX": "1" if private else "0",
                         "EVONINFER_GGUF_FUSED_GATE": "1"
@@ -953,6 +1005,9 @@ def main():
                     with (
                         patch.dict(os.environ, env),
                         row_stats(row),
+                        patch.object(gguf, "Worker", LaunchWorker)
+                        if arm == "prefix-lead"
+                        else contextlib.nullcontext(),
                         expert_stats(row, backend),
                         contextlib.nullcontext()
                         if reader
@@ -1074,7 +1129,14 @@ def main():
         return 1
     check_route_parity(record["arms"])
     prefill_study = any(
-        arm in ("ple-fused", "prefix-restart", "prefix-only", "prefix-tail")
+        arm
+        in (
+            "ple-fused",
+            "prefix-restart",
+            "prefix-only",
+            "prefix-tail",
+            "prefix-lead",
+        )
         for arm in arms
     )
     if args.fresh_maps or prefill_study:
