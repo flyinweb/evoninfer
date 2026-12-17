@@ -3,10 +3,12 @@
 import argparse
 import contextlib
 import json
+import os
 import secrets
 import tempfile
 import threading
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
 from measure_paged_agent import SYSTEM, TOOLS, sha
@@ -100,11 +102,115 @@ def check_workspace(connection, tickets):
             )
 
 
+def serve(stack, server):
+    """Close the HTTP listener after its request loop exits."""
+    stack.enter_context(server)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    stack.callback(thread.join)
+    stack.callback(server.shutdown)
+    return server
+
+
+def check_work_ui(backend, connection, home, chromium):
+    """Check three fresh Work sessions through the bundled harness and real tools."""
+    from playwright.sync_api import sync_playwright
+
+    from evoninfer.studio import StudioServer
+
+    url, key = connection.credentials()
+    work = home / "Receipts"
+    work.mkdir()
+    prompts = [
+        "Read task1.txt and reply with only the content of the file.",
+        "Open task2.txt with the read tool and return only the file content.",
+        "What is inside task3.txt? Use read and print only its contents.",
+    ]
+    observed = []
+    execute = backend.execute
+
+    def capture(plan):
+        result = execute(plan)
+        usage = result["usage"]
+        message = result["choices"][0]["message"]
+        observed.append(
+            (
+                usage["prompt_tokens_details"]["cached_tokens"],
+                [name for _, name, _ in calls(message)],
+                message.get("content") or "",
+            )
+        )
+        return result
+
+    with (
+        patch.dict(
+            os.environ,
+            {
+                "EVONINFER_HOME": str(home),
+                "NANOAGENT_HOME": str(home),
+                "EVONINFER_API_KEY": key,
+            },
+        ),
+        patch.object(backend, "execute", capture),
+        contextlib.ExitStack() as stack,
+        sync_playwright() as pw,
+    ):
+        studio = serve(stack, StudioServer(0, url))
+        browser = pw.chromium.launch(executable_path=chromium)
+        page = browser.new_page(locale="en-US", reduced_motion="reduce")
+        page.set_default_timeout(90_000)
+        page.goto(studio.launch_url())
+        page.get_by_label("Working folder", exact=True).fill(str(work))
+        page.get_by_role("button", name="Open workspace", exact=True).click()
+        agent = page.frame_locator("#bot-client").frame_locator("iframe")
+        agent.get_by_role("button", name="Continue", exact=True).click()
+        for i, prompt in enumerate(prompts, 1):
+            if i > 1:
+                agent.get_by_text("New Session", exact=True).first.click()
+                agent.locator(
+                    '[data-slot="conversation.hero.brand.mark"]'
+                ).first.wait_for()
+            receipt = "ev-" + secrets.token_hex(5)
+            (work / f"task{i}.txt").write_text(receipt)
+            editor = agent.locator("[contenteditable=true]").first
+            editor.fill(prompt)
+            editor.press("Enter")
+            agent.locator(
+                '[data-chat-turn="1"][data-chat-flow-kind="assistant-step"]'
+            ).get_by_text(receipt).last.wait_for()
+            agent.locator(
+                '[data-turn-tail="1"][data-actions-reveal]'
+            ).wait_for()
+            if len(observed) != 2 * i:
+                raise ValueError(
+                    "Expected one file tool call and one answer per session"
+                )
+            (lookup, tools, _), (answer, extra, text) = observed[-2:]
+            if tools != ["read"] or extra or receipt not in text:
+                raise ValueError("The answer did not verify a fresh read")
+            if (lookup != 0 if i == 1 else lookup < 1024) or not answer:
+                raise ValueError(f"Unexpected cache reuse in session {i}")
+            print(
+                f"Session {i} lookup={lookup} answer={answer} verified",
+                flush=True,
+            )
+        browser.close()
+
+
 def main():
     """Run an isolated smoke test without starting a persistent server."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reader", type=Path)
     parser.add_argument("--tier", type=int, choices=(16, 32), default=16)
+    parser.add_argument(
+        "--work-ui",
+        action="store_true",
+        help="Use the Work window, a temporary folder and three real file reads",
+    )
+    parser.add_argument(
+        "--chromium",
+        help="Optional path to an installed Chromium or Chrome executable",
+    )
     args = parser.parse_args()
     variant = paged_model.VARIANT if args.tier == 16 else paged_model.BALANCED
     model = paged_model.files(model_files.locations(variant)[0])[0]
@@ -134,16 +240,20 @@ def main():
         backend.guard = memory.MemoryGuard(backend, limit)
         stack.callback(close_backend, backend)
         key = secrets.token_urlsafe(32)
-        server = stack.enter_context(
-            create_server(0, backend, key, Store(Path(temp) / "test.db"))
+        backend.profile = {
+            "disk_backed": True,
+            "context": 16384,
+            "max_tokens": 4096,
+        }
+        server = serve(
+            stack, create_server(0, backend, key, Store(Path(temp) / "test.db"))
         )
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        stack.callback(thread.join)
-        stack.callback(server.shutdown)
         connection = Connection(
             f"http://127.0.0.1:{server.server_port}/v1", key
         )
+        if args.work_ui:
+            check_work_ui(backend, connection, Path(temp), args.chromium)
+            return
         check_workspace(connection, ["Q-871", "Q-872", "Q-873"])
         check_workspace(connection, ["Q-873"])
 

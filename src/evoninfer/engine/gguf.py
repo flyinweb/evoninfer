@@ -123,7 +123,12 @@ class Worker:
             if reader is not None:
                 argv = reader.configure(argv)
                 env["EVONINFER_PLE_MIB"] = str(reader.row_mib)
-                env.pop("EVONINFER_PLE_TRACE", None)
+                # A study can request aggregate row counters. Never inherit
+                # tracing from a desktop user's shell.
+                if getattr(reader, "trace_rows", False):
+                    env["EVONINFER_PLE_TRACE"] = "1"
+                else:
+                    env.pop("EVONINFER_PLE_TRACE", None)
             self.process = subprocess.Popen(
                 argv,
                 env=env,
@@ -397,6 +402,15 @@ def collect(response, emit):
         if data == b"[DONE]":
             if finished is None or identifier is None:
                 break
+            prompt = usage.get("prompt_tokens")
+            details = usage.get("prompt_tokens_details")
+            if type(prompt) is int and isinstance(details, dict):
+                cached = details.get("cached_tokens")
+                if type(cached) is int and 0 <= cached <= prompt:
+                    metrics.update(
+                        reused_prefix_tokens=cached,
+                        new_prefill_tokens=prompt - cached,
+                    )
             if calls:
                 message["tool_calls"] = [calls[k] for k in sorted(calls)]
             return dict(

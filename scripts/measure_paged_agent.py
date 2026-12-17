@@ -48,6 +48,8 @@ DRAFT_SHA = "f06ee2892f8fb7c7124eb8487c1c36a7739dce41fb295cc6e29f3fe4941b7d5b"
 class PrefillTrial(paged_model.Reader):
     """Keep the explicit study sizes independent of future product defaults."""
 
+    trace_rows = True
+
     def configure(self, argv):
         flags = super().configure(argv)
         flags[flags.index("--batch-size") + 1] = str(self.microbatch)
@@ -484,7 +486,7 @@ def main():
                         "read"
                     ):
                         raise ValueError("No completed read-ahead observed")
-                    if use_rows and not row["ple"]["hits"]:
+                    if (use_rows or arm in PREFILL) and not row["ple"]["hits"]:
                         raise ValueError("Missing native row cache hits")
                 except Exception as exc:
                     row["passed"] = False
