@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "All six jobs passed. The two first requests processed 27703 and 27761 tokens with zero reuse. Combined first prefill at 512, 1024 and 2048 tokens was 101.191, 99.103 and 92.693 seconds. Total API wall time was 106.080, 103.208 and 96.957 seconds for 169 completion tokens. Peak engine samples were 10.414, 10.439 and 10.500 GiB.",
+  "limits": "One ascending order on the physical 96 GiB M2 Max. A 12 GiB engine limit cannot constrain macOS file cache to a physical 16 GiB device. Two cold workloads, no claim about generic model quality.",
+  "lesson": "The larger of the two candidate batches cleared the five percent criterion on this order. It has yet to clear a second comparison. Initial prefill dominates both tasks.",
+  "next": "Repeat 2048 before 512 in fresh processes, explore larger batches only under the same pressure and memory checks and keep each grade separate.",
+  "attempts": {
+    "20261217T161234Z-6a492fcc": "8302253838510648e65bca5505ac3c324b0a6201c5b39d6a7960e60d6105cd33"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-cold-batch/attempts/20261217T161234Z-6a492fcc/cases.json": "0301c69384b32439d66a2c61e94b00d7016f80d5f85df14d9eb5e260735e14e0"
+  },
+  "claims": []
+}
