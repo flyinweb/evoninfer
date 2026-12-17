@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All eight AST grades and normalized completions matched. Direct Metal took 3.714 and 3.838 s per four edits versus 11.509 and 11.536 s with a host-backed 512 MiB bank, both without route recording. Worst sampled charge rose from 9.975 to 10.694 GiB. All six followups reused 1479 tokens in both arms.",
+  "limits": "A small synthetic getter workload on a 96 GiB M2 Max with a 12 GiB guard cannot predict a 16 GiB Mac or a real repository. Separate traced runs include the greeting. The replay estimates 92.37 and 93.59 MiB uploaded per lookup token, not physical SSD reads.",
+  "lesson": "Keep direct Metal. Even a repeated module with nearly identical edits did not amortize host placement, dispatch and copying. This does not isolate individual costs or rule out better cache policies.",
+  "next": "Measure an optimistic static hot set on the same edits and compare its capacity with the observed active set.",
+  "attempts": {
+    "20261217T101014Z-449a9e6f": "2be3c3c74684f0dec960498b0e5ddc034c7104557ce80cbef40a5d5efb036f09"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-code-bank/attempts/20261217T101014Z-449a9e6f/cases.json": "f0d6c3a2b13be6a33637961b9d61b802b6028cf23acfdb6fa479d79607b40468"
+  },
+  "claims": []
+}

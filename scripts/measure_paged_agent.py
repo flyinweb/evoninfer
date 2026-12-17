@@ -11,6 +11,7 @@ import re
 import runpy
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
@@ -101,6 +102,7 @@ def expert_stats(row, backend):
         if not trace[3]:
             raise ValueError("No Metal expert lookups")
         row["expert_cache"] = {
+            "static_oracle": static_oracle(trace, replay["n_slots_of"]),
             "records": len(trace[3]),
             "layers": len({record[0] for record in trace[3]}),
             "lookup_tokens": replay["trace_tokens"](trace),
@@ -112,6 +114,32 @@ def expert_stats(row, backend):
                 for mib in (256, 512, 1024, 2048)
             },
         }
+
+
+def static_oracle(trace, n_slots):
+    """Bound static pinning using future knowledge, not an online hit rate."""
+    _, top_k, groups, records = trace
+    counts = Counter(
+        (layer, expert) for layer, _, ids in records for expert in ids
+    )
+    capacity = {}
+    for mib in (512, 1024, 2048):
+        slots = covered = 0
+        for group in groups:
+            size = n_slots(group, mib, 0, top_k)
+            layers = set(group.layers)
+            ranked = sorted(
+                (v for (layer, _), v in counts.items() if layer in layers),
+                reverse=True,
+            )
+            slots += size
+            covered += sum(ranked[:size])
+        capacity[str(mib)] = dict(slots=slots, covered=covered)
+    return dict(
+        unique_layer_experts=len(counts),
+        selections=sum(counts.values()),
+        capacity=capacity,
+    )
 
 
 PREFILL = {

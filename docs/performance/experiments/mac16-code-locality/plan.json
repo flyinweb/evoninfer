@@ -1,0 +1,50 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-code-locality-v1",
+  "baseline": "Same synthetic Python module and expert-512 trace arm as mac16-code-bank.",
+  "change": "Count distinct layer/expert pairs and the fraction of selections covered by an omniscient fixed set using the pinned allocator at each capacity.",
+  "hypothesis": "If code almost always uses a narrow set of specialists, the most frequent experts should fit in a small static bank.",
+  "metric": "Selection counts, distinct experts by layer, available slots and hindsight top-frequency coverage. No timing comparison.",
+  "controls": "M2 Max 96 GiB, 12 GiB guard, two fresh readers, same eight graded edits and greetings, no other inference. Include every recorded small-batch lookup, not large prefill.",
+  "decision_rule": "Require all grades and at least 90 percent static coverage at 512 MiB on both traces before testing static pinning. No speed inference from frequency.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py",
+    "anchor": "native/evon-ple/agent-anchor.patch",
+    "lookahead": "native/evon-ple/prompt-lookahead.patch",
+    "header": "native/evon-ple/evon_ple.h",
+    "replay": ".build/iq1-lab/llama-b13104/scripts/moe-cache-tune.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "expert-512",
+    "--code"
+  ],
+  "retain_inputs": [
+    "reader",
+    "server",
+    "cpu",
+    "metal",
+    "runtime"
+  ]
+}
