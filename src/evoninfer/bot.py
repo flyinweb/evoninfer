@@ -389,10 +389,15 @@ class Bot:
                 )
             model = models[0]["id"]
             profile = {}
+            persist = False
             with contextlib.suppress(ConnectionError, OSError, ValueError):
-                profile = self.connection.request(
+                diagnostics = self.connection.request(
                     "/nano/diagnostics", timeout=3
-                ).get("engine_profile", {})
+                )
+                profile = diagnostics.get("engine_profile", {})
+                persist = (
+                    diagnostics.get("agent_prefix", {}).get("enabled") is True
+                )
             context = int(
                 models[0].get("context_length")
                 or profile.get("context")
@@ -400,7 +405,11 @@ class Bot:
             )
             maximum = min(context - 1, int(profile.get("max_tokens") or 4096))
             gateway = BotGateway(
-                self.connection, model, maximum, context=context
+                self.connection,
+                model,
+                maximum,
+                context=context,
+                prefix_workspace=work if persist else None,
             )
             self.gateway = gateway
             gateway.recording = self.store.setting("bot_record_activity", True)

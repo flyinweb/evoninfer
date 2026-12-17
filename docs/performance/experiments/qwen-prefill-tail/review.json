@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All 72 three-turn tickets passed with matching normalized signatures, isolated second keys and at most 9.98 GiB sampled charge. For 1502 output tokens per arm, ordinary 512 took 56.07463 s (26.79 tok/s), persistence 49.21361 s (30.52), and persistence with joined tails 48.17354 s (31.18). Joined seeds reached 31.395 and 30.964 tok/s with 2213 tokens restored per restart. Pooled native prompt times were 25.31972, 19.35060 and 18.27902 s in that order.",
+  "limits": "Development 96 GiB M2 Max with 12 GiB process guard, uncontrolled OS cache, repeated static system prefix and synthetic CI tools. This does not qualify physical 16 GB, the signed client or general quality parity.",
+  "lesson": "Joining four tail tokens avoids small extra GPU work in the tested agent path. The marginal gain over persistence is modest and both changes remain opt-in.",
+  "next": "Repeat from zero resident file pages on private APFS clones and measure the first lookup penalty. Require a physical 16 GB study before promotion.",
+  "attempts": {
+    "20261217T115246Z-dabca4a4": "a484470394c8ad398873916b9907f06fbd1ce8d1579246010c3fa297bb93dc52"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-tail/attempts/20261217T115246Z-dabca4a4/cases.json": "2c7e72bebac5312cab157fa747cb3fcbc3ce14103f5b61e074aa436e2136fdc2"
+  },
+  "claims": []
+}

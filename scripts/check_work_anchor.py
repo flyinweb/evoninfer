@@ -24,9 +24,11 @@ from evoninfer.instance import model_lease
 from evoninfer.store import Store
 
 
-def check_workspace(connection, tickets):
+def check_workspace(connection, tickets, *, workspace=None, restored=False):
     """Use fresh private receipts and no client-supplied cache key."""
-    gateway = BotGateway(connection, config.MODEL, context=16384)
+    gateway = BotGateway(
+        connection, config.MODEL, context=16384, prefix_workspace=workspace
+    )
     gateway.start()
     with (
         contextlib.closing(gateway),
@@ -78,7 +80,7 @@ def check_workspace(connection, tickets):
                 {"ticket": ticket},
             ):
                 raise ValueError("Unexpected tool or arguments")
-            if (index == 0 and cached != 0) or (index and cached < 2000):
+            if cached < 2000 if index or restored else cached != 0:
                 raise ValueError(
                     f"Unexpected reuse on ticket {ticket}: {cached}"
                 )
@@ -211,7 +213,14 @@ def main():
         "--chromium",
         help="Optional path to an installed Chromium or Chrome executable",
     )
+    parser.add_argument(
+        "--restart-prefix",
+        action="store_true",
+        help="Restart both the gateway and the reader between graded tickets",
+    )
     args = parser.parse_args()
+    if args.restart_prefix and (args.tier != 16 or args.work_ui):
+        parser.error("Use --restart-prefix with the 16 GB gateway test only")
     variant = paged_model.VARIANT if args.tier == 16 else paged_model.BALANCED
     model = paged_model.files(model_files.locations(variant)[0])[0]
     limit = (args.tier * 3 // 4) << 30
@@ -230,10 +239,22 @@ def main():
         tempfile.TemporaryDirectory() as temp,
         contextlib.ExitStack() as stack,
     ):
+        if args.restart_prefix:
+            stack.enter_context(
+                patch.dict(
+                    os.environ, EVONINFER_HOME=temp, EVONINFER_GGUF_PREFIX="1"
+                )
+            )
         backend = gguf.GgufBackend(
             args.reader,
             model,
-            dict(context=16384, slots=1, max_tokens=4096, effort="off"),
+            dict(
+                context=16384,
+                slots=1,
+                max_tokens=4096,
+                effort="off",
+                disk_mib=512 if args.restart_prefix else 0,
+            ),
             limit,
             reader=reader,
         )
@@ -251,6 +272,36 @@ def main():
         connection = Connection(
             f"http://127.0.0.1:{server.server_port}/v1", key
         )
+        if args.restart_prefix:
+            workspace = Path(temp) / "project"
+            workspace.mkdir()
+            check_workspace(connection, ["Q-871"], workspace=workspace)
+            if (
+                backend.prefix_stats["writes"] != 1
+                or not backend.unload_if_idle()
+            ):
+                raise ValueError(
+                    "Missing agent snapshot or worker still running"
+                )
+            check_workspace(
+                connection, ["Q-872"], workspace=workspace, restored=True
+            )
+            if backend.prefix_stats["reads"] != 1 or backend.worker_starts != 2:
+                raise ValueError("Restart did not consume the private snapshot")
+            other = Path(temp) / "other"
+            other.mkdir()
+            check_workspace(connection, ["Q-873"], workspace=other)
+            if (
+                backend.prefix_stats["reads"] != 1
+                or backend.prefix_stats["failures"]
+            ):
+                raise ValueError(
+                    "Unexpected cross-workspace restore or storage failure"
+                )
+            print(
+                "Gateway and worker restart verified, unrelated workspace cold"
+            )
+            return
         if args.work_ui:
             check_work_ui(backend, connection, Path(temp), args.chromium)
             return

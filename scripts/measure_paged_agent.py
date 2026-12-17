@@ -761,6 +761,7 @@ def main():
         or arms
         not in (
             ["prefill-512", "prefix-only"],
+            ["prefill-512", "prefix-tail"],
             ["prefill-512", "prefix-only", "prefix-tail"],
         )
         or args.extended
