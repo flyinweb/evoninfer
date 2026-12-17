@@ -189,8 +189,16 @@ def _build_backend(args, profile):
     guard = MemoryGuard(backend, total, profile["idle_seconds"])
     guard.weight_bytes = weight_bytes
     backend.guard = guard
+    backend.adaptive_draft = (
+        not args.no_draft
+        and args.agent_profile == "default"
+        and not args.qwen4_m2max_bundle
+        and getattr(args, "automatic_draft_policy", False)
+    )
     backend.profile = dict(
         profile,
+        adaptive_draft=backend.adaptive_draft,
+        draft_missing=getattr(args, "draft_missing", False),
         engine_limit_bytes=total,
         dflash=not args.no_draft,
         agent_profile=args.agent_profile,
@@ -264,8 +272,16 @@ def _select_local_profile(args, store):
     args.no_draft = args.no_draft or not match["draft"]
     target = model_files.verified_local_snapshot(store, variant, library)
     if not args.no_draft:
-        draft = model_files.verified_local_snapshot(store, "DFlash2", library)
-        os.environ["NANO_DRAFT_DIR"] = str(draft)
+        try:
+            draft = model_files.verified_local_snapshot(
+                store, "DFlash2", library
+            )
+        except model_files.MissingSnapshot:
+            # Upgrading an offline target-only install must not require a transfer.
+            args.no_draft = True
+            args.draft_missing = True
+        else:
+            os.environ["NANO_DRAFT_DIR"] = str(draft)
     os.environ["NANO_TARGET_DIR"] = str(target)
     args.verified_snapshots = (
         [variant] if args.no_draft else [variant, "DFlash2"]
@@ -282,6 +298,7 @@ def _inference(args):
     _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
     _select_local_profile(args, store)
+    args.automatic_draft_policy = True
     if not args.gguf and (
         args.gguf_variant
         or args.gguf_cpu

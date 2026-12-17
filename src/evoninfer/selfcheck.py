@@ -218,6 +218,14 @@ def record(store, plan, *, facts=None, job=None, phase=None):
                 "The private cache could not open. Inference uses memory only. Check storage and folder permissions.",
             )
         )
+    if active.get("draft_missing"):
+        checks.append(
+            _check(
+                "DFlash2",
+                "warning",
+                "The draft is not installed. Using Q4 alone. Open Model setup to prepare DFlash2.",
+            )
+        )
     if active.get("recirculation"):
         checks.append(
             _check(
@@ -328,6 +336,7 @@ def record(store, plan, *, facts=None, job=None, phase=None):
                 "context",
                 "slots",
                 "dflash",
+                "adaptive_draft",
                 "prefix_first_tokens",
                 "prompt_microbatch",
                 "ple_cache_mib",

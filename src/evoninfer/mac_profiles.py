@@ -43,10 +43,12 @@ def default_context(physical, budget):
     """Size one Work conversation under the active memory limits."""
     for item in catalog()["profiles"]:
         if physical >= item["ram"] * GIB and budget >= item["budget"] * GIB:
-            if item["id"] == "q4" and (
-                physical < 64 * GIB or budget < 48 * GIB
+            limits = item.get("context_requirements")
+            if limits and (
+                physical < limits["ram"] * GIB
+                or budget < limits["budget"] * GIB
             ):
-                return config.CONTEXT
+                return limits["fallback"]
             return item["context"]
     return config.CONTEXT
 

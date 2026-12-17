@@ -64,7 +64,7 @@ def wizard(monkeypatch, tmp_path):
     [
         (16, paged_model.VARIANT, 16384, False),
         (32, paged_model.BALANCED, 16384, False),
-        (64, "MLX Q4", 32768, False),
+        (64, "MLX Q4", 32768, True),
         (96, "MLX Q4", 65536, True),
     ],
 )
@@ -102,7 +102,7 @@ def test_offline_tool_scores_are_bound_to_the_reader_target_and_draft(wizard):
     for size, passed, delta in (
         (16, 22, 4),
         (32, 19, -8),
-        (64, 21, 0),
+        (64, 22, 4),
         (96, 22, 4),
     ):
         score = wizard(size)[1]["tool_reference"]
@@ -116,6 +116,11 @@ def test_offline_tool_scores_are_bound_to_the_reader_target_and_draft(wizard):
             score["passed"] - score["q4"]
             == score["recoveries"] - score["regressions"]
         )
+    target = wizard(64, draft=False)[1]
+    assert target["tool_reference"]["passed"] == 21
+    assert (
+        len(target["snapshots"]) == 1 and target["choice"]["context"] == 32768
+    )
     assert wizard(32, draft=True)[1]["tool_reference"] is None
     assert wizard(16, kernel="cpu")[1]["tool_reference"] is None
     assert wizard(16, sparse=False)[1]["tool_reference"] is None
@@ -445,10 +450,45 @@ def test_bare_serve_resolves_the_reviewed_offline_profile(
     monkeypatch.setattr(cli, "_inference", launch)
     cli.main(["serve"])
     expected = facts["hardware_profile"]
-    assert paths == [expected["variant"]] + (["DFlash2"] if size == 96 else [])
+    assert paths == [expected["variant"]] + (["DFlash2"] if size >= 64 else [])
     assert selected["context"] == plan["choice"]["context"]
     assert selected["slots"] == 1 and not selected["gguf_recirculation"]
     if size < 64:
         assert selected["gguf_variant"] == expected["variant"]
     else:
-        assert selected["no_draft"] == (size == 64)
+        assert not selected["no_draft"]
+
+
+@pytest.mark.parametrize("mode", ["missing", "corrupt", "disabled"])
+def test_64_gib_offline_draft_policy(mode, wizard, monkeypatch, capsys):
+    from evoninfer import cli
+
+    wizard(64)
+    for key in ("NANO_TARGET_DIR", "NANO_DRAFT_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    paths = []
+
+    def snapshot(store, name, library):
+        paths.append(name)
+        if name == "DFlash2":
+            if mode == "missing":
+                raise model_files.MissingSnapshot("missing")
+            raise ValueError("bad digest")
+        return Path("/offline") / name
+
+    def launch(args):
+        cli._select_local_profile(args, Store())
+        assert args.no_draft and args.context == 32768
+        assert args.verified_snapshots == ["MLX Q4"]
+        assert getattr(args, "draft_missing", False) == (mode == "missing")
+
+    monkeypatch.setattr(model_files, "verified_local_snapshot", snapshot)
+    monkeypatch.setattr(cli, "_inference", launch)
+    if mode == "corrupt":
+        assert cli.main(["serve"]) == 2
+        assert "bad digest" in capsys.readouterr().err
+    else:
+        cli.main(["serve", "--no-draft"] if mode == "disabled" else ["serve"])
+    assert paths == (
+        ["MLX Q4"] if mode == "disabled" else ["MLX Q4", "DFlash2"]
+    )

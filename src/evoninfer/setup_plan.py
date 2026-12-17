@@ -49,6 +49,11 @@ def _recommend(variants, host, budget, native, paged, sparse, metal_limit):
             "q4": "Use affine Q4 directly on Metal. Target-only decoding leaves more room for your apps.",
             "q4-draft": "Use affine Q4 with its matched DFlash2 draft and prefix cache for repeated turns.",
         }[plan["id"]]
+        if plan["id"] == "q4-draft" and plan["context"] == 32768:
+            reason = (
+                "Q4 and DFlash2 fit the 48 GiB planning budget. Start with 32,768 tokens. "
+                "The 65,536-token default needs 96 GiB of memory and a 72 GiB engine budget."
+            )
     elif (host.get("ram_bytes") or 0) >= 64 * precision.GIB and (
         native or paged
     ):

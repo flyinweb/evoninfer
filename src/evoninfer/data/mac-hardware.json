@@ -202,11 +202,12 @@
   "profiles": [
     {
       "id": "q4-draft",
-      "ram": 96,
-      "budget": 72,
+      "ram": 64,
+      "budget": 48,
       "variant": "MLX Q4",
       "draft": true,
-      "context": 65536
+      "context": 65536,
+      "context_requirements": {"ram": 96, "budget": 72, "fallback": 32768}
     },
     {
       "id": "q4",
@@ -214,7 +215,8 @@
       "budget": 36,
       "variant": "MLX Q4",
       "draft": false,
-      "context": 32768
+      "context": 32768,
+      "context_requirements": {"ram": 64, "budget": 48, "fallback": 16384}
     },
     {
       "id": "iq2",

@@ -16,7 +16,7 @@ download is a separate step. With the selected weights installed,
 | --- | ---: | --- | ---: | --- |
 | 16 GiB | 12 GiB | IQ1_S, Metal, 64 MiB Splash PLE, 512-token prompt batches, compact prefill | 16,384 | Leave 4 GiB for the system and reuse stable agent instructions. |
 | 32 GiB | 24 GiB | IQ2_XXS, Metal, 64 MiB Splash PLE, 256-token prompt batches | 16,384 | Use higher precision with disk-backed n-gram rows. |
-| 64 GiB | 48 GiB | MLX Q4, Metal, target only | 32,768 | Reserve working space for longer conversations. |
+| 64 GiB | 48 GiB | MLX Q4, Metal and DFlash2 | 32,768 | Use the draft with a smaller context and keep 16 GiB outside the engine. |
 | 96 GiB | 72 GiB | MLX Q4, Metal and DFlash2 | 65,536 | Include the matched draft when both memory caps allow it. |
 
 These are initial choices for compatible readers and GPUs. Lower precision
@@ -53,6 +53,31 @@ The equivalent launch flags are `--gguf-prefill auto`, `--gguf-prefill compact`,
 model path or setup recipe takes precedence over bare-command discovery.
 Explicit unsupported combinations fail with a reason. Changing the
 kernel does not grant an API client control over the worker.
+
+## When the draft runs
+
+On fresh installs the 64 GiB tier selects Q4 with DFlash2 at a 48 GiB
+effective limit. A smaller engine or Metal budget falls back to Q4 alone
+when it still fits. Choose **Use recommendation** to update an existing setup.
+Bare `serve` can use an offline Q4 install without a complete local draft.
+The report flags the missing draft. A failed digest check still blocks startup.
+Use `--no-draft` to opt out deliberately.
+
+The standard native server adapts speculation separately for tool and chat
+requests in each resident conversation. Two eligible responses with at least
+32 proposals each, less than 25% accepted and verification GPU time at least
+half of decode time trigger two single-token requests before another probe.
+These thresholds are heuristics. Requests with explicit verification limits,
+lookup or hint settings retain their own policy. Warning-level memory pressure
+also selects single-token steps. Critical pressure still blocks requests.
+Single-token steps keep the draft loaded and avoid proposals. They do not
+reclaim its weights. The throughput profile and compiled archives retain
+their own policies.
+
+The startup report shows whether adaptive control is enabled. The request
+metric `draft_policy` distinguishes `adaptive`, `memory-pressure`,
+`low-acceptance` and `explicit-or-tool`. Inspect the proposal counters to
+see how many tokens were actually proposed and accepted.
 
 ## How to read the result
 

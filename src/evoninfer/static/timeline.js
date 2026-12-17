@@ -134,6 +134,8 @@ export function recentPaths(items) {
               ${duration(t.total_ms)}</span
             >
             ${t.output_tokens != null ? html`<span>${number(t.output_tokens)} output tokens</span>` : ''}
+            ${t.draft_policy === 'low-acceptance' ? html`<span>Draft paused · Low acceptance</span>` : ''}
+            ${t.draft_policy === 'memory-pressure' ? html`<span>Draft paused · Memory pressure</span>` : ''}
             ${t.native?.speculative_proposed > 0 ? html`<span>${number(t.native.speculative_accepted)} / ${number(t.native.speculative_proposed)} proposals accepted</span>` : ''}
           </span>
           ${tokenPath(t)}

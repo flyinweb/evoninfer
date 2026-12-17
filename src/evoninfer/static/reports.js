@@ -56,6 +56,7 @@ function profile(r) {
     ['Context tokens', number(p.context)],
     ['Conversation slots', number(p.slots)],
     ['DFlash2', toggle(p.dflash ?? p.draft)],
+    ['Adaptive draft control', toggle(p.adaptive_draft)],
     ['First checkpoint', number(p.prefix_first_tokens)],
     ['Prompt microbatch', number(p.prompt_microbatch ?? p.prompt_batch)],
     ['Max output tokens', number(p.max_tokens)],

@@ -154,6 +154,7 @@ def test_bad_mirror_never_publishes(library, monkeypatch, kind):
         (24, "GGUF UD-IQ1_S"),
         (32, "MLX Q3 text"),
         (48, "MLX Q4"),
+        (64, "MLX Q4"),
         (96, "MLX Q4"),
     ],
 )
@@ -179,7 +180,7 @@ def test_host_recommendation_and_custom_bounds(
     )
     facts = setup_plan.overview(Store())
     assert facts["recommended"] == selected
-    assert facts["draft_recommended"] == (ram == 96)
+    assert facts["draft_recommended"] == (ram >= 64)
     conn = Connection("http://127.0.0.1:13000/v1", "x" * 16)
     with pytest.raises(ValueError, match="physical memory"):
         setup_plan.review(Store(), conn, dict(total_mib=ram * 1024 + 1), facts)

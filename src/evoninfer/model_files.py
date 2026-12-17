@@ -270,6 +270,10 @@ def verify_file(path, file, check):
     return before
 
 
+class MissingSnapshot(ValueError):
+    """The requested local snapshot is absent or incomplete."""
+
+
 def verified_local_snapshot(store, variant, library=None):
     """Resolve installed weights offline. Never start a transfer from serve."""
     receipts = store.setting("setup_file_receipts", {})
@@ -279,7 +283,7 @@ def verified_local_snapshot(store, variant, library=None):
         item["source"] and Path(item["source"]) == folder / item["path"]
         for item in pack["files"]
     ):
-        raise ValueError(
+        raise MissingSnapshot(
             f"Prepare {variant} in Server > Model setup. No complete local snapshot was found."
         )
     for item in pack["files"]:
