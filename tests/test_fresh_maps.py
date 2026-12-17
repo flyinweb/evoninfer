@@ -1,5 +1,6 @@
 """Regression checks for the private model mapping experiment."""
 
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -56,3 +57,37 @@ def test_route_mismatch_rejects_a_correct_looking_run(field):
         rows[0]["calls"][0][field] = "different"
     with pytest.raises(ValueError, match="mismatch"):
         study["check_route_parity"](rows)
+
+
+def test_fixture_replay_fixes_only_the_correlation_id():
+    study = runpy.run_path(str(ROOT / "scripts/measure_paged_agent.py"))
+
+    def replay(issued_id, ticket="Q-104"):
+        original = dict(
+            id=issued_id,
+            function=dict(
+                name="read_ci_run", arguments=json.dumps(dict(ticket=ticket))
+            ),
+        )
+
+        def turn(step, messages, tools):
+            if step == "lookup":
+                return dict(role="assistant", tool_calls=[original])
+            if step == "receipt":
+                assert (
+                    messages[-1]["tool_call_id"]
+                    == messages[-2]["tool_calls"][0]["id"]
+                )
+                return dict(role="assistant", content=messages[-1]["content"])
+            return dict(content=json.loads(messages[-2]["content"])["receipt"])
+
+        verdict = {}
+        history, _ = study["run_ticket"](turn, verdict, 104, 0, "passed")
+        assert all(verdict.values()) and original["id"] == issued_id
+        return history
+
+    assert replay("abc") == replay("xyz")
+    with pytest.raises(ValueError, match="Missing tool"):
+        replay("")
+    with pytest.raises(ValueError, match="Wrong tool"):
+        replay("abc", "Q-999")

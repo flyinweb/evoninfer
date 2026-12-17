@@ -249,7 +249,9 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
       !policy->count || policy->count > 1024 || model.layers.size() < kLayers)
     return {};
   const auto mappings = model.get_mappings();
-  const bool automatic = std::getenv("EVON_EXPERT_AUTO") != nullptr;
+  const char* admission = std::getenv("EVON_EXPERT_AUTO");
+  const bool automatic = admission != nullptr;
+  const bool sample = automatic && !std::strcmp(admission, "sample");
   bool warm = automatic;
   size_t inspected = 0;
   const auto started = Clock::now();
@@ -274,7 +276,8 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
               ggml_nbytes(tensor), policy->page);
           if (full.size) break;
         }
-        const auto state = evon::InspectPages(full, policy->page);
+        const auto state = sample ? evon::SamplePages(full, policy->page)
+                                  : evon::InspectPages(full, policy->page);
         if (state == evon::PageResult::kError) return {};
         warm = state == evon::PageResult::kResident;
         ++inspected;
@@ -300,10 +303,10 @@ std::shared_ptr<EvonExperts> EvonOpenExperts(const llama_model& model) {
   if (automatic && policy->trace) {
     const auto us = std::chrono::duration_cast<std::chrono::microseconds>(
         Clock::now() - started).count();
-    std::fprintf(stderr, "evon-admission warm=%d tensors=%zu us=%lld\n",
-                 int(warm), inspected, static_cast<long long>(us));
+    std::fprintf(stderr, "evon-admission warm=%d tensors=%zu us=%lld sample=%d\n",
+                 int(warm), inspected, static_cast<long long>(us), int(sample));
   }
-  // A fully resident model needs no thread or graph side outputs.
+  // A warm estimate can skip advice. Direct routing always reads real weights.
   if (warm) return {};
   policy->advisor = std::thread(&EvonExperts::Advise, policy.get());
   return policy;

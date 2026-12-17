@@ -214,8 +214,9 @@ class Worker:
             ):
                 env.pop(key, None)
             if expert_mib:
-                if getattr(reader, "check_expert_pages", False):
-                    env["EVON_EXPERT_AUTO"] = "1"
+                admission = getattr(reader, "check_expert_pages", None)
+                if admission in ("full", "sample"):
+                    env["EVON_EXPERT_AUTO"] = admission
                 if getattr(reader, "trace_selected_ids", False):
                     env["EVON_EXPERT_ROUTES"] = "1"
                 env["EVON_EXPERT_MIB"] = str(expert_mib)

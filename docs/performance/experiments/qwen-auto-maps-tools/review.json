@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "All six clones started with zero resident pages. Both full scans saw 120 fully resident tensors before the advisor thread could start, skipping all decode instrumentation. All four tickets matched in each arm. Total tool time was 11.28800 s direct, 11.47932 s forced and 11.28623 s gated. Full checks took 121.361 and 127.323 ms and missed the 50 ms budget.",
+  "limits": "Two orders on a 96 GiB M2 Max. First direct startup took 6.454 s versus 3.882 s on the other order. No general launch speedup follows. Residency can change after the scan, and a different memory tier could show real misses.",
+  "lesson": "The full decision avoids redundant work, but the startup scan costs more than the observed savings per short pair. Leave direct as default and keep the scan in research.",
+  "next": "Compare five page samples per tensor to a full scan on fresh workers. Never equate a sample with guaranteed residency.",
+  "attempts": {
+    "20261217T110217Z-2ae41d7f": "a4edfdc8346d872069f633b4dc73a8965fe11deeabfe8ecbc2d3f82b9309f602"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-auto-maps-tools/attempts/20261217T110217Z-2ae41d7f/cases.json": "6b4e35dcd98f740ad1e383d95521e90699ecfcf625cce91df649740f24b1b91f"
+  },
+  "claims": []
+}

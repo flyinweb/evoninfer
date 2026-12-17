@@ -124,3 +124,56 @@ headroom and a repeat on a physical 16 GB Mac before default promotion.
 The next experiment should isolate tag collection cost and measure actual
 model page faults and I/O stalls on a cold project. A 12 GiB guard on a
 96 GiB host cannot reproduce those conditions.
+
+## Follow-up — isolate router cost and first-use residency
+
+Three alternatives retained the IDs selected by the Metal router. The
+first two exposed the underlying sort buffer or held a view. Both passed
+the Python grading check but changed the observed route fingerprint. They
+were rejected. Marking an intermediate output can constrain fusion, but
+the second failure means that observation alone does not explain the
+difference. The third version copies eight selected integers per layer
+instead of uploading a signed table and gathering from it. Both advisors
+read their results after the existing logits synchronization.
+
+The final trial checked the ordered route fingerprint, number of routes
+and logical admissions against the table on both seeds. It also compared
+all request and response hashes and cached token counts against direct
+Metal. The direct control has no routing instrumentation. The original
+tool replay used a different server-generated call ID in each history.
+The retry validated the actual call, then gave the synthetic assistant
+call and matching tool response one deterministic ID. This keeps the
+full request equality check intact. It does not change the server API.
+
+| Workload | Direct, total / decode | Table, total / decode | Eight-ID copy, total / decode |
+| --- | ---: | ---: | ---: |
+| [8 Python edits](experiments/qwen-router-reuse-code/review.json) | 7.810 / 2.760 s | 7.957 / 2.802 s | 8.332 / 2.837 s |
+| [4 CI tickets](experiments/qwen-router-reuse-tools/review.json) | 12.219 / 4.201 s | 12.968 / 4.342 s | 13.345 / 4.457 s |
+
+All grades and parity checks passed on the final attempts. Copying fewer
+bytes did not consistently shorten decode. The copy remains a study arm.
+
+### Cold file mappings
+
+Checksum verification reads the full model before a normal study. To
+separate this from first use, the [fresh mapping helper](../../scripts/fresh_maps.py)
+checks the verified source identity, creates private APFS clones for each
+worker, and measures file page residency with Darwin `mincore`. The driver
+rejects a clone with any resident page at startup. It samples again after
+the greeting and first lookup, outside the measured calls, and at shutdown.
+It removes the clones even on exceptions. No shared caches are purged.
+
+In the [fresh mapping crossover](experiments/qwen-fresh-maps-tools/review.json)
+each of four workers began with **0 of 1,298,361 file pages resident**.
+After a greeting requesting only the digits 42, each had 9.0824 GiB
+resident. That total was unchanged after the first lookup and at shutdown.
+The 636 later expert range checks all found resident pages. The two orders
+took 11.279 s for direct Metal and 11.521 s with the advisor across the four
+tickets. Launch through the greeting added 7.599 s and 7.721 s respectively.
+
+This narrows the hypothesis. Removing checksum warming alone did not create
+useful decode-time prefetch opportunities. File-wide totals do not establish
+which pages were present, whether individual pages changed, or how many
+bytes came from physical storage. The loader requests read-ahead on non-lazy
+ranges, and Metal maps the weights. These measurements do not attribute
+residency to either mechanism independently.

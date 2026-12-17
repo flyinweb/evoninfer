@@ -25,4 +25,19 @@ int main() {
   assert(evon::AdviseCold({range.first, page * 1025}, page) == PageResult::kError);
   assert(munmap(address, range.size) == 0);
   assert(std::fclose(file) == 0);
+
+  // A cold tail beyond the first mincore chunk cannot count as a warm model.
+  const size_t bytes = 1025 * page;
+  auto* large = static_cast<char*>(mmap(nullptr, bytes, PROT_READ | PROT_WRITE,
+                                        MAP_PRIVATE | MAP_ANON, -1, 0));
+  assert(large != MAP_FAILED);
+  const evon::Span whole{reinterpret_cast<uintptr_t>(large), bytes};
+  for (size_t i = 0; i < bytes - page; i += page) large[i] = 1;
+  assert(evon::InspectPages(whole, page) == PageResult::kCold);
+  assert(evon::SamplePages(whole, page) == PageResult::kCold);
+  large[bytes - page] = 1;
+  assert(evon::InspectPages(whole, page) == PageResult::kResident);
+  assert(evon::SamplePages(whole, page) == PageResult::kResident);
+  assert(evon::InspectPages({whole.first, bytes - 1}, page) == PageResult::kError);
+  assert(munmap(large, bytes) == 0);
 }

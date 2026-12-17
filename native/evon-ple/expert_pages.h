@@ -29,6 +29,22 @@ inline PageResult InspectPages(Span span, size_t page) {
   return PageResult::kResident;
 }
 
+// This estimate can miss an isolated cold page. It only suppresses an
+// optional hint, never a weight read. Include both ends and three quartiles.
+inline PageResult SamplePages(Span span, size_t page) {
+  if (!page || !span.size || span.first % page || span.size % page ||
+      span.first > std::numeric_limits<uintptr_t>::max() - span.size)
+    return PageResult::kError;
+  const size_t last = span.size / page - 1;
+  if (last < 5) return InspectPages(span, page);
+  for (size_t i = 0; i <= 4; ++i) {
+    const size_t position = (last / 4) * i + (last % 4) * i / 4;
+    const auto state = InspectPages({span.first + position * page, page}, page);
+    if (state != PageResult::kResident) return state;
+  }
+  return PageResult::kResident;
+}
+
 // Inspect the original file mapping, never a copied arena. WILLNEED is a
 // best-effort request. Its success does not measure completion or disk bytes.
 inline PageResult AdviseCold(Span span, size_t page) {

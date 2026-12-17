@@ -63,7 +63,13 @@ class PrefillTrial(paged_model.Reader):
 class AutoTrial(PrefillTrial):
     """Skip the advisor graph entirely when all mapped expert pages are warm."""
 
-    check_expert_pages = True
+    check_expert_pages = "full"
+
+
+class SampleTrial(AutoTrial):
+    """Sample both ends and the three interior quartiles of each tensor."""
+
+    check_expert_pages = "sample"
 
 
 class RouteTrial(PrefillTrial):
@@ -213,6 +219,7 @@ PREFILL = {
     "prefill-512": 512,
     "mapped-hot": 512,
     "mapped-auto": 512,
+    "mapped-sample": 512,
     "mapped-routes": 512,
     "prefill-1024": 1024,
     "lookahead": 512,
@@ -295,14 +302,14 @@ def row_stats(row):
             if row["arm"].startswith("stats-"):
                 row["bank"] = bank_counters(data)
             admission = re.findall(
-                rb"^evon-admission warm=(\d) tensors=(\d+) us=(\d+)",
+                rb"^evon-admission warm=(\d) tensors=(\d+) us=(\d+) sample=(\d+)",
                 data,
                 re.MULTILINE,
             )
             if admission:
                 row["admission"] = dict(
                     zip(
-                        ("warm", "tensors", "us"),
+                        ("warm", "tensors", "us", "sample"),
                         map(int, admission[-1]),
                         strict=True,
                     )
@@ -795,6 +802,8 @@ def main():
                             shape = RouteTrial
                         if arm == "mapped-auto":
                             shape = AutoTrial
+                        if arm == "mapped-sample":
+                            shape = SampleTrial
                         reader = shape(
                             **(
                                 dataclasses.asdict(reader)
@@ -808,7 +817,13 @@ def main():
                     os.environ,
                     {
                         "EVONINFER_GGUF_EXPERT_MIB": "512"
-                        if arm in ("mapped-hot", "mapped-routes", "mapped-auto")
+                        if arm
+                        in (
+                            "mapped-hot",
+                            "mapped-routes",
+                            "mapped-auto",
+                            "mapped-sample",
+                        )
                         else "0"
                     },
                 ):
@@ -860,8 +875,13 @@ def main():
                             paired=arm
                             in ("first-turn", "agent-key", "anchor", *PREFILL),
                         )
-                    if arm == "mapped-auto":
+                    gated = arm in ("mapped-auto", "mapped-sample")
+                    if gated:
                         admission = row.get("admission", {})
+                        if admission.get("sample") != int(
+                            arm == "mapped-sample"
+                        ):
+                            raise ValueError("Wrong admission mode")
                         if not admission.get("tensors") or (
                             admission["warm"]
                             and (admission["tensors"] < 80 or "experts" in row)
@@ -870,7 +890,7 @@ def main():
                                 "Invalid warm admission diagnostics"
                             )
                     if arm in ("mapped-hot", "mapped-routes") or (
-                        arm == "mapped-auto" and not admission["warm"]
+                        gated and not admission["warm"]
                     ):
                         stats = row.get("experts", {})
                         if not (

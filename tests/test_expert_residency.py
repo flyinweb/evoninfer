@@ -68,6 +68,7 @@ def test_expert_hints_require_local_opt_in_and_reader(monkeypatch, tmp_path):
 
 
 def test_worker_rejects_inherited_native_flags(monkeypatch, tmp_path):
+    monkeypatch.setenv("EVON_EXPERT_AUTO", "1")
     monkeypatch.setenv("EVON_EXPERT_ROUTES", "1")
     monkeypatch.setenv("EVON_EXPERT_MIB", "999999")
     monkeypatch.setenv("EVON_EXPERT_LIMIT_MIB", "999999")
@@ -77,7 +78,8 @@ def test_worker_rejects_inherited_native_flags(monkeypatch, tmp_path):
     try:
         env = spawn.call_args_list[0].kwargs["env"]
         assert (
-            "EVON_EXPERT_ROUTES" not in env
+            "EVON_EXPERT_AUTO" not in env
+            and "EVON_EXPERT_ROUTES" not in env
             and "EVON_EXPERT_MIB" not in env
             and "EVON_EXPERT_LIMIT_MIB" not in env
         )
