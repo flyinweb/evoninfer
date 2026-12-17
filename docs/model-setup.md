@@ -24,11 +24,19 @@ Automatic considers supported Metal and CPU readers for IQ1_S and IQ2_XXS and th
 
 Under **Model storage and existing weights**, select an existing install library, including a mounted external SSD, or supply a folder containing the pinned weights. The macOS folder picker and direct host paths are both supported. An explicit installation uses a dedicated evoninfer-models subdirectory on the chosen volume. A complete source snapshot can be used in place when the default library is selected. The default search includes configured target and draft paths and pinned Hugging Face cache snapshots.
 
+Switching between **GGUF UD-IQ1_S** and **GGUF UD-IQ2_XXS** can reuse
+the same 10.73 GiB embedding table. Expand the file list to check its local
+source and the remaining download. With the other package installed, only
+the missing main shard needs a download. The installer verifies the locked
+digest and links or copies the table under the target filename. Keep space
+for a full copy if the volume cannot create hard links.
+[Weight placement and verification](performance/qwen-weight-placement.md)
+
 The review shows remaining model network bytes, installation storage allowance, weight-file bytes, engine budget and the room those weights leave for runtime allocations. Same-volume files can be hard-linked. The storage allowance covers an ordinary copy. Expand each snapshot and file to see its destination, revision, byte size, digest and any reusable source. Size matches still require digest verification. The optional prefix disk cache grows separately. The Mac disk image includes the inference runtime. Only missing model files require a download. To set up an offline Mac, copy the signed DMG and both complete model folders from another machine or an external drive. For the optional DFlash2 draft, keep `Qwen4-35B-A3B-4bit` and `Qwen4-35B-A3B-Dflash2` side by side. In **Reuse weights from**, choose their parent folder. Continue after the review shows zero remaining network bytes. You can leave the draft disabled to run the Q4 target alone.
 
 Local chat, workspace file tools, tracing and bundled tests use the installed runtimes and local files. Web searches, remote connectors and optional tools such as the upstream Office kit need their own service or resources. [Harness optional resources](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk-runtime/README.md)
 
-The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,384 tokens with up to eight slots. A different context, draft, workload or precision can change that peak. The native n-gram tables retain their resident mapping. SSD row caching and local Q3/Q6/Q8 execution remain qualification work. [Precision evidence and Mac coverage](qwen4-precision.md)
+The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,384 tokens with up to eight slots. A different context, draft, workload or precision can change that peak. The native MLX worker keeps its mapped n-gram tables. The GGUF Metal reader uses a bounded Splash row cache. Local Q3/Q6/Q8 execution remains qualification work. [Precision evidence and Mac coverage](qwen4-precision.md)
 
 ### Verify a 16 GB Mac from a source checkout
 
