@@ -1,0 +1,141 @@
+# Agent and Code at 32K
+
+Use this study to assess the ability to finish an interactive task near the
+context limit. A startup probe and a fast decode sample do not establish this.
+The [frozen protocol](experiments/agent-code-32k/plan.json) applies to new Agent
+and Code performance evaluations. It leaves the historical short workloads and
+the daily installer checks intact.
+
+## What qualifies
+
+- Set the **active** window to exactly 32,768 tokens, with one conversation
+  and one client. Require an actual 27,500–28,672 prompt tokens per turn,
+  including the template, tools and history. Reserve 4,096 tokens for the
+  response on *every* request. The reservation is capacity, never throughput.
+  Reject a silently shortened prompt, an incomplete stream or a missing usage
+  record. The user does not need to generate 4,096 tokens.
+- **Agent** finds a billing CI ticket in a synthetic repository, calls the
+  correct read tool with its exact argument, returns the status and tool
+  receipt as JSON, then recalls the receipt on a separate user turn.
+- **Code** finds a boundary condition among hundreds of similar functions.
+  Require a single exact path, old line and replacement line. Apply the edit
+  in memory, check the complete diff, return the result and recall its receipt.
+  No generated code is executed. This narrow fixture does not measure general
+  repository engineering or multi-file repair.
+- Both tasks must pass in full. No retries, truncated completions, partial
+  credit for a correct first tool call or averaging away an unsuccessful arm.
+  Each stream must finish with the expected reason and a complete SSE end
+  marker. Check the live engine settings, startup receipt and memory guard.
+  The reference sweep must retain all five arms.
+
+## Read the timings
+
+The service loads the weights and runs its normal self-check before the timed
+requests. The first request of each task uses a distinct synthetic user and
+a new long prompt. “Cold” here refers to **prompt state**. The OS file cache
+and running model can already be warm. The next two requests append a tool
+observation and a user follow-up. Inspect their own prompt and reuse counts.
+The first visible event for a tool is the complete tool call as delivered to
+the client. It can arrive well after the first internal decode step.
+
+Report first request, follow-up sum, prompt prefill, decode time, reused
+tokens and sampled memory separately. Divide the sum of actual completion
+tokens by the sum of all three client request durations for API throughput.
+This includes tokenization, prefill, generation and streaming through the end
+marker. Startup and the local grader are excluded. A rejected task can help
+diagnose latency but cannot establish useful throughput. The 30 tok/s target
+on a physical 16 GB Mac needs correct tasks and physical measurements.
+
+## Reproduce on a Mac
+
+Use a prepared source checkout with the matching local weights and worker.
+Provision dependencies first. The run uses a private temporary home, a
+loopback listener and the local model library. Close any other model owner
+before starting. It will not fetch model weights.
+
+```sh
+make perf-32k-local
+```
+
+The local command tests the installed 16, 32, 64 or 96 GiB capacity and prints
+the new ledger path under `.build/performance`. The 16 and 32 GiB runs
+raise the disk-backed reader ceiling to 32K only inside the isolated study
+process. The experiment keeps the ordinary memory guard. Do not assume those
+configurations are available in the shipped app.
+
+For a registered reference sweep on the 38-core 96 GiB M2 Max, use the journal
+after committing the plan and review every attempt before making a claim.
+
+```sh
+uv run --locked --extra inference python scripts/perf_journal.py run agent-code-32k
+make perf-32k-lint AGENT_32K_EVIDENCE=path/to/cases.json
+```
+
+`make perf-lint` includes the 32K gate. It reads evidence without loading
+a model. Short smoke tests and routine builds remain separate. A completed
+measurement can contain failed tasks. The journal accepts an honest review
+of those failures while the 32K qualification gate still rejects them.
+
+## Interpreting the 16 GB target
+
+The [earlier restart study](experiments/qwen-prefill-sustained/review.json)
+used a short working set and a software budget. Its throughput does not
+predict 32K performance. Keep the 16K protocol frozen as a control. For a
+32K candidate, first pass both long tasks on a physical 16 GB Mac, then
+measure sustained work with repeated long prefixes, independent seeds,
+key isolation and a worker restart. Include model reload and state restore
+in that sustained test. Report useful tokens per second and correct tasks
+per minute together. A fast warm turn cannot offset a failed task.
+
+A larger context setting alone cannot qualify an engine. Check the prompt
+length reported by the server on every turn, including after cache restore.
+A prompt of 32,768 *input* tokens with a 4,096-token output allowance would
+need at least 36,864 total tokens and is outside this study.
+
+## Reference run on 2026-12-17
+
+One source build on a 38-core M2 Max with 96 GiB. Only the 96 GiB row
+uses the installed capacity. The other rows change the RAM input to
+profile selection and enforce the listed engine limit on this same Mac.
+The peak is the engine guard sample for the whole arm, in GiB. It does
+not measure total system pressure on a smaller machine.
+
+[Source plan](experiments/agent-code-32k/plan.json) · [Run ledger](experiments/agent-code-32k/attempts/20261217T140520Z-831987b4/cases.json) · [Review](experiments/agent-code-32k/review.json)
+
+| RAM / limit | Profile | Peak | Task | Grade | First API s | First prefill s | Follow-ups s | Decode total s | Reused tokens by follow-up | Output tok/s |
+|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|
+| 64 / 48 | Q4 | 33.86 | Agent | Fail at recall | 49.90 | 49.39 | 0.73 | 0.92 | 27,736 / 27,789 | — |
+| 64 / 48 | Q4 | 33.86 | Code | Pass | 56.41 | 55.37 | 0.93 | 1.58 | 27,829 / 27,888 | 1.78 |
+| 64 / 48 | Q4 + DFlash2 | 34.78 | Agent | Fail at recall | 58.83 | 58.13 | 0.90 | 1.24 | 27,736 / 27,789 | — |
+| 64 / 48 | Q4 + DFlash2 | 34.78 | Code | Pass | 68.37 | 66.90 | 0.88 | 1.95 | 27,829 / 27,888 | 1.47 |
+| 96 / 72 | Q4 + DFlash2 | 51.66 | Agent | Fail at receipt | 53.90 | 53.28 | 0.61 | 1.06 | 27,736 | — |
+| 96 / 72 | Q4 + DFlash2 | 51.66 | Code | Pass | 56.87 | 55.52 | 0.85 | 1.83 | 27,829 / 27,888 | 1.77 |
+| 32 / 24 | IQ2_XXS | 12.38 | Agent | Pass | 54.20 | 53.59 | 1.04 | 1.19 | 27,735 / 27,788 | 1.16 |
+| 32 / 24 | IQ2_XXS | 12.38 | Code | Fail at action | 56.54 | 55.15 | — | 1.38 | — | — |
+| 16 / 12 | IQ1_S | 10.41 | Agent | Pass | 48.03 | 47.43 | 0.99 | 1.14 | 27,735 / 27,788 | 1.31 |
+| 16 / 12 | IQ1_S | 10.41 | Code | Pass | 49.76 | 48.49 | 1.13 | 1.95 | 27,828 / 27,887 | 2.06 |
+
+Failed rows show only completed calls. A dash means no qualifying rate or
+no observation. Output rates include prefill and use short, strictly graded
+answers. They are sensitive to answer length and cannot be compared to
+a decode-only rate or extrapolated to sustained agent sessions.
+
+**Decision.** Six of ten tasks passed. Only the exploratory IQ1_S arm
+completed both tasks. Keep the full gate red. The five arms ran in fixed
+order with one example per workload. This result does not establish an
+accuracy advantage for IQ1_S or a speed effect from DFlash2.
+
+- Both 48 GiB Q4 arms found the ticket and returned the exact JSON. Both
+  refused the final request to repeat the receipt. The 72 GiB Q4 arm
+  issued another tool call at the JSON step.
+- IQ2_XXS found the file and the right comparison. It included four leading
+  spaces on both lines despite the tool contract requiring no indentation.
+  The grader rejected the edit before applying it.
+- On the 12 GiB arm, first prefill took 47.43 s for Agent and 48.49 s for
+  Code. Both follow-ups together took about one second per task. The
+  next performance study should separate long-prompt processing from
+  prefix reuse, and retain the exact action and follow-up grades.
+
+Before changing defaults, vary the ticket and receipt under matched short
+and long prompts, then compare a replay from scratch with a cached replay.
+This isolates context length and reuse from task-specific behavior.

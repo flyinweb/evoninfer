@@ -33,7 +33,20 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-uplift-lint
+
+# Grade near-window use independently of daily release usability checks.
+.PHONY: perf-32k-lint perf-32k-local
+AGENT_32K_EVIDENCE ?= docs/performance/experiments/agent-code-32k/attempts/20261217T140520Z-831987b4/cases.json
+perf-32k-lint:
+	uv run --locked python scripts/check_agent_32k.py "$(AGENT_32K_EVIDENCE)"
+
+perf-32k-local:
+	@mkdir -p .build/performance
+	@ledger=".build/performance/agent-32k-$$(date -u +%Y%m%dT%H%M%SZ).json"; \
+	echo "Recording $$ledger"; \
+	uv run --locked --extra inference python scripts/measure_agent_32k.py --this-mac "$$ledger" && \
+	uv run --locked --extra inference python scripts/check_agent_32k.py --local "$$ledger"
 
 # The additional 40 percent target uses EvonInfer as both the incumbent and challenger.
 UPLIFT_EVIDENCE ?= docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json

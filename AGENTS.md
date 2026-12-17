@@ -2,6 +2,15 @@
 
 Before a performance record attempt, commit an experiment plan specifying the control, proposed change, metric, frozen inputs and decision rule. Use the performance journal to preserve each attempt, including failed warmups and unsuccessful candidates. Record what the evidence supports, uncertainty, engineering decision and next experiment. Bind every new public peak to its reviewed case ledger. Report independently repeated performance and exact signed-artifact qualification separately from an observed maximum. Run `make perf-journal-lint` and `make site-lint`. [Performance experiments](docs/performance/README.md)
 
+For new Agent and Code performance evaluations, run `make perf-32k-lint`
+with the reviewed [32K task ledger](docs/performance/agent-code-32k.md).
+Require a 32,768-token active window, 27,500–28,672 actual input tokens and
+4,096 reserved output tokens on every turn. Grade the action, tool receipt
+and follow-up separately. Report first-request and follow-up latency, cache
+reuse and end-to-end throughput. Retain failed attempts and distinguish
+physical machines from simulated memory inputs. Short probes continue to
+serve daily usability checks only.
+
 For daily Mac releases, including previews and rebuilds, run the usability qualification on the exact signed, stapled DMG. Check offline startup, model discovery, a complete streamed answer and one graded agent tool round trip. Publish the artifact identity and results in `website/public/releases/<tag>.json`. Keep the previous measured tag, kernel-source identity and checksums of both original ledgers. Unchanged kernel inputs require only the usability run. A new kernel can ship with its usability results while a separate study measures its performance. Attribute every timing to the exact build tested. Ordinary `make lint` checks the website and source. The independent performance project uses `make perf-lint`.
 
 For a new signed-installer performance measurement, run all four frozen CI-ticket seeds from the signed image on the reference M2 Max. Preserve failures, input fingerprints, tag, source, image SHA-256, measurement time, hardware and cases in `website/public/benchmarks/<tag>.json`.
