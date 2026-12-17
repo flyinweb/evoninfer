@@ -86,7 +86,7 @@ def render(self, rendered, tools, effort, splices, budget):
     return ids
 
 
-def main(output):
+def main(output, *, target_only=False):
     """Inspect exact grades, retaining full task order and any failures."""
     host = hardware.identity()
     if output.exists() or (
@@ -95,8 +95,13 @@ def main(output):
         host["ram_bytes"],
     ) != ("Apple M2 Max", 38, 96 << 30):
         raise ValueError("Expected fresh output and the reference Mac")
+    tier = 64 if target_only else 96
     data = dict(
-        schema="evoninfer.tool-grounding.v1", host=host, tier=96, cases=[]
+        schema="evoninfer.tool-grounding.v1",
+        host=host,
+        tier=tier,
+        target_only=target_only,
+        cases=[],
     )
 
     def persist():
@@ -112,7 +117,7 @@ def main(output):
             with (
                 patch.object(study, "__file__", __file__),
                 patch.dict(os.environ, STUDY_STYLE_FILE=str(choice)),
-                study.server(96, False, data) as client,
+                study.server(tier, target_only, data) as client,
             ):
                 for style in STYLES:
                     choice.write_text(style)
@@ -155,4 +160,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--worker"]:
         with patch.object(backend.LocalBackend, "render_ids", render):
             raise SystemExit(study.worker())
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), target_only=sys.argv[2:] == ["--target-only"])
