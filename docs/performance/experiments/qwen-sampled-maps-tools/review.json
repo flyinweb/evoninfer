@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All six APFS clones started with no resident file pages. Both sampled admissions covered 120 tensors in 1.200 and 1.186 ms versus 120.382 and 123.146 ms for full checks. Both modes bypassed the advisor on both seeds. All four CI tickets matched per arm including requests, answers and cached counts. Timed calls totaled 11.25227 s direct, 11.26822 s full and 11.30852 s sampled.",
+  "limits": "The five-page sample per tensor may miss individual absent pages. Independent APFS clones are different mappings. These are two short orders on a 96 GiB M2 Max with a 12 GiB guard. Neither the sample nor initial file residency describes sustained pressure on a 16 GB Mac.",
+  "lesson": "The scan gate passed but it only reduces the cost of deciding whether to use an optional feature. No default speed claim. Keep both modes limited to research.",
+  "next": "Repeat with genuine memory contention on a physical 16 GB Mac. Measure turn latency, page faults and task quality with separate first and follow-up calls.",
+  "attempts": {
+    "20261217T110431Z-f2c2ae0e": "0ec181bccfd670cea97febb92078e63af9ebe658982556e3f8e1f46539fa8588"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-sampled-maps-tools/attempts/20261217T110431Z-f2c2ae0e/cases.json": "7878d2eba02e5a8d62590540ce5ef1ed03fc79ffd5939e15cc2ba516519bd0f6"
+  },
+  "claims": []
+}

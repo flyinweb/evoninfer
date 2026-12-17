@@ -91,3 +91,33 @@ def test_fixture_replay_fixes_only_the_correlation_id():
         replay("")
     with pytest.raises(ValueError, match="Wrong tool"):
         replay("abc", "Q-999")
+
+
+def test_admission_audit_rejects_warm_inputs_and_slow_scans(tmp_path):
+    audit = runpy.run_path(str(ROOT / "scripts/check_expert_admission.py"))
+    study = ROOT / "docs/performance/experiments/qwen-sampled-maps-tools"
+    review = json.loads((study / "review.json").read_text())
+    cases = next(
+        ROOT / name
+        for name in review["evidence"]
+        if json.loads((ROOT / name).with_name("receipt.json").read_text())[
+            "status"
+        ]
+        == "complete"
+    )
+    assert set(audit["audit"](cases)) == {104, 209}
+    order = json.loads(cases.read_text())["arms"][:3]
+    order[0]["file_pages_before"]["resident"] = 1
+    with pytest.raises(ValueError, match="residency"):
+        audit["check_order"](order, 104)
+    order[0]["file_pages_before"]["resident"] = 0
+    order[-1]["admission"]["us"] = 50000
+    with pytest.raises(ValueError, match="time gate"):
+        audit["check_order"](order, 104)
+    altered = tmp_path / "cases.json"
+    altered.write_bytes(cases.read_bytes() + b" ")
+    altered.with_name("receipt.json").write_bytes(
+        cases.with_name("receipt.json").read_bytes()
+    )
+    with pytest.raises(ValueError, match="modified"):
+        audit["audit"](altered)

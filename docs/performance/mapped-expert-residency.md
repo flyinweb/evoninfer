@@ -177,3 +177,63 @@ which pages were present, whether individual pages changed, or how many
 bytes came from physical storage. The loader requests read-ahead on non-lazy
 ranges, and Metal maps the weights. These measurements do not attribute
 residency to either mechanism independently.
+
+### Decide before graph construction
+
+The [first admission crossover](experiments/qwen-auto-maps-tools/review.json)
+checked the expert tensors themselves before creating the advisor. In both
+orders, all 120 tensor ranges were resident at that point. Skipping the
+thread and graph operations took tool time from 11.479 s with forced
+tracking to 11.286 s, very close to 11.288 s direct. Scanning the entire
+set took 121.361 and 127.323 ms, exceeding the 50 ms admission budget.
+
+The [sampling study](experiments/qwen-sampled-maps-tools/review.json)
+checked the first, last and three interior quartile pages of each tensor.
+The samples were collected once per worker, before graph construction.
+A missed cold page can suppress an optional hint. The router still reads
+the selected weights normally. This is a heuristic, with no page locking
+or promise of future residency.
+
+| Arm | Startup check, seeds 104 / 209 | Launch through greeting, sum | Four tickets, sum | Decode in tickets |
+| --- | --- | ---: | ---: | ---: |
+| Direct Metal | No check | 10.361 s | 11.252 s | 3.950 s |
+| All expert pages | 120.382 / 123.146 ms | 7.965 s | 11.268 s | 3.973 s |
+| Five samples per tensor | 1.200 / 1.186 ms | 7.593 s | 11.309 s | 3.966 s |
+
+Both policies skipped all advisor work on both seeds. Each arm passed
+four tickets with matching inputs, answers and prefix counts. The first
+direct greeting alone took 6.527 s. The
+order-dependent startup times cannot establish an end-to-end speedup.
+Only the isolated inspection met its improvement gate. Neither strategy
+is enabled in the normal client. A physical 16 GB repeat remains necessary.
+
+Audit the [six workers](experiments/qwen-sampled-maps-tools/attempts/20261217T110431Z-f2c2ae0e/cases.json) without loading
+the model. This checks the completed receipt, case digest, arm order,
+memory guard, initial file residency, tool streams, cross-caller isolation,
+answer parity, bypass and per-order timing budget.
+
+```sh
+python3 scripts/check_expert_admission.py \
+  docs/performance/experiments/qwen-sampled-maps-tools/attempts/20261217T110431Z-f2c2ae0e/cases.json
+```
+
+### Where the ticket time goes
+
+In that last crossover the direct control returned 246 completion tokens
+in 11.25227 s of API calls, or **21.86 output tokens/s** including prompt
+processing. Dividing the same count by the reader's 3.95029 s of decode
+alone gives 62.27 tokens/s. These denominators exclude the initial greeting,
+the separate isolation replay and time spent outside the API by a tool.
+
+| Direct control, two orders | Completion tokens | API time | Prefill | Output tokens/s including prefill |
+| --- | ---: | ---: | ---: | ---: |
+| First ticket per worker | 122 | 8.313 s | 6.313 s | 14.68 |
+| Follow-on ticket, 2,213 prefix tokens reused per lookup | 124 | 2.939 s | 0.945 s | 42.19 |
+
+The two groups use different ticket IDs. This is a stage breakdown, not
+a randomized estimate of the prefix cache effect. Prefill accounted for
+75.9% of first-ticket time and 64.5% across both groups. At fixed output
+length, 30 output tokens/s across these calls would require 8.20 s total.
+Saving the entire 3.052 s difference in prefill alone would require about
+42% less prefill time. Prioritize first-prompt work and repeat this
+breakdown on physical 16 GB hardware before making a product claim.
