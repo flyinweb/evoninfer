@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All four CI tickets matched the direct control in both orders. Follow-on tickets reused 2,213 prefix tokens and the other caller reused zero. Pooled timed requests took 12.96075 s direct versus 14.03867 s mapped (+8.32%). Of 81,920 tags, 31,244 selected logical hot entries. All 636 probes were resident versus 2,640 checks without backoff. No advice or probe errors occurred.",
+  "limits": "Two short ticket pairs on a 96 GiB M2 Max with a 12 GiB guard. The overlap counter measures host decode intervals only. No cold model pages were seen and shared physical pages do not prove anything about per-caller profile isolation.",
+  "lesson": "Keep the feature opt-in. Time shifted by +18.93% and -0.51% across the two orders. The candidate missed the speed gate despite maintaining correct tools and prefix isolation.",
+  "next": "Measure a larger cold working set on a physical 16 GiB Mac with per-stage timing and SSD counters. Use fresh direct controls and both execution orders.",
+  "attempts": {
+    "20261217T103738Z-bd08dd75": "8e4ccb78f1bfc1cf732de581903f90faabd0fb50f2924be5bd2deadecdeea234"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-mapped-adaptive-tools/attempts/20261217T103738Z-bd08dd75/cases.json": "e1ff2d48093f6da5fc6f4a355fa45469e95e7cea7196fe5955822733e14f5e52"
+  },
+  "claims": []
+}

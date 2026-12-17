@@ -1,5 +1,7 @@
 # Performance experiments
 
+See [Mapped Qwen4 experts on Apple silicon](mapped-expert-residency.md) for the zero-copy reader, scoped heat profiles and adaptive page checks.
+
 See [Qwen4 code locality and recurrent feedback](qwen-code-locality.md) for the expert cache crossover, guard failures and the research-only serial reader.
 
 See the [Apple silicon and memory matrix](mac-hardware-matrix.md) for profile selection, source measurements and paired tool accuracy against Q4.

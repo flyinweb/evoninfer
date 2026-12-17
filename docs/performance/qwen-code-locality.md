@@ -1,5 +1,7 @@
 # Qwen4 code locality and recurrent feedback
 
+See [Mapped Qwen4 experts on Apple silicon](mapped-expert-residency.md) for the zero-copy reader, scoped heat profiles and adaptive page checks.
+
 These are source experiments on a 38-core GPU M2 Max with 96 GiB of unified
 memory. The Qwen4-35B-A3B IQ1_S reader uses Metal, one slot, a 16,384-token
 context, greedy decoding, and 64 MiB for Splash PLE rows. The 12 GiB process
