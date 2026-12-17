@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "The attempt completed the four arms but failed the post-run fingerprint comparison. Both namespace-only second lookups recorded no reused tokens. No timing from this attempt qualifies.",
+  "limits": "The driver and backend were edited for the next experiment before the process finished. The journal correctly classified the attempt as failed. Preserve it for diagnosis only.",
+  "lesson": "A matching namespace alone cannot restore an evicted recurrent checkpoint. Freeze every input through final receipt creation.",
+  "next": "Compare two checkpoint replacement policies in the same native binary with the same explicit namespace on both sides.",
+  "attempts": {
+    "20261217T080038Z-94603482": "9f7ac9416f1b77913fc838729d95a1a13ac9b41a0e16040d6d997370144bab1d"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-agent-key/attempts/20261217T080038Z-94603482/cases.json": "b3e2826e1e0cfa9fa761a35d55b046dd8022652fdea8fe2a2ebf90daaf6a15f3"
+  },
+  "claims": []
+}

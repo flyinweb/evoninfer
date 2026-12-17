@@ -283,3 +283,91 @@ def test_tuned_prompt_batch_requires_supported_metal_path(wizard, size):
     assert wizard(16, prompt_batch=128, sparse=False)[1]["blocks"]
     with pytest.raises(ValueError, match="microbatch"):
         wizard(16, prompt_batch=512)
+
+
+def test_agent_prefix_is_scoped_to_credential_user_namespace_and_instructions():
+    def scope(
+        ticket="123", caller="one", user="alice", key="project", system="review"
+    ):
+        return gguf.prefix_scope(
+            dict(
+                user=user,
+                prompt_cache_key=key,
+                messages=[
+                    dict(role="system", content=system),
+                    dict(role="user", content=ticket),
+                ],
+            ),
+            caller,
+        )
+
+    assert scope() == scope("456")
+    assert scope(key=None) != scope("456", key=None)
+    assert scope() != scope(key=None)
+    assert scope() != scope(user="bob")
+    assert scope() != scope(caller="two")
+    assert scope() != scope(caller=None)
+    assert scope() != scope(key="other project")
+    assert scope() != scope(system="different task")
+
+
+def test_gguf_agent_anchor_stays_private_and_clears_on_failure(monkeypatch):
+    monkeypatch.setattr(gguf, "FusedGate", lambda _: None)
+    engine = gguf.GgufBackend(
+        sys.executable,
+        "model",
+        dict(context=16384, max_tokens=4096, slots=1, effort="off"),
+        12 << 30,
+    )
+    worker = SimpleNamespace(
+        socket="private",
+        prefix_scope=None,
+        json=lambda *_: dict(prompt="", tokens=[1]),
+    )
+    monkeypatch.setattr(engine, "worker", lambda: worker)
+    sent = []
+
+    class Transport:
+        def request(self, method, path, body, headers):
+            sent.append(json.loads(body))
+
+        def getresponse(self):
+            return SimpleNamespace(status=200)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(gguf, "LocalConnection", lambda *_: Transport())
+    monkeypatch.setattr(gguf, "collect", lambda *_: {"ok": True})
+
+    def send(ticket, key="private-namespace", identity="A"):
+        payload = dict(
+            messages=[dict(role="user", content=ticket)],
+            prompt_cache_key=key,
+            max_tokens=32,
+        )
+        engine.execute(engine.prepare_scoped(payload, identity))
+
+    send("Q-1")
+    send("Q-2")
+    send("Q-2", identity="B")
+    with monkeypatch.context() as patch:
+
+        def fail(*_):
+            raise OSError("failed stream")
+
+        patch.setattr(gguf, "collect", fail)
+        with pytest.raises(OSError):
+            send("Q-3", identity="B")
+    send("Q-3", identity="B")
+    assert [x["cache_prompt"] for x in sent] == [
+        False,
+        True,
+        False,
+        True,
+        False,
+    ]
+    assert all(x["evon_agent_anchor"] for x in sent)
+    assert "private-namespace" not in json.dumps(sent)
+    send("Q-3", key=None)
+    assert "evon_agent_anchor" not in sent[-1] and not sent[-1]["cache_prompt"]

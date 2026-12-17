@@ -239,10 +239,10 @@ class GgufBackend:
 
     def prepare_scoped(self, payload, application_id):
         """Scope exact state to a caller and conversation or explicit agent key."""
-        scope = prefix_scope(payload, application_id)
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
             payload, self.maximum, self.effort
         )
+        scope = prefix_scope(payload, application_id)
         # The public validator already checked all roles, text and tool schemas.
         # Preserve OpenAI tool argument strings for llama.cpp's template parser.
         messages = [

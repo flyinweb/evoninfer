@@ -177,6 +177,8 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
 
     def prepare(body):
         sent.append(body["max_tokens"])
+        assert body["prompt_cache_key"] == gateway.prompt_cache_key
+        assert body["prompt_cache_key"] not in (gateway.model_token, system.key)
         assert "reasoning_effort" not in body
         if body["max_tokens"] > 64:
             raise RequestError(budget_error)

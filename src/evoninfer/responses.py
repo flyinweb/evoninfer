@@ -43,6 +43,7 @@ def chat_payload(body):
             "temperature",
             "top_p",
             "parallel_tool_calls",
+            "prompt_cache_key",
             "user",
         )
         if k in body

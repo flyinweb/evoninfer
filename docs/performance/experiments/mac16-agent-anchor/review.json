@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Both orders passed. On Q-105 and Q-210 the second three-turn job took 23.39242 and 23.04347 seconds with FIFO and 1.70330 and 1.68461 seconds with the anchor. Both restored 12505 of 12552 input tokens instead of zero. All 16 normalized candidate answers including both isolated replays matched their controls. Other-key replays restored zero. Peak sampled charge was 9.987 GiB for FIFO and 9.983 GiB with the anchor. The four jobs including both primers took 91.27758 and 49.27364 seconds respectively.",
+  "limits": "Single reference M2 Max with 96 GiB and a 12 GiB software cap, development b13104 Metal reader, two long synthetic prompt pairs, one execution per order. Job time sums three model calls. Excludes model warmup and separate isolation probes. Cold primers still took 22 to 24 seconds. No physical 16 GB, signed installer, unrelated workload or sustained performance claim.",
+  "lesson": "Preserve a long shared checkpoint and rotate the other within the existing two-state cap. Only opt in under a private namespace with exact native prefix validation. A new credential or gateway must not inherit state.",
+  "next": "Exercise changing tool schemas, intervening title requests and real Work traces. Measure IQ2 separately and check on physical 16 GB hardware before making device claims.",
+  "attempts": {
+    "20261217T080553Z-8c86e693": "b02cd54da651fb22e3f9483f6b2d9b0f8444a6adc560a5ad9c1c19290a63e1ba"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-agent-anchor/attempts/20261217T080553Z-8c86e693/cases.json": "3659449104345037caea1a90aa7c963a56b5e3f1d72f1a918425a37aa02f2a58"
+  },
+  "claims": []
+}

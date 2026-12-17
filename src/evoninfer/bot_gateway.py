@@ -359,6 +359,8 @@ class BotGateway:
         self.control = secrets.token_urlsafe(32)
         self.model_token = secrets.token_urlsafe(32)
         self.instance = secrets.token_hex(8)
+        # Rotate on every workspace launch, independently of bearer credentials.
+        self.prompt_cache_key = secrets.token_hex(16)
         self.parents = set()
         self.stop_requested = threading.Event()
         self.recording = True
@@ -585,6 +587,7 @@ class BotGateway:
                 else:
                     # A direct Chat or title request needs a visible answer.
                     payload.setdefault("reasoning_effort", "off")
+                payload.setdefault("prompt_cache_key", self.prompt_cache_key)
                 headers["X-EvonInfer-Fit-Output"] = "1"
                 body = json.dumps(payload, ensure_ascii=False).encode()
         started = time.monotonic()

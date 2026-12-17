@@ -35,6 +35,7 @@ EvonWork 0.6.0 · [Signed Mac qualification](../website/public/releases/v0.6.0.j
 | EVO-039 | Website · Installer evidence | Bind each file edit and lookup to the signed image. Keep developer timings separate from public throughput and show the actual verification date. [Site tests](../tests/test_site_evidence.py) | The release links the three signed cases to the build and image digest. |
 | EVO-040 | Setup · Preserve the selected agent profile | Exercise the [wizard](../tests/test_setup_browser.py) and verify the [managed worker arguments](../tests/test_setup.py) for target-only, standard DFlash2 and Agent throughput. | Local launch tests passed. These checks do not measure inference speed. |
 | EVO-041 | Local profile selection and self-check | [Guide](../docs/adaptive-inference.md) · [Signed live check and export](../website/public/assets/releases/v0.6.0/capture.json) | Verify streaming, fresh tool receipt, report history and export on the shipped client |
+| EVO-042 | GGUF · Reuse a long agent prefix | [Crossover](../docs/performance/agent-prefix.md) · [Work gateway smoke](../scripts/check_work_anchor.py) · [Isolation and time gate](../tests/test_agent_anchor.py) | Source crossover for IQ1_S and gateway checks for IQ1_S and IQ2_XXS. Physical 16 GB, IQ2 timing and signed client validation remain open. |
 
 ## What shipped in 0.6.0
 
