@@ -32,7 +32,7 @@ def render(folder):
     )
 
 
-def switches(source):
+def switches(source, stores=False):
     """Separate static K, lookahead and 8-row skipping for diagnosis."""
     marker = "constant int32_t FC_evon_width"
     replacements = [
@@ -50,14 +50,30 @@ def switches(source):
         if source.count(old) != count:
             raise ValueError(f"Unexpected Metal template for {old}")
         source = source.replace(old, new)
+    if stores:
+        # Reuse constant 709 for the store bound instead of lookahead.
+        if source.count("(second ? 8 : 4)") != 1:
+            raise ValueError("Unexpected store loop")
+        source = (
+            source.replace("bool probe_lead", "bool probe_store")
+            .replace("if (probe_lead", "if (false")
+            .replace(
+                "(second ? 8 : 4)",
+                "((!probe_store || nr1 > 8 + (sgitg/2)*NR1H) ? 8 : 4)",
+            )
+        )
     return source
 
 
-def probe(output, reference, candidate):
+def probe(output, reference, candidate, stores):
     """Persist completed shapes even if compilation of a later one fails."""
-    candidate.write_text(switches(candidate.read_text()))
+    candidate.write_text(switches(candidate.read_text(), stores))
     data = dict(
-        schema="evoninfer.thin.probe.v1", masks=["base", *range(8)], shapes=[]
+        schema="evoninfer.thin.stores.v1"
+        if stores
+        else "evoninfer.thin.probe.v1",
+        masks=["base", *range(8)],
+        shapes=[],
     )
     save(output, data)
     with subprocess.Popen(
@@ -86,7 +102,9 @@ def probe(output, reference, candidate):
 def main():
     """Check the route permutation and compare every valid projection row."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--probe", type=Path)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--probe", type=Path)
+    modes.add_argument("--stores", type=Path)
     args = parser.parse_args()
     archive = ROOT / f".build/reader/llama-{UPSTREAM}.tar.gz"
     if sha(archive) != SOURCE_SHA256:
@@ -110,8 +128,13 @@ def main():
             check=True,
         )
         candidate.write_text(render(metal))
-        if args.probe:
-            probe(args.probe, reference, candidate)
+        if args.probe or args.stores:
+            probe(
+                args.probe or args.stores,
+                reference,
+                candidate,
+                bool(args.stores),
+            )
             return
         for test, args in (
             ("thin_map", []),

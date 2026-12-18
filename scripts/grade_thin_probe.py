@@ -11,10 +11,11 @@ from perf_journal import load, read_receipt, sha
 QUANTS = ("iq1_s", "iq1_m", "iq2_xxs", "iq2_xs", "iq2_s", "iq3_xxs")
 
 
-def analyze(data):
+def analyze(data, stores=False):
     """Compare medians within each projection, preserving every matched pair."""
     require(
-        data["schema"] == "evoninfer.thin.probe.v1"
+        data["schema"]
+        == ("evoninfer.thin.stores.v1" if stores else "evoninfer.thin.probe.v1")
         and data["masks"] == ["base", *range(8)]
         and [(s["type"], s["k"], s["channels"]) for s in data["shapes"]]
         == [(q, k, 1048576 // k) for q in QUANTS for k in (512, 2048)],
@@ -34,7 +35,11 @@ def analyze(data):
         )
         medians.append([median(row) for row in samples])
     switches = {}
-    for bit, name in enumerate(("static", "lookahead", "tail")):
+    for bit, name in enumerate(
+        ("static", "store", "products")
+        if stores
+        else ("static", "lookahead", "tail")
+    ):
         ratios = [
             row[(mask | (1 << bit)) + 1] / row[mask + 1]
             for row in medians
@@ -74,7 +79,9 @@ def grade(folder):
         == ("Apple M2 Max", 38, 96 << 30),
         "Unexpected probe receipt",
     )
-    return analyze(load(folder / "cases.json"))
+    return analyze(
+        load(folder / "cases.json"), "--stores" in load(plan)["command"]
+    )
 
 
 if __name__ == "__main__":
