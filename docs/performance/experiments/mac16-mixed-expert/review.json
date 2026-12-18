@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "180/200 first calls. Both long tasks passed at a peak of 10.89 GiB. Versus the layer pack, cases 7 and 123 recovered with no new failures. Versus the original IQ1 control, 3, 7, 70 and 169 recovered, but 100 and 124 regressed.",
+  "limits": "A single paired source run on a 96 GiB M2 Max under a simulated 16 GiB profile. Two net successes cannot demonstrate a repeatable gain. The Q4 donor is quantized and differs from original BF16 weights.",
+  "lesson": "Lowering squared reconstruction error on selected blocks by 4.59 percent produced only one percentage point of observed tool accuracy over the original control. Reject for deployment.",
+  "next": "Measure generic tool guidance independently. Keep first-call accuracy at 198/200 and test abstention on a separate set before adoption.",
+  "attempts": {
+    "20261218T174510Z-1a783a85": "2dce23b574c18ae6a332e61c1055a5e40df7ea9886121a3353cfce615510306c"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mixed-expert/attempts/20261218T174510Z-1a783a85/cases.json": "ef9f8b6f81f262cf98fc762738d4622d239c151fc048be450f6686feb74db596"
+  },
+  "claims": []
+}
