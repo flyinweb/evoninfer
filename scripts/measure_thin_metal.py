@@ -14,7 +14,7 @@ from agent_32k_cases import KINDS
 from check_agent_32k import require, validate_arm, validate_case
 from perf_journal import ROOT, save, sha
 
-from evoninfer import config, hardware, memory
+from evoninfer import config, hardware, memory, paged_model
 
 BASE = ROOT / ".build/reader/libexec/llama"
 MODULE = "libggml-metal.so"
@@ -158,12 +158,18 @@ def main(output, variant, order):
     def persist():
         save(output, data)
 
-    for tier, width in ((16, 512), (32, 256), (16, 2048)):
-        variants = (
-            (variant,)
-            if variant == "trace"
-            else (("base", variant) if order == "ab" else (variant, "base"))
-        )
+    require(variant in ("trace", "scatter", "tail"), "Unknown experiment")
+    require(order in ("ab", "ba", "wide"), "Unknown order")
+    profiles = ((16, 512), (32, 256), (16, 2048))
+    if order == "wide":
+        require(variant == "tail", "Only the tail study screens wider IQ2")
+        profiles = (*profiles, (32, 2048))
+    for tier, width in profiles:
+        variants = (variant, "base") if order != "ab" else ("base", variant)
+        if variant == "trace":
+            variants = ("trace",)
+        if (tier, width) == (32, 2048):
+            variants = ("base",)
         for v in variants:
             arm = dict(
                 tier=tier,
@@ -188,23 +194,27 @@ def main(output, variant, order):
                 or memory.pressure() != 1
                 or arm.get("guard", {}).get("blocked")
             ):
-                break
-        if (
-            "error" in arm
-            or memory.pressure() != 1
-            or arm.get("guard", {}).get("blocked")
-        ):
-            break
+                return
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--worker"]:
         root = directory(os.environ["STUDY_METAL"])
-        mode = {"256": "iq2-32k", "2048": "cold-32k"}.get(
-            os.environ["STUDY_WIDTH"]
-        )
+        tier = int(sys.argv[2])
+        width = int(os.environ["STUDY_WIDTH"])
+        mode = {
+            (32, 256): paged_model.IQ2_MODE,
+            (32, 2048): paged_model.IQ2_MODE,
+            (16, 2048): paged_model.COLD_MODE,
+            (16, 512): None,
+        }[tier, width]
         if mode:
             sys.argv.extend(["--gguf-prefill", mode])
-        with patch.object(config, "paged_dir", lambda build: root):
+        # The experimental IQ2 batch belongs to this subprocess only.
+        overrides = {mode: width} if mode == paged_model.IQ2_MODE else {}
+        with (
+            patch.dict(paged_model.LONG_BATCHES, overrides),
+            patch.object(config, "paged_dir", lambda build: root),
+        ):
             raise SystemExit(study.worker())
     main(Path(sys.argv[1]), sys.argv[2], sys.argv[3])
