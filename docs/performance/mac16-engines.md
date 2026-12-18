@@ -210,3 +210,25 @@ hashes and checks the 12 GiB guard. It is independent of daily installer
 usability checks. The startup record identifies the base reader. For an
 experimental arm the measured first-shard digest and recipe identify the
 actual weights passed to that reader.
+
+### Matched results on the research Mac
+
+Each row is one source run on the same 96 GiB M2 Max, with 16 GiB
+planning and an enforced 12 GiB engine limit. The links include each
+attempt, its actual configuration and its failures. No row qualifies.
+
+| Weight arm | Correct first calls | 32K Agent / Code | Peak accounted GiB | Recovered / lost vs control |
+| --- | ---: | --- | ---: | ---: |
+| [Original IQ1](experiments/mac16-mixed-control/review.json) | 178/200 (89%) | Pass / pass | 10.54 | — |
+| [Layer changes](experiments/mac16-mixed-layer/review.json) | 178/200 (89%) | Pass / pass | 10.90 | 3 / 3 |
+| [Layer changes plus expert refit](experiments/mac16-mixed-expert/review.json) | 180/200 (90%) | Pass / pass | 10.89 | 4 / 2 |
+
+The [expert recipe](experiments/mac16-mixed-expert/recipe.json) changed
+1,024 expert projections. Across those projections the sum of squared
+weight differences to the quantized Q4 donor fell by 4.59%. The observed
+task gain was only two net calls over the original arm. Cases 3, 7, 70
+and 169 recovered while 100 and 124 regressed. Of the remaining 20
+failures, 10 had an incorrect argument value, six lacked a tool finish,
+two selected a different function, one returned too many calls and one
+omitted an argument. This warrants a separate policy experiment. It does
+not establish a repeatable gain or justify replacing installed weights.
