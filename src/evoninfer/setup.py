@@ -741,6 +741,8 @@ class Setup:
             "--total-mib",
             str(c["total_mib"]),
         ]
+        if plan.get("engine_provider"):
+            args.extend(["--engine-provider", plan["engine_provider"]])
         if "prefix_first_tokens" in c:
             args.extend(
                 ["--prefix-first-tokens", str(c["prefix_first_tokens"])]

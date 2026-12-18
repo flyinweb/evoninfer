@@ -103,113 +103,10 @@ def _watch_owner(variable):
 
 
 def _build_backend(args, profile):
-    """Create a fresh tokenizer and guarded pool for a validated engine profile."""
-    from evoninfer.engine.load import create
-    from evoninfer.hardware import identity
-    from evoninfer.memory import MIB, MemoryGuard, effective_limit, footprint
+    """Construct the planned backend through the local execution registry."""
+    from evoninfer.engine import providers
 
-    host = identity()
-    physical = host["ram_bytes"]
-    total = effective_limit(profile["total_mib"], physical)
-    if getattr(args, "gguf", None):
-        from evoninfer.engine import gguf
-
-        if not physical or physical - total < 4 << 30:
-            raise ValueError(
-                "Leave 4 GiB for macOS and apps. On a 16 GB Mac use a 12 GiB engine limit."
-            )
-        if args.qwen4_m2max_bundle or args.agent_profile != "default":
-            raise ValueError(
-                "Select Automatic for disk-backed Qwen4 inference."
-            )
-        variant = getattr(args, "gguf_variant", None) or paged_model.VARIANT
-        model, _ = paged_model.files(args.gguf, variant)
-        binary = config.paged_dir(config.build_dir()) / "llama-server"
-        draft = None
-        if getattr(args, "gguf_draft", None):
-            if args.no_draft:
-                raise ValueError("Choose either a GGUF draft or --no-draft.")
-            (draft,) = paged_model.files(args.gguf_draft, paged_model.DRAFT)
-        reader = paged_model.reader(
-            host,
-            total,
-            variant,
-            sparse=binary.with_name("evon-ple-v1").is_file(),
-            cpu=getattr(args, "gguf_cpu", False),
-            prompt_batch=getattr(args, "gguf_prompt_batch", None),
-            recirculation=getattr(args, "gguf_recirculation", False),
-            prefill=getattr(args, "gguf_prefill", None) or "auto",
-            draft=draft,
-        )
-        limit = profile["metal_limit_mib"] * (1 << 20)
-        if reader.metal and limit and limit < total:
-            raise ValueError(
-                "For Metal GGUF, lower the engine limit to the Metal limit or raise the Metal limit."
-            )
-        backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
-        guard = MemoryGuard(backend, total, profile["idle_seconds"])
-        guard.weight_bytes = model.stat().st_size + (
-            draft.stat().st_size if draft else 0
-        )
-        backend.guard = guard
-        backend.profile = dict(
-            profile,
-            dflash=bool(draft),
-            agent_profile="default",
-            verified_snapshots=getattr(args, "verified_snapshots", []),
-            kernel=reader.kernel,
-            disk_backed=True,
-            engine_limit_bytes=total,
-            prefix_requested=backend.prefix_requested,
-            gguf_variant=variant,
-            ple_cache_mib=reader.row_mib,
-            prompt_microbatch=reader.microbatch,
-            recirculation=bool(reader.feedback),
-            compact_prefill=backend.compact,
-            recurrent_checkpoints=reader.checkpoints,
-            experimental_window=reader.prefill in paged_model.LONG_BATCHES,
-            joined_tail=backend.join_tail,
-            persistent_prefix=backend.store is not None,
-        )
-        return backend
-    backend = create(
-        profile["context"],
-        profile["max_tokens"],
-        profile["effort"],
-        profile["slots"],
-        not args.no_draft,
-    )
-    remaining = max(1, (total - (footprint(os.getpid()) or 0)) // MIB - 256)
-    os.environ["EVONINFER_METAL_LIMIT_MIB"] = str(
-        min(remaining, profile["metal_limit_mib"] or remaining)
-    )
-    weight_bytes = sum(
-        p.stat().st_size
-        for role in (("target",) if args.no_draft else ("target", "draft"))
-        for p in config.model_path(role).glob("*.safetensors")
-    )
-    guard = MemoryGuard(backend, total, profile["idle_seconds"])
-    guard.weight_bytes = weight_bytes
-    backend.guard = guard
-    backend.adaptive_draft = (
-        not args.no_draft
-        and args.agent_profile == "default"
-        and not args.qwen4_m2max_bundle
-        and getattr(args, "automatic_draft_policy", False)
-    )
-    backend.profile = dict(
-        profile,
-        adaptive_draft=backend.adaptive_draft,
-        draft_missing=getattr(args, "draft_missing", False),
-        engine_limit_bytes=total,
-        dflash=not args.no_draft,
-        agent_profile=args.agent_profile,
-        verified_snapshots=getattr(args, "verified_snapshots", []),
-        kernel="Qwen4 M2 Max Metal archive"
-        if args.qwen4_m2max_bundle
-        else "NanoAttention Metal · affine Q4",
-    )
-    return backend
+    return providers.build(args, profile)
 
 
 def _select_local_profile(args, store):
@@ -291,6 +188,8 @@ def _select_local_profile(args, store):
             if variant in paged_model.MINIMUM
             else match["context"]
         )
+    if match and variant == match["variant"] and not args.engine_provider:
+        args.engine_provider = match.get("engine_provider")
     previous = (store.setting("setup_last_ready", {}) or {}).get("choice", {})
     library = (
         model_files.directory(previous.get("library", ""))
@@ -542,6 +441,7 @@ def main(argv=None):
     )
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
     p = cmds.add_parser("serve", help="Start the native inference API")
+    p.add_argument("--engine-provider", help=argparse.SUPPRESS)
     p.add_argument(
         "--background",
         action="store_true",

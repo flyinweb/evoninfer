@@ -362,7 +362,11 @@ def record(store, plan, *, facts=None, job=None, phase=None):
             report["active"].pop("prefix_first_tokens", None)
         if mode in ("startup", "serve") and active:
             from evoninfer import paged_model
+            from evoninfer.engine import providers
 
+            provider = active.get("engine_provider")
+            if isinstance(provider, str) and provider in providers.REGISTRY:
+                report["active"]["engine_provider"] = provider
             variant = active.get("gguf_variant")
             # Export known names only. A custom endpoint can return arbitrary text.
             kernel = active.get("kernel")

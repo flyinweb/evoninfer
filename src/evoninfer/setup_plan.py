@@ -573,7 +573,28 @@ def review(store, conn, request, facts=None):
         ):
             raise ValueError("Select a supported Q4 prefix checkpoint.")
         choice["prefix_first_tokens"] = prefix
+    suggested = _recommend(
+        facts["variants"],
+        facts["host"],
+        budget,
+        facts["native"],
+        facts.get("paged", False),
+        facts.get("sparse_rows", False),
+        metal_limit,
+    )
+    route = suggested["hardware_profile"]
+    provider = (
+        route["engine_provider"]
+        if route
+        and route["variant"] == variant
+        and intent == "serve"
+        and kernel == "auto"
+        and agent_profile == "default"
+        and route["draft"] == draft
+        else None
+    )
     key = dict(
+        engine_provider=provider,
         choice=choice,
         url=url,
         settings=settings["revision"],
@@ -596,6 +617,14 @@ def review(store, conn, request, facts=None):
     )
     stamp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
     launch_key = {
+        # Existing installations already bind the original reader in "kernel".
+        # Only a new specialization needs an additional identity to invalidate
+        # a previous trial. Preserve verified v0.7 startup fingerprints.
+        **(
+            {"engine_provider": provider}
+            if provider not in (None, "nanoattention-metal", "llama-cpp")
+            else {}
+        ),
         "choice": choice,
         **(
             {"prefill": key["prefill"]}
@@ -654,15 +683,8 @@ def review(store, conn, request, facts=None):
         download_available=storage_ready and intent == "serve",
         notes=notes,
         experimental=experimental,
-        suggested=_recommend(
-            facts["variants"],
-            facts["host"],
-            budget,
-            facts["native"],
-            facts.get("paged", False),
-            facts.get("sparse_rows", False),
-            settings["profile"]["metal_limit_mib"] * memory.MIB,
-        ),
+        suggested=suggested,
+        engine_provider=provider,
         prefix_disk_bytes=settings["profile"]["disk_mib"] * memory.MIB,
         weights=weight,
         budget=budget,
