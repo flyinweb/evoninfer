@@ -270,7 +270,9 @@ function estimateContent(x) {
     ${
       c.intent !== 'verify'
         ? html`<p class="setup-recommend">
-            <strong>${differs ? 'Hardware default' : 'Recommended'} · ${suggested.recommended}</strong
+            <strong
+              >${differs ? 'Hardware default' : 'Recommended'} ·
+              ${suggested.recommended}</strong
             ><span>${suggested.reason}</span>
             ${
               fit
@@ -394,74 +396,85 @@ function scenarioPicker(x, reviewOnly = false) {
     p?.scenarios || (c.variant === x.scenarioVariant ? x.scenarios : []);
   if (c.intent !== 'serve' || !cards?.length) return '';
   const selected = cards.find((card) =>
-    p ? card.title === p.use_case : card.recipe.workload === c.workload && !x.error,
+    p
+      ? card.title === p.use_case
+      : card.recipe.workload === c.workload && !x.error,
   );
   const reference = p && !p.admission_blocks?.length && selected?.reference;
   return html`<section class="setup-scenes" aria-label="Use case">
-    ${reviewOnly
-      ? ''
-      : html`<h3>What will you use this Mac for?</h3>
-          <div
-            class="scene-options"
-            role="group"
-            aria-label="Choose a use case"
-          >
-            ${cards.map(
-              (card) =>
-                html`<button
-                  type="button"
-                  data-action="setup-scene-${card.recipe.workload}"
-                  aria-pressed="${selected === card}"
-                  ${card.unavailable ? 'disabled' : ''}
-                >
-                  <strong
-                    >${icon(
-                      sceneIcons[card.recipe.workload],
-                    )}${card.title}${selected === card
-                      ? icon('check')
-                      : ''}</strong
+    ${
+      reviewOnly
+        ? ''
+        : html`<h3>What will you use this Mac for?</h3>
+            <div
+              class="scene-options"
+              role="group"
+              aria-label="Choose a use case"
+            >
+              ${cards.map(
+                (card) =>
+                  html`<button
+                    type="button"
+                    data-action="setup-scene-${card.recipe.workload}"
+                    aria-pressed="${selected === card}"
+                    ${card.unavailable ? 'disabled' : ''}
                   >
-                  <span>${card.unavailable || card.task}</span>
-                </button>`,
-            )}
-          </div>`}
+                    <strong
+                      >${icon(sceneIcons[card.recipe.workload])}${card.title}${
+                        selected === card ? icon('check') : ''
+                      }</strong
+                    >
+                    <span>${card.unavailable || card.task}</span>
+                  </button>`,
+              )}
+            </div>`
+    }
     <div class="scene-detail" aria-live="polite">
       <div>
         <strong
-          >${reviewOnly
-            ? selected?.title || 'Custom settings'
-            : selected
-              ? 'Example'
-              : 'Custom settings'}</strong
+          >${
+            reviewOnly
+              ? selected?.title || 'Custom settings'
+              : selected
+                ? 'Example'
+                : 'Custom settings'
+          }</strong
         >
         <p>
-          ${selected
-            ? '“' + selected.example + '”'
-            : 'Choose a use case to restore its settings. Your weights, folders and memory budget stay the same.'}
+          ${
+            selected
+              ? '“' + selected.example + '”'
+              : 'Choose a use case to restore its settings. Your weights, folders and memory budget stay the same.'
+          }
         </p>
         <small
           >${c.variant} · ${number(c.context)} tokens · ${c.slots}
-          ${c.slots === 1 ? 'conversation' : 'conversations'}${c.draft
-            ? ' · DFlash2'
-            : ''}${c.kernel?.endsWith('-32k') ? ' · Experimental' : ''}</small
+          ${c.slots === 1 ? 'conversation' : 'conversations'}${
+            c.draft ? ' · DFlash2' : ''
+          }${c.kernel?.endsWith('-32k') ? ' · Experimental' : ''}</small
         >
       </div>
       <div>
         <strong>What to expect</strong>
         ${selected ? html`<p>${selected.description}</p>` : ''}
-        ${!p
-          ? ''
-          : reference
-            ? html`<p class="scene-result">${reference}</p>
-                <small
-                  >M2 Max · 96 GiB · ${selected.reference_gib} GiB engine limit
-                  · Dec 2026 source build. Speed on this Mac may differ.</small
+        ${
+          !p
+            ? ''
+            : reference
+              ? html`<p class="scene-result">${reference}</p>
+                  <small
+                    >M2 Max · 96 GiB · ${selected.reference_gib} GiB engine
+                    limit · Dec 2026 source build. Speed on this Mac may
+                    differ.</small
+                  >`
+              : html`<small
+                  >${
+                    p.admission_blocks?.length
+                      ? 'Resolve the setup issues below before testing.'
+                      : 'No matching timing. Use Local tuning to test on this Mac.'
+                  }</small
                 >`
-            : html`<small
-                >${p.admission_blocks?.length
-                  ? 'Resolve the setup issues below before testing.'
-                  : 'No matching timing. Use Local tuning to test on this Mac.'}</small
-              >`}
+        }
       </div>
     </div>
   </section>`;
@@ -579,8 +592,7 @@ function review(x) {
     <p class="sub">${intents[c.intent]}</p>
     ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
     ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
-    ${scenarioPicker(x, true)}
-    ${readiness(p, o)} ${estimate(p)}
+    ${scenarioPicker(x, true)} ${readiness(p, o)} ${estimate(p)}
     ${
       c.intent === 'serve'
         ? html`<dl class="setup-facts">
@@ -717,7 +729,9 @@ function paintEstimate(x) {
   if (!card) return;
   if (!x.tuning && !x.showReports)
     card.querySelector('.setup-health').outerHTML = String(diagnostics(x));
-  card.querySelector('.setup-scenes-host').innerHTML = String(scenarioPicker(x));
+  card.querySelector('.setup-scenes-host').innerHTML = String(
+    scenarioPicker(x),
+  );
   card.querySelector('.setup-readiness-host').innerHTML = String(
     readiness(x.plan, x.data),
   );
