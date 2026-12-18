@@ -1,0 +1,104 @@
+"""First-call quality gates and the boundary of experimental weight edits."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def gate(monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "scripts")
+    )
+    import tool_accuracy
+
+    return tool_accuracy
+
+
+def call(args):
+    return dict(
+        finish="tool_calls",
+        tool_calls=[
+            dict(
+                id="a",
+                type="function",
+                function=dict(name="book_trip", arguments=args),
+            )
+        ],
+    )
+
+
+def test_nested_alternatives_are_not_array_arguments(gate):
+    expected = {
+        "book.trip": {
+            "range": [{"min": [10, 11], "max": [20]}],
+            "flag": [True, ""],
+            "order": [[2, 1]],
+        }
+    }
+    good = dict(range=dict(min=11, max=20), order=[2, 1])
+    assert gate.verdict(call(json.dumps(good)), expected) == "pass"
+    for change in [
+        dict(range={"min": [11], "max": [20]}),
+        dict(range={"min": 11}),
+        dict(range={"min": 11, "max": 20, "id": 1}),
+        dict(order=[1, 2]),
+        dict(flag=1),
+        dict(flag="True"),
+        dict(note=""),
+    ]:
+        assert (
+            gate.verdict(call(json.dumps({**good, **change})), expected)
+            != "pass"
+        )
+
+
+def test_logged_status_cannot_override_a_failed_call(gate):
+    truth = {"book.trip": {"a": [1]}}
+    actual = call('{"a":1}')
+    for row in [
+        dict(actual, error="timeout"),
+        dict(actual, finish="stop"),
+        dict(actual, tool_calls=actual["tool_calls"] * 2),
+        call('{"a":0,"a":1}'),
+        call("{"),
+        call({}),
+        dict(actual, tool_calls=None),
+    ]:
+        assert gate.verdict(dict(row, reason="pass"), truth) != "pass"
+
+
+def test_first_attempt_floor_and_identity(gate):
+    expected = [
+        (str(i), {"prompt": i}, {"book.trip": {"a": [1]}}) for i in range(200)
+    ]
+    rows = [
+        dict(call('{"a":1}'), id=key, fixture_sha256=gate.fingerprint(body))
+        for key, body, _ in expected
+    ]
+    assert not gate.score(rows[:25], expected)["eligible"]
+    assert not gate.score(rows[:-1], expected)["eligible"]
+    for i in range(3):
+        rows[i]["error"] = "timeout"
+        assert gate.score(rows, expected)["eligible"] is (i < 2)
+    with pytest.raises(ValueError):
+        gate.score([rows[1], *rows[1:]], expected)
+    with pytest.raises(ValueError):
+        gate.score(rows + [rows[0]], expected)
+
+
+def test_precision_boundaries(gate):
+    from build_mixed_qwen import policy
+
+    for i in range(41):
+        assert policy(f"blk.{i}.ffn_gate_inp.weight", True) is None
+        assert policy(f"blk.{i}.ffn_down_exps.weight", True) is None
+        assert policy(f"blk.{i}.ffn_gate_shexp.weight", True) == (
+            "Q8_0" if i < 40 else None
+        )
+        name = f"blk.{i}.ffn_up_exps.weight"
+        assert policy(name, False) == ("IQ2_XXS" if i < 8 else None)
+        assert policy(name, True) == (
+            "IQ2_XXS" if i < 8 else "refit" if i < 24 else None
+        )

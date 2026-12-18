@@ -33,7 +33,12 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-tool-accuracy-lint perf-uplift-lint
+
+.PHONY: perf-tool-accuracy-lint
+perf-tool-accuracy-lint:
+	uv run --locked python scripts/check_tool_accuracy.py "$(TOOL_ATTEMPT)"
+
 
 # Grade near-window use independently of daily release usability checks.
 .PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-32k-physical
