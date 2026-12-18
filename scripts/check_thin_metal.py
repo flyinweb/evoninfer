@@ -32,7 +32,7 @@ def render(folder):
     )
 
 
-def switches(source, stores=False):
+def switches(source, mode):
     """Separate static K, lookahead and 8-row skipping for diagnosis."""
     marker = "constant int32_t FC_evon_width"
     replacements = [
@@ -50,7 +50,7 @@ def switches(source, stores=False):
         if source.count(old) != count:
             raise ValueError(f"Unexpected Metal template for {old}")
         source = source.replace(old, new)
-    if stores:
+    if mode in ("stores", "unroll"):
         # Reuse constant 709 for the store bound instead of lookahead.
         if source.count("(second ? 8 : 4)") != 1:
             raise ValueError("Unexpected store loop")
@@ -62,16 +62,38 @@ def switches(source, stores=False):
                 "((!probe_store || nr1 > 8 + (sgitg/2)*NR1H) ? 8 : 4)",
             )
         )
+    if mode == "unroll":
+        # Hold the writes constant. Only the indexing and loop bounds vary.
+        header = "for (short i = 0; i < ((!probe_store || nr1 > 8 + (sgitg/2)*NR1H) ? 8 : 4); i++) {"
+        if source.count(header) != 1:
+            raise ValueError("Unexpected accumulator writeback")
+        start = source.index(header)
+        end = source.index("\n        }", start)
+        body = source[start + len(header) : end]
+        source = (
+            source[:start]
+            + f"""
+        const bool full = nr1 > 8 + (sgitg/2)*NR1H;
+        if (probe_store) {{
+            for (short i = 0; i < (full ? 8 : 4); i++) {{
+                {body}
+            }}
+        }} else {{
+            FOR_UNROLL (short i = 0; i < 8; i++) {{
+                if (i < 4 || full) {{
+                    {body}
+                }}
+            }}"""
+            + source[end:]
+        )
     return source
 
 
-def probe(output, reference, candidate, stores):
+def probe(output, reference, candidate, mode):
     """Persist completed shapes even if compilation of a later one fails."""
-    candidate.write_text(switches(candidate.read_text(), stores))
+    candidate.write_text(switches(candidate.read_text(), mode))
     data = dict(
-        schema="evoninfer.thin.stores.v1"
-        if stores
-        else "evoninfer.thin.probe.v1",
+        schema=f"evoninfer.thin.{mode}.v1",
         masks=["base", *range(8)],
         shapes=[],
     )
@@ -103,8 +125,8 @@ def main():
     """Check the route permutation and compare every valid projection row."""
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--probe", type=Path)
-    modes.add_argument("--stores", type=Path)
+    for mode in ("probe", "stores", "unroll"):
+        modes.add_argument("--" + mode, type=Path)
     args = parser.parse_args()
     archive = ROOT / f".build/reader/llama-{UPSTREAM}.tar.gz"
     if sha(archive) != SOURCE_SHA256:
@@ -128,14 +150,10 @@ def main():
             check=True,
         )
         candidate.write_text(render(metal))
-        if args.probe or args.stores:
-            probe(
-                args.probe or args.stores,
-                reference,
-                candidate,
-                bool(args.stores),
-            )
-            return
+        for mode, output in vars(args).items():
+            if output is not None:
+                probe(output, reference, candidate, mode)
+                return
         for test, args in (
             ("thin_map", []),
             ("thin_projection", [reference, candidate]),

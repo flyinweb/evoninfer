@@ -11,11 +11,11 @@ from perf_journal import load, read_receipt, sha
 QUANTS = ("iq1_s", "iq1_m", "iq2_xxs", "iq2_xs", "iq2_s", "iq3_xxs")
 
 
-def analyze(data, stores=False):
+def analyze(data, mode="probe"):
     """Compare medians within each projection, preserving every matched pair."""
     require(
-        data["schema"]
-        == ("evoninfer.thin.stores.v1" if stores else "evoninfer.thin.probe.v1")
+        mode in ("probe", "stores", "unroll")
+        and data["schema"] == f"evoninfer.thin.{mode}.v1"
         and data["masks"] == ["base", *range(8)]
         and [(s["type"], s["k"], s["channels"]) for s in data["shapes"]]
         == [(q, k, 1048576 // k) for q in QUANTS for k in (512, 2048)],
@@ -37,7 +37,7 @@ def analyze(data, stores=False):
     switches = {}
     for bit, name in enumerate(
         ("static", "store", "products")
-        if stores
+        if mode != "probe"
         else ("static", "lookahead", "tail")
     ):
         ratios = [
@@ -80,7 +80,8 @@ def grade(folder):
         "Unexpected probe receipt",
     )
     return analyze(
-        load(folder / "cases.json"), "--stores" in load(plan)["command"]
+        load(folder / "cases.json"),
+        load(plan)["command"][-2].removeprefix("--"),
     )
 
 

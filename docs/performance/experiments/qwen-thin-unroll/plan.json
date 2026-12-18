@@ -1,0 +1,25 @@
+{
+  "origin": "prospective",
+  "workload": "qwen-metal-writeback-unroll-v1",
+  "baseline": "Reference indexed projection shader extracted from the SHA-verified llama.cpp b13104 archive. One direct control per quantization and contraction width.",
+  "change": "Disable lookahead. Bit 0 freezes K, bit 2 drops unused products. Bit 1 selects a dynamic four-or-eight store loop instead of an unrolled eight-iteration loop with a predicate on the high four stores. In every matched pair both versions perform the same logical stores and store the same elements.",
+  "hypothesis": "If variable indexing is costly, a fixed unrolled writeback with the same conditional stores should outperform the runtime trip count. This isolates loop structure from the amount of data written without assuming how Metal lowers either source.",
+  "metric": "For each shape, measure median GPU command time in microseconds across 18 rotations per mask. Compare every toggled pair with its matching disabled mask and every arm to the original. Count per-shape wins. Never pool times across different model workloads.",
+  "controls": "Reference M2 Max, no concurrent inference. Fixed synthetic inputs, two experts, 32 panels of lengths one to 32, three extra early exits, fixed nonsequential row IDs, 128 threads per group. For each of IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S and IQ3_XXS, use K=512 with 2048 outputs and K=2048 with 512 outputs. One validation warmup per shape and arm. Require finite bit-identical results on every row and untouched guards. Nine cyclic rotations then nine reversed cyclic rotations. Record every timing.",
+  "decision_rule": "Reject incomplete, nonpositive, nonfinite or incorrect observations. Flag a switch as costly if it raises median GPU duration by at least 10 percent across all matched pairs and slows at least three quarters of them. Only suggest a new full-model candidate if it is at least 3 percent faster than reference at the median across shapes and wins at least nine of twelve shapes. No production or Agent throughput claim.",
+  "inputs": {
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "driver": "scripts/check_thin_metal.py",
+    "swift": "tests/metal/thin_projection.swift",
+    "patch": "native/evon-ple/thin-tail.patch",
+    "reader": "scripts/build_paged_reader.py",
+    "grade": "scripts/grade_thin_probe.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/check_thin_metal.py",
+    "--unroll",
+    "{output}"
+  ]
+}
