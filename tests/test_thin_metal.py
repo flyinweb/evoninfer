@@ -172,3 +172,21 @@ def test_reversed_iq2_and_store_diagnosis(grading):
     effects, arms = grade(attempt("qwen-thin-stores"))
     assert effects["store"]["costly"] and effects["store"]["slower"] == 48
     assert not any(arm["advance"] for arm in arms)
+
+
+def test_occupancy_ledger(grading):
+    from check_thin_occupancy import grade
+
+    run = STUDIES / "qwen-thin-occupancy/attempts/20261218T060314Z-63bc68b7"
+    rows = grade(run)
+    assert [r["maps"] for r in rows] == [6084, 12519, 1404]
+    assert all(r["issued16"] > r["issued8"] > r["useful"] for r in rows)
+
+
+def test_identical_store_sets(grading):
+    from grade_thin_probe import grade
+
+    effects, arms = grade(attempt("qwen-thin-unroll"))
+    assert effects["store"]["slower"] == 48
+    assert effects["store"]["costly"]
+    assert not any(arm["advance"] for arm in arms)

@@ -2,6 +2,8 @@
 
 All new Agent and Code performance evaluations require the [32K task gate](agent-code-32k.md). Verify actual prompt usage and a 4,096-token output reserve on every turn. Keep short workloads as separate diagnostics.
 
+See [Qwen4 Metal projection experiments](thin-metal.md) for routed panel counts, cold IQ1 and IQ2 timings, shader regressions and isolated GPU measurements.
+
 See [32K prefill and tool diagnostics](32k-prefill.md) for cold prompt processing, tool recall and edited Work snapshots.
 
 See [Qwen4 agent prefill and restart](qwen-prefill.md) for the short, sustained and cold-file studies, private checkpoint policy and local verification commands.

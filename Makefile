@@ -33,7 +33,7 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-uplift-lint
 
 # Grade near-window use independently of daily release usability checks.
 .PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-32k-physical
@@ -53,6 +53,11 @@ perf-32k-restore-lint:
 
 perf-32k-replay-lint:
 	uv run --locked python scripts/check_32k_replay.py
+
+# Grade the frozen Metal studies on any host without running inference.
+.PHONY: perf-thin-lint
+perf-thin-lint:
+	uv run --locked pytest -q tests/test_thin_metal.py
 
 .PHONY: perf-32k-physical-lint
 perf-32k-physical-lint:
