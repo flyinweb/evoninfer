@@ -56,17 +56,28 @@ def metrics(arm, host, hashes):
 def compare(data, hashes, variant, order):
     """An arm cannot qualify on a favorable average with a slower task."""
     host = data["host"]
+    reverse = (variant, order) == ("base", "reverse")
     require(
         data["schema"] == "evoninfer.thin.v1"
         and (host["chip"], host["gpu_cores"], host["ram_bytes"])
         == ("Apple M2 Max", 38, 96 << 30)
-        and variant in ("scatter", "tail")
-        and (order in ("ab", "ba") or (variant, order) == ("tail", "wide"))
-        and hashes["libggml-metal.so"] != hashes["module"],
+        and (
+            reverse
+            or (
+                variant in ("scatter", "tail")
+                and (
+                    order in ("ab", "ba")
+                    or (variant, order) == ("tail", "wide")
+                )
+                and hashes["libggml-metal.so"] != hashes["module"]
+            )
+        ),
         "Unexpected host or module",
     )
     variants = ("base", variant) if order == "ab" else (variant, "base")
     expected = [(tier, w, v) for tier, w in PROFILES for v in variants]
+    if reverse:
+        expected = [(32, 2048, "base"), (32, 256, "base")]
     if order == "wide":
         expected.append((32, 2048, "base"))
     require(
@@ -77,7 +88,7 @@ def compare(data, hashes, variant, order):
     results = []
     arms = data["arms"]
     pairs = []
-    for j in range(0, len(PROFILES) * 2, 2):
+    for j in range(0, len(arms) - 1, 2):
         a, b = arms[j : j + 2]
         pairs.append((a, b) if order == "ab" else (b, a))
     if order == "wide":

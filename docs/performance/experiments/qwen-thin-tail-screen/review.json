@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "All fourteen three-turn tasks passed. The static projection increased combined prefill by 50.72%, 52.89% and 52.74% at IQ1 512, IQ2 256 and IQ1 2048. With the original library, IQ2 2048 reduced prefill by 19.21% and API wall by 18.76% versus IQ2 256. Peak rose from 12.38 to 12.49 GiB.",
+  "limits": "One candidate-first shader order and one smaller-first batch comparison. Simulated capacity selection on the 96 GiB M2 Max. The two IQ2 batch sizes were separated by two IQ1 arms. The modified shader changed several variables at once.",
+  "lesson": "Reject the combined shader. Reducing arithmetic can cost more time than it saves. Keep the original Metal pipelines for the width replication.",
+  "next": "Isolate the three modifications on the GPU. Repeat the passing IQ2 batch comparison in reverse order with fresh workers before considering a new profile.",
+  "attempts": {
+    "20261218T062004Z-86490fd8": "5c54d946c7882ad64eee2bb3776dfdbdecb616f1830b4a108dcf2d7c203e1e4c"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-tail-screen/attempts/20261218T062004Z-86490fd8/cases.json": "f4a55cb7f033e757fe49a5550be1a08d25e3ceeb197f6c928bee33d7490fc576"
+  },
+  "claims": []
+}

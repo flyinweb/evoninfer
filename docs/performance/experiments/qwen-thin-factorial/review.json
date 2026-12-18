@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Every arm passed the bitwise guard on twelve shapes. Eight-row conditional execution increased median GPU time 185.30% in paired comparisons and lost all 48. Static K changed time by -0.16% and one-fragment lookahead by +6.06%. None of the eight masks qualified.",
+  "limits": "Synthetic two-expert hot buffers and GPU command time. Each shape has 18 balanced rotations. Neither register spills nor SIMD occupancy were measured. The slowdown magnitude is not a full-model estimate.",
+  "lesson": "The eight-row branch is the dominant regression in this shader. Static width alone is neutral. A smaller instruction count inferred from rounded rows is a poor dispatch criterion.",
+  "next": "Isolate conditional loads, products and stores. Test moving the branch out of the K loop before another full model run.",
+  "attempts": {
+    "20261218T063716Z-1a6d6c56": "8276c2529ae87d715f0aad2ece4204b0bb64486bc19f10c6fb581d3116ca4d34"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-factorial/attempts/20261218T063716Z-1a6d6c56/cases.json": "9b78f83e9f4d6d7046305a0ca58dd0fd449bf9178a3152c7c13ba92e3ef29743"
+  },
+  "claims": []
+}

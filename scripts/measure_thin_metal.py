@@ -158,17 +158,22 @@ def main(output, variant, order):
     def persist():
         save(output, data)
 
-    require(variant in ("trace", "scatter", "tail"), "Unknown experiment")
-    require(order in ("ab", "ba", "wide"), "Unknown order")
+    reverse = (variant, order) == ("base", "reverse")
+    require(
+        reverse or variant in ("trace", "scatter", "tail"), "Unknown experiment"
+    )
+    require(reverse or order in ("ab", "ba", "wide"), "Unknown order")
     profiles = ((16, 512), (32, 256), (16, 2048))
     if order == "wide":
         require(variant == "tail", "Only the tail study screens wider IQ2")
         profiles = (*profiles, (32, 2048))
+    if reverse:
+        profiles = ((32, 2048), (32, 256))
     for tier, width in profiles:
         variants = (variant, "base") if order != "ab" else ("base", variant)
         if variant == "trace":
             variants = ("trace",)
-        if (tier, width) == (32, 2048):
+        if reverse or (tier, width) == (32, 2048):
             variants = ("base",)
         for v in variants:
             arm = dict(
