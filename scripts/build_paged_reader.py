@@ -16,7 +16,7 @@ SOURCE_SHA256 = (
 )
 
 
-def build_reader(work, temp):
+def build_reader(work, temp, *, metal_patch=None):
     """Compile the verified b13104 source with embedded Metal and local rpaths."""
     archive = verified_download(
         work,
@@ -40,6 +40,12 @@ def build_reader(work, temp):
     ):
         subprocess.run(
             ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / patch],
+            cwd=source,
+            check=True,
+        )
+    if metal_patch is not None:
+        subprocess.run(
+            ["/usr/bin/patch", "-p1", "-f", "-i", metal_patch],
             cwd=source,
             check=True,
         )
@@ -86,11 +92,14 @@ def build_reader(work, temp):
         ],
         check=True,
     )
+    target = "ggml-metal" if metal_patch is not None else "llama-server"
     subprocess.run(
-        [*cmake, "--build", out, "--target", "llama-server", "--parallel", "6"],
+        [*cmake, "--build", out, "--target", target, "--parallel", "6"],
         check=True,
     )
     binary = out / "bin"
+    if metal_patch is not None:
+        return binary / "libggml-metal.so"
     shutil.copy2(source / "LICENSE", binary / "LICENSE")
     shutil.copy2(OVERLAY / "splash/LICENSE", binary / "LICENSE-Splash")
     (binary / "evon-ple-v1").write_text(UPSTREAM + "\n")
