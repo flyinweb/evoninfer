@@ -1,5 +1,6 @@
 """Qualify literal IQ2 edits via an isolated source CLI with real hardware facts."""
 
+import argparse
 import json
 import os
 import secrets
@@ -22,7 +23,7 @@ from evoninfer.store import Store
 
 
 @contextmanager
-def serve():
+def serve(mode):
     """Use the public CLI without a hardware override or a study worker."""
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -46,7 +47,7 @@ def serve():
                 "--port",
                 str(port),
                 "--gguf-prefill",
-                "iq2-32k",
+                mode,
                 "--total-mib",
                 "24576",
             ],
@@ -73,7 +74,7 @@ def serve():
                 and active["slots"] == 1
                 and active["experimental_window"]
                 and active["recurrent_checkpoints"] == 2
-                and active["prompt_microbatch"] == 256
+                and active["prompt_microbatch"] == paged_model.IQ2_BATCHES[mode]
                 and active["ple_cache_mib"] == 64
                 and not active["compact_prefill"]
                 and not active["dflash"],
@@ -169,7 +170,13 @@ def check(client, keep):
 
 def main():
     """Exercise three-turn Python workflows and independent TypeScript actions."""
-    with serve() as client:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--profile",
+        choices=tuple(paged_model.IQ2_BATCHES),
+        default=paged_model.IQ2_MODE,
+    )
+    with serve(parser.parse_args().profile) as client:
         edit = dict(kind="code", calls=[], passed=False)
         run_case(client, edit, lambda: None)
         validate_case(edit)

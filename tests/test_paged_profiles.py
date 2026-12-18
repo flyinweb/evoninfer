@@ -610,7 +610,10 @@ def test_long_mode_is_explicit_and_respects_conflicting_flags(
     assert paths == [paged_model.VARIANT]
 
 
-def test_iq2_32k_requires_the_reviewed_reader(monkeypatch):
+@pytest.mark.parametrize(
+    "mode,width", [("iq2-32k", 256), ("iq2-cold-32k", 2048)]
+)
+def test_iq2_32k_requires_the_reviewed_reader(monkeypatch, mode, width):
     monkeypatch.setattr(gguf, "FusedGate", lambda _: None)
 
     def make_reader(size=32, limit=24, **options):
@@ -619,13 +622,13 @@ def test_iq2_32k_requires_the_reviewed_reader(monkeypatch):
             limit << 30,
             paged_model.BALANCED,
             sparse=True,
-            prefill="iq2-32k",
+            prefill=mode,
             **options,
         )
 
     reader = make_reader()
     assert (reader.microbatch, reader.row_mib, reader.checkpoints) == (
-        256,
+        width,
         64,
         2,
     )
@@ -653,7 +656,8 @@ def test_iq2_32k_requires_the_reviewed_reader(monkeypatch):
             make_reader(**invalid)
 
 
-def test_iq2_32k_launch_is_explicit(wizard, monkeypatch):
+@pytest.mark.parametrize("mode", ["iq2-32k", "iq2-cold-32k"])
+def test_iq2_32k_launch_is_explicit(wizard, monkeypatch, mode):
     from evoninfer import cli
 
     wizard(32)
@@ -671,7 +675,7 @@ def test_iq2_32k_launch_is_explicit(wizard, monkeypatch):
         seen.append(args)
 
     monkeypatch.setattr(cli, "_inference", launch)
-    flags = ["serve", "--gguf-prefill", "iq2-32k", "--total-mib", "24576"]
+    flags = ["serve", "--gguf-prefill", mode, "--total-mib", "24576"]
     assert cli.main(flags) == 0
     assert seen[0].gguf_variant == paged_model.BALANCED
     assert (seen[0].context, seen[0].slots) == (32768, 1)

@@ -577,7 +577,7 @@ def main(argv=None):
         "--gguf-prefill",
         choices=("auto", "compact", "standard", *paged_model.LONG_BATCHES),
         help="Override GGUF prompt processing. Experimental 32K modes use one Metal slot. "
-        "Choose branch-32k or cold-32k for IQ1_S, or iq2-32k for IQ2_XXS.",
+        "Choose branch-32k or cold-32k for IQ1_S, or iq2-32k (256) or iq2-cold-32k (2048) for IQ2_XXS.",
     )
     strategy.add_argument(
         "--gguf-recirculation",

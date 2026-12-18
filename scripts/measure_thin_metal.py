@@ -209,17 +209,12 @@ if __name__ == "__main__":
         width = int(os.environ["STUDY_WIDTH"])
         mode = {
             (32, 256): paged_model.IQ2_MODE,
-            (32, 2048): paged_model.IQ2_MODE,
+            (32, 2048): paged_model.IQ2_COLD_MODE,
             (16, 2048): paged_model.COLD_MODE,
             (16, 512): None,
         }[tier, width]
         if mode:
             sys.argv.extend(["--gguf-prefill", mode])
-        # The experimental IQ2 batch belongs to this subprocess only.
-        overrides = {mode: width} if mode == paged_model.IQ2_MODE else {}
-        with (
-            patch.dict(paged_model.LONG_BATCHES, overrides),
-            patch.object(config, "paged_dir", lambda build: root),
-        ):
+        with patch.object(config, "paged_dir", lambda build: root):
             raise SystemExit(study.worker())
     main(Path(sys.argv[1]), sys.argv[2], sys.argv[3])

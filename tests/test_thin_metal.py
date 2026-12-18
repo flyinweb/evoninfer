@@ -100,3 +100,75 @@ def test_one_regressed_task_vetoes_a_faster_total(grading):
     result = grading.compare(data, hashes, "scatter", "ab")[0]
     assert result["prefill_reduction"] > 0.03 and result["wall_reduction"] > 0
     assert not result["screen_pass"]
+
+
+def test_occupancy_never_counts_partial_batches_as_full(grading):
+    from check_thin_occupancy import summarize
+
+    groups = {"256/512/16": {"8": 256}, "128/512/16": {"4": 256}}
+    row = summarize(groups, 256)
+    assert row == dict(
+        maps=1, small=1, issued16=4096, issued8=2048, useful=2048
+    )
+    with pytest.raises(ValueError, match="route counts"):
+        summarize({"256/512/16": {"9": 256}}, 256)
+    with pytest.raises(ValueError, match="No complete"):
+        summarize({"128/512/16": {"4": 256}}, 256)
+
+
+def test_probe_pairs_only_one_switch(grading):
+    from grade_thin_probe import QUANTS, analyze
+
+    data = dict(
+        schema="evoninfer.thin.probe.v1",
+        masks=["base", *range(8)],
+        shapes=[
+            dict(
+                type=q,
+                k=k,
+                channels=1048576 // k,
+                bitwise=True,
+                gpu_us=[[100] * 18]
+                + [[120 if mask & 2 else 100] * 18 for mask in range(8)],
+            )
+            for q in QUANTS
+            for k in (512, 2048)
+        ],
+    )
+    effects, arms = analyze(data)
+    assert (
+        effects["lookahead"]["costly"] and effects["lookahead"]["slower"] == 48
+    )
+    assert effects["static"]["delta"] == effects["tail"]["delta"] == 0
+    assert not any(arm["advance"] for arm in arms)
+    data["shapes"][0]["gpu_us"][-1].pop()
+    with pytest.raises(ValueError, match="invalid GPU"):
+        analyze(data)
+
+
+def test_iq2_screen_compares_only_reference_modules(grading):
+    wide = grading.grade(attempt("qwen-thin-tail-screen"))
+    assert [r["screen_pass"] for r in wide] == [False, False, False, True]
+    assert wide[-1]["control_width"] == 256
+    assert wide[-1]["width"] == 2048
+    assert wide[-1]["variant"] == "base"
+
+
+def test_independent_switches(grading):
+    import grade_thin_probe as probe
+
+    effects, arms = probe.grade(attempt("qwen-thin-factorial"))
+    assert effects["tail"]["slower"] == 48
+    assert effects["tail"]["costly"]
+    assert not any(arm["advance"] for arm in arms)
+
+
+def test_reversed_iq2_and_store_diagnosis(grading):
+    from grade_thin_probe import grade
+
+    (result,) = grading.grade(attempt("qwen-thin-iq2-reverse"))
+    assert (result["control_width"], result["width"]) == (256, 2048)
+    assert result["screen_pass"]
+    effects, arms = grade(attempt("qwen-thin-stores"))
+    assert effects["store"]["costly"] and effects["store"]["slower"] == 48
+    assert not any(arm["advance"] for arm in arms)

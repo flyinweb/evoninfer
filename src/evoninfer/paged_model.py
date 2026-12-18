@@ -14,7 +14,9 @@ MAX_CONTEXT = 16384
 BRANCH_MODE = "branch-32k"
 COLD_MODE = "cold-32k"
 IQ2_MODE = "iq2-32k"
-LONG_BATCHES = {BRANCH_MODE: 512, COLD_MODE: 2048, IQ2_MODE: 256}
+IQ2_COLD_MODE = "iq2-cold-32k"
+IQ2_BATCHES = {IQ2_MODE: 256, IQ2_COLD_MODE: 2048}
+LONG_BATCHES = {BRANCH_MODE: 512, COLD_MODE: 2048, **IQ2_BATCHES}
 LONG_CONTEXT = 32768
 KERNEL = "llama.cpp b13104 · disk-mapped IQ1_S"
 # A drive can hold several snapshots. Bind the choice to the exact two
@@ -24,7 +26,7 @@ MINIMUM = {VARIANT: MIN_BUDGET, BALANCED: 16 * GIB}
 
 def long_profile(mode):
     """Return the target weights, minimum engine budget and OS reserve."""
-    if mode == IQ2_MODE:
+    if mode in IQ2_BATCHES:
         return BALANCED, 24 * GIB, 8 * GIB
     if mode in (BRANCH_MODE, COLD_MODE):
         return VARIANT, MIN_BUDGET, 4 * GIB
@@ -147,7 +149,7 @@ def prefill_policy(reader, features, disk_mib, *, study=None):
     if reader and reader.feedback and not features.get("feedback"):
         raise ValueError("Recirculation requires a patched Metal reader.")
     mode = reader.prefill if reader else "auto"
-    if mode == IQ2_MODE:
+    if mode in IQ2_BATCHES:
         if (
             study is not None
             or reader.variant != BALANCED
@@ -158,7 +160,7 @@ def prefill_policy(reader, features, disk_mib, *, study=None):
             or reader.feedback
         ):
             raise ValueError(
-                "iq2-32k requires target-only IQ2_XXS Metal with 64 MiB Splash PLE and a 256-token microbatch."
+                f"{mode} requires target-only IQ2_XXS Metal with 64 MiB Splash PLE and a {LONG_BATCHES[mode]}-token microbatch."
             )
         return Prefill(False, False, False, False)
     if mode in LONG_BATCHES:
@@ -226,7 +228,7 @@ def reader(
     if variant not in MINIMUM:
         raise ValueError("Select a supported Qwen4 GGUF variant.")
     minimum = MINIMUM[variant]
-    if prefill == IQ2_MODE:
+    if prefill in IQ2_BATCHES:
         target, minimum, reserve = long_profile(prefill)
         if (
             variant != target
@@ -236,7 +238,7 @@ def reader(
             or budget < minimum
         ):
             raise ValueError(
-                "iq2-32k needs target-only IQ2_XXS with automatic batching, "
+                f"{prefill} needs target-only IQ2_XXS with automatic batching, "
                 "at least 24 GiB for the engine and 8 GiB outside it."
             )
     if budget < minimum:

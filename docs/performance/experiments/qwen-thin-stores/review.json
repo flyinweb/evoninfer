@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Every GPU output agreed bit for bit. The runtime four-or-eight accumulator store bound lost 48/48 comparisons, increasing median GPU time by 158.46%. The in-loop load and product predicate lost 48/48 by a median 8.63%. Static width changed time by -0.05%. No mask passed the screen.",
+  "limits": "Two synthetic hot experts, twelve projection shapes and 18 rotations. These timings identify a source change, without directly measuring register spills or compiler decisions. Interactions preclude summing the separate percentages.",
+  "lesson": "Keep fixed bounds on the accumulator writeback loop. Avoid dynamic array indexing even when the consumer observes fewer rows. The additional arithmetic saved by conditional loads and products also failed to pay for itself.",
+  "next": "Compare dedicated compile-time tile sizes dispatched from precomputed tile buckets. Include map construction, the additional dispatches and tail work in the end-to-end clock.",
+  "attempts": {
+    "20261218T064217Z-3cf897b0": "f241d193093272aeb065dd69ad63e225ae395a60c39f13fff07e05eea1e2a35b"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-stores/attempts/20261218T064217Z-3cf897b0/cases.json": "38605595f2c6b36cded4bfaf373120f33dc776b9b0546465959f3ac68be5fe85"
+  },
+  "claims": []
+}
