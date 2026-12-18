@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "All three instrumented cold Agent tasks passed after retaining trace buffers until command completion. The first worker failed its tool self-check with HTTP 502. 512 tokens: 43.52% of nonempty expert panels held at most 8 rows (6084 maps). 256 tokens: 57.11% of nonempty expert panels held at most 8 rows (12519 maps). 2048 tokens: 25.63% of nonempty expert panels held at most 8 rows (1404 maps).",
+  "limits": "Simulated RAM on one 96 GiB M2 Max. Full microbatch maps only. Weight projections may share routing IDs. Instrumented times cannot be used for performance claims. The initial error is consistent with unretained Metal resources but was not isolated independently.",
+  "lesson": "The expert distribution has a long tail. The required static batch shape and the number of useful rows per expert are different quantities. Keep tracing out of the paired tests.",
+  "next": "Compare a fixed top-eight scatter against the original scans, then check a partial-tile specialization separately.",
+  "attempts": {
+    "20261218T060140Z-ed7803a2": "808b6f34365ed8258e72f352659974819a683ce95bdf4d579fe10807c2b5158f",
+    "20261218T060314Z-63bc68b7": "2fed4c5aac004914f1a3dc332db1ecb87b880ec4a1fa37dea52369ee651f1473"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-occupancy/attempts/20261218T060140Z-ed7803a2/cases.json": "47883165bda6bcf436de8542247576af6d40599ba5b806044b5061ee9993cade",
+    "docs/performance/experiments/qwen-thin-occupancy/attempts/20261218T060314Z-63bc68b7/cases.json": "e73a3647ff8e4916abcd555b202ae3ee84ee45e44ae987de06d762b52cacbe9a"
+  },
+  "claims": []
+}
