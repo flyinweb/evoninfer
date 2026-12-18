@@ -102,3 +102,25 @@ def test_precision_boundaries(gate):
         assert policy(name, True) == (
             "IQ2_XXS" if i < 8 else "refit" if i < 24 else None
         )
+
+
+def test_policy_keeps_user_messages_and_never_forces_tool_use(gate):
+    from screen_tool_policy import guide
+
+    body = dict(
+        messages=[dict(role="user", content="Book my trip")], tools=[{}]
+    )
+    guided = guide(body)
+    assert guided["messages"][0]["role"] == "system"
+    assert guided["messages"][1:] == body["messages"]
+    assert "tool_choice" not in guided
+    for other in (
+        guided,
+        dict(body, tool_choice="none"),
+        dict(body, tools=[]),
+        dict(
+            body,
+            messages=[*body["messages"], dict(role="tool", content="done")],
+        ),
+    ):
+        assert guide(other) is other
