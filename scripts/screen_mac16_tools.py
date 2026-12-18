@@ -91,10 +91,13 @@ def main(output):
         persist()
         try:
             with (
-                patch.object(study, "__file__", __file__),
                 patch.dict(os.environ, SCREEN_MAC16=name),
-                study.server(
-                    tier, reference, arm, expected_draft=name == "iq1-draft"
+                screen_mac16.server(
+                    __file__,
+                    tier,
+                    reference,
+                    arm,
+                    expected_draft=name == "iq1-draft",
                 ) as client,
             ):
                 active = arm["startup"]["active"]

@@ -1,21 +1,109 @@
 """Screen experimental readers in isolated processes with a real 12 GiB guard."""
 
+import json
 import os
+import secrets
+import selectors
+import socket
+import subprocess
 import sys
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx
 import measure_agent_32k as study
 from agent_32k_cases import KINDS, WINDOW
 from check_agent_32k import require, validate_case
 from perf_journal import ROOT, save, sha
 
-from evoninfer import hardware, memory, model_files
+from evoninfer import config, hardware, memory, model_files, selfcheck
 from evoninfer import paged_model as pm
+from evoninfer.store import Store
 
 ARMS = ("iq1-compact", "iq1-draft", "iq2-q8")
 DRAFT = ROOT / ".build/iq1-lab"
 LIMIT = 12 << 30
+
+
+@contextmanager
+def server(driver, tier, target_only, arm, *, expected_draft):
+    """Launch independently of the frozen 32K driver, which requires draft-free IQ1."""
+    with tempfile.TemporaryDirectory() as temp, socket.socket() as sock:
+        root = Path(temp)
+        (root / "models").symlink_to(config.state_dir() / "models")
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        sock.close()
+        token = secrets.token_urlsafe(32)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("NANO_", "EVONINFER_"))
+        }
+        env.update(EVONINFER_HOME=temp, EVONINFER_API_KEY=token)
+        args = [
+            sys.executable,
+            driver,
+            "--worker",
+            str(tier),
+            "serve",
+            "--context",
+            str(WINDOW),
+            "--port",
+            str(port),
+            "--slots",
+            "1",
+        ]
+        if target_only:
+            args.append("--no-draft")
+        proc = subprocess.Popen(
+            args, env=env, stdout=subprocess.PIPE, text=True
+        )
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(proc.stdout, selectors.EVENT_READ)
+                if not selector.select(600):
+                    raise TimeoutError("startup")
+                ready = proc.stdout.readline()
+            receipts = Store(root / "workspace.sqlite3").setting(
+                selfcheck.HISTORY, []
+            )
+            if receipts:
+                arm["startup"] = receipts[0]
+            if not ready or not receipts:
+                raise ValueError("worker startup failed")
+            with httpx.Client(
+                base_url=f"http://127.0.0.1:{port}",
+                headers={
+                    "Authorization": "Bearer " + token,
+                    "X-Evoninfer-Trace": "on",
+                },
+                timeout=600,
+                trust_env=False,
+            ) as client:
+                info = client.get("/nano/diagnostics").raise_for_status().json()
+                active = arm["startup"]["active"]
+                if (
+                    arm["startup"]["status"] != "pass"
+                    or json.loads(ready)["report_id"] != arm["startup"]["id"]
+                    or info["runtime_id"] != arm["startup"]["runtime_id"]
+                    or active["context"] != WINDOW
+                    or active["slots"] != 1
+                    or active["dflash"] != expected_draft
+                    or active["engine_limit_bytes"] != tier * 3 // 4 << 30
+                ):
+                    raise ValueError("active configuration mismatch")
+                yield client
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(40)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
 
 
 def worker():
@@ -78,10 +166,9 @@ def main(output):
         persist()
         try:
             with (
-                patch.object(study, "__file__", __file__),
                 patch.dict(os.environ, SCREEN_MAC16=name),
-                study.server(
-                    16, False, arm, expected_draft=name == "iq1-draft"
+                server(
+                    __file__, 16, False, arm, expected_draft=name == "iq1-draft"
                 ) as client,
             ):
                 active = arm["startup"]["active"]

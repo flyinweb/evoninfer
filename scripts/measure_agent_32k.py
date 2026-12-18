@@ -137,10 +137,8 @@ def run_case(client, case, save_progress):
 
 
 @contextmanager
-def server(tier, target_only, arm, *, expected_draft=None):
+def server(tier, target_only, arm):
     """Use the product launcher, with a private state directory and a synthetic RAM input."""
-    if expected_draft is None:
-        expected_draft = tier >= 64 and not target_only
     with tempfile.TemporaryDirectory() as temp, socket.socket() as sock:
         root = Path(temp)
         (root / "models").symlink_to(config.state_dir() / "models")
@@ -202,7 +200,7 @@ def server(tier, target_only, arm, *, expected_draft=None):
                     or info["runtime_id"] != arm["startup"]["runtime_id"]
                     or active["context"] != WINDOW
                     or active["slots"] != 1
-                    or active["dflash"] != expected_draft
+                    or active["dflash"] != (tier >= 64 and not target_only)
                     or active["engine_limit_bytes"] != tier * 3 // 4 << 30
                 ):
                     raise ValueError("active configuration mismatch")
