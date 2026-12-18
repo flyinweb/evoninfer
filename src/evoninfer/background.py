@@ -121,7 +121,11 @@ class BackgroundService:
         installed = self.plist.is_file() if sys.platform == "darwin" else False
         job = self._job() if installed else None
         match = re.search(r"^\s*pid = (\d+)\s*$", job or "", re.M)
+        last_exit = re.search(
+            r"^\s*last exit code = (-?\d+)\s*$", job or "", re.M
+        )
         return dict(
+            last_exit=int(last_exit[1]) if last_exit else None,
             available=sys.platform == "darwin",
             enabled=enabled,
             installed=installed,

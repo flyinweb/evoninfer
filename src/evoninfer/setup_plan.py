@@ -15,6 +15,7 @@ from evoninfer import (
     precision,
     preferences,
     setup_scenarios,
+    startup,
 )
 from evoninfer import setup_runtime as runtime
 
@@ -210,7 +211,7 @@ def review(store, conn, request, facts=None):
         )
     physical = facts["host"]["ram_bytes"] or 0
     if total and total * memory.MIB > physical:
-        raise ValueError("The requested budget exceeds physical memory")
+        raise startup.Failure(5, "The requested budget exceeds physical memory")
     budget = min(physical, memory.effective_limit(total, physical))
     metal_limit = profile["metal_limit_mib"] * memory.MIB
     scenarios = (
@@ -359,21 +360,27 @@ def review(store, conn, request, facts=None):
         if draft
         else 0
     )
-    blocks, notes = [], []
+    blocks, notes, block_reasons = [], [], []
+
+    def block(message, reason=3):
+        blocks.append(message)
+        block_reasons.append(reason)
+
     experimental = False
     volumes = {}
     for p in packs:
         if not p["writable"]:
-            blocks.append(
-                "The selected model library is read-only. Choose a writable folder or reuse a complete snapshot."
+            block(
+                "The selected model library is read-only. Choose a writable folder or reuse a complete snapshot.",
+                9,
             )
         v = volumes.setdefault(
             p["volume"], dict(needed=0, free=p["free_bytes"])
         )
         v["needed"] += p["disk_bytes"]
     if any(v["needed"] > v["free"] for v in volumes.values()):
-        blocks.append(
-            "The model volume has insufficient free space for these files."
+        block(
+            "The model volume has insufficient free space for these files.", 9
         )
     storage_ready = not blocks
     from urllib.parse import urlsplit
@@ -385,7 +392,7 @@ def review(store, conn, request, facts=None):
     admission_blocks = []
     if intent == "serve":
         if archive and not draft:
-            blocks.append(
+            block(
                 "The compiled M2 Max profile requires its matched DFlash2 draft."
             )
         if paged:
@@ -412,17 +419,17 @@ def review(store, conn, request, facts=None):
                     selected_reader, features, settings["profile"]["disk_mib"]
                 )
             except ValueError as exc:
-                blocks.append(str(exc))
+                block(str(exc), getattr(exc, "reason", 3))
             if long_mode:
                 if slots != 1 or ctx != paged_model.LONG_CONTEXT:
-                    blocks.append(
+                    block(
                         "This 32K preset needs one conversation and exactly 32,768 tokens. Select the use case again to reset it."
                     )
                 notes.append(
                     "Experimental 32K reader. A new project must process its full prompt before answering."
                 )
             elif slots != 1 or ctx > paged_model.MAX_CONTEXT:
-                blocks.append(
+                block(
                     "Choose one conversation and at most 16,384 context tokens for disk-backed inference."
                 )
             if archive or kernel not in (
@@ -433,7 +440,7 @@ def review(store, conn, request, facts=None):
                 "recirculation",
                 *paged_model.LONG_BATCHES,
             ):
-                blocks.append("Select Automatic to use the disk-backed kernel.")
+                block("Select Automatic to use the disk-backed kernel.")
             if recurrence:
                 notes.append(
                     "Experimental Recirculation replays every prompt and output token. "
@@ -448,13 +455,24 @@ def review(store, conn, request, facts=None):
                         "Work saves private prefix state on this Mac for reuse after restart. "
                         "Set the disk cache limit to zero to disable new snapshots."
                     )
+        elif (
+            variant == paged_model.BALANCED
+            and facts.get("paged")
+            and not facts.get("paged_metal")
+        ):
+            block(
+                "IQ2 requires a confirmed Metal GPU. Reopen EvonWork to check again or choose the IQ1_S CPU reader.",
+                6,
+            )
         elif spec["name"] != RELEASE:
-            blocks.append(
-                f"This installation can download {variant}. It has no local serving kernel for that format. Select a supported package to run Qwen on this Mac."
+            block(
+                f"This installation can download {variant}. It has no local serving kernel for that format. Select a supported package to run Qwen on this Mac.",
+                4,
             )
         elif not facts["native"]:
-            blocks.append(
-                f"MLX Q4 needs the Apple silicon Metal runtime. Detected {facts['host']['arch']} on {facts['host'].get('os', 'an unknown OS')}. Choose Download files only or connect to a running server."
+            block(
+                f"MLX Q4 needs the Apple silicon Metal runtime. Detected {facts['host']['arch']} on {facts['host'].get('os', 'an unknown OS')}. Choose Download files only or connect to a running server.",
+                4,
             )
         if (
             paged
@@ -463,33 +481,39 @@ def review(store, conn, request, facts=None):
             and metal_limit
             and metal_limit < budget
         ):
-            blocks.append(
-                "The GGUF reader shares one CPU and GPU limit. Lower the engine limit to the Metal limit or raise the Metal limit in Settings."
+            block(
+                "The GGUF reader shares one CPU and GPU limit. Lower the engine limit to the Metal limit or raise the Metal limit in Settings.",
+                5,
             )
         if variant == RELEASE and facts["native"] and weight < budget:
             if not paged_model.metal_available(facts["host"]):
-                blocks.append(
-                    "No Metal GPU was detected. Check the graphics device or choose the IQ1_S CPU reader."
+                block(
+                    "No Metal GPU was detected. Check the graphics device or choose the IQ1_S CPU reader.",
+                    6,
                 )
             if (
                 min(budget, metal_limit or budget) < 36 * precision.GIB
                 or physical - budget < 4 * precision.GIB
             ):
-                blocks.append(
-                    "Reserve at least 36 GiB for Q4 working memory and 4 GiB for macOS."
+                block(
+                    "Reserve at least 36 GiB for Q4 working memory and 4 GiB for macOS.",
+                    5,
                 )
         if not paged and weight >= budget:
-            blocks.append(
-                f"The weight files need {weight / precision.GIB:.2f} GiB before context and working memory. Your engine budget is {budget / precision.GIB:g} GiB."
+            block(
+                f"The weight files need {weight / precision.GIB:.2f} GiB before context and working memory. Your engine budget is {budget / precision.GIB:g} GiB.",
+                5,
             )
         admission_blocks = list(blocks)
         if listening:
-            blocks.append(
-                "A process already owns this API port. Choose Test running engine to use the current configuration."
+            block(
+                "A process already owns this API port. Choose Test running engine to use the current configuration.",
+                7,
             )
         if memory.pressure() == 4:
-            blocks.append(
-                "macOS reports critical memory pressure. Review again when pressure eases."
+            block(
+                "macOS reports critical memory pressure. Review again when pressure eases.",
+                8,
             )
         experimental = not blocks and not (
             facts["reference"]
@@ -506,9 +530,7 @@ def review(store, conn, request, facts=None):
                 "The native worker keeps the n-gram tables in its mapped weight buffers. A bounded SSD row cache is not available in this build."
             )
     elif intent == "verify" and not listening:
-        blocks.append(
-            "Start a local evoninfer engine or select Prepare and start."
-        )
+        block("Start a local evoninfer engine or select Prepare and start.")
     if intent == "download":
         notes.append(
             "Download and verify the selected snapshot. The active engine and its settings stay as they are."
@@ -625,6 +647,8 @@ def review(store, conn, request, facts=None):
         endpoint=url,
         snapshots=packs,
         blocks=blocks,
+        block_reasons=block_reasons,
+        block_codes=[startup.code(reason) for reason in block_reasons],
         admission_blocks=admission_blocks,
         storage_ready=storage_ready,
         download_available=storage_ready and intent == "serve",

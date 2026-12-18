@@ -273,6 +273,9 @@ def record(store, plan, *, facts=None, job=None, phase=None):
         },
         checks=checks,
     )
+    if failed and job.get("diagnostic"):
+        report["startup_code"] = job["diagnostic"]["code"]
+        report["incident"] = job["diagnostic"]["incident"]
     if mode == "startup" and snapshots:
         from evoninfer import model_files
 

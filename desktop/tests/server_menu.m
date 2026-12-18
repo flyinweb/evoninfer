@@ -12,6 +12,13 @@ int main(void) {
     sharedMenu.snapshot = @{@"online": @NO, @"policy": @{@"loaded": @NO}};
     [sharedMenu paint];
     assert([menu itemWithTitle:@"Start Server"].enabled);
+    sharedMenu.snapshot = @{@"online": @NO, @"startup": @{@"state": @"starting"}};
+    [sharedMenu paint];
+    assert(![menu itemWithTitle:@"Start Server"].enabled);
+    sharedMenu.snapshot = @{@"online": @NO, @"startup": @{@"state": @"failed",
+      @"diagnostic": @{@"code": @"EVON-SRV-010", @"title": @"Engine exited"}}};
+    [sharedMenu paint];
+    assert([menu itemWithTitle:@"EVON-SRV-010 · Engine exited…"].enabled);
     sharedMenu.snapshot = @{
       @"online":@YES, @"stop_supported":@YES, @"open_connections":@2,
       @"generating":@1, @"queued":@0, @"memory_bytes":@(1073741824),

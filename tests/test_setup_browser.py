@@ -426,3 +426,112 @@ def test_work_website_review_is_scoped_to_a_denied_turn():
                 }
         finally:
             browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize(
+    ("engine", "width"), [("chromium", 1280), ("webkit", 390)]
+)
+def test_start_failure_is_actionable_without_sending_data(
+    system, monkeypatch, engine, width
+):
+    from evoninfer import setup_runtime, startup
+
+    system.store.set("local_endpoint", system.url)
+
+    def offline(*args, **kwargs):
+        raise ConnectionError("private endpoint")
+
+    monkeypatch.setattr(system.studio.connection, "request", offline)
+    monkeypatch.setattr(
+        startup.hardware,
+        "identity",
+        lambda: dict(
+            chip="Apple M3 Pro",
+            arch="arm64",
+            os="macOS 26.1",
+            ram_bytes=32 << 30,
+            gpu_cores=None,
+        ),
+    )
+    monkeypatch.setattr(
+        setup_runtime,
+        "installation",
+        lambda: dict(
+            available=True,
+            gguf_available=True,
+            sparse_rows=True,
+            minimum="15.0",
+            dependencies=False,
+        ),
+    )
+    monkeypatch.setattr(setup_runtime, "occupied", lambda port: False)
+    with sync_playwright() as pw:
+        browser = (
+            pw.webkit.launch()
+            if engine == "webkit"
+            else pw.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_PATH")
+                or (CHROME if Path(CHROME).is_file() else None)
+            )
+        )
+        page = browser.new_page(viewport={"width": width, "height": 850})
+        external = []
+        page.on(
+            "request",
+            lambda req: (
+                external.append(req.url)
+                if req.url.startswith("https://")
+                else None
+            ),
+        )
+        page.add_init_script(
+            "Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied=t}})"
+        )
+
+        def activate(locator):
+            if engine == "webkit":
+                locator.press("Enter", timeout=5000)
+            else:
+                locator.click(timeout=5000)
+
+        try:
+            page.goto(system.studio.launch_url())
+            activate(page.get_by_role("button", name="Server", exact=True))
+            activate(page.get_by_role("button", name="Start engine"))
+            box = page.get_by_role("region", name="Server startup")
+            expect(box).to_contain_text("EVON-SRV-001")
+            expect(box).to_contain_text("Prepare and start")
+            activate(box.get_by_text("Report issue…"))
+            expect(box.locator("a")).to_have_attribute(
+                "href", startup.ISSUE_URL
+            )
+            activate(box.get_by_text("Copy diagnostic"))
+            report = page.evaluate("window.copied")
+            assert report == box.locator("pre").text_content()
+            assert "32 GiB RAM" in report and "EVON-SRV-001" in report
+            assert system.key not in report and system.url not in report
+            assert not external
+            assert page.evaluate(
+                "document.documentElement.scrollWidth<=innerWidth"
+            )
+            activate(box.get_by_text("Dismiss"))
+            expect(box).to_be_hidden()
+            page.reload()
+            expect(box).to_contain_text("EVON-SRV-001")
+            system.store.set(
+                "setup_last_ready",
+                {
+                    "choice": dict(
+                        variant="GGUF UD-IQ2_XXS", intent="serve", draft=False
+                    )
+                },
+            )
+            activate(page.get_by_role("button", name="Start engine"))
+            expect(box).to_contain_text("EVON-SRV-006")
+            activate(box.get_by_text("Report issue…"))
+            expect(box.locator("pre")).to_contain_text("24 GiB budget")
+            expect(box.locator("pre")).to_contain_text("GGUF UD-IQ2_XXS")
+            assert not external
+        finally:
+            browser.close()

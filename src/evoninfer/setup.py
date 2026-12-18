@@ -19,6 +19,7 @@ from evoninfer import (
     preferences,
     selfcheck,
     setup_plan,
+    startup,
 )
 from evoninfer import setup_runtime as runtime
 from evoninfer.background import BackgroundService, launch_spec
@@ -125,6 +126,17 @@ class Setup:
                             stage="Interrupted",
                             detail="Reopen the review to resume verified files.",
                         )
+                        if fresh["choice"]["intent"] == "serve":
+                            fresh["diagnostic"] = startup.diagnostic(
+                                13, fresh["choice"]
+                            )
+                            self.store.set(
+                                "server_start",
+                                {
+                                    "state": "failed",
+                                    "diagnostic": fresh["diagnostic"],
+                                },
+                            )
                         self.store.set("setup_job", fresh)
                     job = fresh
             except BlockingIOError:
@@ -213,7 +225,9 @@ class Setup:
             raise ValueError("Choose a background service setting on macOS.")
         with self._lock():
             if not enabled:
-                return stop_managed(self.background, disable=True)
+                status = stop_managed(self.background, disable=True)
+                self.store.set("server_start", None)
+                return status
             self.store.set("background_enabled", True)
             return self.background.status()
 
@@ -231,39 +245,140 @@ class Setup:
                 stop_managed(self.background)
             else:
                 return {"stopping": False}
+            self.store.set("server_start", None)
             return {"stopping": True}
+
+    def service_policy(self):
+        """Allow diagnostics and Settings to open even if launchctl is unavailable."""
+        try:
+            return self.background.status()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return dict(
+                available=False,
+                enabled=self.store.setting("background_enabled", False),
+                installed=self.background.plist.is_file(),
+                loaded=False,
+                inspection_failed=True,
+            )
+
+    def startup_status(self, policy, online):
+        """Reconcile launchd acceptance with an authenticated readiness probe."""
+        current = self.store.setting("server_start", None)
+        if (
+            current
+            and current.get("state") == "starting"
+            and not current.get("background")
+        ):
+            self.status()  # Recover interrupted foreground jobs under the setup lock.
+            current = self.store.setting("server_start", None)
+        if (
+            current
+            and current["state"] == "starting"
+            and not current.get("background")
+        ):
+            return current
+        if online:
+            if not current:
+                return None
+            updated = None
+        elif current and current["state"] != "starting":
+            return current
+        elif policy.get("inspection_failed"):
+            updated = dict(state="failed", diagnostic=startup.diagnostic(12))
+        elif not current and not policy.get("loaded"):
+            return None
+        elif startup.background_exited(policy):
+            updated = dict(
+                state="failed",
+                diagnostic=startup.diagnostic(
+                    12, exit_code=policy.get("last_exit")
+                ),
+            )
+        elif not current:
+            # A login or launchd recovery may have started outside the console.
+            updated = dict(
+                state="starting", background=True, started=int(time.time())
+            )
+        elif time.time() - current["started"] >= startup.TIMEOUT:
+            updated = dict(state="failed", diagnostic=startup.diagnostic(11))
+        else:
+            return current
+        try:
+            with self._lock():
+                if self.store.setting("server_start", None) == current:
+                    self.store.set("server_start", updated)
+                return self.store.setting("server_start", None)
+        except BlockingIOError:
+            return current
+
+    def _review_required(self, reason, plan=None):
+        plan = plan or {}
+        diagnostic = startup.diagnostic(
+            reason, plan.get("choice"), budget=plan.get("budget")
+        )
+        with self._lock():
+            self.store.set(
+                "server_start", dict(state="review", diagnostic=diagnostic)
+            )
+        return {"review_required": True, "diagnostic": diagnostic}
+
+    def saved_choice(self):
+        """Reopen exactly the profile quick start tried, including saved edits."""
+        previous = self.store.setting("setup_last_ready", {}) or {}
+        choice = previous.get("choice")
+        if not choice or choice.get("intent") != "serve":
+            return None
+        profile = preferences.read(self.store)["profile"]
+        return choice | {
+            k: profile[k] for k in ("context", "slots", "total_mib")
+        }
 
     def start_saved(self):
         """Start verified local weights, or return the setup review when choices are needed."""
         if not self.local():
             raise PermissionError("Select the local engine to start it")
-        if (
-            self.background.status()["enabled"]
-            and self.background.config.is_file()
-        ):
+        background = self.service_policy()
+        if background.get("inspection_failed"):
+            raise startup.Failure(12)
+        if background["enabled"] and self.background.config.is_file():
             with self._lock():
-                return {"background": self.background.start()}
+                try:
+                    policy = self.background.start()
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    raise startup.Failure(12) from exc
+                self.store.set(
+                    "server_start",
+                    dict(
+                        state="starting",
+                        background=True,
+                        started=int(time.time()),
+                    ),
+                )
+                return {"background": policy}
         previous = self.store.setting("setup_last_ready", {}) or {}
-        choice = previous.get("choice")
-        if not choice or choice.get("intent") != "serve":
-            return {"review_required": True}
-        profile = preferences.read(self.store)["profile"]
-        plan = setup_plan.review(
-            self.store,
-            self.connection,
-            choice | {k: profile[k] for k in ("context", "slots", "total_mib")},
-        )
+        choice = self.saved_choice()
+        if not choice:
+            return self._review_required(1)
+        try:
+            plan = setup_plan.review(self.store, self.connection, choice)
+        except ValueError as exc:
+            return self._review_required(
+                getattr(exc, "reason", 3), dict(choice=choice)
+            )
         verified_trial = bool(
             previous.get("launch_fingerprint")
             and previous["launch_fingerprint"] == plan.get("launch_fingerprint")
         )
-        if (
-            plan["download"]
-            or plan["blocks"]
-            or (plan["experimental"] and not verified_trial)
-            or runtime.installation()["dependencies"]
-        ):
-            return {"review_required": True}
+        if plan["blocks"]:
+            return self._review_required(
+                (plan.get("block_reasons") or [3])[0], plan
+            )
+        if plan["download"]:
+            return self._review_required(2, plan)
+        if plan["experimental"] and not verified_trial:
+            return self._review_required(3, plan)
+        if runtime.installation()["dependencies"]:
+            return self._review_required(4, plan)
         request = {"choice": plan["choice"], "token": plan["token"]}
         if plan["experimental"]:
             request["accept_trial"] = True
@@ -310,7 +425,9 @@ class Setup:
                     "The files or settings changed. Review the updated totals and confirm again."
                 )
             if plan["blocks"]:
-                raise ValueError(plan["blocks"][0])
+                raise startup.Failure(
+                    (plan.get("block_reasons") or [3])[0], plan["blocks"][0]
+                )
             if plan["experimental"] and value.get("accept_trial") is not True:
                 raise ValueError(
                     "Select the local trial acknowledgment before starting."
@@ -328,6 +445,11 @@ class Setup:
                 started=int(time.time()),
             )
             self.store.set("setup_job", job)
+            if plan["choice"]["intent"] == "serve":
+                self.store.set(
+                    "server_start",
+                    dict(state="starting", started=job["started"]),
+                )
             thread = threading.Thread(
                 target=self._run,
                 args=(
@@ -433,8 +555,9 @@ class Setup:
                         if runtime.occupied(
                             urlsplit(plan["endpoint"]).port or 80
                         ):
-                            raise ValueError(
-                                "The API port became occupied. Select Test running engine."
+                            raise startup.Failure(
+                                7,
+                                "The API port became occupied. Select Test running engine.",
                             )
                         report(
                             "Starting engine",
@@ -450,25 +573,35 @@ class Setup:
                         launched = self._launch(
                             plan, folders, conn.credentials()[1]
                         )
-                        deadline = time.monotonic() + 600
+                        deadline = time.monotonic() + startup.TIMEOUT
+                        next_probe = 0
                         while time.monotonic() < deadline:
                             check()
-                            if (
-                                launched is not self.background
-                                and launched.poll() is not None
-                            ):
-                                raise ValueError(
-                                    "Engine launch failed. Inspect the local setup-engine.log and check the selected memory budget."
-                                )
+                            if launched is self.background:
+                                if time.monotonic() >= next_probe:
+                                    next_probe = time.monotonic() + 2
+                                    policy = self.background.status()
+                                    if startup.background_exited(policy):
+                                        raise startup.Failure(
+                                            12,
+                                            exit_code=policy.get("last_exit"),
+                                        )
+                            else:
+                                code = launched.poll()
+                                if code is not None:
+                                    raise startup.Failure(10, exit_code=code)
                             try:
                                 conn.request("/v1/models", timeout=1)
                                 break
-                            except ConnectionError:
+                            except ConnectionError as exc:
+                                if getattr(exc.__cause__, "code", None) in (
+                                    401,
+                                    403,
+                                ):
+                                    raise startup.Failure(21) from exc
                                 time.sleep(0.25)
                         else:
-                            raise ValueError(
-                                "The engine did not become available within ten minutes"
-                            )
+                            raise startup.Failure(11)
                     if choice["intent"] != "download":
                         check()
                         phase = "Checking engine"
@@ -544,17 +677,28 @@ class Setup:
                         state="failed",
                         stage="Setup needs attention",
                         detail=message[:450],
+                        diagnostic=startup.failure(exc, phase, plan),
                     )
                 finally:
                     if launched and job["state"] != "ready":
-                        if launched is self.background:
-                            if not self.closing.is_set():
-                                self.background.stop()
-                                self.background.restore_unverified(
-                                    self.launch_spec, previous_service
-                                )
-                        else:
-                            self._stop(launched)
+                        try:
+                            if launched is self.background:
+                                if not self.closing.is_set():
+                                    self.background.stop()
+                                    self.background.restore_unverified(
+                                        self.launch_spec, previous_service
+                                    )
+                            else:
+                                self._stop(launched)
+                        except (
+                            OSError,
+                            ValueError,
+                            subprocess.SubprocessError,
+                        ):
+                            # A cleanup error must not strand a failed job in "Starting".
+                            job["detail"] += (
+                                " Check that the previous service stopped before retrying."
+                            )
                     if job["state"] == "failed" or (
                         job["state"] == "ready" and "selfcheck" not in job
                     ):
@@ -565,6 +709,13 @@ class Setup:
                         except Exception:
                             job["report_unavailable"] = True
                     self.store.set("setup_job", job)
+                    if choice["intent"] == "serve":
+                        self.store.set(
+                            "server_start",
+                            dict(state="failed", diagnostic=job["diagnostic"])
+                            if job["state"] == "failed"
+                            else None,
+                        )
         finally:
             lock.close()
 
@@ -575,7 +726,7 @@ class Setup:
         c = plan["choice"]
         paged = c["variant"] in MINIMUM
         if not (info.get("gguf_available") if paged else info["available"]):
-            raise ValueError("The local engine runtime is unavailable")
+            raise startup.Failure(4, "The local engine runtime is unavailable")
         args = [
             *info["command"],
             "serve",
@@ -628,7 +779,10 @@ class Setup:
             info, args[len(info["command"]) + 1 :], env, self.store
         )
         if self.background.status()["enabled"]:
-            self.background.start(self.launch_spec)
+            try:
+                self.background.start(self.launch_spec)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                raise startup.Failure(12) from exc
             return self.background
         log = config.state_dir() / "setup-engine.log"
         with self.mutex:

@@ -331,3 +331,35 @@
 .scene-result {
   font-weight: 550;
 }
+
+#server-startup {
+  margin: 16px clamp(16px, 1.65vw, 32px) 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+#server-startup code {
+  color: var(--accent);
+  white-space: nowrap;
+}
+#server-startup p {
+  margin: 4px 0;
+  color: var(--muted);
+}
+#server-startup .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+#server-startup summary {
+  cursor: pointer;
+}
+#server-startup pre {
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}

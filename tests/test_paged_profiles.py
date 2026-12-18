@@ -846,3 +846,20 @@ def test_scenario_timings_match_reviewed_workloads(wizard):
                 calls[0]["prefill_s"],
                 sum(c["wall_s"] for c in calls[1:]),
             )
+
+
+def test_saved_iq2_profile_has_actionable_32gb_admission_codes(
+    wizard, monkeypatch
+):
+    request = dict(variant=paged_model.BALANCED, intent="serve")
+    for options, code in (
+        ({"gpu": None}, 6),
+        ({"sparse": False}, 4),
+        ({"total_mib": 12 * 1024}, 5),
+    ):
+        _, plan = wizard(32, **request, **options)
+        assert plan["block_codes"][0] == f"EVON-SRV-{code:03d}"
+    monkeypatch.setattr(setup_runtime, "occupied", lambda port: True)
+    monkeypatch.setattr(setup_plan.memory, "pressure", lambda: 4)
+    _, plan = wizard(32, **request)
+    assert plan["block_codes"] == ["EVON-SRV-007", "EVON-SRV-008"]

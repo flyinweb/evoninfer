@@ -76,6 +76,8 @@ function profile(r) {
           ? html`<div>
               <h3>Mac</h3>
               ${facts([
+                ['Startup code', r.startup_code],
+                ['Incident', r.incident],
                 ['Chip', h.chip],
                 ['Unified memory', bytes(h.ram_bytes)],
                 ['CPU cores', number(h.cpu_cores)],

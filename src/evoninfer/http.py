@@ -164,6 +164,11 @@ class Handler(BaseHTTPRequestHandler):
                     "message": message,
                     "param": None,
                     "code": code,
+                    **(
+                        {"diagnostic": error.diagnostic}
+                        if hasattr(error, "diagnostic")
+                        else {}
+                    ),
                 }
             },
             headers,
