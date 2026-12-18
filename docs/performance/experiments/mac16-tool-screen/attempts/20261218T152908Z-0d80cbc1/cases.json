@@ -1,0 +1,1510 @@
+{
+  "schema": "evoninfer.mac16-tools.v1",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "arms": [
+    {
+      "name": "iq1-compact",
+      "tier": 16,
+      "simulated_ram": true,
+      "cases": [
+        {
+          "id": "multiple_0",
+          "input_sha256": "73ba2af7c98289ab683051b60de1d0b1109ae751db4a98093c3113be0bb10e5c",
+          "passed": true,
+          "actions": [
+            [
+              "triangle_properties_get",
+              {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_8",
+          "input_sha256": "f43140c51161c9271b314c53afdffc0e6a5f5d4ecac71d006b5abf1143169982",
+          "passed": false,
+          "actions": [
+            [
+              "realestate_find_properties",
+              {
+                "location": "San Diego, CA",
+                "propertyType": "villa",
+                "bedrooms": 3,
+                "budget": {
+                  "min": 300000,
+                  "max": 400000
+                }
+              }
+            ]
+          ],
+          "reason": "argument-value"
+        },
+        {
+          "id": "multiple_16",
+          "input_sha256": "b5d93eabe0316e33507087ffb31227c1addcbf0fe3322210ac274a0938889e5a",
+          "passed": true,
+          "actions": [
+            [
+              "population_genetics_calculate_ne",
+              {
+                "species": "tiger",
+                "generations": 100,
+                "probability": 0.95
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_24",
+          "input_sha256": "5fef026ce43a9caaaff61b35d8f07fde23d22d8645afad105e0d9b12b66cbf9c",
+          "passed": false,
+          "actions": [
+            [
+              "route_planner_calculate_route",
+              {
+                "start": "London",
+                "destination": "Edinburgh",
+                "method": "fastest"
+              }
+            ],
+            [
+              "chess_club_details_find",
+              {
+                "name": "chess championship",
+                "city": "Edinburgh",
+                "event": "chess championship"
+              }
+            ]
+          ],
+          "reason": "call-count"
+        },
+        {
+          "id": "multiple_32",
+          "input_sha256": "109efbfd2303a87677134979249fbe53508e283b0762f52998e048bc7cc2d08b",
+          "passed": true,
+          "actions": [
+            [
+              "geometry_calculate_cone_volume",
+              {
+                "radius": 4,
+                "height": 7
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_40",
+          "input_sha256": "a86fb8eb90eb3664ca0b2e7457f5f976072cb889937a747ad530fa25ed2a8b6b",
+          "passed": true,
+          "actions": [
+            [
+              "electromagnetism_biot_savart_law",
+              {
+                "current": 12,
+                "distance": 8
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_48",
+          "input_sha256": "8962b3c6d1d7d6483e67a81dbaed6cf914a19e34619478c20122f7644198f751",
+          "passed": true,
+          "actions": [
+            [
+              "library_find_nearby",
+              {
+                "location": "New York City, NY",
+                "preferences": [
+                  "Pet-friendly",
+                  "Disabled Access"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_56",
+          "input_sha256": "e067086dc0d8014116d06556ffb09dc124966d1217c68e8205aefdd61f1d3725",
+          "passed": true,
+          "actions": [
+            [
+              "avg_closing_price",
+              {
+                "company": "Apple",
+                "days": 60
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_64",
+          "input_sha256": "3e41571259eab69d716d98d1e138e38db3e0b65ef100ec2bb8f5fde2e2c7b70b",
+          "passed": true,
+          "actions": [
+            [
+              "uv_index_get_future",
+              {
+                "location": "Tokyo",
+                "date": "06-01-2023"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_72",
+          "input_sha256": "eb4e9a584956feedbdac1ca9075b954124666250f51482a3399eb645a31b3471",
+          "passed": true,
+          "actions": [
+            [
+              "us_history_population_by_state_year",
+              {
+                "state": "California",
+                "year": 1970
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_80",
+          "input_sha256": "2d7cad7bfd02145a1735ae6c58e3c219c3158caa81cf7e51af1ce03f355530b8",
+          "passed": true,
+          "actions": [
+            [
+              "music_shop_find_nearby",
+              {
+                "location": "Nashville, TN",
+                "services": [
+                  "Violin Lessons"
+                ],
+                "instruments": [
+                  "Guitars"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_88",
+          "input_sha256": "229e39da87246a84dca0706f89239c344e55c47bc639c684d81894997bc90707",
+          "passed": true,
+          "actions": [
+            [
+              "video_games_get_player_count",
+              {
+                "game_title": "World of Warcraft",
+                "year": 2020
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_96",
+          "input_sha256": "a18f529bf1da139a443dd9eb1bb6ef5736d1dfbd2b5a47a80d15134e7db55eb3",
+          "passed": true,
+          "actions": [
+            [
+              "solve_quadratic_equation",
+              {
+                "a": 2,
+                "b": 6,
+                "c": 5
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_104",
+          "input_sha256": "a59a8476caae5094f09559335acd5b11907d7efca0b0da64a059924ee8116f5b",
+          "passed": true,
+          "actions": [
+            [
+              "get_shortest_driving_distance",
+              {
+                "destination": "Washington D.C.",
+                "origin": "New York City"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_112",
+          "input_sha256": "13f66c909173fee9e4231913da95f6b7cdda8848230a0a483ea7523595c695ee",
+          "passed": true,
+          "actions": [
+            [
+              "forest_growth_forecast",
+              {
+                "location": "Yellowstone National Park",
+                "years": 5,
+                "include_human_impact": true
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_120",
+          "input_sha256": "93a16616db6db690f7ef21afc615117388990b5961fdf3272c12aa018c4c79e6",
+          "passed": true,
+          "actions": [
+            [
+              "light_travel_time",
+              {
+                "distance_in_light_years": 4
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_128",
+          "input_sha256": "38e3827b0c21e35d63f4a59c06679c8be72a84b4ec4f25b59d57acecca2ff881",
+          "passed": true,
+          "actions": [
+            [
+              "calculate_return_on_equity",
+              {
+                "net_income": 2000000,
+                "shareholder_equity": 10000000,
+                "dividends_paid": 200000
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_136",
+          "input_sha256": "2fc0ada8b6e9bda3e719e312444d19e1f49c8d09bfd05256cbdad74f1a1c4deb",
+          "passed": false,
+          "actions": [
+            [
+              "get_crime_rate",
+              {
+                "city": "San Francisco",
+                "state": "California",
+                "type": "violent crime",
+                "year": 2020
+              }
+            ]
+          ],
+          "reason": "argument-value"
+        },
+        {
+          "id": "multiple_144",
+          "input_sha256": "f973486f639dcf6d238c625cd74b3be6b586b79025cde592e182367d105579fa",
+          "passed": true,
+          "actions": [
+            [
+              "air_quality",
+              {
+                "location": "London",
+                "date": "2022-08-16"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_152",
+          "input_sha256": "ff36eb74212bdb5e23553c7febc38b1894751b3150d9431c4b74d5a6bd3f5715",
+          "passed": true,
+          "actions": [
+            [
+              "history_get_key_events",
+              {
+                "country": "Germany",
+                "start_year": 1871,
+                "end_year": 1945,
+                "event_type": [
+                  "War"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_160",
+          "input_sha256": "4a2addcf11c60c85fd5be565286913758c5aa63249aaa5a337d94c1377ace194",
+          "passed": true,
+          "actions": [
+            [
+              "get_sculpture_info",
+              {
+                "artist_name": "James Plensa",
+                "detail": true
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_168",
+          "input_sha256": "a9ffe34afa9c670901dd0594d5f878e68043af92f6b2a3d7cb4b0ab6ed562b2c",
+          "passed": true,
+          "actions": [
+            [
+              "get_song_lyrics",
+              {
+                "artist_name": "Queen",
+                "song_title": "Bohemian Rhapsody"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_176",
+          "input_sha256": "dc7353b7f82f09ff2efb9d702b6a991aaa7cf5544b6b51933cee031abaece1e0",
+          "passed": true,
+          "actions": [
+            [
+              "sports_team_get_schedule",
+              {
+                "team_name": "Manchester United",
+                "num_of_games": 6,
+                "league": "Premier League"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_184",
+          "input_sha256": "8fe1d93e43b0b48ef932137f75c1a43182e01fe73e510b17560b6c4d44e858a3",
+          "passed": true,
+          "actions": [
+            [
+              "recipe_search",
+              {
+                "dietary_restriction": "Vegetarian",
+                "ingredients": [
+                  "pasta",
+                  "cheese"
+                ],
+                "servings": 2
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_192",
+          "input_sha256": "9d6d19347f9fa9154c15d661ec1b7bf7e042462878cce6d17e3b35f65a75e30c",
+          "passed": true,
+          "actions": [
+            [
+              "currency_conversion_convert",
+              {
+                "amount": 150,
+                "from_currency": "EUR",
+                "to_currency": "CAD"
+              }
+            ]
+          ],
+          "reason": "pass"
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "72f250bfa43b4a6290a4da76861b7a8c",
+        "created": "2026-12-18T15:29:29+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "f5c8c87906b0851daa56b4292afd1782a1114157d0ffd1cc909599a7ca7fa80f",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 17179869184,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "GGUF UD-IQ1_S",
+            "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+          }
+        ],
+        "runtime_id": "ba6550f6ce244446853dbce75c9d9e1c",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 5806,
+          "peak_bytes": 11150557184,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "dflash": false,
+          "engine_limit_bytes": 12884901888,
+          "ple_cache_mib": 64,
+          "prompt_microbatch": 2048,
+          "recirculation": false,
+          "compact_prefill": true,
+          "recurrent_checkpoints": 2,
+          "experimental_window": true,
+          "joined_tail": true,
+          "persistent_prefix": true,
+          "engine_provider": "llama-cpp",
+          "weights": "GGUF UD-IQ1_S",
+          "kernel": "llama.cpp b13104 \u00b7 Metal"
+        }
+      },
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 11209883648,
+        "peak_bytes": 11209883648,
+        "peak_resident_bytes": 11209883648,
+        "peak_footprint_bytes": 1395910016,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    },
+    {
+      "name": "iq1-draft",
+      "tier": 16,
+      "simulated_ram": true,
+      "cases": [
+        {
+          "id": "multiple_0",
+          "input_sha256": "73ba2af7c98289ab683051b60de1d0b1109ae751db4a98093c3113be0bb10e5c",
+          "passed": true,
+          "actions": [
+            [
+              "triangle_properties_get",
+              {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_8",
+          "input_sha256": "f43140c51161c9271b314c53afdffc0e6a5f5d4ecac71d006b5abf1143169982",
+          "passed": false,
+          "actions": [
+            [
+              "realestate_find_properties",
+              {
+                "location": "San Diego, CA",
+                "propertyType": "villa",
+                "bedrooms": 3,
+                "budget": {
+                  "min": 300000,
+                  "max": 400000
+                }
+              }
+            ]
+          ],
+          "reason": "argument-value"
+        },
+        {
+          "id": "multiple_16",
+          "input_sha256": "b5d93eabe0316e33507087ffb31227c1addcbf0fe3322210ac274a0938889e5a",
+          "passed": true,
+          "actions": [
+            [
+              "population_genetics_calculate_ne",
+              {
+                "species": "tiger",
+                "generations": 100,
+                "probability": 0.95
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_24",
+          "input_sha256": "5fef026ce43a9caaaff61b35d8f07fde23d22d8645afad105e0d9b12b66cbf9c",
+          "passed": false,
+          "actions": [
+            [
+              "route_planner_calculate_route",
+              {
+                "start": "London",
+                "destination": "Edinburgh",
+                "method": "fastest"
+              }
+            ],
+            [
+              "chess_club_details_find",
+              {
+                "name": "chess championship",
+                "city": "Edinburgh",
+                "event": "chess championship"
+              }
+            ]
+          ],
+          "reason": "call-count"
+        },
+        {
+          "id": "multiple_32",
+          "input_sha256": "109efbfd2303a87677134979249fbe53508e283b0762f52998e048bc7cc2d08b",
+          "passed": true,
+          "actions": [
+            [
+              "geometry_calculate_cone_volume",
+              {
+                "radius": 4,
+                "height": 7
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_40",
+          "input_sha256": "a86fb8eb90eb3664ca0b2e7457f5f976072cb889937a747ad530fa25ed2a8b6b",
+          "passed": true,
+          "actions": [
+            [
+              "electromagnetism_biot_savart_law",
+              {
+                "current": 12,
+                "distance": 8
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_48",
+          "input_sha256": "8962b3c6d1d7d6483e67a81dbaed6cf914a19e34619478c20122f7644198f751",
+          "passed": true,
+          "actions": [
+            [
+              "library_find_nearby",
+              {
+                "location": "New York City, NY",
+                "preferences": [
+                  "Pet-friendly",
+                  "Disabled Access"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_56",
+          "input_sha256": "e067086dc0d8014116d06556ffb09dc124966d1217c68e8205aefdd61f1d3725",
+          "passed": true,
+          "actions": [
+            [
+              "avg_closing_price",
+              {
+                "company": "Apple",
+                "days": 60
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_64",
+          "input_sha256": "3e41571259eab69d716d98d1e138e38db3e0b65ef100ec2bb8f5fde2e2c7b70b",
+          "passed": true,
+          "actions": [
+            [
+              "uv_index_get_future",
+              {
+                "location": "Tokyo",
+                "date": "06-01-2023"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_72",
+          "input_sha256": "eb4e9a584956feedbdac1ca9075b954124666250f51482a3399eb645a31b3471",
+          "passed": true,
+          "actions": [
+            [
+              "us_history_population_by_state_year",
+              {
+                "state": "California",
+                "year": 1970
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_80",
+          "input_sha256": "2d7cad7bfd02145a1735ae6c58e3c219c3158caa81cf7e51af1ce03f355530b8",
+          "passed": true,
+          "actions": [
+            [
+              "music_shop_find_nearby",
+              {
+                "location": "Nashville, TN",
+                "services": [
+                  "Violin Lessons"
+                ],
+                "instruments": [
+                  "Guitars"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_88",
+          "input_sha256": "229e39da87246a84dca0706f89239c344e55c47bc639c684d81894997bc90707",
+          "passed": true,
+          "actions": [
+            [
+              "video_games_get_player_count",
+              {
+                "game_title": "World of Warcraft",
+                "year": 2020
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_96",
+          "input_sha256": "a18f529bf1da139a443dd9eb1bb6ef5736d1dfbd2b5a47a80d15134e7db55eb3",
+          "passed": true,
+          "actions": [
+            [
+              "solve_quadratic_equation",
+              {
+                "a": 2,
+                "b": 6,
+                "c": 5
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_104",
+          "input_sha256": "a59a8476caae5094f09559335acd5b11907d7efca0b0da64a059924ee8116f5b",
+          "passed": true,
+          "actions": [
+            [
+              "get_shortest_driving_distance",
+              {
+                "destination": "Washington D.C.",
+                "origin": "New York City"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_112",
+          "input_sha256": "13f66c909173fee9e4231913da95f6b7cdda8848230a0a483ea7523595c695ee",
+          "passed": true,
+          "actions": [
+            [
+              "forest_growth_forecast",
+              {
+                "location": "Yellowstone National Park",
+                "years": 5,
+                "include_human_impact": true
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_120",
+          "input_sha256": "93a16616db6db690f7ef21afc615117388990b5961fdf3272c12aa018c4c79e6",
+          "passed": true,
+          "actions": [
+            [
+              "light_travel_time",
+              {
+                "distance_in_light_years": 4
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_128",
+          "input_sha256": "38e3827b0c21e35d63f4a59c06679c8be72a84b4ec4f25b59d57acecca2ff881",
+          "passed": true,
+          "actions": [
+            [
+              "calculate_return_on_equity",
+              {
+                "net_income": 2000000,
+                "shareholder_equity": 10000000,
+                "dividends_paid": 200000
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_136",
+          "input_sha256": "2fc0ada8b6e9bda3e719e312444d19e1f49c8d09bfd05256cbdad74f1a1c4deb",
+          "passed": false,
+          "actions": [
+            [
+              "get_crime_rate",
+              {
+                "city": "San Francisco",
+                "state": "California",
+                "type": "violent crime",
+                "year": 2020
+              }
+            ]
+          ],
+          "reason": "argument-value"
+        },
+        {
+          "id": "multiple_144",
+          "input_sha256": "f973486f639dcf6d238c625cd74b3be6b586b79025cde592e182367d105579fa",
+          "passed": true,
+          "actions": [
+            [
+              "air_quality",
+              {
+                "date": "2022-08-16",
+                "location": "London"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_152",
+          "input_sha256": "ff36eb74212bdb5e23553c7febc38b1894751b3150d9431c4b74d5a6bd3f5715",
+          "passed": true,
+          "actions": [
+            [
+              "history_get_key_events",
+              {
+                "country": "Germany",
+                "start_year": 1871,
+                "end_year": 1945,
+                "event_type": [
+                  "War"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_160",
+          "input_sha256": "4a2addcf11c60c85fd5be565286913758c5aa63249aaa5a337d94c1377ace194",
+          "passed": true,
+          "actions": [
+            [
+              "get_sculpture_info",
+              {
+                "artist_name": "James Plensa",
+                "detail": true
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_168",
+          "input_sha256": "a9ffe34afa9c670901dd0594d5f878e68043af92f6b2a3d7cb4b0ab6ed562b2c",
+          "passed": true,
+          "actions": [
+            [
+              "get_song_lyrics",
+              {
+                "artist_name": "Queen",
+                "song_title": "Bohemian Rhapsody"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_176",
+          "input_sha256": "dc7353b7f82f09ff2efb9d702b6a991aaa7cf5544b6b51933cee031abaece1e0",
+          "passed": true,
+          "actions": [
+            [
+              "sports_team_get_schedule",
+              {
+                "team_name": "Manchester United",
+                "num_of_games": 6,
+                "league": "Premier League"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_184",
+          "input_sha256": "8fe1d93e43b0b48ef932137f75c1a43182e01fe73e510b17560b6c4d44e858a3",
+          "passed": true,
+          "actions": [
+            [
+              "recipe_search",
+              {
+                "dietary_restriction": "Vegetarian",
+                "ingredients": [
+                  "pasta",
+                  "cheese"
+                ],
+                "servings": 2
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_192",
+          "input_sha256": "9d6d19347f9fa9154c15d661ec1b7bf7e042462878cce6d17e3b35f65a75e30c",
+          "passed": true,
+          "actions": [
+            [
+              "currency_conversion_convert",
+              {
+                "amount": 150,
+                "from_currency": "EUR",
+                "to_currency": "CAD"
+              }
+            ]
+          ],
+          "reason": "pass"
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "9294ff2537e1433f87fb22677f552047",
+        "created": "2026-12-18T15:30:36+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "f5c8c87906b0851daa56b4292afd1782a1114157d0ffd1cc909599a7ca7fa80f",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 17179869184,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "GGUF UD-IQ1_S",
+            "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+          }
+        ],
+        "runtime_id": "317deefc1ecd486dab000860824be88e",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 1178,
+          "peak_bytes": 11701075968,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "dflash": true,
+          "engine_limit_bytes": 12884901888,
+          "ple_cache_mib": 64,
+          "prompt_microbatch": 512,
+          "recirculation": false,
+          "compact_prefill": false,
+          "recurrent_checkpoints": 2,
+          "experimental_window": false,
+          "joined_tail": false,
+          "persistent_prefix": false,
+          "engine_provider": "llama-cpp",
+          "weights": "GGUF UD-IQ1_S",
+          "kernel": "llama.cpp b13104 \u00b7 Metal"
+        }
+      },
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 11757436928,
+        "peak_bytes": 11757436928,
+        "peak_resident_bytes": 11757436928,
+        "peak_footprint_bytes": 1154918120,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    },
+    {
+      "name": "q4-reference",
+      "tier": 64,
+      "simulated_ram": true,
+      "cases": [
+        {
+          "id": "multiple_0",
+          "input_sha256": "73ba2af7c98289ab683051b60de1d0b1109ae751db4a98093c3113be0bb10e5c",
+          "passed": false,
+          "actions": [],
+          "reason": "no-tool-finish"
+        },
+        {
+          "id": "multiple_8",
+          "input_sha256": "f43140c51161c9271b314c53afdffc0e6a5f5d4ecac71d006b5abf1143169982",
+          "passed": false,
+          "actions": [
+            [
+              "realestate_find_properties",
+              {
+                "location": "San Diego, CA",
+                "propertyType": "villa",
+                "bedrooms": 3,
+                "budget": {
+                  "min": 300000,
+                  "max": 400000
+                }
+              }
+            ]
+          ],
+          "reason": "argument-value"
+        },
+        {
+          "id": "multiple_16",
+          "input_sha256": "b5d93eabe0316e33507087ffb31227c1addcbf0fe3322210ac274a0938889e5a",
+          "passed": true,
+          "actions": [
+            [
+              "population_genetics_calculate_ne",
+              {
+                "species": "tiger",
+                "generations": 100,
+                "probability": 0.95
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_24",
+          "input_sha256": "5fef026ce43a9caaaff61b35d8f07fde23d22d8645afad105e0d9b12b66cbf9c",
+          "passed": true,
+          "actions": [
+            [
+              "route_planner_calculate_route",
+              {
+                "start": "London",
+                "destination": "Edinburgh",
+                "method": "fastest"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_32",
+          "input_sha256": "109efbfd2303a87677134979249fbe53508e283b0762f52998e048bc7cc2d08b",
+          "passed": true,
+          "actions": [
+            [
+              "geometry_calculate_cone_volume",
+              {
+                "radius": 4,
+                "height": 7
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_40",
+          "input_sha256": "a86fb8eb90eb3664ca0b2e7457f5f976072cb889937a747ad530fa25ed2a8b6b",
+          "passed": false,
+          "actions": [],
+          "reason": "no-tool-finish"
+        },
+        {
+          "id": "multiple_48",
+          "input_sha256": "8962b3c6d1d7d6483e67a81dbaed6cf914a19e34619478c20122f7644198f751",
+          "passed": true,
+          "actions": [
+            [
+              "library_find_nearby",
+              {
+                "location": "New York City, NY",
+                "preferences": [
+                  "Pet-friendly",
+                  "Disabled Access"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_56",
+          "input_sha256": "e067086dc0d8014116d06556ffb09dc124966d1217c68e8205aefdd61f1d3725",
+          "passed": true,
+          "actions": [
+            [
+              "avg_closing_price",
+              {
+                "company": "Apple",
+                "days": 60
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_64",
+          "input_sha256": "3e41571259eab69d716d98d1e138e38db3e0b65ef100ec2bb8f5fde2e2c7b70b",
+          "passed": true,
+          "actions": [
+            [
+              "uv_index_get_future",
+              {
+                "location": "Tokyo",
+                "date": "06-01-2023"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_72",
+          "input_sha256": "eb4e9a584956feedbdac1ca9075b954124666250f51482a3399eb645a31b3471",
+          "passed": true,
+          "actions": [
+            [
+              "us_history_population_by_state_year",
+              {
+                "state": "California",
+                "year": 1970
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_80",
+          "input_sha256": "2d7cad7bfd02145a1735ae6c58e3c219c3158caa81cf7e51af1ce03f355530b8",
+          "passed": true,
+          "actions": [
+            [
+              "music_shop_find_nearby",
+              {
+                "location": "Nashville, TN",
+                "instruments": [
+                  "Guitars"
+                ],
+                "services": [
+                  "Violin Lessons"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_88",
+          "input_sha256": "229e39da87246a84dca0706f89239c344e55c47bc639c684d81894997bc90707",
+          "passed": true,
+          "actions": [
+            [
+              "video_games_get_player_count",
+              {
+                "game_title": "World of Warcraft",
+                "year": 2020
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_96",
+          "input_sha256": "a18f529bf1da139a443dd9eb1bb6ef5736d1dfbd2b5a47a80d15134e7db55eb3",
+          "passed": true,
+          "actions": [
+            [
+              "solve_quadratic_equation",
+              {
+                "a": 2,
+                "b": 6,
+                "c": 5
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_104",
+          "input_sha256": "a59a8476caae5094f09559335acd5b11907d7efca0b0da64a059924ee8116f5b",
+          "passed": true,
+          "actions": [
+            [
+              "get_shortest_driving_distance",
+              {
+                "origin": "New York City",
+                "destination": "Washington D.C."
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_112",
+          "input_sha256": "13f66c909173fee9e4231913da95f6b7cdda8848230a0a483ea7523595c695ee",
+          "passed": true,
+          "actions": [
+            [
+              "forest_growth_forecast",
+              {
+                "location": "Yellowstone National Park",
+                "years": 5,
+                "include_human_impact": true
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_120",
+          "input_sha256": "93a16616db6db690f7ef21afc615117388990b5961fdf3272c12aa018c4c79e6",
+          "passed": true,
+          "actions": [
+            [
+              "light_travel_time",
+              {
+                "distance_in_light_years": 4
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_128",
+          "input_sha256": "38e3827b0c21e35d63f4a59c06679c8be72a84b4ec4f25b59d57acecca2ff881",
+          "passed": true,
+          "actions": [
+            [
+              "calculate_return_on_equity",
+              {
+                "net_income": 2000000,
+                "shareholder_equity": 10000000,
+                "dividends_paid": 200000
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_136",
+          "input_sha256": "2fc0ada8b6e9bda3e719e312444d19e1f49c8d09bfd05256cbdad74f1a1c4deb",
+          "passed": false,
+          "actions": [
+            [
+              "get_crime_rate",
+              {
+                "city": "San Francisco",
+                "state": "California",
+                "year": 2020,
+                "type": "violent crime"
+              }
+            ]
+          ],
+          "reason": "argument-value"
+        },
+        {
+          "id": "multiple_144",
+          "input_sha256": "f973486f639dcf6d238c625cd74b3be6b586b79025cde592e182367d105579fa",
+          "passed": true,
+          "actions": [
+            [
+              "air_quality",
+              {
+                "location": "London",
+                "date": "2022-08-16"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_152",
+          "input_sha256": "ff36eb74212bdb5e23553c7febc38b1894751b3150d9431c4b74d5a6bd3f5715",
+          "passed": true,
+          "actions": [
+            [
+              "history_get_key_events",
+              {
+                "country": "Germany",
+                "start_year": 1871,
+                "end_year": 1945,
+                "event_type": [
+                  "War"
+                ]
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_160",
+          "input_sha256": "4a2addcf11c60c85fd5be565286913758c5aa63249aaa5a337d94c1377ace194",
+          "passed": true,
+          "actions": [
+            [
+              "get_sculpture_info",
+              {
+                "artist_name": "James Plensa",
+                "detail": true
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_168",
+          "input_sha256": "a9ffe34afa9c670901dd0594d5f878e68043af92f6b2a3d7cb4b0ab6ed562b2c",
+          "passed": true,
+          "actions": [
+            [
+              "get_song_lyrics",
+              {
+                "song_title": "Bohemian Rhapsody",
+                "artist_name": "Queen"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_176",
+          "input_sha256": "dc7353b7f82f09ff2efb9d702b6a991aaa7cf5544b6b51933cee031abaece1e0",
+          "passed": true,
+          "actions": [
+            [
+              "sports_team_get_schedule",
+              {
+                "team_name": "Manchester United",
+                "num_of_games": 6,
+                "league": "Premier League"
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_184",
+          "input_sha256": "8fe1d93e43b0b48ef932137f75c1a43182e01fe73e510b17560b6c4d44e858a3",
+          "passed": true,
+          "actions": [
+            [
+              "recipe_search",
+              {
+                "dietary_restriction": "Vegetarian",
+                "ingredients": [
+                  "pasta",
+                  "cheese"
+                ],
+                "servings": 2
+              }
+            ]
+          ],
+          "reason": "pass"
+        },
+        {
+          "id": "multiple_192",
+          "input_sha256": "9d6d19347f9fa9154c15d661ec1b7bf7e042462878cce6d17e3b35f65a75e30c",
+          "passed": true,
+          "actions": [
+            [
+              "currency_conversion_convert",
+              {
+                "amount": 150,
+                "from_currency": "EUR",
+                "to_currency": "CAD"
+              }
+            ]
+          ],
+          "reason": "pass"
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "e6bf513bc1fc40a6a7e2278e5790fb49",
+        "created": "2026-12-18T15:32:21+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "f5c8c87906b0851daa56b4292afd1782a1114157d0ffd1cc909599a7ca7fa80f",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 68719476736,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "MLX Q4",
+            "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+          }
+        ],
+        "runtime_id": "45ca55ba1bec4e37b505eb127a452930",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 10882,
+          "peak_bytes": 35179610832,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "adaptive_draft": false,
+          "engine_limit_bytes": 51539607552,
+          "dflash": false,
+          "engine_provider": "nanoattention-metal",
+          "weights": "MLX Q4",
+          "kernel": "NanoAttention Metal \u00b7 affine Q4"
+        }
+      },
+      "guard": {
+        "limit_bytes": 51539607552,
+        "accounted_bytes": 35183297208,
+        "peak_bytes": 35183297208,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    }
+  ]
+}
