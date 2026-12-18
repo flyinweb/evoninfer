@@ -81,7 +81,7 @@ def detail(exc):
     )[:300]
 
 
-def measure(client, options, data, persist, proc):
+def measure(client, options, data, persist, check, *, full=False):
     """Measure a fixed 32K workload and strict first-call semantics independently."""
     ask = study.ask
 
@@ -104,7 +104,7 @@ def measure(client, options, data, persist, proc):
             case.update(passed=False, error=detail(exc))
         persist()
         print(kind, case, flush=True)
-        require(proc.poll() is None, "Worker exited")
+        check()
     expected = gate.cohort()
     rows = data["tools"]
     for key, body, answer in expected:
@@ -129,12 +129,12 @@ def measure(client, options, data, persist, proc):
         data["score"] = gate.score(rows, expected)
         persist()
         print(key, row["reason"], data["score"], flush=True)
-        require(proc.poll() is None, "Worker exited")
+        check()
         require(
             len(rows) < 3 or not all("error" in r for r in rows[-3:]),
             "Three consecutive transport errors",
         )
-        if len(rows) == 25 and data["score"]["correct"] < 23:
+        if not full and len(rows) == 25 and data["score"]["correct"] < 23:
             break
 
 
@@ -190,7 +190,13 @@ def main(name, output):
                 time.sleep(0.25)
             else:
                 raise RuntimeError("Model server unavailable")
-            measure(client, options, data, persist, proc)
+            measure(
+                client,
+                options,
+                data,
+                persist,
+                lambda: require(proc.poll() is None, "Worker exited"),
+            )
         except Exception as exc:
             data["error"] = detail(exc)
             raise

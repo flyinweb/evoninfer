@@ -15,7 +15,7 @@ def cohort():
     sample = list(tools.items())
     questions, truth = [tools.read_rows(tools.ROOT / p) for p in tools.SOURCES]
     rows = []
-    for i, (q, answer) in enumerate(zip(questions, truth, strict=True)):
+    for q, answer in zip(questions, truth, strict=True):
         require(
             q["id"] == answer["id"] and len(answer["ground_truth"]) == 1,
             "Mismatched reference",
@@ -66,16 +66,63 @@ def score(rows, expected):
     )
 
 
+def matches(actual, expected):
+    """Interpret BFCL object fields as alternative sets, preserving array order."""
+    if isinstance(expected, dict):
+        return isinstance(actual, dict) and fields(actual, expected) == "pass"
+    if isinstance(expected, list):
+        return (
+            isinstance(actual, list)
+            and len(actual) == len(expected)
+            and all(
+                matches(a, e) for a, e in zip(actual, expected, strict=True)
+            )
+        )
+    return tools.equal(actual, expected)
+
+
+def fields(values, alternatives):
+    """Forbid unlisted keys. Empty string among alternatives allows omission."""
+    if not isinstance(values, dict) or values.keys() - alternatives.keys():
+        return "extra-argument"
+    for name, allowed in alternatives.items():
+        if name not in values:
+            if "" not in allowed:
+                return "missing-argument"
+        elif not any(matches(values[name], a) for a in allowed):
+            return "argument-value"
+    return "pass"
+
+
+def unique(pairs):
+    """Reject ambiguous duplicate JSON keys at any depth."""
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), "Duplicate argument")
+    return obj
+
+
 def verdict(row, answer):
     """Separate request failures from malformed calls and incorrect arguments."""
     if "error" in row:
         return "request-error"
     if row.get("finish") != "tool_calls":
         return "no-tool-finish"
+    calls = row.get("tool_calls")
+    if not isinstance(calls, list) or len(calls) != 1:
+        return "call-count"
+    call = calls[0]
     try:
-        batch = tools.calls({"tool_calls": row["tool_calls"]})
-        if any(not isinstance(cid, str) or not cid for cid, _, _ in batch):
-            return "invalid-id"
-        return tools.grade(batch, answer)
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+        if (
+            call["type"] != "function"
+            or not isinstance(call["id"], str)
+            or not call["id"].strip()
+        ):
+            return "invalid-call"
+        fn = call["function"]
+        target, alternatives = next(iter(answer.items()))
+        if fn["name"] != target.replace(".", "_"):
+            return "function"
+        args = json.loads(fn["arguments"], object_pairs_hook=unique)
+        return fields(args, alternatives)
+    except (KeyError, TypeError, ValueError, RecursionError):
         return "malformed-call"
