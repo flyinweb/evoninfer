@@ -3,6 +3,7 @@
 import argparse
 import shutil
 import tempfile
+from pathlib import Path
 
 from build_paged_reader import OVERLAY, ROOT, build_reader
 
@@ -17,16 +18,23 @@ def main():
     output = build / "thin" / variant
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
-        from pathlib import Path
-
         module = build_reader(
             work, Path(folder), metal_patch=OVERLAY / f"thin-{variant}.patch"
         )
         base = work / "libexec/llama"
-        shutil.copytree(
-            base, output / "llama", symlinks=True, dirs_exist_ok=True
-        )
-        shutil.copy2(module, output / "llama" / module.name)
+        new = Path(folder) / "new"
+        shutil.copytree(base, new, symlinks=True)
+        shutil.copy2(module, new / module.name)
+        target = output / "llama"
+        backup = Path(folder) / "old"
+        if target.exists():
+            target.rename(backup)
+        try:
+            new.rename(target)
+        except OSError:
+            if backup.exists():
+                backup.rename(target)
+            raise
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@
      [res->obj retain];
  
      return res;
-@@ -880,6 +882,29 @@
+@@ -880,6 +882,30 @@
  
  void ggml_metal_encoder_set_bytes(ggml_metal_encoder_t encoder, void * data, size_t size, int idx) {
      [encoder->obj setBytes:data length:size atIndex:idx];
@@ -44,14 +44,15 @@
 +    data[3] = type;
 +    [encoder->obj setBuffer:rows offset:16 atIndex:4];
 +    const char * path = getenv("EVON_THIN_TRACE");
-+    if (path && experts == 256 && routes == 8 && tokens >= 128) {
-+        [encoder->evon_cb addCompletedHandler:^(id<MTLCommandBuffer> cb) {
++    // The command buffer uses unretained references, including on startup probes.
++    [encoder->evon_cb addCompletedHandler:^(id<MTLCommandBuffer> cb) {
++        if (path && *path && experts == 256 && routes == 8 && tokens >= 128) {
 +            if (cb.status != MTLCommandBufferStatusCompleted) { return; }
 +            FILE * f = fopen(path, "ab");
 +            GGML_ASSERT(f && fwrite(rows.contents, size, 1, f) == 1);
 +            fclose(f);
-+        }];
-+    }
++        }
++    }];
 +    [rows release];
  }
  
