@@ -690,3 +690,159 @@ def test_iq2_32k_launch_is_explicit(wizard, monkeypatch, mode):
     ):
         assert cli.main(flags + bad) == 2
     assert len(seen) == 1
+
+
+@pytest.mark.parametrize(
+    ("size", "workload", "mode", "context", "slots", "draft"),
+    [
+        (16, "repo", "cold-32k", 32768, 1, False),
+        (16, "edit", "branch-32k", 32768, 1, False),
+        (32, "repo", "iq2-cold-32k", 32768, 1, False),
+        (32, "long", "iq2-32k", 32768, 1, False),
+        (64, "agent", "auto", 32768, 1, True),
+        (64, "repo", "auto", 32768, 1, False),
+        (96, "agent", "auto", 65536, 1, True),
+        (96, "parallel", "auto", 16384, 4, True),
+    ],
+)
+def test_use_case_survives_review_and_service_launch(
+    wizard, monkeypatch, size, workload, mode, context, slots, draft
+):
+    from evoninfer.setup import Setup
+
+    _, plan = wizard(size, workload=workload)
+    card = next(
+        c for c in plan["scenarios"] if c["recipe"]["workload"] == workload
+    )
+    assert plan["use_case"] == card["title"]
+    assert card["example"] and card["description"] and not card["unavailable"]
+    assert bool(card["reference"]) == (workload != "parallel")
+    assert not plan["blocks"]
+    assert wizard(size, **card["recipe"])[1]["choice"] == plan["choice"]
+    assert wizard(size, **plan["choice"])[1]["token"] == plan["token"]
+    assert plan["choice"]["kernel"] == mode
+    runtime = setup_runtime.installation()
+    monkeypatch.setattr(
+        setup_runtime,
+        "installation",
+        lambda: dict(runtime, command=["evoninfer"], env={}),
+    )
+    captured = []
+    service = Setup(Store(), None)
+    service.background = SimpleNamespace(
+        status=lambda: {"enabled": True}, start=captured.append
+    )
+    service._launch(plan, [Path("/target"), Path("/draft")], "test")
+    args = captured[0]["args"]
+    assert args[args.index("--context") + 1] == str(context)
+    assert args[args.index("--slots") + 1] == str(slots)
+    assert ("--no-draft" not in args) == draft
+    if mode != "auto":
+        assert args[args.index("--gguf-prefill") + 1] == mode
+        assert plan["experimental"]
+        assert plan["tool_reference"] is None
+
+
+def test_use_case_requires_reader_and_matching_limits(wizard):
+    for options in (dict(gpu=0), dict(sparse=False), dict(total_mib=13 * 1024)):
+        plan = wizard(16, **options)[1]
+        assert all(
+            c["unavailable"] and not c["reference"]
+            for c in plan["scenarios"][1:]
+        )
+        with pytest.raises(ValueError, match="12 GiB|Metal reader"):
+            wizard(16, workload="repo", **options)
+    for overrides in (dict(slots=2), dict(context=16384)):
+        assert wizard(16, kernel="branch-32k", **overrides)[1][
+            "admission_blocks"
+        ]
+    for overrides in (
+        dict(draft=True),
+        dict(prompt_batch=128),
+        dict(intent="download"),
+        dict(variant=paged_model.VARIANT),
+    ):
+        with pytest.raises(ValueError, match="matching 32K"):
+            wizard(32, kernel="iq2-cold-32k", **overrides)
+    assert wizard(16, intent="download")[1]["scenarios"] == []
+    assert wizard(16, intent="verify")[1]["scenarios"] == []
+
+
+def test_scenario_timings_match_reviewed_workloads(wizard):
+    """Check the displayed intervals against their own frozen source cases."""
+    base = Path(__file__).resolve().parents[1] / "docs/performance/experiments"
+
+    def ledger(study, attempt):
+        path = base / study / "attempts" / attempt / "cases.json"
+        return json.loads(path.read_text())
+
+    def timing(size, workload, *measurements):
+        plan = wizard(size, workload=workload)[1]
+        card = next(
+            c for c in plan["scenarios"] if c["title"] == plan["use_case"]
+        )
+        for measured in measurements:
+            assert f"{measured:.2f}" in card["reference"]
+
+    for attempt in ("20261217T120713Z-de99fcee", "20261217T121110Z-ced84d82"):
+        runs = ledger("qwen-prefill-compact", attempt)["arms"]
+        compact = [r for r in runs if r["arm"] == "prefix-compact"]
+        assert len(compact) == 2 and all(r["passed"] for r in compact)
+        tokens = sum(
+            c["output_tokens"]
+            for r in compact
+            for c in r["calls"]
+            if c["step"] != "other_key"
+        )
+        timing(16, "agent", tokens / sum(r["elapsed"] for r in compact))
+
+    matrix = ledger("mac-matrix-quality", "20261216T103935Z-41a8164c")[
+        "profiles"
+    ]
+    timing(32, "agent", sum(c["job_seconds"] for c in matrix["iq2"]["cases"]))
+    reports = [c["calls"][-1] for c in matrix["q4-draft"]["cases"]]
+    assert all(c["step"] == "report" for c in reports)
+    timing(
+        96,
+        "agent",
+        sum(c["output_tokens"] for c in reports)
+        / sum(c["decode_seconds"] for c in reports),
+    )
+
+    for study, attempt in (
+        ("qwen-thin-tail-screen", "20261218T062004Z-86490fd8"),
+        ("qwen-thin-iq2-reverse", "20261218T063807Z-e3a7f30f"),
+    ):
+        for run in ledger(study, attempt)["arms"]:
+            if run["variant"] != "base":
+                continue
+            for case in run["cases"]:
+                first = case["calls"][0]
+                if run["width"] == 2048 and case["kind"] == "code":
+                    timing(run["tier"], "repo", first["prefill_s"])
+                if run["width"] == 256 and case["kind"] == "agent":
+                    timing(32, "long", first["prefill_s"])
+
+    branches = ledger("qwen-32k-branch", "20261217T154000Z-5b8e4054")["arms"]
+    for run in branches:
+        if run["states"] == 4:
+            for case in run["cases"]:
+                if case["kind"] == "code" and case["phase"] in (
+                    "initial",
+                    "edited",
+                ):
+                    timing(16, "edit", case["calls"][0]["prefill_s"])
+
+    mlx = ledger("qwen-iq2-spacing-matrix", "20261217T202230Z-572d3099")["arms"]
+    for run in mlx:
+        if run["tier"] == 64:
+            kind, workload = (
+                ("code", "repo") if run["control"] else ("agent", "agent")
+            )
+            calls = next(c["calls"] for c in run["cases"] if c["kind"] == kind)
+            timing(
+                64,
+                workload,
+                calls[0]["prefill_s"],
+                sum(c["wall_s"] for c in calls[1:]),
+            )

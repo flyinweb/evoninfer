@@ -14,12 +14,13 @@ from evoninfer import (
     paged_model,
     precision,
     preferences,
+    setup_scenarios,
 )
 from evoninfer import setup_runtime as runtime
 
 RELEASE = "MLX Q4"
 PEAK = 65587053192
-WORKLOADS = {"agent": 1, "long": 1, "parallel": 4}
+WORKLOADS = setup_scenarios.WORKLOADS
 
 
 def _version(text):
@@ -200,6 +201,39 @@ def review(store, conn, request, facts=None):
         raise ValueError(
             "Choose a catalog snapshot, a setup action and a workload"
         )
+    settings = preferences.read(store)
+    profile = settings["profile"]
+    total = request.get("total_mib", profile["total_mib"])
+    if type(total) is not int or not 0 <= total <= 1048576:
+        raise ValueError(
+            "Check the context length, slot count and total memory budget"
+        )
+    physical = facts["host"]["ram_bytes"] or 0
+    if total and total * memory.MIB > physical:
+        raise ValueError("The requested budget exceeds physical memory")
+    budget = min(physical, memory.effective_limit(total, physical))
+    metal_limit = profile["metal_limit_mib"] * memory.MIB
+    scenarios = (
+        setup_scenarios.options(
+            facts, variant, budget, metal_limit, profile["disk_mib"]
+        )
+        if intent == "serve"
+        else []
+    )
+    # A use case can be requested on its own. Fully specified requests, including
+    # restored jobs and manual edits, always keep their reviewed launch settings.
+    if "workload" in request and "kernel" not in request:
+        for card in scenarios:
+            if card["recipe"]["workload"] == workload:
+                if card["unavailable"]:
+                    raise ValueError(card["unavailable"])
+                request = card["recipe"] | request
+                break
+        else:
+            if intent == "serve" and workload in ("repo", "edit"):
+                raise ValueError(
+                    "Choose a use case available for these weights."
+                )
     draft = request.get(
         "draft", variant == RELEASE and facts["draft_recommended"]
     )
@@ -240,9 +274,21 @@ def review(store, conn, request, facts=None):
             if paged and variant == paged_model.VARIANT
             else []
         ),
+        *paged_model.LONG_BATCHES,
         *archives,
     ):
         raise ValueError("Choose a currently available kernel")
+    long_mode = kernel in paged_model.LONG_BATCHES
+    if long_mode and (
+        intent != "serve"
+        or not paged
+        or paged_model.long_profile(kernel)[0] != variant
+        or draft
+        or "prompt_batch" in request
+    ):
+        raise ValueError(
+            "Choose the matching 32K weight package with automatic batching and no draft."
+        )
     archive = archives.get(kernel)
     agent_profile = request.get("agent_profile", "default")
     if agent_profile not in ("default", "throughput"):
@@ -253,16 +299,16 @@ def review(store, conn, request, facts=None):
         raise ValueError(
             "The agent throughput profile requires Q4 with DFlash2 and Prepare and start."
         )
-    settings = preferences.read(store)
     preset_context, preset_slots = (
         settings["profile"]["context"],
         WORKLOADS[workload],
     )
-    total = request.get("total_mib", settings["profile"]["total_mib"])
     ctx, slots = (
         request.get(
             "context",
-            min(preset_context, paged_model.MAX_CONTEXT)
+            paged_model.LONG_CONTEXT
+            if long_mode
+            else min(preset_context, paged_model.MAX_CONTEXT)
             if paged
             else preset_context,
         ),
@@ -273,16 +319,10 @@ def review(store, conn, request, facts=None):
         or not 128 <= ctx <= 1048576
         or type(slots) is not int
         or not 1 <= slots <= 8
-        or type(total) is not int
-        or not 0 <= total <= 1048576
     ):
         raise ValueError(
             "Check the context length, slot count and total memory budget"
         )
-    physical = facts["host"]["ram_bytes"] or 0
-    if total and total * memory.MIB > physical:
-        raise ValueError("The requested budget exceeds physical memory")
-    budget = min(physical, memory.effective_limit(total, physical))
     spec = variants[variant]
     url = conn.credentials()[0]
     library = (
@@ -358,7 +398,7 @@ def review(store, conn, request, facts=None):
                     cpu=kernel == "cpu",
                     recirculation=recurrence,
                     prefill=kernel
-                    if kernel in ("standard", "compact")
+                    if long_mode or kernel in ("standard", "compact")
                     else "auto",
                     prompt_batch=request.get("prompt_batch"),
                     draft=(
@@ -373,7 +413,15 @@ def review(store, conn, request, facts=None):
                 )
             except ValueError as exc:
                 blocks.append(str(exc))
-            if slots != 1 or ctx > paged_model.MAX_CONTEXT:
+            if long_mode:
+                if slots != 1 or ctx != paged_model.LONG_CONTEXT:
+                    blocks.append(
+                        "This 32K preset needs one conversation and exactly 32,768 tokens. Select the use case again to reset it."
+                    )
+                notes.append(
+                    "Experimental 32K reader. A new project must process its full prompt before answering."
+                )
+            elif slots != 1 or ctx > paged_model.MAX_CONTEXT:
                 blocks.append(
                     "Choose one conversation and at most 16,384 context tokens for disk-backed inference."
                 )
@@ -383,6 +431,7 @@ def review(store, conn, request, facts=None):
                 "standard",
                 "compact",
                 "recirculation",
+                *paged_model.LONG_BATCHES,
             ):
                 blocks.append("Select Automatic to use the disk-backed kernel.")
             if recurrence:
@@ -407,7 +456,6 @@ def review(store, conn, request, facts=None):
             blocks.append(
                 f"MLX Q4 needs the Apple silicon Metal runtime. Detected {facts['host']['arch']} on {facts['host'].get('os', 'an unknown OS')}. Choose Download files only or connect to a running server."
             )
-        metal_limit = settings["profile"]["metal_limit_mib"] * memory.MIB
         if (
             paged
             and selected_reader
@@ -548,12 +596,15 @@ def review(store, conn, request, facts=None):
     }
     return dict(
         choice=choice,
+        scenarios=scenarios,
+        use_case=setup_scenarios.selected(scenarios, choice),
         prefill=key["prefill"],
         tool_reference=mac_profiles.tool_reference(variant, draft)
         if intent == "serve"
         and not blocks
         and not archive
         and not recurrence
+        and not long_mode
         and "prompt_batch" not in choice
         and "prefix_first_tokens" not in choice
         and agent_profile == "default"

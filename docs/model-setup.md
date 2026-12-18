@@ -4,7 +4,7 @@
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
-On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The [hardware matrix](performance/mac-hardware-matrix.md) describes Metal with a bounded Splash row cache on compatible Macs, CPU fallback and the 32, 64 and 96 GB profiles. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
+On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The [hardware matrix](performance/mac-hardware-matrix.md) describes Metal with a bounded Splash row cache on compatible Macs, CPU fallback and the 32, 64 and 96 GB profiles. Automatic allows one IQ1_S conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
@@ -26,6 +26,28 @@ reader before comparing an installer with the source build.
 The native worker can serve the pinned MLX Q4 target. Automatic includes DFlash2 at 64 GiB of installed RAM and a 48 GiB effective budget. It starts with 32,768 tokens. A 96 GiB Mac with a 72 GiB budget defaults to 65,536 tokens. Existing choices stay in place. Use **Use recommendation** to adopt the new defaults, or clear **Include DFlash2 draft weights** to keep target-only Q4. Choose a workload preset or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
 
 Automatic considers supported Metal and CPU readers for IQ1_S and IQ2_XXS and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
+
+## Pick a use case in the source build
+
+Choose **Prepare and start**, then pick the task that best describes your next session. Switching cards fills in the settings for review. It keeps the weight package, folders and engine budget. It does not start a download or interrupt a running server.
+
+| Use case | Example | What changes |
+| --- | --- | --- |
+| Everyday work | Summarize the last failed build. | One conversation. Automatic uses up to 16K on disk-backed weights. On eligible Q4 Macs it uses DFlash2 and 32K or 64K. |
+| Read a codebase | Find where billing limits are enforced. | One 32K conversation. IQ1 and IQ2 process 2,048 prompt tokens per batch. Q4 skips the draft model. |
+| Iterative coding | Change a retry limit and check the same files again. | IQ1 uses 32K with four checkpoints and 512-token batches. Keep the same private session and unchanged opening text to benefit from reuse. |
+| Long conversations | Compare decisions across several meetings. | IQ2 uses 32K and 256-token batches to reduce working memory. The first reply takes longer. |
+| Shared server | Give four people separate conversations. | Q4 reserves four 16K slots. Configure individual keys separately. This choice does not expose a network port. |
+
+The 32K disk-backed readers are experimental. IQ1 needs a compact-capable Metal reader, a 12 GiB engine budget and 4 GiB left for macOS. IQ2 needs a 24 GiB budget and 8 GiB left. Both require Splash PLE and one conversation. The wizard explains unavailable choices. Review the selected settings and warnings before accepting a trial. To undo manual changes, select the card again.
+
+**Read the timing by task.** The cards quote December 2026 source studies on one 96 GiB M2 Max with software memory limits. They do not predict the speed of a physical 16 GB Mac or certify a signed installer. A first read measures prompt processing. A cached edit can reuse earlier work. Report decode excludes prompt processing. Short agent tasks include tool round trips. For local measurements, use **Local tuning** after starting the engine.
+
+| Evidence | What to compare |
+| --- | --- |
+| [Short tasks](performance/qwen-prefill.md) and [profile matrix](performance/mac-hardware-matrix.md) | Repeated IQ1 runs, IQ2 CI wall time and Q4 report generation |
+| [Large batches](performance/thin-metal.md) and [32K edits](performance/32k-prefill.md) | First reads and matching-prefix reuse |
+| [32K agent and code trials](performance/iq2-spacing.md) | Q4 target-only and draft-assisted requests |
 
 ## Review storage and memory
 

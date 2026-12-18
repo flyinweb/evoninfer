@@ -90,7 +90,7 @@ function profile(r) {
         c
           ? html`<div>
               <h3>Selected profile</h3>
-              ${facts([['Weights', c.variant], ['Kernel selection', c.kernel], ['Workload', c.workload], ['Agent profile', c.agent_profile], ...limits(c)])}
+              ${facts([['Weights', c.variant], ['Kernel selection', c.kernel], ['Use case', c.use_case || c.workload], ['Agent profile', c.agent_profile], ...limits(c)])}
             </div>`
           : ''
       }

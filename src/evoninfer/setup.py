@@ -570,7 +570,7 @@ class Setup:
 
     def _launch(self, plan, folders, key):
         info = runtime.installation()
-        from evoninfer.paged_model import MINIMUM
+        from evoninfer.paged_model import LONG_BATCHES, MINIMUM
 
         c = plan["choice"]
         paged = c["variant"] in MINIMUM
@@ -604,7 +604,7 @@ class Setup:
                 args.append("--gguf-cpu")
             elif c["kernel"] == "recirculation":
                 args.append("--gguf-recirculation")
-            elif c["kernel"] in ("standard", "compact"):
+            elif c["kernel"] in ("standard", "compact", *LONG_BATCHES):
                 args.extend(["--gguf-prefill", c["kernel"]])
             if c["draft"]:
                 args.extend(["--gguf-draft", str(folders[1])])

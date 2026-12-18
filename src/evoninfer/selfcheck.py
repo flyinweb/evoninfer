@@ -313,6 +313,10 @@ def record(store, plan, *, facts=None, job=None, phase=None):
                 "prompt_batch",
             )
         }
+        if plan.get("scenarios"):
+            report["selection"]["use_case"] = (
+                plan.get("use_case") or "Custom settings"
+            )
         report["snapshots"] = [
             {k: p[k] for k in ("name", "revision")} for p in plan["snapshots"]
         ]
