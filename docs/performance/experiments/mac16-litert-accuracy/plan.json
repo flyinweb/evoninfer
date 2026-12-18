@@ -1,0 +1,36 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-first-call-v1",
+  "baseline": "IQ1 compact through the product API scored 22/25 on the pinned slice in mac16-tool-screen. Use the same 25 for elimination only.",
+  "change": "LiteRT-LM nightly 0.21.0.dev20261217, GPU Q2 (ea07e48a981f3ae0cc70a1e9117094fe9583276a). Map reasoning off to none.",
+  "hypothesis": "This reader can clear the 99 percent semantic tool floor and both near-window tasks.",
+  "metric": "Exactly one named function with exact permitted typed arguments, valid ID and tool finish. Count every first request including malformed answers. Independently require the three-turn Agent and Code checks.",
+  "controls": "96 GiB 38-core M2 Max. One local server, 32768 context. Frozen streaming Agent and Code first with 4096 output reserve, then BFCL V4 multiple every eighth, then remaining rows in source order. Nonstreaming, 160 output tokens, greedy, no retries, no generated actions executed. Observe server RSS and footprint at 100 ms. Stop on pressure, 32 GiB, process exit or three consecutive request errors.",
+  "decision_rule": "Stop after 25 if three errors already make 198/200 impossible. Otherwise require 198 correct out of 200 distinct cases plus both long tasks. Exclude any arm observed above 12 GiB from 16 GiB consideration. A screen cannot establish physical fit, signed delivery or real-world reliability. No automatic promotion.",
+  "inputs": {
+    "measure_agent_32k.py": "scripts/measure_agent_32k.py",
+    "agent_32k_cases.py": "scripts/agent_32k_cases.py",
+    "grade": "scripts/check_agent_32k.py",
+    "memory": "src/evoninfer/memory.py",
+    "hardware": "src/evoninfer/hardware.py",
+    "grader": "scripts/measure_mac_tools.py",
+    "data": ".build/matrix-bfcl/BFCL_v4_multiple.json",
+    "answers": ".build/matrix-bfcl/possible_answer/BFCL_v4_multiple.json",
+    "tool_parser": "src/evoninfer/client.py",
+    "driver": "scripts/screen_quantized_peers.py",
+    "gate": "scripts/tool_accuracy.py",
+    "merge": "scripts/screen_splash.py",
+    "schema": "scripts/bfcl_holdout.py",
+    "model": ".build/litert-eval/qwen4-35b-a3b-q2.litertlm",
+    "runtime": ".build/litert-eval/lib/python3.12/site-packages/litert_lm/liblitert-lm.dylib",
+    "api": ".build/litert-eval/lib/python3.12/site-packages/litert_lm_cli/commands/serve/openai_chat_completions.py",
+    "params": ".build/litert-eval/lib/python3.12/site-packages/litert_lm_cli/commands/serve/openai_common.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/screen_quantized_peers.py",
+    "litert",
+    "{output}"
+  ]
+}
