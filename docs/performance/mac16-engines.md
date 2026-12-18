@@ -232,3 +232,26 @@ failures, 10 had an incorrect argument value, six lacked a tool finish,
 two selected a different function, one returned too many calls and one
 omitted an argument. This warrants a separate policy experiment. It does
 not establish a repeatable gain or justify replacing installed weights.
+
+### Policy interaction
+
+The [instruction](../../scripts/screen_tool_policy.py) applies to the first
+user message with tools and automatic selection when no system message
+exists. It asks for the most specific matching tool and discourages invented
+values. It leaves caller instructions, forced choices and multi-turn history
+alone. No generated arguments were rewritten.
+
+| Source arm | Exact first calls | Missing tool finish | Wrong argument value | 32K Agent / Code |
+| --- | ---: | ---: | ---: | --- |
+| [Original IQ1](experiments/mac16-mixed-control/review.json) | 178/200 | 9 | 10 | Pass / pass |
+| [Expert refit](experiments/mac16-mixed-expert/review.json) | 180/200 | 6 | 10 | Pass / pass |
+| [Original with guidance](experiments/mac16-tool-guidance/review.json) | 183/200 | 4 | 10 | Pass / pass |
+| [Expert refit with guidance](experiments/mac16-expert-guidance/review.json) | 184/200 | 2 | 10 | Pass / pass |
+
+The best observation recovered eight first calls and regressed on two
+relative to the original. It still missed 16 cases, including two extra
+calls, one missing argument and one wrong function in addition to the
+errors in the table. It falls 14 correct calls short of the 198-call floor.
+The long fixtures already have a system message, so the guidance does
+not affect them. These are diagnostic runs on the same known cases.
+Neither policy nor weight changes are enabled for users.

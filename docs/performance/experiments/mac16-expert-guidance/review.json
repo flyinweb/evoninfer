@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "184/200 first calls and both long tasks passed. Compared with the IQ1 control, cases 3, 10, 19, 21, 47, 70, 135 and 169 recovered while 94 and 133 regressed. Versus guidance alone, two recovered and one regressed. Peak accounted memory was 11696635904 bytes.",
+  "limits": "Single source runs on a physical 96 GiB M2 Max with 16 GiB planning and a 12 GiB engine guard. The fixed set informed the hypothesis. It cannot establish holdout performance, safe abstention or signed build reliability.",
+  "lesson": "Generic guidance reduced missing tool finishes from nine to two. Ten wrong argument values remain. The combination is 14 correct calls short of 198/200. Keep both changes experimental.",
+  "next": "Separate argument grounding failures from representation differences using fresh schemas and negative cases. Compare precision allocation against the pending GSQ arms without changing the rubric.",
+  "attempts": {
+    "20261218T180429Z-689ca311": "30e415b995a7ff241b4a372ea59fda480c0f06c75d6122c972a4d03669efd243"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-expert-guidance/attempts/20261218T180429Z-689ca311/cases.json": "4fffad88fd7e04aa063182ef3f8c142aecf8e717d22bf99c20d1f30f4f50cdf4"
+  },
+  "claims": []
+}
