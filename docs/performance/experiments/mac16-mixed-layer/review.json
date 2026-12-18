@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "The layer pack passed both long tasks and 178/200 first calls. It recovered multiple_3, multiple_70 and multiple_169 but lost multiple_100, multiple_123 and multiple_124. Peak accounted memory increased from 10.54 to 10.90 GiB.",
+  "limits": "One source run per arm on the simulated tier. This is a matched fixed-data observation without a repeat. No evidence for physical 16 GiB or installer deployment.",
+  "lesson": "Increasing the precision of early, shared and output tensors traded three failures for three new failures. Do not promote the larger pack.",
+  "next": "Compare a weight-only calibration on the same layer pack and keep raw model errors separate from protocol failures.",
+  "attempts": {
+    "20261218T173531Z-ac393355": "48c9a3bee2962561388501ebdede422e35dc2877e0ec2c005002d5f9504d0698"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mixed-layer/attempts/20261218T173531Z-ac393355/cases.json": "124a87ed7c7eed0317af7eefd13452bf895e48a6e6ff4a2a0b30e77426c87dac"
+  },
+  "claims": []
+}
