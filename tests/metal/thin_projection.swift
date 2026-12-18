@@ -5,7 +5,10 @@ import Metal
 
 let device = MTLCreateSystemDefaultDevice()!
 let queue = device.makeCommandQueue()!
-let libraries = try CommandLine.arguments.dropFirst().map { path in
+// The optional diagnostic builds every combination of three independent
+// function constants. Normal correctness runs use the actual candidate.
+let timing = CommandLine.arguments.count == 4
+let libraries = try CommandLine.arguments.dropFirst().prefix(2).map { path in
   try device.makeLibrary(source: String(contentsOfFile: path, encoding: .utf8), options: nil)
 }
 precondition(libraries.count == 2)
@@ -25,7 +28,7 @@ for (type, bytes) in [
   ("iq1_s", 50), ("iq1_m", 56), ("iq2_xxs", 66), ("iq2_xs", 74), ("iq2_s", 82), ("iq3_xxs", 98),
 ] {
   for k in [512, 2048] {
-    let channels = 64
+    let channels = timing ? (k == 512 ? 2048 : 512) : 64
     let stride = bytes * k / 256
     var packed = (0..<(2 * channels * stride)).map {
       UInt8(truncatingIfNeeded: $0 * 79 + ($0 >> 3) * 17 + 11)
@@ -49,32 +52,51 @@ for (type, bytes) in [
     ]
     let params = buffer(args)
     var reference: [UInt32] = []
-    for (i, lib) in libraries.enumerated() {
+    var pipelines: [MTLComputePipelineState] = []
+    var outputs: [MTLBuffer] = []
+    for i in 0..<(timing ? 9 : 2) {
+      let lib = libraries[min(i, 1)]
       let values = MTLFunctionConstantValues()
       var bounds = false
       values.setConstantValue(&bounds, type: .bool, index: 700)
-      if i == 1 {
-        var width = Int32(k)
+      if i > 0 {
+        let mask = i - 1
+        var width = Int32(!timing || mask & 1 != 0 ? k : 0)
+        if timing {
+          var lead = mask & 2 != 0
+          var halfTile = mask & 4 != 0
+          values.setConstantValue(&lead, type: .bool, index: 709)
+          values.setConstantValue(&halfTile, type: .bool, index: 710)
+        }
         values.setConstantValue(&width, type: .int, index: 708)
       }
       let fn = try lib.makeFunction(
         name: "kernel_mul_mm_id_" + type + "_f32", constantValues: values)
       let pipeline = try device.makeComputePipelineState(function: fn)
       let out = buffer([UInt32](repeating: 0x7fc0_0000, count: (rows + 1) * channels))
+      pipelines.append(pipeline)
+      outputs.append(out)
+    }
+    func dispatch(_ index: Int) -> Double {
       let cb = queue.makeCommandBuffer()!
       let encoder = cb.makeComputeCommandEncoder()!
-      encoder.setComputePipelineState(pipeline)
-      for (index, buf) in [params, w, x, tpe, ids, out].enumerated() {
-        encoder.setBuffer(buf, offset: 0, index: index)
+      encoder.setComputePipelineState(pipelines[index])
+      for (slot, buf) in [params, w, x, tpe, ids, outputs[index]].enumerated() {
+        encoder.setBuffer(buf, offset: 0, index: slot)
       }
       encoder.setThreadgroupMemoryLength(8192, index: 0)
       encoder.dispatchThreadgroups(
-        MTLSize(width: 35, height: 1, depth: 1),
+        MTLSize(width: 35, height: channels / 64, depth: 1),
         threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
       encoder.endEncoding()
       cb.commit()
       cb.waitUntilCompleted()
       precondition(cb.status == .completed)
+      return (cb.gpuEndTime - cb.gpuStartTime) * 1e6
+    }
+    // Never use cold creation, compilation or validation for the timing result.
+    for (i, out) in outputs.enumerated() {
+      _ = dispatch(i)
       let result = Array(
         UnsafeBufferPointer(
           start: out.contents().assumingMemoryBound(to: UInt32.self), count: (rows + 1) * channels))
@@ -86,6 +108,23 @@ for (type, bytes) in [
         precondition(reference == result, "Mismatch for \(type) at \(k)")
       }
     }
+    if timing {
+      var samples = [[Double]](repeating: [], count: pipelines.count)
+      for round in 0..<18 {
+        for slot in pipelines.indices {
+          let idx = ((round < 9 ? slot : 8 - slot) + round) % 9
+          let us = dispatch(idx)
+          precondition(us > 0 && us.isFinite)
+          samples[idx].append(us)
+        }
+      }
+      let result: [String: Any] = ["type": type, "k": k, "channels": channels,
+                                   "gpu_us": samples, "bitwise": true]
+      print(String(decoding: try JSONSerialization.data(withJSONObject: result), as: UTF8.self))
+      fflush(stdout)
+    }
   }
 }
-print("384 Metal projection cases passed bit for bit")
+if !timing {
+  print("384 Metal projection cases passed bit for bit")
+}
