@@ -1,6 +1,6 @@
 # Requirements, issues and delivery board
 
-EvonWork 0.6.0 · [Signed Mac qualification](../website/public/releases/v0.6.0.json) and [release checks](release.md). The evidence index in the [technical report](../docs/technical-report.md) is the source for measured results. These issue IDs are local to the repository and can be carried into a public tracker.
+EvonWork 0.7.0 · [Signed Mac qualification](../website/public/releases/v0.7.0.json) and [release checks](release.md). The evidence index in the [technical report](../docs/technical-report.md) is the source for measured results. These issue IDs are local to the repository and can be carried into a public tracker.
 
 | ID | Requirement and milestone | Acceptance evidence | State |
 | --- | --- | --- | --- |
@@ -31,11 +31,20 @@ EvonWork 0.6.0 · [Signed Mac qualification](../website/public/releases/v0.6.0.j
 | EVO-035 | Setup · Disk-backed IQ1_S | Qualify the engine under a 12 GiB cap and keep the actual host visible. [Small Mac evidence](../docs/model-setup.md) | Tested on a capped M2 Max. Physical 16 GB qualification is open. |
 | EVO-036 | Work · Website access | Open two local origins and follow a redirect without prompts. In Ask first, reject access with zero site requests. Exercise [browser tools](../scripts/check_work_browser.mjs) and [WebKit controls](../tests/test_setup_browser.py). | Both browser policies verified in the signed Work checks. |
 | EVO-037 | Work · Mac permissions | The same helper probes, requests and uses permissions. Querying status never requests access. Verify refusal, retry guidance and focus refresh. [Host tests](../tests/test_low_memory_work.py) | Status and simulated refusal checked. End-user approval remains untested. |
-| EVO-038 | Client · Artwork and build identity | [Generate](../scripts/build_mac_icons.sh) the icons together. Show the bundle build in Settings. Match the signed gallery and edit checks to the same build. | Build 18 identified by the signed Settings and first-edit checks. |
+| EVO-038 | Client · Artwork and build identity | [Generate](../scripts/build_mac_icons.sh) the icons together. Show the bundle build in Settings. Match the signed gallery and edit checks to the same build. | Build 19 identified by the signed Settings and first-edit checks. |
 | EVO-039 | Website · Installer evidence | Bind each file edit and lookup to the signed image. Keep developer timings separate from public throughput and show the actual verification date. [Site tests](../tests/test_site_evidence.py) | The release links the three signed cases to the build and image digest. |
 | EVO-040 | Setup · Preserve the selected agent profile | Exercise the [wizard](../tests/test_setup_browser.py) and verify the [managed worker arguments](../tests/test_setup.py) for target-only, standard DFlash2 and Agent throughput. | Local launch tests passed. These checks do not measure inference speed. |
-| EVO-041 | Local profile selection and self-check | [Guide](../docs/adaptive-inference.md) · [Signed live check and export](../website/public/assets/releases/v0.6.0/capture.json) | Verify streaming, fresh tool receipt, report history and export on the shipped client |
+| EVO-041 | Local profile selection and self-check | [Guide](../docs/adaptive-inference.md) · [Signed live check and export](../website/public/assets/releases/v0.7.0/capture.json) | Verify streaming, fresh tool receipt, report history and export on the shipped client |
 | EVO-042 | GGUF · Reuse a long agent prefix | [Crossover](../docs/performance/agent-prefix.md) · [Work gateway smoke](../scripts/check_work_anchor.py) · [Isolation and time gate](../tests/test_agent_anchor.py) | Source crossover for IQ1_S and gateway checks for IQ1_S and IQ2_XXS. Physical 16 GB, IQ2 timing and signed client validation remain open. |
+| EVO-043 | Setup · Task selection | [Wizard](../docs/model-setup.md#pick-a-use-case) · [Regression cases](../tests/test_paged_profiles.py) | Check reviewed settings, launch arguments, memory limits, custom overrides and source timings. |
+| EVO-044 | Metal · Interrupted Work turn | Build 19 on the 96 GiB M2 Max, 2026-12-18 09:42:14 UTC. After the Standard browser checks, macOS aborted a command buffer with `kIOGPUCommandBufferCallbackErrorImpactingInteractivity`. The worker exited and the permission query timed out. | Open. Reproduce under interactive load, verify worker recovery and make interrupted turns actionable. Automatic recovery of the background service is a separate check. |
+| EVO-045 | Setup · Metal discovery | One setup visit during signed gallery capture saw no GPU core count despite a running Metal engine. Two new, isolated client launches reported all 38 cores. | Open. Distinguish a missing profiler sample from a Mac without Metal. Retry in a fresh client before changing readers. |
+
+## What shipped in 0.7.0
+
+[Signed installer](../website/public/releases/v0.7.0.json) · [Signed gallery](../website/public/assets/releases/v0.7.0/capture.json) · [Release guide](../website/posts/releases/v0.7.0.html)
+
+Setup connects task examples to the actual reader. Disk-backed 32K remains opt-in. The release also includes private prefix reuse and compact prefill on eligible 16 GB Macs, the 64 GB DFlash2 default and explicit IQ2 edit instructions. The [source studies](../docs/performance/thin-metal.md) do not qualify physical 16 GB performance.
 
 ## What shipped in 0.6.0
 

@@ -1,6 +1,8 @@
 # Local inference selection and self-checks
 
-Available in EvonWork 0.6.0 for Apple silicon. [Signed self-check and export verification](../website/public/assets/releases/v0.6.0/capture.json)
+Available in EvonWork 0.7.0 for Apple silicon. [Signed self-check and export verification](../website/public/assets/releases/v0.7.0/capture.json)
+
+The [use case picker](model-setup.md#pick-a-use-case) applies a recipe for the task you choose. The report preserves the chosen name or shows **Custom settings** after manual overrides. Calibration requires separate local runs.
 
 ## Check this Mac
 
@@ -97,7 +99,7 @@ update model weights, restart an active session or download a candidate.
 | --- | --- | --- |
 | 16 GiB | IQ1_S, 12 GiB engine budget, one slot | 128-token Metal prompt microbatch with Splash PLE, or CPU reader |
 | 32 GiB | IQ2_XXS, 24 GiB engine budget | Smaller Metal microbatch, DFlash2 or IQ1_S |
-| 64 GiB | MLX Q4 target | Alternate first prefix checkpoint |
+| 64 GiB | MLX Q4 with DFlash2 at 32K | Alternate checkpoint, target only or throughput profile |
 | 96 GiB | MLX Q4 with DFlash2 | Alternate checkpoint, target only or throughput profile |
 
 These are candidate sets. The [Mac matrix](model-setup.md) and the active

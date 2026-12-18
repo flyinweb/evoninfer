@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.7.0 · 2026-12-18
+
+- Pick a task in Model setup to preview an example, memory budget, context and performance reference. The self-check records your selection.
+- Try experimental 32K readers for disk-backed IQ1_S and IQ2_XXS. Everyday work keeps the 16K default.
+- Reuse matching private prompts on eligible 16 GB Macs, or choose Q4 with DFlash2 at 32K on eligible 64 GB Macs and 64K on 96 GB Macs.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.7.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.7.0)
+
 ## v0.6.0 · 2026-12-16
 
 - Run preflight and live checks in Server, review ten recent reports and preview a JSON export.

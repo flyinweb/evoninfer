@@ -405,7 +405,7 @@
               <a id="tab-setup" href="#workspace-setup" data-tab
                 ><svg class="icon"><use href="#i-stack" /></svg
                 ><span
-                  >Model setup<small>Hardware, weights and cache</small></span
+                  >Model setup<small>Tasks, weights and memory</small></span
                 ></a
               >
               <a id="tab-selfcheck" href="#workspace-selfcheck" data-tab
@@ -484,8 +484,10 @@
               <figcaption>
                 <div>
                   <span class="figure-kind">EvonInfer setup</span>
-                  <h3>Choose what goes on your machine.</h3>
+                  <h3>Choose what you want to do.</h3>
                   <p>
+                    Choose a use case to see an example, context size and reference timings.
+                    Try an experimental 32K window for a large codebase or reserve four conversations for a shared Q4 server.
                     Setup flags an occupied port so you can test the running engine without starting a second copy. For a Mac with 16 GB total, the
                     disk-backed Qwen profile uses a 12 GiB engine limit and
                     19.81 GiB of weight files on your SSD.
@@ -555,7 +557,7 @@
                 <img src="/assets/releases/{{ tag }}/computer-use.png" width="1440" height="950" alt="The Computer use plugin shows separate permission requests for Accessibility and Screen Recording." loading="lazy" />
                 <span><svg class="icon"><use href="#i-expand" /></svg>Expand</span>
               </a>
-              <p class="tools-result"><strong>Access blocked.</strong> The locked Mac refused a Calculator request. EvonBot stopped there. This check covers guidance and refusal only.</p>
+              <p class="tools-result"><strong>Access blocked.</strong> We declined access to Calculator. EvonBot stopped there. This check covers guidance and refusal only.</p>
             </figure>
           </div>
           <div class="tools-links">

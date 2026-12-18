@@ -2,7 +2,7 @@
 
 ## Set up a Mac with 16 GB of total memory
 
-Open **Server → Model setup** and review the detected Mac, the engine limit and the amount left for macOS. On Apple silicon with the bundled disk-backed reader, choose **GGUF UD-IQ1_S**, **Prepare and start**, **Automatic**, and one conversation. An engine budget of zero uses the hardware default. On a 16 GB Mac that is **12 GiB for the engine and 4 GiB for macOS and other applications**. The profile supports up to 16,384 context tokens.
+Open **Server → Model setup** and review the detected Mac, the engine limit and the amount left for macOS. On Apple silicon with the bundled disk-backed reader, choose **GGUF UD-IQ1_S**, **Prepare and start**, **Automatic**, and one conversation. An engine budget of zero uses the hardware default. On a 16 GB Mac that is **12 GiB for the engine and 4 GiB for macOS and other applications**. Automatic supports up to 16,384 tokens. For a larger repository, see the [experimental 32K choices and memory requirements](model-setup.md#pick-a-use-case).
 
 The two pinned weight files use **19.81 GiB of storage**. On compatible GPUs, the Metal reader uses a bounded Splash cache to fetch embedding rows from SSD. The CPU fallback maps the quantized files and loads rows on demand. This profile uses target-only decoding. The wizard verifies a complete streamed answer and a fresh graded tool result before marking the engine ready. Precision and SSD speed affect results on larger tasks. The memory limit covers both the API and worker, including resident mapped pages.
 

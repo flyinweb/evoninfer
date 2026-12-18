@@ -1,6 +1,6 @@
 # Set up Qwen4 on a Mac
 
-[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.6.0.
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.7.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
@@ -8,7 +8,7 @@ On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF 
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
 
-## Automatic startup in the source build
+## Automatic startup
 
 [How EvonWork selects a profile and qualifies a worker](mac-startup.md)
 covers first launch, engine restart, private cache controls and the optional
@@ -23,11 +23,11 @@ reader before comparing an installer with the source build.
 | Download files only | Prepare an immutable snapshot for the selected reader. This works for all 12 weight packages, including Q3 text, Q6, Q8, GGUF and the BF16 reference. |
 | Test running engine | Reuse the current local API and its active settings. Stream a known answer and complete a fresh, read-only CI tool fixture. |
 
-The native worker can serve the pinned MLX Q4 target. Automatic includes DFlash2 at 64 GiB of installed RAM and a 48 GiB effective budget. It starts with 32,768 tokens. A 96 GiB Mac with a 72 GiB budget defaults to 65,536 tokens. Existing choices stay in place. Use **Use recommendation** to adopt the new defaults, or clear **Include DFlash2 draft weights** to keep target-only Q4. Choose a workload preset or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
+The native worker can serve the pinned MLX Q4 target. Automatic includes DFlash2 at 64 GiB of installed RAM and a 48 GiB effective budget. It starts with 32,768 tokens. A 96 GiB Mac with a 72 GiB budget defaults to 65,536 tokens. Existing choices stay in place. Use **Use recommendation** to adopt the new defaults, or clear **Include DFlash2 draft weights** to keep target-only Q4. Choose a use case or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
 
 Automatic considers supported Metal and CPU readers for IQ1_S and IQ2_XXS and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
 
-## Pick a use case in the source build
+## Pick a use case
 
 Choose **Prepare and start**, then pick the task that best describes your next session. Switching cards fills in the settings for review. It keeps the weight package, folders and engine budget. It does not start a download or interrupt a running server.
 

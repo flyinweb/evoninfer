@@ -1,7 +1,6 @@
 # From Mac detection to a ready engine
 
-This page describes the development build. A signed installer needs its own
-qualification. A short startup check cannot establish sustained throughput.
+This page describes EvonWork 0.7.0. The [signed installer checks](../website/public/releases/v0.7.0.json) cover startup and usability. A short startup check cannot establish sustained throughput.
 
 ## Start here
 
@@ -19,7 +18,7 @@ download is a separate step. With the selected weights installed,
 | 64 GiB | 48 GiB | MLX Q4, Metal and DFlash2 | 32,768 | Use the draft with a smaller context and keep 16 GiB outside the engine. |
 | 96 GiB | 72 GiB | MLX Q4, Metal and DFlash2 | 65,536 | Include the matched draft when both memory caps allow it. |
 
-These are initial choices for compatible readers and GPUs. Lower precision
+These are initial choices for compatible readers and GPUs. [Choose a use case](model-setup.md#pick-a-use-case) to review alternatives, including experimental 32K disk-backed readers on supported Macs. Lower precision
 can change tool selection and arguments. Check representative tasks before
 sharing the server. The [hardware matrix](performance/mac-hardware-matrix.md)
 covers intermediate capacities. CPU fallback on IQ1_S uses smaller batches
