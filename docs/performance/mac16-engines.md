@@ -132,3 +132,81 @@ The [GSQ-RCO IQ3_XXS](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-G
 quality reference places 14.03 decimal GB on the GPU alone in its published
 configuration, already above this 12 GiB limit. Test a distinct offload plan
 before admitting it.
+
+## First-call accuracy requirement
+
+A candidate must return **at least 198 correct first calls in 200 distinct
+BFCL V4 multiple cases** and pass both near-window Agent and Code tasks.
+A timeout, missing finish, duplicate call, malformed arguments, wrong tool,
+wrong value or unsolicited field counts against the first attempt. Never
+execute these benchmark calls or retry for credit. BFCL multiple tests
+selection among tools. It does not measure permissions, side effects,
+clarification, safe abstention or the completion of real workflows.
+The observed fraction on this fixed sample is not a population guarantee.
+
+The earlier [25-case record](experiments/mac16-tool-screen/review.json)
+remains immutable. The first grader compared nested dictionary alternatives
+as literal arrays. The [upstream object checker](https://github.com/ShishirPatil/gorilla/blob/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/ast_eval/ast_checker.py#L238-L299)
+allows a scalar from each field's set. The revised [local grader](../../scripts/tool_accuracy.py)
+uses this interpretation without relaxing string equality, boolean types,
+whitespace or array order. It corrects the budget object in case 8 for
+each of the original arms. Their corrected semantic counts are 23/25
+for both IQ1 variants and 22/25 for native Q4. These are regrades, not
+new model runs. Old logs do not contain complete wire IDs.
+
+[LiteRT Q2](experiments/mac16-litert-accuracy/review.json) returned 20/25
+under the original rule and 21/25 after the same correction. Three calls
+returned strings for booleans. One used an unlisted crime category. The
+streamed CI case passed. The edit included indentation against the explicit
+instruction. Peak sampled server RSS was 13.63 GiB, including file-backed
+pages. The measured server used the LiteRT GPU CLI, not the EvonInfer API.
+Do not infer a physical device failure or a successful 16 GiB deployment.
+
+### Reproduce the weight study
+
+Use the pinned IQ1_S and IQ2_XXS sources from the setup catalog. Place the
+Q4_K_M reference in the local lab directory named in the builder. The
+builder validates both original shards against the catalog before editing
+and refuses to replace an existing pack. The separate lab requires NumPy
+and the GGUF Python package from the pinned b13104 llama.cpp source.
+Use a private build directory and leave the installed model unchanged.
+
+1. The control runs the original IQ1_S package with the compact 2048-token
+   prefill batch. Its router already uses FP32.
+2. The layer arm replaces 16 early routed gate/up tensors with IQ2_XXS,
+   120 shared expert projections with Q8_0 and the output head with Q5_K.
+   It preserves attention, router, n-gram shard and tokenizer.
+3. The expert arm ranks gate and up projections separately in layers 8–23
+   by normalized reconstruction error on every 64th block. For the worst
+   32 of 256 experts per projection, it fits the existing IQ1_S block scale
+   to a Q4 reference by least squares, bounds the proposed change to 3%
+   before FP16 rounding and rejects any block without a strict error decrease.
+   The other experts keep their original scales. A packed GGUF tensor
+   still has one type. This experiment changes selected scales within it,
+   without introducing a variable-width decoder or using benchmark answers.
+
+Run the three plans sequentially. The setup below assumes a provisioned
+reference Mac with the local patched reader and BFCL files. Bind the two
+base symlinks to the verified installed IQ1 shards. Each new attempt needs
+its own journal review before publication.
+
+```sh
+mkdir -p .build/mixed
+base="$HOME/.evoninfer/models/snapshots/unsloth/Qwen4-35B-A3B-GGUF/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ1_S"
+for i in 1 2; do
+  ln -s "$base/Qwen4-35B-A3B-UD-IQ1_S-0000${i}-of-00002.gguf" ".build/mixed/base$i.gguf"
+done
+for arm in layer expert; do
+  PYTHONPATH=.build/iq1-lab/llama-b13104/gguf-py .venv/bin/python scripts/build_mixed_qwen.py "$arm"
+done
+for arm in control layer expert; do
+  .venv/bin/python scripts/perf_journal.py run "mac16-mixed-$arm"
+done
+make perf-tool-accuracy-lint TOOL_ATTEMPT="$ATTEMPT_DIRECTORY"
+```
+
+The performance gate replays the raw arguments, verifies the frozen input
+hashes and checks the 12 GiB guard. It is independent of daily installer
+usability checks. The startup record identifies the base reader. For an
+experimental arm the measured first-shard digest and recipe identify the
+actual weights passed to that reader.
