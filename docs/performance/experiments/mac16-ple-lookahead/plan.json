@@ -1,0 +1,51 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-ple-lookahead-v1",
+  "baseline": "IQ1_S Metal with scoped anchor, two checkpoints, 512 logical and physical prompt batch.",
+  "change": "Enable bounded asynchronous PLE lookahead of up to one known prompt microbatch. The same binary, 512-token batches and 64 MiB store reservation serve both arms.",
+  "hypothesis": "Reading known next-batch PLE rows alongside current prompt work can reduce blocking SSD demand reads and first tool latency.",
+  "metric": "Sum wall time for the first lookup in each fresh agent prompt pair after a trivial warmup. Report first job, warm job, cold other-key time, restored counts, output hashes and peak charge separately.",
+  "controls": "M2 Max 96 GiB with 12 GiB combined guard. IQ1_S pinned shards, Splash 64 MiB, one slot, 16384 context, fit 4096 output, greedy reasoning off, 600 notes. Q-104 and 105 baseline then candidate, Q-209 and 210 candidate then baseline. Fresh process per arm, no other inference. File cache uncontrolled. Greeting, isolated replay and 196-token report excluded from job time.",
+  "decision_rule": "Retain as an optional experiment only with all grades, matching normalized answers, at least 10000 reused tokens on each second lookup, no cross-key reuse, 512 MiB sampled headroom, and at least 25% lower total synchronous stage time and demand reads. Default additionally requires at least 5% less pooled first lookup time, both pairs faster and warm total no more than 10% slower. Otherwise keep off. Report submitted read-ahead stats as lower bounds, including duplicate work. No installer or device claims.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py",
+    "anchor": "native/evon-ple/agent-anchor.patch",
+    "lookahead": "native/evon-ple/prompt-lookahead.patch",
+    "header": "native/evon-ple/evon_ple.h"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "prefill-512,lookahead",
+    "--notes",
+    "600",
+    "--extended"
+  ],
+  "retain_inputs": [
+    "reader",
+    "server",
+    "cpu",
+    "metal",
+    "runtime"
+  ]
+}

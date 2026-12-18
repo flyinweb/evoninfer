@@ -265,3 +265,69 @@
 .check-line[data-status='fail'] b {
   color: var(--danger);
 }
+
+.setup-scenes {
+  margin-block: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.setup-scenes h3 {
+  margin: 0 0 0.75rem;
+}
+.scene-options,
+.scene-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.65rem;
+}
+.scene-options button {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  text-align: start;
+  padding: 0.75rem 0.9rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+.scene-options button:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.scene-options button:not(:disabled):hover,
+.scene-options button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.scene-options button[aria-pressed='true'] strong {
+  color: var(--accent);
+}
+.scene-options strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.scene-options .ico + .ico {
+  margin-inline-start: auto;
+}
+.scene-options span,
+.scene-detail small {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.scene-detail {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.9rem 1.75rem;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.scene-detail p {
+  margin: 0.22rem 0;
+}
+.scene-result {
+  font-weight: 550;
+}

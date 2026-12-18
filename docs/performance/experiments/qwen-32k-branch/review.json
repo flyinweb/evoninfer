@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "In the tracked repeat, both readers passed all five jobs. Initial prefill totaled 95.17 s with two checkpoints and 96.14 s with four. The two edited prompts took 84.94 s and 2.04 s respectively, a 97.6% reduction. The four jobs excluding the isolation probe delivered 338 completion tokens per arm. Their API times fell from 187.97 s to 106.29 s (43.5% less time), or 1.80 and 3.18 output tok/s including prefill. Sampled engine peaks were 10.41 and 10.54 GiB. Neither arm reused tokens on the separate workspace's first request.",
+  "limits": "The initial run included an untracked checker. Keep it as a diagnostic. The clean repeat used the same order, synthetic workload and physical 96 GiB host. Neither qualifies a physical 16 GiB machine, the whole client or an installer.",
+  "lesson": "Four states preserve a usable checkpoint near this edit across subsequent tool calls. That is valuable for branching. It does not remove the long first prefill. The measured gain depends on the stable prefix and turn order.",
+  "next": "Vary edit location and order, including divergent tickets, reverse arm order and measure physical 16 GiB memory pressure. Profile cold batches independently and reject any change that loses exact actions or recall.",
+  "attempts": {
+    "20261217T153201Z-beb76a59": "d889eef6ca498f880d7c63711e348ec4e1775074109004e93ebf6b95f202de31",
+    "20261217T154000Z-5b8e4054": "f8ed22084a4541be7de013166340f8387ef4783ec526c71be3667c414351d183"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-branch/attempts/20261217T153201Z-beb76a59/cases.json": "e428591979885ebda5d6d144593dab21a8672a9b3848d8a3ee91795445e3fc5d",
+    "docs/performance/experiments/qwen-32k-branch/attempts/20261217T154000Z-5b8e4054/cases.json": "9215286409db3e34166d43cb191f3649e36c8d67c4fe16fa73dd7d2f3a260676"
+  },
+  "claims": []
+}

@@ -1,6 +1,7 @@
 import { html, icon, heading, btn, number, bytes } from './ui.js';
 
 const modes = {
+  startup: 'Engine startup',
   serve: 'Startup check',
   verify: 'Live check',
   preflight: 'Preflight',
@@ -50,13 +51,22 @@ function profile(r) {
     b = r.resources,
     m = r.measurements;
   const limits = (p) => [
+    ['Weights', p.weights],
+    ['Engine memory limit', bytes(p.engine_limit_bytes)],
     ['Context tokens', number(p.context)],
     ['Conversation slots', number(p.slots)],
     ['DFlash2', toggle(p.dflash ?? p.draft)],
+    ['Adaptive draft control', toggle(p.adaptive_draft)],
     ['First checkpoint', number(p.prefix_first_tokens)],
     ['Prompt microbatch', number(p.prompt_microbatch ?? p.prompt_batch)],
     ['Max output tokens', number(p.max_tokens)],
     ['PLE cache (MiB)', number(p.ple_cache_mib)],
+    ['Compact prefill', toggle(p.compact_prefill)],
+    ['Recurrent checkpoints', number(p.recurrent_checkpoints)],
+    ['Experimental 32K window', toggle(p.experimental_window)],
+    ['Joined prompt tails', toggle(p.joined_tail)],
+    ['Disk prefix reuse', toggle(p.persistent_prefix)],
+    ['Recirculation', toggle(p.recirculation)],
   ];
   return html`<section class="card inset report-profile">
     <h2>Recorded configuration</h2>
@@ -80,7 +90,7 @@ function profile(r) {
         c
           ? html`<div>
               <h3>Selected profile</h3>
-              ${facts([['Weights', c.variant], ['Kernel selection', c.kernel], ['Workload', c.workload], ['Agent profile', c.agent_profile], ...limits(c)])}
+              ${facts([['Weights', c.variant], ['Kernel selection', c.kernel], ['Use case', c.use_case || c.workload], ['Agent profile', c.agent_profile], ...limits(c)])}
             </div>`
           : ''
       }
@@ -107,7 +117,7 @@ function profile(r) {
         a && Object.keys(a).length
           ? html`<div>
               <h3>Engine at test time</h3>
-              ${facts(limits(a))}
+              ${facts([['Running kernel', a.kernel], ...limits(a)])}
             </div>`
           : ''
       }
@@ -143,7 +153,7 @@ function profile(r) {
     }
     <details>
       <summary>Build and model revisions</summary>
-      ${facts([['Report ID', r.id], ['Time in UTC', r.created], ['Client fingerprint', r.client_build || 'Unavailable'], ...(r.snapshots || []).map((p) => [p.name, p.revision])])}
+      ${facts([['Report ID', r.id], ['Engine instance', r.runtime_id], ['Time in UTC', r.created], ['Client fingerprint', r.client_build || 'Unavailable'], ...(r.snapshots || []).map((p) => [p.name, p.revision])])}
     </details>
     <details>
       <summary>Preview exported JSON</summary>
@@ -154,7 +164,7 @@ function profile(r) {
 
 export function label(r) {
   return r.status === 'partial' &&
-    r.mode === 'verify' &&
+    ['verify', 'startup'].includes(r.mode) &&
     ['Streaming answer', 'Agent tools'].every((name) =>
       r.checks.some((c) => c.name === name && c.status === 'pass'),
     )
@@ -167,7 +177,7 @@ function reportView(r, data, d) {
     status,
     r.checks.filter((row) => row.status === status).length,
   ]);
-  const live = r.mode === 'verify' || r.mode === 'serve';
+  const live = ['verify', 'serve', 'startup'].includes(r.mode);
   const title = label(r);
   const otherBuild =
     r.client_build && data.client_build && r.client_build !== data.client_build;
@@ -184,6 +194,7 @@ function reportView(r, data, d) {
         </div>
         ${btn('Export JSON', 'report-download', 'download', '', r.id)}
       </div>
+      ${r.decision ? html`<p class="report-scope">${r.decision}</p>` : ''}
       <div class="report-counts">
         ${counts.map(([k, n]) => html`<span data-result="${k}"><b>${n}</b> ${states[k]}</span>`)}
       </div>

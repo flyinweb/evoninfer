@@ -37,6 +37,15 @@ def _normalize(payload):
         not isinstance(payload["user"], str) or len(payload["user"]) > 256
     ):
         raise RequestError("user must be a string of at most 256 characters")
+    cache_key = payload.get("prompt_cache_key")
+    if cache_key is not None and (
+        not isinstance(cache_key, str)
+        or not cache_key.strip()
+        or len(cache_key) > 256
+    ):
+        raise RequestError(
+            "prompt_cache_key must be a nonblank string of at most 256 characters"
+        )
     if "nanoattention_options" in payload and not isinstance(
         payload["nanoattention_options"], dict
     ):

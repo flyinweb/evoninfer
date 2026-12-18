@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "Original, literal and contract passed Agent. Format did not emit the expected tool call. Every Code action retained four leading spaces in both edit arguments. No cue passed both tasks. The guard peak was 12.38 GiB.",
+  "limits": "One simulated 32 GiB tier with the original IQ2_XXS reader. Cache reuse varied across cases. This experiment compares exact grades and supports no timing claim.",
+  "lesson": "Reject the IQ2 guidance. A general reminder alone did not solve literal whitespace handling. Stripping whitespace from generated arguments could alter intended source edits and is unsafe.",
+  "next": "Restore the original IQ2 wrapper. Regrade the unchanged five-arm sweep. Evaluate alternative IQ2 execution paths or weights separately with exact patch and indentation-sensitive controls.",
+  "attempts": {
+    "20261217T165108Z-85029d3b": "3201b3b402e3c2886674ac849cc64adbe5e46f42a831ecba1a5c5121cb62e1cc"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-format-render/attempts/20261217T165108Z-85029d3b/cases.json": "cc8921ec2bdbef41ac8fc49f743ecc27ffff985cfdc3f6d939e03ccb7753323a"
+  },
+  "claims": []
+}

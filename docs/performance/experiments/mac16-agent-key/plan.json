@@ -1,0 +1,40 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-agent-key-v1",
+  "baseline": "IQ1_S Metal product with the default first-user-turn cache scope, two consecutive three-turn tickets per fresh worker.",
+  "change": "Set one explicit prompt_cache_key for both tickets. Only allow exact native prefix reuse under the same caller, user and leading system messages.",
+  "hypothesis": "The second ticket can restore its shared system and tools instead of reprocessing over twelve thousand tokens after the first user question changes.",
+  "metric": "Sum the second three-turn job wall times. Report primer times, restored tokens and both paired deltas. Exclude the greeting and final second-key replay from job time. Grade every call and compare normalized answer digests.",
+  "controls": "Physical M2 Max 96 GiB, simulated 12 GiB engine cap, normal pressure before each arm. IQ1_S pinned shards, 64 MiB Splash, 512/512, one slot, 16384 context, fit 4096 output, greedy off reasoning, 600 notes. Q-104 then 105 control/candidate, Q-209 then 210 candidate/control. One replicate each order. Uncontrolled file cache. No other inference.",
+  "decision_rule": "Retain for opt-in use only if all warmups, four primary jobs per profile and both other-key replays pass with matching normalized answers, other key restores zero tokens, each candidate second lookup restores at least 10000 tokens and beats its control by at least 20% in job time with at least 256 MiB headroom. Otherwise investigate without promotion. No physical 16 GB, installer or sustained performance claim.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/reader/libexec/llama/llama-server",
+    "server": ".build/reader/libexec/llama/libllama-server-impl.dylib",
+    "runtime": ".build/reader/libexec/llama/libllama.1.1.1.dylib",
+    "cpu": ".build/reader/libexec/llama/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/reader/libexec/llama/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/reader/libexec/llama/llama-server",
+    "--arms",
+    "first-turn,agent-key",
+    "--notes",
+    "600"
+  ]
+}

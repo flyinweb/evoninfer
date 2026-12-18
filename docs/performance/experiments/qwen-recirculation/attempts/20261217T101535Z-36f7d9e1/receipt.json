@@ -1,0 +1,89 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-17T10:15:35.498137+00:00",
+  "plan_sha256": "f858fe5efa6dfd2c7407f1530a9e5c3c3ace239c36d50388357cd04635152dfa",
+  "commit": "ed9d2cec148a813115f2b9e70c5edbf4a7678073",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "single,sham,serial"
+  ],
+  "inputs_sha256": {
+    "driver": "a0e28e5cd58227ac9b7b21f2ccd444337fdf6df1dd604bc899136a7d4f258ce6",
+    "backend": "fb4f1f76234ec3c1f59f3d54fa1ddb8ae1e4f3b82f990a1d62a3c283a66f28b4",
+    "reader": "26936ec3c86f5f3bb68d50f65a3c179a126cf96361a11f5c53fa639922f7a4f6",
+    "server": "a888fc8c41716c9631d7f14241c4cd654c0623378fc64a588a7cb5c91f48631b",
+    "runtime": "bc9d105722ccd6e8fcefa8dd936a7c2ec8d17e7ce914802b2a79952ed6754e09",
+    "cpu": "16e5904cb5e2938e3ead102ac7e133f6caac2f452039785901d28e896074da64",
+    "metal": "86cf50f63f96e2a59c1c9529a9abcb1650f47f948b69dd0b1eef69c9d0458bdc",
+    "catalog": "1c1d5a40e6a8d75b5c2a422b4ddf3c9d7da2fd0ec7d5ce9caa146f6ad2eb8a75",
+    "mac": "b4fe0b8a14c1f6684c7d4472569d170e76b46a2c93cd6219b089c4750c9f38c7",
+    "slots": "378c06860c6ce00a4d4b98b685f258fdc1627a7e0f00ac776c1b8df92be1ce77",
+    "overlay": "4cc1e07c4d631fdfcce415beaccec605196bf38bce8336b26499dd14bd200144",
+    "bridge": "f5ef20609fafef42539c4c9b1b832f61770e628ab55d5298e975bef09a54d333",
+    "store": "5515e31a7e041b7d149862874d7d807a329cf4865e8b7db18475f553866e9d68",
+    "ssd": "21a792cd88a956035c4cc0a640c9d0d4d51eb6a5fe80d4f1b1ef55da2e46007c",
+    "source": "b4d04deaa587fe52e7b6c5625b255da951b045e10bdec4afbf05642e670bb82c",
+    "selector": "13cb6d70d5322fe7d76c67ef2b758ef267aa03813649d2fab60ce13fa91dbe18",
+    "anchor": "75622fc45d7187859160c4bca8660e6305a96a5f40cf88196e951c56838a9b3b",
+    "lookahead": "66b4ae6326895a81679f6eb85b1448f94439d2940e1dc72efe315afb224d84b5",
+    "header": "9f21a495aae96e501fba05be01fba3b8d0267934a3e5dfe296fcd970d8f03b38",
+    "replay": "53f8ddb7b70e4d023e3f456e50d6f65c76eac0fd44934e793419b72b56a0386b",
+    "feedback": "f5bdc70dde7bb486429b4eac062442d32b1d728eeeb90c0597adc96157f0bc05",
+    "math": "b949db2c11f5c1db193ee22856ab2046bae7497080ff8cb3e0aa8d0334bfc209",
+    "graph": "4b74b41dfdf0e00dd40d48d1adb3731ba44bb6a08c638eecf1928fe971c071e3"
+  },
+  "retained_inputs": {
+    "reader": "26936ec3c86f5f3bb68d50f65a3c179a126cf96361a11f5c53fa639922f7a4f6",
+    "server": "a888fc8c41716c9631d7f14241c4cd654c0623378fc64a588a7cb5c91f48631b",
+    "cpu": "16e5904cb5e2938e3ead102ac7e133f6caac2f452039785901d28e896074da64",
+    "metal": "86cf50f63f96e2a59c1c9529a9abcb1650f47f948b69dd0b1eef69c9d0458bdc",
+    "runtime": "bc9d105722ccd6e8fcefa8dd936a7c2ec8d17e7ce914802b2a79952ed6754e09"
+  },
+  "conditions_before": {
+    "sampled_at": 1797502535948,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 21708800,
+    "swap_used_bytes": 4686935490,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-17T10:16:05.339178+00:00",
+  "case_sha256": "6e7e816faa0a3fe8c7f5f172c775a6caa516a7e4dff480d42bb4081db2dd8b1f",
+  "conditions_after": {
+    "sampled_at": 1797502565339,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 21708800,
+    "swap_used_bytes": 4686935490,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

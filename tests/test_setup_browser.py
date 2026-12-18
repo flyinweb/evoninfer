@@ -1,5 +1,6 @@
 """Follow the shared desktop and browser wizard with keyboard-accessible controls."""
 
+import json
 import os
 from pathlib import Path
 
@@ -129,6 +130,7 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
         lambda: dict(
             available=True,
             gguf_available=True,
+            reader_features=dict(compact=True, prefill=True, feedback=True),
             sparse_rows=True,
             minimum="15.0",
             dependencies=False,
@@ -157,13 +159,68 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
             expect(status).to_contain_text("Splash PLE 64 MiB")
             expect(status).to_contain_text("22/25 on Apple M2 Max")
             expect(status).to_contain_text("Newly missed 1, recovered 2")
+            kernel = page.get_by_label("Inference kernel")
+            expect(kernel).to_have_value("auto")
+            expect(
+                page.get_by_text("Compact prefill · Joined", exact=False)
+            ).to_be_visible()
+            scenes = page.locator(".setup-scenes")
+            expect(scenes).to_contain_text("30.07 and 30.12")
+            repo = scenes.get_by_role("button", name="Read a codebase")
+            repo.focus()
+            repo.press("Space")
+            expect(repo).to_have_attribute("aria-pressed", "true")
+            expect(kernel).to_have_value("cold-32k")
+            expect(scenes).to_contain_text("45.71 s")
+            expect(scenes).to_contain_text("96 GiB")
+            expect(scenes).to_contain_text("billing limits")
+            if folder := os.environ.get("EVON_VISUAL_EVIDENCE"):
+                Path(folder).mkdir(parents=True, exist_ok=True)
+                scenes.screenshot(path=Path(folder) / f"use-case-{width}.png")
+            assert scenes.evaluate("el => el.scrollWidth <= el.clientWidth")
+            context = page.get_by_label("Context window (tokens)")
+            expect(context).to_have_value("32768")
+            edit = scenes.get_by_role("button", name="Iterative coding")
+            edit.click()
+            expect(kernel).to_have_value("branch-32k")
+            expect(scenes).to_contain_text("27,255 tokens")
+            page.get_by_role("button", name="Review configuration").click()
+            expect(scenes).to_contain_text("Iterative coding")
+            expect(scenes).to_contain_text("48.58 s")
+            page.get_by_role("button", name="Back to choices").click()
+            context.fill("16384")
+            context.press("Tab")
+            expect(status).to_contain_text("exactly 32,768")
+            expect(scenes).to_contain_text("Custom settings")
+            expect(scenes).not_to_contain_text("48.58 s")
+            scenes.get_by_role("button", name="Everyday work").click()
+            expect(kernel).to_have_value("auto")
+            expect(scenes).to_contain_text("30.07 and 30.12")
+            kernel.select_option("recirculation")
+            expect(
+                page.get_by_text("Two passes per token", exact=False)
+            ).to_be_visible()
+            expect(status).to_contain_text("Recirculation")
+            expect(status).not_to_contain_text("22/25")
+            kernel.select_option("standard")
+            expect(status).not_to_contain_text("Recirculation")
+            expect(
+                page.get_by_text("Compact prefill · Joined", exact=False)
+            ).to_have_count(0)
+            kernel.select_option("auto")
+            expect(status).to_contain_text("22/25 on Apple M2 Max")
             page.get_by_role("button", name="Run preflight").click()
             report = page.locator(".setup-report").first
             expect(report).to_contain_text("Model integrity")
             expect(report).to_contain_text("skipped")
             with page.expect_download() as exported:
                 page.get_by_role("button", name="Export JSON").first.click()
-            assert system.key not in exported.value.path().read_text()
+            downloaded = exported.value.path().read_text()
+            assert system.key not in downloaded
+            assert (
+                json.loads(downloaded)["selection"]["use_case"]
+                == "Everyday work"
+            )
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= innerWidth"
             )
@@ -203,6 +260,9 @@ def test_16gb_mac_review_shows_system_reserve_and_recovery(
             page.get_by_label("Engine budget (MiB)").fill("11264")
             page.get_by_label("Engine budget (MiB)").press("Tab")
             expect(status).to_contain_text("Cannot start this configuration")
+            expect(repo).to_be_disabled()
+            expect(repo).to_contain_text("Allow 12 GiB")
+            expect(scenes).not_to_contain_text("30.07")
             page.get_by_role("button", name="Review configuration").click()
             expect(
                 page.get_by_text("Run this experimental", exact=False)

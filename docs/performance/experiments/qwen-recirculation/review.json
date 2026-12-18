@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "The first attempt failed all loads because b13104 probes sequence removal with two tokens and the logical batch held one. Keeping logical capacity 128 and compute microbatch one restored all six workers. All greetings and state grades passed, with identical answer hashes. For both seeds the sham and serial workers replayed 69 positions each, including 7 readouts. No sham readout changed and all 14 serial replay readouts changed before first-pass logits were restored.",
+  "limits": "Two tiny synthetic integer tasks on the IQ1_S source reader. Neither improved accuracy nor faster inference is established. The serial path recomputes each position including prompt tokens and copies hybrid checkpoints. This is not the paper's paired execution or a physical 16 GiB measurement.",
+  "lesson": "Keep the serial implementation isolated from standard serving. Treat a changed provisional logit vector as a wiring check, not a better answer.",
+  "next": "Compare later first-pass logits across zero and nonzero feedback. Grade longer state tracking and real repository work before considering a fused or paired path.",
+  "attempts": {
+    "20261217T101435Z-dfc7eb31": "0ab4ab282f3521a5b52625e02752b9d3509d790b5935da6699eb900dff0e451a",
+    "20261217T101535Z-36f7d9e1": "29795119d1c4f3e82e96740823cd4ec27b490a5804ac35c20f5be797c193c096"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-recirculation/attempts/20261217T101435Z-dfc7eb31/cases.json": "e2bb1003aa4a8f9b8db91d798b798535f61fc1aef89a6bd443906157c507e586",
+    "docs/performance/experiments/qwen-recirculation/attempts/20261217T101535Z-36f7d9e1/cases.json": "6e7e816faa0a3fe8c7f5f172c775a6caa516a7e4dff480d42bb4081db2dd8b1f"
+  },
+  "claims": []
+}

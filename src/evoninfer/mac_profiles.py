@@ -9,10 +9,7 @@ from evoninfer import config, paged_model
 GIB = 1 << 30
 
 
-@functools.lru_cache(maxsize=1)
-def catalog():
-    """Load the reviewed SKUs and memory floors used by setup and the website."""
-    return json.loads((config.DATA / "mac-hardware.json").read_text())
+catalog = config.mac_catalog
 
 
 def chip_info(host):
@@ -46,10 +43,12 @@ def default_context(physical, budget):
     """Size one Work conversation under the active memory limits."""
     for item in catalog()["profiles"]:
         if physical >= item["ram"] * GIB and budget >= item["budget"] * GIB:
-            if item["id"] == "q4" and (
-                physical < 64 * GIB or budget < 48 * GIB
+            limits = item.get("context_requirements")
+            if limits and (
+                physical < limits["ram"] * GIB
+                or budget < limits["budget"] * GIB
             ):
-                return config.CONTEXT
+                return limits["fallback"]
             return item["context"]
     return config.CONTEXT
 

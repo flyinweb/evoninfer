@@ -1,0 +1,51 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-expert-bank-v1",
+  "baseline": "Qwen4 IQ1_S with all eligible layers on Metal, 512-token batches, 64 MiB Splash PLE, lookahead off, scoped two-state prefix anchor.",
+  "change": "Keep MoE weights on the host and cache a 512 MiB bank on Metal. Send misses to Metal. Trace the candidate on synthetic tickets only and replay its recorded lookups at 256, 512, 1024 and 2048 MiB. Discard raw expert IDs.",
+  "hypothesis": "An expert bank separate from the PLE row store might reduce peak memory for a small Mac while preserving tool latency. Extra dispatches and copies on unified memory may outweigh locality.",
+  "metric": "Compare sampled peak charge, total first and second three-call job times, fresh tool arguments and receipts, normalized answers, same-key reuse and isolated replay. Record small-batch lookup coverage and simulated upload and CPU MiB per lookup token separately from timing.",
+  "controls": "M2 Max 96 GiB, 12 GiB guard, one slot, 16384 context. Greedy reasoning off, 80 archived notes. Q-104 and 105 baseline then candidate, Q-209 and 210 candidate then baseline. Fresh worker per arm, greeting and other-key check excluded from job times. No other inference. File cache uncontrolled. Candidate route recording is diagnostic overhead.",
+  "decision_rule": "Require two complete orders, all grades, matching answers, second lookups reusing at least 1024 tokens and other keys zero. Require recorded routes, 512 MiB sampled headroom, at least 512 MiB lower worst peak and no more than 5 percent slower total jobs in either order to justify a repeat without tracing. Otherwise retain direct Metal. No installer, physical 16 GB or speed claim from replay.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py",
+    "anchor": "native/evon-ple/agent-anchor.patch",
+    "lookahead": "native/evon-ple/prompt-lookahead.patch",
+    "header": "native/evon-ple/evon_ple.h",
+    "replay": ".build/iq1-lab/llama-b13104/scripts/moe-cache-tune.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "prefill-512,expert-512",
+    "--notes",
+    "80"
+  ],
+  "retain_inputs": [
+    "reader",
+    "server",
+    "cpu",
+    "metal",
+    "runtime"
+  ]
+}

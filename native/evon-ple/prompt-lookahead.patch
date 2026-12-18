@@ -1,0 +1,63 @@
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -14,4 +14,8 @@
+ 
+ //
++// Private EvonInfer prompt read-ahead. Never used for generation.
++LLAMA_API void evon_prefetch_prompt(const llama_model * model, const std::vector<llama_token> & tokens,
++                                    size_t first, size_t count);
++
+ // llama architecture queries
+ //
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -4535,4 +4535,9 @@
+ 
+                     const bool near_prompt_end = slot.task->n_tokens() < slot.prompt.n_tokens() + n_ubatch;
++
++                    if (n_tokens_cur > 1 && !input_tokens.has_mtmd && slot.prompt.n_tokens() < slot.task->n_tokens()) {
++                        evon_prefetch_prompt(llama_get_model(ctx_tgt), input_tokens.get_tokens(),
++                                             slot.prompt.n_tokens(), n_ubatch);
++                    }
+ 
+                     const bool is_user_start = spans.is_user_start(n_tokens_start);
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1,4 +1,37 @@
+ #include "models.h"
+ #include "evon_ple.h"
++#include "llama-ext.h"
++
++// A hint only. The graph still derives and validates all demanded rows from
++// the live KV cells. No prompt, activation or speculative token is cached here.
++void evon_prefetch_prompt(const llama_model * model, const std::vector<llama_token> & tokens,
++                          size_t first, size_t count) {
++    if (!model->evon_ple || first >= tokens.size()) {
++        return;
++    }
++    const size_t limit = EvonPleLookahead(*model->evon_ple);
++    const auto & hp = model->hparams;
++    if (!limit || !hp.ple_n_heads) {
++        return;
++    }
++    count = std::min({count, tokens.size() - first, limit / hp.ple_n_heads});
++    const llama_token eos = hp.ple_eos_token_id;
++    std::vector<uint32_t> ids;
++    ids.reserve(count * hp.ple_n_heads);
++    for (size_t i = first; i < first + count; ++i) {
++        uint64_t hash = uint64_t(tokens[i]) * hp.ple_layer_multipliers[0];
++        bool cut = false;
++        for (uint32_t j = 1; j < hp.ple_ngram_size; ++j) {
++            cut = cut || i < j || tokens[i-j] < 0 || tokens[i-j] == eos;
++            hash ^= uint64_t(cut ? eos : tokens[i-j]) * hp.ple_layer_multipliers[j];
++            for (uint32_t g = 0; g < hp.ple_heads_per_ngram; ++g) {
++                const auto h = (j - 1) * hp.ple_heads_per_ngram + g;
++                ids.push_back(hash % hp.ple_head_vocab_sizes[h] + hp.ple_head_offsets[h]);
++            }
++        }
++    }
++    PrefetchEvonPle(*model->evon_ple, ids);
++}
++
+ #include "llama-impl.h"
+ #include "llama-memory-hybrid-idx.h"

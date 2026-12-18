@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Each arm started with zero of 1298361 file pages resident. All 48 graded tickets passed with identical normalized streams and zero cross-key reuse. Direct took 63.19582 s for 1502 tokens (23.77 tok/s) and the candidate 55.66366 s (26.98 tok/s). Native prefill fell from 24.34977 s to 16.67465 s. The first candidate lookups still took 7.07 and 7.03 s, versus 1.63 and 1.64 s on restart. Peak charge stayed below 9.98 GiB.",
+  "limits": "The two full scans of file pages inside the timed loop, teardown and other non-call work together cost 2.26 and 2.24 s per candidate cohort. The host has 96 GiB, and cold virtual mappings do not reset the SSD controller or constrain the system to 16 GB.",
+  "lesson": "Persistence cuts repeat prefill even on new mappings. It does not address cold weight loading. Retain the below-target result including measurement overhead.",
+  "next": "Move both in-loop full mapping probes outside the workload while retaining private clones, startup admission, post-run scans, grades and the same wall clock definition.",
+  "attempts": {
+    "20261217T115616Z-363b1a58": "fe50247c4bc944f12264bd66a57da888fa34eb46ae874b8a6873518f7f5b8949"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-fresh/attempts/20261217T115616Z-363b1a58/cases.json": "2efd7d03669b8c9ba29579273522098f739bf391547bb19dba154b80c5e5b77a"
+  },
+  "claims": []
+}

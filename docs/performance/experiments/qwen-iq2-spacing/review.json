@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "The source added four spaces on both fields of the omit task. It kept intentional indentation but fenced JSON on the preserve task. It passed Agent. All three examples passed both edit policies, but all three added a Markdown fence to the unrelated Agent JSON. Contrast restored 27757 tokens on omit. Both other examples began both edit tasks at zero hits.",
+  "limits": "One synthetic file and one simulated 32 GiB tier on a 96 GiB M2 Max. Varying reuse, one observation per cell. Restore the unmodified diagnostic at commit 3e1b59e. No timing or broad language claim.",
+  "lesson": "Reject all three unconditional renderers. Neither stripping leading whitespace nor allowing fenced JSON is an acceptable repair. The two opposite edit checks establish that this reader can generate the requested forms.",
+  "next": "Test a separately scoped policy only on long IQ2 tool conversations explicitly mentioning indentation, with no change to the Agent prompt. Use the first example with zero hits in both correct edits. Require a new full matrix and keep the opposite control.",
+  "attempts": {
+    "20261217T201026Z-f3495468": "0d1f9ab80ec307cd74ecf7b50bd119aac9341988b0b97d6c07b56fa3c198fa9b"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-iq2-spacing/attempts/20261217T201026Z-f3495468/cases.json": "229856bf02640c2fc26d0797b55a896b089578fcb3925947d2a88b9b9b974e15"
+  },
+  "claims": []
+}

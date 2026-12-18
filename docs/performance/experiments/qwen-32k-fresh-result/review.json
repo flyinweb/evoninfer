@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Six of six three-turn tasks passed on the changed ticket. For each Q4 profile, the first request reused zero prompt tokens, then the next two actions each restored 26624. The model reported pending, failed and passed in order and repeated each new receipt exactly. Both startup checks passed and the 48 and 72 GiB guards held.",
+  "limits": "One additional synthetic ticket, one owner per process and one physical M2 Max with 96 GiB. The 64 GiB arm uses simulated capacity selection. The same request was repeated twice after the initial lookup. This is a correctness diagnostic, not a speed comparison or a general reliability estimate.",
+  "lesson": "The new observation won over prior cached outcomes in all four warm lookups. Keep stale-value, missing stream and wrong-ticket failures distinct from latency results.",
+  "next": "Evaluate multiple independent repository snapshots, changing tool catalogs and concurrent owners at 32K. Continue measuring cold prefill independently of exact prefix reuse.",
+  "attempts": {
+    "20261217T172113Z-3d12d4a4": "6473eb20e9aa04c99c696536ea4e01d9aed7e3f50841c16277969cd0cf5f8ecf"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-fresh-result/attempts/20261217T172113Z-3d12d4a4/cases.json": "7681a9cf63bb8b92a7804bbffcf022cd84eb639b5e183a37e6031979801a8d66"
+  },
+  "claims": []
+}

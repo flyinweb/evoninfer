@@ -330,6 +330,18 @@ def local(root, record, home, article):
         raise ValueError(
             "Shipping client must pass the workspace, restart and per-key checks"
         )
+    if version(tag) >= version("v0.7.0"):
+        first = checks.get("first_run") or {}
+        if not (
+            first.get("scenario") == "Read a codebase"
+            and first.get("context") == 32768
+            and first.get("reference_visible") is True
+            and first.get("ready") is True
+            and first.get("server_started") is False
+        ):
+            raise ValueError(
+                "Missing signed first-run task selection or readiness"
+            )
     extra = layout_roles(tag)
     if set(receipt["images"]) != {*ROLES, "usage-mobile", *extra}:
         raise ValueError(

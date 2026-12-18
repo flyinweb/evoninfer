@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "6 of 10 tasks passed on five source configurations. All three MLX Q4 runs passed Code. Both 48 GiB arms refused the final CI receipt recall. The 72 GiB arm returned a tool call instead of the requested JSON. Both experimental GGUF runs passed Agent. IQ2_XXS included forbidden indentation in its otherwise correct edit. IQ1_S passed all three Code turns and was the only arm to pass both tasks.",
+  "limits": "One fixed-order sweep on one 96 GiB M2 Max. Lower installed RAM values are simulated with real process guards. GGUF 32K is study-only. One synthetic fixture per task, no repeats and no signed build. Short outputs amplify prefill cost. These observations cannot rank quantizations, isolate a DFlash2 effect or qualify a physical 16 GiB Mac.",
+  "lesson": "Keep the 32K qualification open. Short checks missed action-format and follow-up errors. First-request prefill dominates the timed work. At 12 GiB the correct Agent task spent 47.43 s in first prefill and under one second on both follow-ups together. Preserve correctness on each turn before tuning or promoting a profile.",
+  "next": "Run a paired short versus near-window control for the same tasks, with multiple ticket and receipt values. Trace tokenized tool history and compare full recomputation to exact prefix reuse. Keep v1 unchanged. Check 32K guard headroom and sustained prefill with a cold model on a physical 16 GiB Mac.",
+  "attempts": {
+    "20261217T140520Z-831987b4": "5aff9ce6954ce751494aa351ddf00d5757d1f20de754afcbf753b456e2d21854"
+  },
+  "evidence": {
+    "docs/performance/experiments/agent-code-32k/attempts/20261217T140520Z-831987b4/cases.json": "58b50d4c90f1c845d4f00f0d8e3b917ba900f24b25d1cd8375688ef126777f51"
+  },
+  "claims": []
+}

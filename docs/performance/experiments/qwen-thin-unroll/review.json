@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "At identical logical writes the dynamic loop was slower in all 48 pairings. Median GPU duration rose 160.71% against fixed unrolled indices with a predicate on the upper stores. Conditional products raised time 11.85% and static K changed time by -0.12%. All outputs were bit-identical and no mask advanced.",
+  "limits": "Hot synthetic projections on the reference M2 Max. Logical writeback elements match within a pair. No assembly or hardware counters establish the precise compiler lowering. No end-to-end speedup follows from this diagnostic.",
+  "lesson": "The accumulator loop structure accounts for the large penalty even when the number of logical writes is constant. Retain fixed bounds. Unrolling repairs the regression but does not beat the control.",
+  "next": "Require compile-time accumulator indices in future specializations. Evaluate partitioning small panels before dispatch with its full extra map and launch cost.",
+  "attempts": {
+    "20261218T064602Z-087b006f": "b88e70dcc639288b880f811505e18922d447d412bdf66c88d5036dd1b8a98f28"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-unroll/attempts/20261218T064602Z-087b006f/cases.json": "666fce1b096d28746fe1f4eb289caa0cbe2a599776843ace8fd8fb532acb7e31"
+  },
+  "claims": []
+}

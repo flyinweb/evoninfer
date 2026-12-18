@@ -43,6 +43,14 @@ for part in stream:
 
 The engine streams target-committed text during decode. Chat delivers content and reasoning in separate fields. Responses delivers typed text deltas. The final event reconciles the transmitted prefix with the completed answer. Tool arguments and validated JSON are published after parsing. Heartbeat comments keep idle connections alive during prefill. `first_event_ms` measures the first generated payload written to the connection, with a terminal frame as the fallback for an empty answer.
 
+### Repeated jobs with a shared prompt
+
+For local GGUF Chat Completions and Responses, pass the same `prompt_cache_key` (a nonblank string of up to 256 characters) for successive jobs in a trusted workspace. For example, use `extra_body={"prompt_cache_key": "ci-review", "user": "alice"}` with the Python client. Keep the system messages and tool definitions stable and put the changing ticket in the user message. Send the full history required for each call. The key is a routing hint. Never use an API secret as the hint.
+
+EvonBot supplies a random key on local Qwen chat requests for the lifetime of its Work gateway. A new gateway rotates the key. The GGUF worker compares exact tokens and can keep one long checkpoint alongside the moving conversation tail. A changed caller, user, key or leading system messages prevents reuse. With no hint, the first user turn remains part of the scope. A different request can displace the single resident conversation. There is no persistence or reuse of generated answers. MLX routing is unchanged.
+
+Inspect `usage.prompt_tokens_details.cached_tokens` in Chat or `usage.input_tokens_details.cached_tokens` in Responses. A cold request may report zero even with a valid key. For applications serving multiple people, issue separate credentials and provide a stable user identifier. Never treat a caller-supplied field as authentication.
+
 With DFlash2 and `--agent-profile throughput`, a greedy edit request followed by a first multiline `read_file`, `read` or `get_file_contents` result can use normal multi-token verification and history copy. The router looks for edit instructions in the user turn. Other first tool results retain the one-row cap. Chat callers can set `nanoattention_options.verify_cap` to `1` to force that cap or `0` to use the worker's usual draft width. [Source-build verification study](performance/experiments/m2max-first-file-ablation/review.json)
 
 To try indexed span proposals, set `nanoattention_options.lookup_width` to a value from 3 to 32 in a greedy Chat request with DFlash2. The worker builds a request-local 24 KiB index over the last 8,192 confirmed tokens and checks every proposed continuation against the target. Existing edit hints take precedence. `native.lookup_rounds` and `native.lookup_accepted` report use. The index defaults to off. [Code span comparison](performance/experiments/m2max-code-span-routing/review.json)
@@ -58,6 +66,12 @@ Chat accepts `response_format={"type":"json_object"}`. Stateless Responses accep
 Owner authentication authorizes `GET /evoninfer/keys`, `POST /evoninfer/keys` with a name and `DELETE /evoninfer/keys/{id}`. Application credentials are accepted on inference and model-listing endpoints. Their secrets appear only in the creation response.
 
 The owner can read `GET /evoninfer/usage/{days}` with `1`, `7`, or `30` UTC calendar days. Omitting the period selects seven days. The response includes live TCP connections, queued and generating requests, completed API requests, errors, input and output tokens, and the last request for each named key. `denied_requests` counts public API requests with invalid or missing credentials separately. These daily aggregates survive engine restarts and work when per-call tracing is off. Application keys receive HTTP 403 on this endpoint.
+
+For a completed GGUF request, the trace includes `native.reused_prefix_tokens` and
+`native.new_prefill_tokens` when the reader reports valid prompt and cache counts.
+Their sum is the input length. Zero means an observed miss. Missing counters mean
+the reader did not provide a usable measurement. These are conversation-state
+counts, independent of the SSD weight-row cache.
 
 Select **Request traces → Swimlanes** for overlapping calls on a shared wall clock. A request's detail uses its own monotonic clock. New native builds provide measured prefill and decode boundaries. Older records retain their aggregate fields. The guarded management endpoints expose `POST /evoninfer/unload` for a quiescent worker and `PUT /evoninfer/credential` for local API key rotation. The latter requires the active bearer key.
 

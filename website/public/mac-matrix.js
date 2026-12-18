@@ -20,7 +20,9 @@
     get('spec').href = plan.reference;
     get('status').textContent = exact
       ? 'We tested this configuration with a 38-core GPU. The matching profile is highlighted below.'
-      : 'No on-device result for ' + device + ' yet. The highlighted row uses these weights on our M2 Max. Limits and context can differ.';
+      : plan.ram === 64
+        ? 'No on-device result for ' + device + ' yet. The highlighted DFlash2 run used a 72 GiB limit and 65,536 tokens. This 48 GiB configuration has no published benchmark.'
+        : 'No on-device result for ' + device + ' yet. The highlighted row uses these weights on our M2 Max. Limits and context can differ.';
     for (const row of profiles) {
       const active = row.dataset.mmRow === plan.profile;
       row.classList.toggle('is-selected', active);

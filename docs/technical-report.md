@@ -1,12 +1,14 @@
 # EvonWork technical report
 
-## EvonWork 0.6.0 for Apple silicon
+## EvonWork 0.7.0 for Apple silicon
 
-The [profile selector](../src/evoninfer/mac_profiles.py) evaluates the detected chip, unified memory, available readers and user budget. GGUF IQ1_S and IQ2_XXS use the bundled Splash row cache on eligible Metal devices. IQ1_S also supports a CPU fallback. The [signed-image qualification](../website/public/releases/v0.6.0.json) reports the actual host and reader. A 12 GiB cap on a 96 GiB host cannot simulate whole-system contention on a physical 16 GB Mac.
+The [profile selector](../src/evoninfer/mac_profiles.py) evaluates the detected chip, unified memory, available readers and user budget. GGUF IQ1_S and IQ2_XXS use the bundled Splash row cache on eligible Metal devices. IQ1_S also supports a CPU fallback. The [signed-image qualification](../website/public/releases/v0.7.0.json) reports the actual host and reader. A 12 GiB cap on a 96 GiB host cannot simulate whole-system contention on a physical 16 GB Mac.
 
-The [self-check](../src/evoninfer/selfcheck.py) records an allowlisted report in the private workspace database. A live check matches engine identities across a complete stream and a fresh tool exchange. It skips file integrity. When results are otherwise healthy, this means the two live tests can pass while the overall report remains partial. The [signed UI capture](../website/public/assets/releases/v0.6.0/capture.json) compares the downloaded JSON with the stored report. [Calibration, candidate ranking and rollback](adaptive-inference.md)
+The [self-check](../src/evoninfer/selfcheck.py) records an allowlisted report in the private workspace database. A live check matches engine identities across a complete stream and a fresh tool exchange. It skips file integrity. When results are otherwise healthy, this means the two live tests can pass while the overall report remains partial. The [signed UI capture](../website/public/assets/releases/v0.7.0/capture.json) compares the downloaded JSON with the stored report. [Calibration, candidate ranking and rollback](adaptive-inference.md)
 
-The [optional profile checks](../website/public/assets/releases/v0.6.0/edit-routing.json) examine exact edit output, proposal acceptance and recent token sources. Performance studies use separate workloads and build identities.
+The [optional profile checks](../website/public/assets/releases/v0.7.0/edit-routing.json) examine exact edit output, proposal acceptance and recent token sources. Performance studies use separate workloads and build identities.
+
+The [use case selector](../src/evoninfer/setup_scenarios.py) supplies context, slots, kernel and draft settings to the review and startup paths. The experimental single-slot 32K GGUF readers use 2,048-token prompt batches for first reads, 512 with four checkpoints for IQ1_S edits, or 256 for IQ2_XXS long conversations. Automatic GGUF stays at 16K. [Regression checks](../tests/test_paged_profiles.py) compare the displayed timings with frozen source ledgers and inspect the service launch arguments. [Cold prompt studies](performance/thin-metal.md) and [matching-prefix edits](performance/32k-prefill.md) have separate denominators.
 
 ## Historical measurements and design notes
 

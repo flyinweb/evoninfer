@@ -49,9 +49,9 @@
       "chip": "M1 Max",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "Dot product",
       "family": 7,
       "reference": "https://support.apple.com/en-us/111900"
@@ -60,9 +60,9 @@
       "chip": "M1 Ultra",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "Dot product",
       "family": 7,
       "reference": "https://support.apple.com/en-us/111900"
@@ -137,9 +137,9 @@
       "chip": "M2 Max",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "INT8 matrix",
       "family": 8,
       "reference": "https://support.apple.com/en-us/111838"
@@ -159,9 +159,9 @@
       "chip": "M2 Ultra",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "INT8 matrix",
       "family": 8,
       "reference": "https://support.apple.com/en-us/111835"
@@ -258,9 +258,9 @@
       "chip": "M3 Max",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "INT8 matrix",
       "family": 9,
       "reference": "https://support.apple.com/en-us/117736"
@@ -379,9 +379,9 @@
       "chip": "M4 Pro",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "SME if available",
       "family": 9,
       "reference": "https://support.apple.com/en-us/121555"
@@ -412,9 +412,9 @@
       "chip": "M4 Max",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "SME if available",
       "family": 9,
       "reference": "https://support.apple.com/en-us/122211"
@@ -489,9 +489,9 @@
       "chip": "M5 Pro",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "SME if available",
       "family": 10,
       "reference": "https://support.apple.com/en-us/126319"
@@ -522,9 +522,9 @@
       "chip": "M5 Max",
       "ram": 64,
       "budget": 48.0,
-      "profile": "q4",
+      "profile": "q4-draft",
       "context": 32768,
-      "engine": "Metal",
+      "engine": "Metal + DFlash2",
       "cpu": "SME if available",
       "family": 10,
       "reference": "https://support.apple.com/en-us/126319"
@@ -628,11 +628,16 @@
   "profiles": {
     "q4-draft": {
       "id": "q4-draft",
-      "ram": 96,
-      "budget": 72,
+      "ram": 64,
+      "budget": 48,
       "variant": "MLX Q4",
       "draft": true,
       "context": 65536,
+      "context_requirements": {
+        "ram": 96,
+        "budget": 72,
+        "fallback": 32768
+      },
       "weight_bytes": 32945284137,
       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
       "repository": "mlx-community/Qwen4-35B-A3B-4bit"
@@ -644,6 +649,11 @@
       "variant": "MLX Q4",
       "draft": false,
       "context": 32768,
+      "context_requirements": {
+        "ram": 64,
+        "budget": 48,
+        "fallback": 16384
+      },
       "weight_bytes": 32154957785,
       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
       "repository": "mlx-community/Qwen4-35B-A3B-4bit"

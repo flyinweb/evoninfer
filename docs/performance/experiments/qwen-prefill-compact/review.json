@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "All 144 three-turn tickets across two registered crossovers and three arms passed. Paired normalized signatures and streams matched, all other-key probes hit zero tokens. For 1502 completion tokens per arm, ordinary, joined and compact took 60.81909, 52.23353, 49.94908 s and then 59.76574, 52.39078, 49.87262 s. Compact rates were 30.09 and 30.05 then 30.17 and 30.06 tok/s by seed. Native prompt time fell from 24.63016 to 16.73607 s and from 24.63675 to 16.65080 s. Each compact cohort joined twelve short continuations, avoided ten anchor copies, advised 3072 MiB and restored 2213 tokens. Peak charge stayed below 9.99 GiB.",
+  "limits": "Two source trials on one 96 GiB M2 Max under a 12 GiB process guard, with normal pressure and zero initial file residency. The first control launch was slower at 8.18 s. No physical 16 GB, signed client, SSD controller cache or external tool latency qualification. Margins over 30 are small and the combined changes cannot be attributed individually.",
+  "lesson": "Both cohorts met the local development threshold twice. Retain the compact option for private evaluation, with the gate fusion disabled. No change to release defaults or public performance claims.",
+  "next": "Run the registered physical 16 GB crossover on a matching Apple silicon Mac, then check longer Work traces, changing tool catalogs, concurrent applications and disk pressure before considering a default rollout.",
+  "attempts": {
+    "20261217T120713Z-de99fcee": "973ba5ad863640ce41fc2aa0aa182ccd70fe3dcdd670011ce72be8c00e2f4b62",
+    "20261217T121110Z-ced84d82": "eb77f81e5d6371abf19b8d0a665631577cfc8aa1ab9bfd2aa9ecb10052ab964e"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-compact/attempts/20261217T120713Z-de99fcee/cases.json": "731d51f2bfcc480032dd915d79640f90a4207aab388c9f1862ddb45891121ca5",
+    "docs/performance/experiments/qwen-prefill-compact/attempts/20261217T121110Z-ced84d82/cases.json": "ed4b20205c7eff405695b664cb5bd2ccd7c31f394ea3c210b372437fe004662a"
+  },
+  "claims": []
+}

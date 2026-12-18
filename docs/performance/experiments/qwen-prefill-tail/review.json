@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "Both 72-ticket crossovers passed with matching normalized signatures, isolated second keys and peaks below 9.98 GiB. The first control, persisted and joined arms took 56.07463, 49.21361 and 48.17354 s for 1502 tokens each. The independent clean-source repeat took 54.74195, 49.12306 and 48.20873 s (27.44, 30.58 and 31.16 tok/s). Joined seeds reached 31.318 and 30.994 tok/s and restored 2213 tokens. Repeat pooled native prompt times were 25.27637, 19.36852 and 18.35116 s.",
+  "limits": "Development 96 GiB M2 Max with 12 GiB process guard, uncontrolled OS cache, repeated static system prefix and synthetic CI tools. First receipt includes an untracked provisioning helper, so it is observation only. The second receipt has no untracked source. Neither qualifies a physical 16 GB Mac or an installer.",
+  "lesson": "Joining four tail tokens avoids small extra GPU work in the tested agent path. The marginal gain over persistence is modest and both changes remain opt-in. Cold initial file residency changes the absolute rate.",
+  "next": "Measure the remaining short continuations and startup work with both cold model mappings and a physical 16 GB Mac before promotion.",
+  "attempts": {
+    "20261217T115246Z-dabca4a4": "a484470394c8ad398873916b9907f06fbd1ce8d1579246010c3fa297bb93dc52",
+    "20261217T120356Z-4505649b": "5fe8e4d8622c49a8ab0059095909b3a2e76f81bacba57b28f6b230ba19a618be"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-tail/attempts/20261217T115246Z-dabca4a4/cases.json": "2c7e72bebac5312cab157fa747cb3fcbc3ce14103f5b61e074aa436e2136fdc2",
+    "docs/performance/experiments/qwen-prefill-tail/attempts/20261217T120356Z-4505649b/cases.json": "a8bf5acfb0b6e4795af5612db099e649057e4727dc1bcdbb29bae9de9cd77204"
+  },
+  "claims": []
+}

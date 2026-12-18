@@ -16,11 +16,6 @@ const intents = {
   download: 'Download files only',
   verify: 'Test running engine',
 };
-const workloads = {
-  agent: 'Coding & agents',
-  long: 'Long conversations',
-  parallel: 'Concurrent agents',
-};
 let sequence = 0,
   poll;
 function metric(label, value, hint) {
@@ -50,7 +45,8 @@ function canDraft(o, c) {
       c.variant === 'GGUF UD-IQ2_XXS' &&
       o.sparse_rows &&
       o.paged_metal &&
-      c.kernel !== 'cpu')
+      c.kernel !== 'cpu' &&
+      !c.kernel.startsWith('iq2-'))
   );
 }
 function kernels(o, variant) {
@@ -60,6 +56,32 @@ function kernels(o, variant) {
       auto: o.sparse_rows
         ? 'Automatic · Metal + Splash SSD cache'
         : 'Automatic · Metal + SSD',
+      ...(variant === lowMemory && o.sparse_rows && o.reader_features?.prefill
+        ? {
+            standard: 'Standard · no disk prefix reuse',
+            ...(o.reader_features.compact
+              ? { compact: 'Compact · agent prefill' }
+              : {}),
+          }
+        : {}),
+      ...(o.sparse_rows && variant !== lowMemory
+        ? {
+            'iq2-cold-32k': '32K · large first request',
+            'iq2-32k': '32K · small batches',
+          }
+        : {}),
+      ...(o.sparse_rows &&
+      variant === lowMemory &&
+      o.reader_features?.prefill &&
+      o.reader_features?.compact
+        ? {
+            'cold-32k': '32K · large first request',
+            'branch-32k': '32K · repeated edits',
+          }
+        : {}),
+      ...(variant === lowMemory && o.sparse_rows && o.reader_features?.feedback
+        ? { recirculation: 'Recirculation · experimental' }
+        : {}),
       ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
     };
   }
@@ -92,6 +114,9 @@ function readiness(p, o) {
   >
     <strong>${title}</strong>
     ${serving ? html`<span>${gib(o.host.ram_bytes)} installed · ${gib(p.budget)} engine limit · ${gib(o.host.ram_bytes - p.budget)} for macOS and apps</span>` : ''}
+    ${p.choice.kernel === 'recirculation' ? html`<p>Experimental · Two passes per token. Slower replies, no disk prefix reuse and no proven quality gain. Choose Automatic to switch back.</p>` : ''}
+    ${p.prefill?.compact ? html`<p>Compact prefill · Joined prompt tails · ${p.prefill.persist ? 'Private disk prefix reuse on' : 'Disk prefix reuse off'}. Repeated tasks can skip matching instructions and tool definitions.</p>` : ''}
+    ${p.prefill?.join_tail && !p.prefill.compact ? html`<p>Joined prompt tails only. This reader lacks compact prefill.</p>` : ''}
     ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
     ${
       score
@@ -245,7 +270,9 @@ function estimateContent(x) {
     ${
       c.intent !== 'verify'
         ? html`<p class="setup-recommend">
-            <strong>Recommended · ${suggested.recommended}</strong
+            <strong
+              >${differs ? 'Hardware default' : 'Recommended'} ·
+              ${suggested.recommended}</strong
             ><span>${suggested.reason}</span>
             ${
               fit
@@ -354,6 +381,105 @@ function diagnostics(x) {
   </div>`;
 }
 
+const sceneIcons = {
+  agent: 'chat',
+  repo: 'search',
+  edit: 'code',
+  long: 'long',
+  parallel: 'server',
+};
+
+function scenarioPicker(x, reviewOnly = false) {
+  const p = x.plan,
+    c = p?.choice || x.choice;
+  const cards =
+    p?.scenarios || (c.variant === x.scenarioVariant ? x.scenarios : []);
+  if (c.intent !== 'serve' || !cards?.length) return '';
+  const selected = cards.find((card) =>
+    p
+      ? card.title === p.use_case
+      : card.recipe.workload === c.workload && !x.error,
+  );
+  const reference = p && !p.admission_blocks?.length && selected?.reference;
+  return html`<section class="setup-scenes" aria-label="Use case">
+    ${
+      reviewOnly
+        ? ''
+        : html`<h3>What will you use this Mac for?</h3>
+            <div
+              class="scene-options"
+              role="group"
+              aria-label="Choose a use case"
+            >
+              ${cards.map(
+                (card) =>
+                  html`<button
+                    type="button"
+                    data-action="setup-scene-${card.recipe.workload}"
+                    aria-pressed="${selected === card}"
+                    ${card.unavailable ? 'disabled' : ''}
+                  >
+                    <strong
+                      >${icon(sceneIcons[card.recipe.workload])}${card.title}${
+                        selected === card ? icon('check') : ''
+                      }</strong
+                    >
+                    <span>${card.unavailable || card.task}</span>
+                  </button>`,
+              )}
+            </div>`
+    }
+    <div class="scene-detail" aria-live="polite">
+      <div>
+        <strong
+          >${
+            reviewOnly
+              ? selected?.title || 'Custom settings'
+              : selected
+                ? 'Example'
+                : 'Custom settings'
+          }</strong
+        >
+        <p>
+          ${
+            selected
+              ? '“' + selected.example + '”'
+              : 'Choose a use case to restore its settings. Your weights, folders and memory budget stay the same.'
+          }
+        </p>
+        <small
+          >${c.variant} · ${number(c.context)} tokens · ${c.slots}
+          ${c.slots === 1 ? 'conversation' : 'conversations'}${
+            c.draft ? ' · DFlash2' : ''
+          }${c.kernel?.endsWith('-32k') ? ' · Experimental' : ''}</small
+        >
+      </div>
+      <div>
+        <strong>What to expect</strong>
+        ${selected ? html`<p>${selected.description}</p>` : ''}
+        ${
+          !p
+            ? ''
+            : reference
+              ? html`<p class="scene-result">${reference}</p>
+                  <small
+                    >M2 Max · 96 GiB · ${selected.reference_gib} GiB engine
+                    limit · Dec 2026 source build. Speed on this Mac may
+                    differ.</small
+                  >`
+              : html`<small
+                  >${
+                    p.admission_blocks?.length
+                      ? 'Resolve the setup issues below before testing.'
+                      : 'No matching timing. Use Local tuning to test on this Mac.'
+                  }</small
+                >`
+        }
+      </div>
+    </div>
+  </section>`;
+}
+
 function options(x) {
   const o = x.data,
     c = x.choice,
@@ -370,6 +496,7 @@ function options(x) {
         </p>
       </div>
     </div>
+    <div class="setup-scenes-host">${scenarioPicker(x)}</div>
     <div class="setup-readiness-host">${readiness(p, o)}</div>
     ${diagnostics(x)}
     <div class="setup-columns">
@@ -382,8 +509,7 @@ function options(x) {
           ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${canDraft(o, c) ? '' : 'disabled'} /><span>Include DFlash2 draft weights</span></label>`}
           ${
             c.intent === 'serve'
-              ? html`${field('Workload', 'workload', workloads, c.workload)}
-                  ${field('Inference kernel', 'kernel', kernels(o, c.variant), c.kernel || 'auto')}
+              ? html`${field('Inference kernel', 'kernel', kernels(o, c.variant), c.kernel || 'auto')}
                   ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
                   ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
                   ${c.draft && c.variant === 'MLX Q4' ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
@@ -466,7 +592,7 @@ function review(x) {
     <p class="sub">${intents[c.intent]}</p>
     ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
     ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
-    ${readiness(p, o)} ${estimate(p)}
+    ${scenarioPicker(x, true)} ${readiness(p, o)} ${estimate(p)}
     ${
       c.intent === 'serve'
         ? html`<dl class="setup-facts">
@@ -603,6 +729,9 @@ function paintEstimate(x) {
   if (!card) return;
   if (!x.tuning && !x.showReports)
     card.querySelector('.setup-health').outerHTML = String(diagnostics(x));
+  card.querySelector('.setup-scenes-host').innerHTML = String(
+    scenarioPicker(x),
+  );
   card.querySelector('.setup-readiness-host').innerHTML = String(
     readiness(x.plan, x.data),
   );
@@ -622,6 +751,8 @@ async function price(s, ux, keepForm = false) {
     const plan = await ux.api('setup/review', 'POST', x.choice);
     if (ticket !== sequence) return;
     x.plan = plan;
+    x.scenarios = plan.scenarios;
+    x.scenarioVariant = plan.choice.variant;
   } catch (e) {
     if (ticket === sequence) x.error = e.message;
   }
@@ -716,12 +847,26 @@ export async function update(s, ux, el) {
       : el.type === 'number' || name === 'download_workers'
         ? Number(el.value)
         : el.value;
-  if (name === 'workload') [c.context, c.slots] = x.data.workloads[c.workload];
+  if (name === 'kernel') {
+    const preset = x.scenarios?.find(
+      (card) => card.recipe.kernel === c.kernel && c.kernel?.endsWith('-32k'),
+    );
+    if (preset) Object.assign(c, preset.recipe);
+    else if (isPaged(x.data, c.variant) && c.context === 32768) {
+      c.context = 16384;
+      c.workload = 'agent';
+    }
+  }
+  if (name === 'intent' && c.intent !== 'serve') {
+    c.kernel = 'auto';
+    c.workload = 'agent';
+  }
   if (name === 'variant') {
+    c.workload = 'agent';
     c.draft = false;
     c.kernel = 'auto';
   }
-  if (['variant', 'workload'].includes(name) && isPaged(x.data, c.variant)) {
+  if (['variant', 'intent'].includes(name) && isPaged(x.data, c.variant)) {
     c.slots = 1;
     c.context = Math.min(c.context, 16384);
   }
@@ -730,7 +875,7 @@ export async function update(s, ux, el) {
   // operator has tabbed away, started typing or pressed Space on a checkbox.
   if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve')
     c.agent_profile = 'default';
-  if (['intent', 'variant', 'workload', 'draft', 'kernel'].includes(name)) {
+  if (['intent', 'variant', 'draft', 'kernel'].includes(name)) {
     const focused = document.activeElement === el;
     x.plan = null;
     paint(s, ux);
@@ -744,6 +889,35 @@ export async function update(s, ux, el) {
 }
 export async function action(id, s, ux) {
   const x = s.setup;
+  if (id.startsWith('setup-scene-')) {
+    const card = x.scenarios?.find(
+      (item) => 'setup-scene-' + item.recipe.workload === id,
+    );
+    if (
+      !card ||
+      card.unavailable ||
+      x.choice.intent !== 'serve' ||
+      x.choice.variant !== x.scenarioVariant
+    )
+      return;
+    x.tuning = null;
+    x.showReports = false;
+    delete x.choice.prompt_batch;
+    delete x.choice.prefix_first_tokens;
+    Object.assign(x.choice, card.recipe);
+    x.plan = null;
+    paint(s, ux);
+    await price(s, ux, true);
+    if (
+      s.setup === x &&
+      x.choice.workload === card.recipe.workload &&
+      document.activeElement === document.body
+    )
+      document
+        .querySelector(`[data-action="${id}"]`)
+        ?.focus({ preventScroll: true });
+    return;
+  }
   if (id === 'setup-calibrate' && x.tuning?.enabled) {
     await ux.api('setup/calibrate', 'POST', { suite: x.tuning.suite });
     ux.navigate('runs');
@@ -832,6 +1006,10 @@ export async function action(id, s, ux) {
     delete x.choice.prefix_first_tokens;
     delete x.choice.prompt_batch;
     x.choice.intent = 'download';
+    x.choice.workload = 'agent';
+    x.choice.kernel = 'auto';
+    if (isPaged(x.data, x.choice.variant))
+      x.choice.context = Math.min(x.choice.context, 16384);
     x.choice.agent_profile = 'default';
     await price(s, ux);
   }

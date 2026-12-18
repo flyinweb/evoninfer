@@ -329,6 +329,10 @@ pub const Cache = struct {
             matched.count += block.len;
         }
         if (matched.node == null) return matched;
+        // Restore publishes position only after the final delta. Growing in the
+        // loop would copy zero valid rows from previous sequence pages, since
+        // reset leaves position at zero. Reserve once before writing any page.
+        try eng.ensureSequenceCapacity(@intCast(matched.count));
         // Two private destinations bound staging memory. Submit independent reads before
         // waiting for the first, and consume immutable states in prefix order.
         var begin: usize = 0;
@@ -358,7 +362,6 @@ pub const Cache = struct {
                     break :blk staging[i].data;
                 };
                 const last = index == matched.node.?;
-                try eng.ensureSequenceCapacity(@intCast(snap.base + snap.ids.len));
                 snap.restoreStates(source, eng, last);
                 if (last) {
                     try snap.finishRestore(source, eng, draft);

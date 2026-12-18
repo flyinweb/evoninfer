@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All normalized answers matched across the two orders. Both second lookups restored 2213 tokens and both isolated replays restored zero per configuration. Direct Metal completed the two pairs in 5.69066 and 6.55045 seconds. The 512 MiB expert bank took 16.83481 and 16.96499 seconds. Worst sampled charge rose from 9.977 to 10.948 GiB. Across all 40 routed layers the candidate recorded 5841 and 5761 small-batch lookups. At 512 MiB, replay estimated 73.28 and 73.08 MiB of uploads per lookup token. At 2048 MiB those estimates fell to 28.16 and 27.97 MiB.",
+  "limits": "Two short synthetic tool pairs on the 96 GiB M2 Max under a 12 GiB software budget, source b13104. File cache was uncontrolled. Candidate timings include temporary route tracing. The uploaded and CPU MiB pairs are from simulation over observed lookups, excluding large prefills. Only the 512 MiB bank ran live. No attribution of the entire slowdown to cache overhead, physical 16 GB prediction or installer claim.",
+  "lesson": "Keep mapped experts on Metal for this Qwen profile. Host placement with an additional device bank missed both the memory and latency gates on unified memory. Keep the independently paged PLE table.",
+  "next": "Measure paging pressure on physical 16 GB hardware before revisiting a second expert tier. Prioritize reuse of the identical pinned PLE shard when switching quantization. Test code, tool and long-session accuracy separately before any change in precision.",
+  "attempts": {
+    "20261217T092831Z-ff887c00": "8ae15277b83e977f45207a82f21c2e292ff2d2028ab8d909df3de26c7767fcf4"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-expert-bank/attempts/20261217T092831Z-ff887c00/cases.json": "c192036b7c777f5373de49cbd112e37c0e5600b547380b832e28e7f61df7bdfc"
+  },
+  "claims": []
+}

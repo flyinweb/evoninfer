@@ -21,7 +21,7 @@ def test_all_catalog_rows_use_the_work_selector():
         )
         assert row["profile"] == (
             "q4-draft"
-            if size >= 96
+            if size >= 64
             else "q4"
             if size >= 48
             else "iq2"
@@ -78,8 +78,15 @@ def test_custom_limits_and_unavailable_readers():
     assert select(32, 16)["id"] == "iq1"
     assert select(64, 24) is None
     assert select(96, 72, 36)["context"] == 16384
-    assert select(96, 72, 48)["id"] == "q4"
-    assert not select(96, 72, 48)["draft"]
+    assert not select(48, 44)["draft"]
+    for size in (64, 96):
+        for cap, metal in ((47, 0), (48, 47)):
+            assert not select(size, cap, metal)["draft"]
+            assert select(size, cap, metal)["context"] == 16384
+        plan = select(size, 48)
+        assert plan["draft"] and plan["context"] == 32768
+    assert select(96, 72, 48)["draft"]
+    assert select(96, 72, 48)["context"] == 32768
     assert select(96, 72, 71)["context"] == 32768
     assert select(96, 72, 72)["draft"]
     assert select(96, 72, native=False) is None

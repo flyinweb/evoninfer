@@ -1,0 +1,88 @@
+--- a/ggml/src/ggml-metal/ggml-metal-device.h
++++ b/ggml/src/ggml-metal/ggml-metal-device.h
+@@ -81,6 +81,7 @@
+ void ggml_metal_encoder_set_pipeline(ggml_metal_encoder_t encoder, struct ggml_metal_pipeline_with_params pipeline);
+ 
+ void ggml_metal_encoder_set_bytes (ggml_metal_encoder_t encoder, void * data, size_t size, int idx);
++void evon_count_rows(ggml_metal_encoder_t encoder, int experts, int tokens, int routes, int width, int type);
+ void ggml_metal_encoder_set_buffer(ggml_metal_encoder_t encoder, struct ggml_metal_buffer_id buffer, int idx);
+ 
+ void ggml_metal_encoder_set_threadgroup_memory_size(ggml_metal_encoder_t encoder, size_t size, int idx);
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -836,6 +836,7 @@
+ //
+ 
+ struct ggml_metal_encoder {
++    id<MTLCommandBuffer> evon_cb;
+     id<MTLComputeCommandEncoder> obj;
+ };
+ 
+@@ -850,6 +851,7 @@
+         res->obj = [cmd_buf computeCommandEncoder];
+     }
+ 
++    res->evon_cb = cmd_buf;
+     [res->obj retain];
+ 
+     return res;
+@@ -880,6 +882,30 @@
+ 
+ void ggml_metal_encoder_set_bytes(ggml_metal_encoder_t encoder, void * data, size_t size, int idx) {
+     [encoder->obj setBytes:data length:size atIndex:idx];
++}
++
++// Study build only. Keep one private copy of route counts until GPU completion.
++void evon_count_rows(ggml_metal_encoder_t encoder, int experts, int tokens, int routes, int width, int type) {
++    const size_t size = (4 + experts)*sizeof(uint32_t);
++    id<MTLBuffer> rows = [encoder->obj.device newBufferWithLength:size options:MTLResourceStorageModeShared];
++    GGML_ASSERT(rows);
++    uint32_t * data = rows.contents;
++    data[0] = tokens;
++    data[1] = routes;
++    data[2] = width;
++    data[3] = type;
++    [encoder->obj setBuffer:rows offset:16 atIndex:4];
++    const char * path = getenv("EVON_THIN_TRACE");
++    // The command buffer uses unretained references, including on startup probes.
++    [encoder->evon_cb addCompletedHandler:^(id<MTLCommandBuffer> cb) {
++        if (path && *path && experts == 256 && routes == 8 && tokens >= 128) {
++            if (cb.status != MTLCommandBufferStatusCompleted) { return; }
++            FILE * f = fopen(path, "ab");
++            GGML_ASSERT(f && fwrite(rows.contents, size, 1, f) == 1);
++            fclose(f);
++        }
++    }];
++    [rows release];
+ }
+ 
+ void ggml_metal_encoder_set_buffer(ggml_metal_encoder_t encoder, struct ggml_metal_buffer_id buffer, int idx) {
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -3131,6 +3131,7 @@
+             ggml_metal_encoder_set_buffer  (enc, bid_src2, 1);
+             ggml_metal_encoder_set_buffer  (enc, bid_tpe,  2);
+             ggml_metal_encoder_set_buffer  (enc, bid_ids,  3);
++            evon_count_rows(enc, ne02, ne21, ne20, ne00, op->src[0]->type);
+ 
+             ggml_metal_encoder_set_threadgroup_memory_size(enc, smem, 0);
+ 
+--- a/ggml/src/ggml-metal/kernels/mul_mm.metal
++++ b/ggml/src/ggml-metal/kernels/mul_mm.metal
+@@ -273,6 +273,7 @@
+         device  const char * src2,
+         device        char * htpe,
+         device        char * hids,
++        device    uint32_t * evon_rows,
+         threadgroup   char * shmem [[threadgroup(0)]],
+         ushort tpitg[[thread_position_in_threadgroup]],
+         ushort   ntg[[threads_per_threadgroup]]) {
+@@ -318,7 +319,8 @@
+     }
+ 
+     cnt[ide] = n_all;
++    evon_rows[ide] = n_all;
+ 
+     threadgroup_barrier(mem_flags::mem_threadgroup);
+ 
+     // exclusive prefix sum over the counts: the entries of this expert start at bas[ide] -

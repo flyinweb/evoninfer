@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All four cold tasks passed. Reversing the launch order kept the IQ2 advantage. At 2048 versus 256 the two first prefills were 44.08 versus 55.87 s and 45.74 versus 57.17 s. Combined prefill fell 20.54% and API wall fell 19.55%. The earlier screen independently met the same rule.",
+  "limits": "Both orders used a 96 GiB M2 Max with a simulated 32 GiB identity and a real 24 GiB engine limit. The study explicitly overrode the child batch table. No signed client, physical 32 GiB Mac or additional code repositories were measured.",
+  "lesson": "Keep the smaller profile available. A wider batch is a better supported cold-path choice than either experimental Metal change on this host.",
+  "next": "Expose an explicit guarded IQ2 cold source profile. Check the real CLI and opposite whitespace edits, then require physical-device pressure and workload tests before automatic selection.",
+  "attempts": {
+    "20261218T063807Z-e3a7f30f": "8ebb2874fb6ab940c88135f1e8b073da68eb46ff5cc5a93853fe2c1599197d1b"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-iq2-reverse/attempts/20261218T063807Z-e3a7f30f/cases.json": "f1b5b564b35c9008d22941b7fa9d0caf4a88604bfc6ffce42cd57a7390ec8468"
+  },
+  "claims": []
+}

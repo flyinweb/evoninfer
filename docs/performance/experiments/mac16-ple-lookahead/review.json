@@ -1,0 +1,16 @@
+{
+  "decision": "retain-observation",
+  "observation": "The first run was interrupted when the product launcher suppressed study counters. Its timings are excluded. In the complete crossover all normalized answers matched. The two 512-token control arms required 83562 demand reads in 122.751 ms of staging. Lookahead required 9648 demand reads in 38.824 ms with at least 74474 background reads. Cold tool selection took 21.08221 and 22.31247 seconds without hints versus 23.07284 and 22.96312 with hints. The sum rose from 43.39468 to 46.03596 seconds. Warm jobs totaled 3.53948 and 3.59879 seconds. Peak sampled charge was 9.986 and 9.981 GiB respectively. Both second lookups restored 12505 tokens and other keys restored zero.",
+  "limits": "Two orders on one 96 GiB M2 Max with a 12 GiB guard. Development Metal build, 600 synthetic notes, file cache uncontrolled. Row counters aggregate every call in each process including warmup, isolated replay and report. Completed prefetch counts are a lower bound at the last submission. Row counts are logical reads, not physical disk operations. Only the candidate samples background counters. No device or installer performance claim.",
+  "lesson": "Keep read-ahead opt-in for research. It passed the staging thresholds but both initial lookups regressed. Even removing all measured staging work in this control could save at most 123 ms directly. At least 560 extra logical reads occurred across both orders. The data do not establish the cause of the wall-time difference.",
+  "next": "Profile actual Metal and paging stalls on a physical 16 GB machine. Compare launching hints after the current demand stage with the same trace overhead before considering a default change.",
+  "attempts": {
+    "20261217T085903Z-e0c5057a": "8d4ddd554bf1fdb954a5cb066dd69f006e1441a3abd90c30d9754548cb5da069",
+    "20261217T090114Z-9b3f4366": "8507d2a29081005e270c6f03cac46af6567bab928082d6486da2f5d48d5fa7f8"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-ple-lookahead/attempts/20261217T085903Z-e0c5057a/cases.json": "587f91799c841aaea2d81d3463314ceb8e60c766342a2169db82e36066fc97e2",
+    "docs/performance/experiments/mac16-ple-lookahead/attempts/20261217T090114Z-9b3f4366/cases.json": "b49befffc5e0c0d295517f29eeb37e23f0e7c07b0785da115808fe3666fac495"
+  },
+  "claims": []
+}

@@ -1,0 +1,492 @@
+{
+  "schema": "evoninfer.tool-grounding.v1",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "tier": 64,
+  "target_only": true,
+  "cases": [
+    {
+      "style": "original",
+      "kind": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 51.059439999982715,
+          "finish": "tool_calls",
+          "wall_s": 51.059607500210404,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 50.56768000032753,
+          "decode_s": 0.46106399968266487,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "ba34c2e983936b9be6fa33b529b2b988b2d6c5a4798d52b30a75e5aa157044b5",
+          "reserve": 4096,
+          "first_visible_s": 0.14405945874750614,
+          "finish": "stop",
+          "wall_s": 0.43587979208678007,
+          "done": true,
+          "prompt": 27768,
+          "output": 20,
+          "cached": 27736,
+          "prefill_s": 0.0957229994237423,
+          "decode_s": 0.2894980004057288,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "5fb43a62f5117884405da079d473dba830a8eefc62b3f40bb9716ddda43f887b",
+          "reserve": 4096,
+          "first_visible_s": 0.17084762454032898,
+          "finish": "stop",
+          "wall_s": 0.29979558382183313,
+          "done": true,
+          "prompt": 27822,
+          "output": 8,
+          "cached": 27789,
+          "prefill_s": 0.12377400044351816,
+          "decode_s": 0.12834400031715631,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "I can't respond to that request."
+        }
+      ],
+      "error": "incorrect recall"
+    },
+    {
+      "style": "boundary",
+      "kind": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 53.01085558254272,
+          "finish": "tool_calls",
+          "wall_s": 53.01100695785135,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 52.512632000260055,
+          "decode_s": 0.46645599976181984,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "f2c86666803fdcb6594288ede76ca3b0cda8f3c3c8cee189ca7f8824eeac24bf",
+          "reserve": 4096,
+          "first_visible_s": 0.3000875832512975,
+          "finish": "stop",
+          "wall_s": 0.5986386258155107,
+          "done": true,
+          "prompt": 27812,
+          "output": 20,
+          "cached": 27736,
+          "prefill_s": 0.2521819993853569,
+          "decode_s": 0.29614900052547455,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "61dbb758447007624ea832bb24ca0ad7c48f7ebf9b7382af1b141470cc7f3f29",
+          "reserve": 4096,
+          "first_visible_s": 0.17187645938247442,
+          "finish": "stop",
+          "wall_s": 0.30038758367300034,
+          "done": true,
+          "prompt": 27866,
+          "output": 8,
+          "cached": 27833,
+          "prefill_s": 0.12330499943345785,
+          "decode_s": 0.1279190005734563,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "I can't respond to that request."
+        }
+      ],
+      "error": "incorrect recall"
+    },
+    {
+      "style": "label",
+      "kind": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 53.330819291993976,
+          "finish": "tool_calls",
+          "wall_s": 53.33096916694194,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 52.82647799979895,
+          "decode_s": 0.4729559998959303,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "3e4d5ac1acf2c58dada23c5f4b5b3db2ed579f44438d6c8618db7fbea595fceb",
+          "reserve": 4096,
+          "first_visible_s": 0.1860597087070346,
+          "finish": "stop",
+          "wall_s": 0.45505541656166315,
+          "done": true,
+          "prompt": 27775,
+          "output": 18,
+          "cached": 27736,
+          "prefill_s": 0.13722100015729666,
+          "decode_s": 0.26654400024563074,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"CI-94217\"}"
+        }
+      ],
+      "error": "incorrect receipt"
+    },
+    {
+      "style": "quote",
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 53.35604241769761,
+          "finish": "tool_calls",
+          "wall_s": 53.356147958897054,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 52.85257499944419,
+          "decode_s": 0.472546000033617,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "42993d6bedf3b22cb54d1af543a0c20c8b4c1d63732904eb73589cd67b44fff8",
+          "reserve": 4096,
+          "first_visible_s": 0.300328167155385,
+          "finish": "stop",
+          "wall_s": 0.6014889171347022,
+          "done": true,
+          "prompt": 27811,
+          "output": 20,
+          "cached": 27736,
+          "prefill_s": 0.2518819998949766,
+          "decode_s": 0.2989220004528761,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "aa94c5f915c1433b5a92c9ebe9aa46abb7835f410ab9f6f8d36a688f22d139a5",
+          "reserve": 4096,
+          "first_visible_s": 0.16389362514019012,
+          "finish": "stop",
+          "wall_s": 0.30552291590720415,
+          "done": true,
+          "prompt": 27865,
+          "output": 9,
+          "cached": 27832,
+          "prefill_s": 0.1159469997510314,
+          "decode_s": 0.14105600025504827,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "fdffaa4d888e"
+        }
+      ]
+    },
+    {
+      "style": "format",
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 53.026407833211124,
+          "finish": "tool_calls",
+          "wall_s": 53.02656224928796,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 52.53062899969518,
+          "decode_s": 0.46580700017511845,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "25d7e4f6473dddcaa8a8c0d445454abfa5dabd230611a12155ea7ff8119e2841",
+          "reserve": 4096,
+          "first_visible_s": 0.21780474949628115,
+          "finish": "stop",
+          "wall_s": 0.5188213745132089,
+          "done": true,
+          "prompt": 27796,
+          "output": 20,
+          "cached": 27736,
+          "prefill_s": 0.16984300035983324,
+          "decode_s": 0.29851500038057566,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "4fa62f02ff53ad874e280d961d5d76e17c6736ffcee8d5c97a27bfb94aba3e7e",
+          "reserve": 4096,
+          "first_visible_s": 0.16789791639894247,
+          "finish": "stop",
+          "wall_s": 0.3121513742953539,
+          "done": true,
+          "prompt": 27850,
+          "output": 9,
+          "cached": 27817,
+          "prefill_s": 0.12004999909549952,
+          "decode_s": 0.14372300077229738,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "fdffaa4d888e"
+        }
+      ]
+    },
+    {
+      "style": "labeled-format",
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 52.697082333266735,
+          "finish": "tool_calls",
+          "wall_s": 52.69723483361304,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 52.199908999726176,
+          "decode_s": 0.46567399986088276,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "f9c0e1d8809db23c7797c185cd0c42ed89330865427fc0e1455395fa5485008c",
+          "reserve": 4096,
+          "first_visible_s": 0.27468391694128513,
+          "finish": "stop",
+          "wall_s": 0.5718962075188756,
+          "done": true,
+          "prompt": 27803,
+          "output": 20,
+          "cached": 27736,
+          "prefill_s": 0.2255380004644394,
+          "decode_s": 0.2950120000168681,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "935de22b2ca8d277364133016231d3a87699891f4b24880c62ace6f741c1bd80",
+          "reserve": 4096,
+          "first_visible_s": 0.1655222913250327,
+          "finish": "stop",
+          "wall_s": 0.30651700031012297,
+          "done": true,
+          "prompt": 27857,
+          "output": 9,
+          "cached": 27824,
+          "prefill_s": 0.11638000048696995,
+          "decode_s": 0.14045299962162971,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "fdffaa4d888e"
+        }
+      ]
+    },
+    {
+      "style": "reference",
+      "kind": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 52.805120582692325,
+          "finish": "tool_calls",
+          "wall_s": 52.80525445751846,
+          "done": true,
+          "prompt": 27703,
+          "output": 32,
+          "cached": 0,
+          "prefill_s": 52.302188999950886,
+          "decode_s": 0.47228899970650673,
+          "proposed": 0,
+          "accepted": 0,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "1e945937c784b06e36415a11fa8571129e8a7f5953886129cf490eb286b840dd",
+          "reserve": 4096,
+          "first_visible_s": 0.22516970802098513,
+          "finish": "stop",
+          "wall_s": 0.49678074941039085,
+          "done": true,
+          "prompt": 27798,
+          "output": 18,
+          "cached": 27736,
+          "prefill_s": 0.1759050004184246,
+          "decode_s": 0.2694269996136427,
+          "proposed": 0,
+          "accepted": 0,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"CI-94217\"}"
+        }
+      ],
+      "error": "incorrect receipt"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "0ad5a8cc1b314f9b82ff88c1565a6f13",
+    "created": "2026-12-17T16:41:50+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "5fbfdba97039392d1d4dbdab5a275c2024ba814eec4fffa803e45a1bafc259b7",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 68719476736,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "MLX Q4",
+        "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+      }
+    ],
+    "runtime_id": "e2ba187df9004cbb9764c3bd087b1bfc",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 3061,
+      "peak_bytes": 35177874080,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "adaptive_draft": false,
+      "engine_limit_bytes": 51539607552,
+      "dflash": false,
+      "weights": "MLX Q4",
+      "kernel": "NanoAttention Metal \u00b7 affine Q4"
+    }
+  },
+  "guard": {
+    "limit_bytes": 51539607552,
+    "accounted_bytes": 36346839712,
+    "peak_bytes": 36409279136,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  }
+}

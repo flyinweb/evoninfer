@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All 48 tickets passed across both arms with exact normalized signatures, no other-key reuse and peaks below 9.98 GiB. Baseline 1502 tokens in 56.08306 s (26.78 tok/s), persisted 1502 in 50.353 s (29.83 tok/s). Candidate seeds 30.41 and 29.27 tok/s. The restart lookup fell from 4.76 and 4.97 s to 1.66 and 1.65 s with 2213 tokens restored. Total measured prefill fell from 25.987 to 19.976 s.",
+  "limits": "One 96 GiB M2 Max with a 12 GiB process guard and uncontrolled OS cache. A 16 GB host may have materially slower SSD and memory behavior. Synthetic CI tools and a development reader.",
+  "lesson": "Persistence improved both orders but missed 30 on seed 209. Precomputing from the first real request avoids the cost of a dummy call. Keep the release default unchanged.",
+  "next": "Test joining the last four tokens to the final prompt batch for private anchored agent turns. Keep user boundaries and the same restart and grading protocol.",
+  "attempts": {
+    "20261217T114936Z-8f6be097": "535629b43318e8e79c9777473381c2c7c544444a65d8e5e69c9c699659cb6320"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-sustained/attempts/20261217T114936Z-8f6be097/cases.json": "87ed00495089a18930fc26d165fa6b0ff220e313f7c0bb471541e4df2d1b74db"
+  },
+  "claims": []
+}

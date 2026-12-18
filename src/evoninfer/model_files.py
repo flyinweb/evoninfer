@@ -78,10 +78,8 @@ def directory(value):
     return path.resolve()
 
 
-def inventory(
-    name, receipts, *, library=None, source_folder=None, install_dir=None
-):
-    """Price a single snapshot, distinguishing size matches from verified data."""
+def _snapshot_paths(name, library, source_folder, install_dir=None):
+    """Resolve only the selected library, import folder and pinned caches."""
     spec = catalog()[name]
     folder, sources = locations(name)
     base = (
@@ -101,6 +99,39 @@ def inventory(
             source_folder,
             *sources,
         ]
+    return base, folder, sources
+
+
+def _shared_shards(spec, file, library, source_folder):
+    """Find byte-identical GGUF shards under other pinned quantization names."""
+    if not file["path"].endswith(".gguf") or not file["digest"].startswith(
+        "sha256:"
+    ):
+        return
+    for name, other in catalog().items():
+        if other is spec or other["repository"] != spec["repository"]:
+            continue
+        for candidate in other["files"]:
+            if (
+                candidate["digest"] == file["digest"]
+                and candidate["size"] == file["size"]
+                and candidate["path"].endswith(".gguf")
+            ):
+                _, folder, sources = _snapshot_paths(
+                    name, library, source_folder
+                )
+                for root in [folder, *sources]:
+                    yield root / candidate["path"]
+
+
+def inventory(
+    name, receipts, *, library=None, source_folder=None, install_dir=None
+):
+    """Price a single snapshot, distinguishing size matches from verified data."""
+    spec = catalog()[name]
+    base, folder, sources = _snapshot_paths(
+        name, library, source_folder, install_dir
+    )
     roots = [folder, *sources]
 
     def usable(path, file):
@@ -159,6 +190,17 @@ def inventory(
             ),
             None,
         )
+        if source is None:
+            source = next(
+                (
+                    path
+                    for path in _shared_shards(
+                        spec, file, library, source_folder
+                    )
+                    if usable(path, file)
+                ),
+                None,
+            )
         resume = (
             model_transfer.saved_bytes(_part(dest), file)
             if source is None
@@ -226,6 +268,31 @@ def verify_file(path, file, check):
             f"Integrity check failed for {file['path']}. Review again to fetch a verified copy into a separate directory."
         )
     return before
+
+
+class MissingSnapshot(ValueError):
+    """The requested local snapshot is absent or incomplete."""
+
+
+def verified_local_snapshot(store, variant, library=None):
+    """Resolve installed weights offline. Never start a transfer from serve."""
+    receipts = store.setting("setup_file_receipts", {})
+    pack = inventory(variant, receipts, library=library)
+    folder = Path(pack["directory"])
+    if not all(
+        item["source"] and Path(item["source"]) == folder / item["path"]
+        for item in pack["files"]
+    ):
+        raise MissingSnapshot(
+            f"Prepare {variant} in Server > Model setup. No complete local snapshot was found."
+        )
+    for item in pack["files"]:
+        if not item["verified"]:
+            receipts[item["digest"]] = verify_file(
+                folder / item["path"], item, lambda: None
+            )
+            store.set("setup_file_receipts", receipts)
+    return folder
 
 
 def prepare(

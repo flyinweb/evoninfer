@@ -1,17 +1,21 @@
 """Serve disk-mapped Qwen4 weights through a private, single-slot llama.cpp worker."""
 
 import contextlib
+import hashlib
 import http.client
 import json
 import os
+import re
 import socket
 import subprocess
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 from evoninfer import config, paged_model
 from evoninfer.engine.admission import FusedGate
+from evoninfer.engine.prefix_store import PrefixStore
 from evoninfer.engine.sessions import conversation_key
 from evoninfer.http import RequestError
 from evoninfer.vendor import qwen4_adapter
@@ -21,6 +25,152 @@ DEFAULT_SYSTEM = (
     "return the JSON value directly without Markdown fences or a preamble. "
     "Use tool results for facts returned by tools."
 )
+
+
+# Give the model both forms. Changing tool arguments after generation can
+# silently change the source line being replaced.
+INDENTATION_EXAMPLE = (
+    "Check the first character of each tool argument. If the user asks for "
+    "unindented text, begin immediately with the first nonblank character "
+    '(e.g. "let x = 1", never "    let x = 1"). Otherwise preserve leading '
+    "whitespace exactly. Keep all internal whitespace."
+)
+INDENTATION_REQUEST = re.compile(
+    r"\b(?:unindent(?:ed)?|indent(?:s|ed|ation|ing)?|dedent(?:ed)?|leading (?:spaces?|tabs?|whitespace))\b|缩进|行首空(?:格|白)",
+    re.IGNORECASE,
+)
+
+
+def indentation_history(messages):
+    """Keep one fixed example next to the user's whitespace instruction."""
+    for index, message in enumerate(messages):
+        text = message.get("content")
+        if (
+            message["role"] == "user"
+            and isinstance(text, str)
+            and INDENTATION_REQUEST.search(text)
+        ):
+            return [
+                *messages[: index + 1],
+                {"role": "system", "content": INDENTATION_EXAMPLE},
+                *messages[index + 1 :],
+            ]
+    return None
+
+
+def prompt_length(worker, request):
+    """Measure the actual private chat template, including tool definitions."""
+    prompt = worker.json("/apply-template", request)["prompt"]
+    return len(
+        worker.json(
+            "/tokenize",
+            dict(content=prompt, add_special=True, parse_special=True),
+        )["tokens"]
+    )
+
+
+def prefix_scope(payload, application_id):
+    """Allow explicit reuse across tickets in one private agent namespace."""
+    key = payload.get("prompt_cache_key")
+    if key is None:
+        scope = conversation_key(payload)
+        return (application_id, scope) if scope is not None else None
+    if not isinstance(key, str) or not key.strip() or len(key) > 256:
+        raise RequestError(
+            "prompt_cache_key must be a nonblank string of at most 256 characters"
+        )
+    # A key is a routing hint, never a credential or a substitute for the
+    # worker's exact token comparison. Keep different system prompts apart.
+    system = []
+    for message in payload["messages"]:
+        if message["role"] != "system":
+            break
+        system.append(message)
+    raw = json.dumps(
+        [payload.get("user"), key, system],
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return application_id, "agent", hashlib.sha256(raw.encode()).digest()
+
+
+def expert_scope(payload, application_id):
+    """Keep workspace heat across turns without retaining project text or paths."""
+    workspace = payload.get("prompt_cache_key")
+    if not workspace:
+        return None
+    metadata = payload.get("metadata")
+    metadata = metadata if isinstance(metadata, dict) else {}
+
+    def label(key):
+        value = metadata.get(key)
+        return value[:128] if isinstance(value, str) else ""
+
+    messages = payload.get("messages", [])
+    text = " ".join(
+        m["content"][:1024]
+        for m in messages[:8]
+        if m.get("role") in ("user", "system")
+        and isinstance(m.get("content"), str)
+    ).lower()
+    language = label("language") or next(
+        (
+            lang
+            for lang, pattern in (
+                ("python", r"\bpython\b|\.py\b|\bdef \w+\("),
+                ("rust", r"\brust\b|\.rs\b"),
+                ("swift", r"\bswift\b"),
+                ("typescript", r"\btypescript\b|\.tsx?\b"),
+                ("javascript", r"\bjavascript\b|\.jsx?\b"),
+                ("cpp", r"c\+\+|\.cpp\b"),
+                ("go", r"\bgolang\b|\.go\b"),
+            )
+            if re.search(pattern, text)
+        ),
+        "other",
+    )
+    task = label("task") or (
+        "tool"
+        if payload.get("tools")
+        else "code"
+        if language != "other"
+        else "chat"
+    )
+    raw = json.dumps(
+        [
+            application_id,
+            payload.get("user"),
+            workspace,
+            label("repository"),
+            language,
+            task,
+        ],
+        separators=(",", ":"),
+    ).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def expert_budget(binary, reader):
+    """Accept only a bounded local policy on the mapped, target-only worker."""
+    value = os.environ.get("EVONINFER_GGUF_EXPERT_MIB", "0")
+    if value == "0":
+        return 0
+    if value not in {"64", "128", "256", "512", "1024", "2048"}:
+        raise ValueError(
+            "Expert hints require 0, 64, 128, 256, 512, 1024 or 2048 MiB"
+        )
+    if not (
+        reader
+        and reader.metal
+        and reader.row_mib
+        and not reader.draft
+        and not getattr(reader, "feedback", None)
+        and Path(binary).with_name("evon-experts-v1").is_file()
+    ):
+        raise ValueError(
+            "Expert hints require a mapped Metal reader without a draft"
+        )
+    return int(value)
 
 
 class LocalConnection(http.client.HTTPConnection):
@@ -81,23 +231,111 @@ def worker_command(binary, model, socket_path, context):
     ]
 
 
+def advise_first_shard(model):
+    """Advise only the front of the IQ1_S transformer shard during launch."""
+    import fcntl
+    import struct
+    import sys
+
+    from evoninfer.memory import pressure
+
+    sent = 0
+    if sys.platform != "darwin" or not Path(model).name.endswith(
+        "-00001-of-00002.gguf"
+    ):
+        return sent
+    # Darwin sys/fcntl.h defines F_RDADVISE as 44 and struct radvisory
+    # as an off_t followed by an int. No data is copied to Python.
+    step = 128 << 20
+    with contextlib.suppress(OSError), open(model, "rb") as source:
+        if os.fstat(source.fileno()).st_size != 9752076384:
+            return 0
+        while sent < 3072 << 20 and pressure() == 1:
+            fcntl.fcntl(source, 44, struct.pack("@qi4x", sent, step))
+            sent += step
+    return sent
+
+
 class Worker:
     """Own the mapped model process and a parent-death pipe."""
 
-    def __init__(self, binary, model, context, reader=None):
+    def __init__(
+        self,
+        binary,
+        model,
+        context,
+        reader=None,
+        *,
+        expert_mib=0,
+        limit=0,
+        fused=False,
+        join_tail=False,
+        compact=False,
+        first_launch=False,
+        snapshots=False,
+    ):
         self.folder = tempfile.TemporaryDirectory(
             prefix="evon-gguf-", dir="/tmp"
         )
         self.socket = self.folder.name + "/engine.sock"
         self.watcher = self.process = None
         self.prefix_scope = None
+        self.compact = compact
+        self.launch_advice = 0
         try:
             argv = worker_command(binary, model, self.socket, context)
             env = os.environ.copy()
+            env.pop("EVON_PLE_COMPACT", None)
+            if compact:
+                env["EVON_PLE_COMPACT"] = "1"
+            env.pop("EVON_PLE_JOIN_TAIL", None)
+            if join_tail:
+                env["EVON_PLE_JOIN_TAIL"] = "1"
+            env.pop("EVON_PLE_FUSED_GATE", None)
+            if fused:
+                env["EVON_PLE_FUSED_GATE"] = "1"
+            if snapshots:
+                argv.extend(["--slot-save-path", self.folder.name + "/"])
+            # Only an explicitly selected local reader may change model semantics.
+            env.pop("EVON_QWEN_FEEDBACK", None)
+            for key in (
+                "EVON_EXPERT_MIB",
+                "EVON_EXPERT_LIMIT_MIB",
+                "EVON_EXPERT_ROUTES",
+                "EVON_EXPERT_AUTO",
+                "EVONINFER_GGUF_EXPERT_MIB",
+            ):
+                env.pop(key, None)
+            if expert_mib:
+                admission = getattr(reader, "check_expert_pages", None)
+                if admission in ("full", "sample"):
+                    env["EVON_EXPERT_AUTO"] = admission
+                if getattr(reader, "trace_selected_ids", False):
+                    env["EVON_EXPERT_ROUTES"] = "1"
+                env["EVON_EXPERT_MIB"] = str(expert_mib)
+                env["EVON_EXPERT_LIMIT_MIB"] = str(limit >> 20)
+            feedback = getattr(reader, "feedback", None)
+            if feedback is not None:
+                if (
+                    feedback not in ("sham", "serial")
+                    or not reader.metal
+                    or reader.draft
+                    or not Path(binary).with_name("evon-feedback-v1").is_file()
+                ):
+                    raise ValueError(
+                        "Recirculation requires a patched single-slot Metal reader without a draft"
+                    )
+                env["EVON_QWEN_FEEDBACK"] = feedback
             if reader is not None:
                 argv = reader.configure(argv)
                 env["EVONINFER_PLE_MIB"] = str(reader.row_mib)
-                env.pop("EVONINFER_PLE_TRACE", None)
+                # A study can request aggregate row counters. Never inherit
+                # tracing from a desktop user's shell.
+                if getattr(reader, "trace_rows", False):
+                    env["EVONINFER_PLE_TRACE"] = "1"
+                else:
+                    env.pop("EVONINFER_PLE_TRACE", None)
+                    env.pop("EVONINFER_PLE_LOOKAHEAD", None)
             self.process = subprocess.Popen(
                 argv,
                 env=env,
@@ -120,6 +358,8 @@ class Worker:
                 stderr=subprocess.DEVNULL,
                 process_group=self.process.pid,
             )
+            if compact and first_launch:
+                self.launch_advice = advise_first_shard(model)
         except BaseException:
             self.close()
             raise
@@ -136,7 +376,7 @@ class Worker:
                 pass
             finally:
                 connection.close()
-            time.sleep(0.1)
+            time.sleep(0.02 if self.compact else 0.1)
         raise RequestError(
             "The disk-backed worker could not load both GGUF files. Check Model setup.",
             503,
@@ -177,22 +417,33 @@ class Worker:
 class GgufBackend:
     """Run one Metal or CPU Qwen worker behind EvonInfer admission and tracing."""
 
-    def __init__(self, binary, model, profile, limit, reader=None):
+    def __init__(
+        self, binary, model, profile, limit, reader=None, *, study=None
+    ):
         if not os.access(binary, os.X_OK):
             raise ValueError("Install the EvonWork disk-backed GGUF runtime.")
         self.reader = reader
+        self.expert_mib = (
+            expert_budget(binary, reader) if study is not None else 0
+        )
+        self.limit = limit
         minimum = (
             paged_model.MINIMUM[reader.variant]
             if reader
             else paged_model.MIN_BUDGET
         )
-        if (
-            limit < minimum
-            or profile["slots"] != 1
-            or profile["context"] > paged_model.MAX_CONTEXT
-        ):
+        if limit < minimum or profile["slots"] != 1:
             raise ValueError(
-                f"This disk-backed profile needs a {minimum >> 30} GiB engine budget, one conversation and at most 16,384 context tokens."
+                f"This disk-backed profile needs at least {minimum >> 30} GiB of engine memory and one conversation."
+            )
+        if reader and reader.prefill in paged_model.LONG_BATCHES:
+            if profile["context"] != paged_model.LONG_CONTEXT:
+                raise ValueError(
+                    f"{reader.prefill} needs exactly 32,768 context tokens."
+                )
+        elif profile["context"] > paged_model.MAX_CONTEXT:
+            raise ValueError(
+                f"This disk-backed profile allows at most {paged_model.MAX_CONTEXT:,} context tokens."
             )
         self.binary, self.model = binary, model
         self.context, self.maximum, self.effort = (
@@ -200,6 +451,35 @@ class GgufBackend:
             profile["max_tokens"],
             profile["effort"],
         )
+        policy = paged_model.prefill_policy(
+            reader,
+            paged_model.capabilities(binary),
+            profile.get("disk_mib", 0),
+            study=study,
+        )
+        self.prefix_requested = policy.persist
+        self.compact = policy.compact
+        self.join_tail = policy.join_tail
+        self.fused = policy.fused
+        self.prefix_stats = dict(
+            writes=0, reads=0, failures=0, write_bytes=0, read_bytes=0
+        )
+        self.store = None
+        if policy.persist:
+            try:
+                self.store = PrefixStore(
+                    binary,
+                    model,
+                    self.context,
+                    reader,
+                    profile["disk_mib"] << 20,
+                    self.fused,
+                    self.join_tail,
+                    self.compact,
+                )
+            except (OSError, ValueError):
+                # Optional disk state must never prevent ordinary cold inference.
+                self.prefix_stats["failures"] += 1
         self.gate = FusedGate(15)
         self.lock = threading.Lock()
         self.native = None
@@ -212,10 +492,11 @@ class GgufBackend:
         return self.prepare_scoped(payload, None)
 
     def prepare_scoped(self, payload, application_id):
-        """Keep the owner, application key, user and first turn in separate namespaces."""
+        """Scope exact state to a caller and conversation or explicit agent key."""
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
             payload, self.maximum, self.effort
         )
+        scope = prefix_scope(payload, application_id)
         # The public validator already checked all roles, text and tool schemas.
         # Preserve OpenAI tool argument strings for llama.cpp's template parser.
         messages = [
@@ -251,6 +532,12 @@ class GgufBackend:
                 "enable_thinking": effort != "off",
             },
         )
+        if payload.get("prompt_cache_key") is not None:
+            request["evon_agent_anchor"] = True
+            if self.expert_mib:
+                request["evon_expert_scope"] = expert_scope(
+                    payload, application_id
+                )
         if tools:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")
@@ -258,13 +545,20 @@ class GgufBackend:
         if payload.get("response_format"):
             request["response_format"] = payload["response_format"]
         worker = self.worker()
-        prompt = worker.json("/apply-template", request)["prompt"]
-        length = len(
-            worker.json(
-                "/tokenize",
-                dict(content=prompt, add_special=True, parse_special=True),
-            )["tokens"]
-        )
+        length = prompt_length(worker, request)
+        if (
+            tools
+            and effort == "off"
+            and self.reader
+            and self.reader.variant == paged_model.BALANCED
+            and 16384 <= length <= self.context - budget
+        ):
+            history = indentation_history(messages)
+            if history is not None:
+                candidate = dict(request, messages=history)
+                size = prompt_length(worker, candidate)
+                if size + budget <= self.context:
+                    request, length = candidate, size
         room = self.context - length
         if budget > room:
             if room <= 0 or not payload.get("nanoattention_options", {}).get(
@@ -274,12 +568,7 @@ class GgufBackend:
                     self.context, length, budget
                 )
             request["max_tokens"] = room
-        scope = conversation_key(payload)
-        return (
-            request,
-            None,
-            (application_id, scope) if scope is not None else None,
-        )
+        return request, None, scope
 
     def worker(self):
         with self.lock:
@@ -287,7 +576,17 @@ class GgufBackend:
                 if self.native:
                     self.native.close()
                 self.native = Worker(
-                    self.binary, self.model, self.context, self.reader
+                    self.binary,
+                    self.model,
+                    self.context,
+                    self.reader,
+                    expert_mib=self.expert_mib,
+                    fused=self.fused,
+                    join_tail=self.join_tail,
+                    compact=self.compact,
+                    first_launch=self.worker_starts == 0,
+                    snapshots=self.store is not None,
+                    limit=self.limit,
                 )
                 self.worker_starts += 1
             worker = self.native
@@ -296,6 +595,39 @@ class GgufBackend:
 
     def stream_plan(self, plan, emit):
         return plan[0], emit, plan[2]
+
+    def _restore(self, worker, request, scope):
+        if not self.store or request["cache_prompt"]:
+            return None
+        key = self.store.key(scope, request)
+        if not key:
+            return None
+        incoming = Path(worker.folder.name) / "restore.bin"
+        try:
+            path = self.store.stage(key, incoming)
+            if path:
+                try:
+                    result = worker.json(
+                        "/slots/0?action=restore", {"filename": incoming.name}
+                    )
+                    if not 0 < result.get("n_restored", 0) < self.context:
+                        raise ValueError("Invalid restored token count")
+                    self.prefix_stats["reads"] += 1
+                    self.prefix_stats["read_bytes"] += incoming.stat().st_size
+                    request["cache_prompt"] = True
+                    return None
+                except (
+                    OSError,
+                    ValueError,
+                    RequestError,
+                    http.client.HTTPException,
+                ):
+                    path.unlink(missing_ok=True)
+                    self.prefix_stats["failures"] += 1
+        finally:
+            incoming.unlink(missing_ok=True)
+        request["evon_capture_prefix"] = True
+        return key
 
     def execute(self, plan):
         request, emit, scope = plan
@@ -309,6 +641,16 @@ class GgufBackend:
                 scope is not None and scope == worker.prefix_scope
             )
             worker.prefix_scope = None
+            key = None
+            if self.store:
+                try:
+                    for name in ("prefix.tmp", "prefix.bin"):
+                        (Path(worker.folder.name) / name).unlink(
+                            missing_ok=True
+                        )
+                    key = self._restore(worker, request, scope)
+                except (OSError, ValueError):
+                    self.prefix_stats["failures"] += 1
             with contextlib.closing(
                 LocalConnection(worker.socket, 300)
             ) as connection:
@@ -331,6 +673,17 @@ class GgufBackend:
                     )
                 answer = collect(response, emit)
                 worker.prefix_scope = scope
+                if key:
+                    output = Path(worker.folder.name) / "prefix.bin"
+                    try:
+                        size = self.store.save(key, output)
+                        self.prefix_stats["writes"] += int(size > 0)
+                        self.prefix_stats["write_bytes"] += size
+                    except (OSError, ValueError):
+                        self.prefix_stats["failures"] += 1
+                    finally:
+                        with contextlib.suppress(OSError):
+                            output.unlink(missing_ok=True)
                 return answer
         except BaseException:
             self.failures += 1
@@ -373,6 +726,15 @@ def collect(response, emit):
         if data == b"[DONE]":
             if finished is None or identifier is None:
                 break
+            prompt = usage.get("prompt_tokens")
+            details = usage.get("prompt_tokens_details")
+            if type(prompt) is int and isinstance(details, dict):
+                cached = details.get("cached_tokens")
+                if type(cached) is int and 0 <= cached <= prompt:
+                    metrics.update(
+                        reused_prefix_tokens=cached,
+                        new_prefill_tokens=prompt - cached,
+                    )
             if calls:
                 message["tool_calls"] = [calls[k] for k in sorted(calls)]
             return dict(

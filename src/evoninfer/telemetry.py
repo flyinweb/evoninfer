@@ -164,6 +164,14 @@ class Measurement:
             and type(value) in (int, float)
             and math.isfinite(value)
         }
+        draft_policy = result.get("nanoattention", {}).get("draft_policy")
+        if draft_policy in (
+            "adaptive",
+            "memory-pressure",
+            "low-acceptance",
+            "explicit-or-tool",
+        ):
+            self.data["draft_policy"] = draft_policy
         usage = result.get("usage", {})
         self.data["input_tokens"] = usage.get("prompt_tokens", 0)
         self.data["output_tokens"] = usage.get("completion_tokens", 0)

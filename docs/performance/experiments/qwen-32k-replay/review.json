@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Nine of ten primary 32K tasks passed. Q4 passed six of six cold tasks across both 64 GiB modes and the 96 GiB draft profile and eight of eight separate warm tasks. Every repeated action restored 26624 tokens. All memory guards held. Both IQ1_S tasks passed. IQ2_XXS Code emitted extra indentation on both lines and failed before the edit.",
+  "limits": "One M2 Max with 96 GiB. Lower tiers use simulated RAM detection with real worker guards. The repeated tasks are same-owner replays in the same process, not independent launches or changed observations. Both synthetic tasks are narrow. These measurements cover reasoning off, one slot and one client in a development build.",
+  "lesson": "Retain the capacity fix and short constant format cue for this Q4 workload. The cue changes only long tool history rendering when space permits. The separate Q4 replay rule passed. Keep overall 32K qualification blocked on IQ2 and withhold any general reliability or speed claim.",
+  "next": "Run the registered changed-ticket and changing-receipt probe. Diagnose IQ2 literal argument loss separately without normalizing model output. Require physical 16 GiB cold measurements before changing defaults.",
+  "attempts": {
+    "20261217T170901Z-2c77713f": "06552b8d33a8c5ca6b64d2d38ed18db05591b982148657ba821b537b1de58aa5"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-replay/attempts/20261217T170901Z-2c77713f/cases.json": "726657dc239461c485253418e5b927b7d0974047347ecdffb18805490f275a8b"
+  },
+  "claims": []
+}

@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All eight edits passed. Each trace contained 40608 selections across 40 layers. There were 4442 and 4444 distinct layer/expert pairs. At 512 MiB the best 738 slots cover 23937 and 23616 selections. At 2048 MiB the best 2968 cover 38730 and 38672.",
+  "limits": "Counts include greeting and eligible small batches, not all prefill. Hindsight counts do not predict online hits, reuse across repositories, dispatch cost or physical SSD reads.",
+  "lesson": "Reject a fixed 512 MiB hot set for this workload. Domain repetition creates skew but leaves a large tail.",
+  "next": "Test a larger dynamic bank only within guarded memory. Measure real time and charge separately from ideal static selection coverage.",
+  "attempts": {
+    "20261217T101206Z-d4babb0a": "dab4d050b48aa493be3377a265cf27e3bdffda58e9a5166392a2b5d3693817ce"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-code-locality/attempts/20261217T101206Z-d4babb0a/cases.json": "14e78701d940b05c847501691e0c9a0a83a0a3da85f0fcfaa38b33417ed281d8"
+  },
+  "claims": []
+}

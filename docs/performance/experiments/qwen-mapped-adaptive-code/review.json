@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Both orders matched all eight graded Python getter outputs. Pooled edit time was 7.97358 s direct versus 8.37113 s mapped (+4.99%). Of 49,920 GPU tags, 22,124 selected logical hot entries. All 432 sampled ranges were resident, down from 1,632 checks in the earlier unthrottled study. No advice or probe errors occurred.",
+  "limits": "Small synthetic workload on a 96 GiB M2 Max with a 12 GiB guard. Warm mappings cannot demonstrate reduced SSD stalls or performance on a physical 16 GiB Mac.",
+  "lesson": "Keep direct Metal as default. Sampling reduces redundant probes, but runtime changed by +11.36% and -0.56% in the two orders and missed the promotion threshold.",
+  "next": "Repeat with a cold real project on a physical 16 GiB Mac. Separate the cost of collecting GPU tags from page sampling and report actual I/O stalls.",
+  "attempts": {
+    "20261217T103703Z-a35245dd": "406d190fdd542177e16b9db07b19de9057836c270c5af88d8523312b91af4812"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-mapped-adaptive-code/attempts/20261217T103703Z-a35245dd/cases.json": "a0d18afc8d5e4ad5d002cffd63ffc595b5849f6e7bff9c2dffcbb98434d25879"
+  },
+  "claims": []
+}

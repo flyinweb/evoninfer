@@ -1,0 +1,25 @@
+{
+  "origin": "prospective",
+  "workload": "qwen-metal-projection-factorial-v1",
+  "baseline": "Reference indexed projection shader extracted from the SHA-verified llama.cpp b13104 archive. One direct control per quantization and contraction width.",
+  "change": "Use the tail patch with independent function constants. Bit 0 freezes K, bit 1 decodes one fragment ahead, bit 2 drops an unused eight-row product and its stores. Mask 0 retains the rewritten four-product loops only. Test all eight masks alongside the reference.",
+  "hypothesis": "One or more interactions in the combined static shader increase GPU time. Isolated switches can distinguish extra work from natural latency variance. Per-command timings do not measure register pressure or prove a compiler mechanism.",
+  "metric": "For each shape, measure median GPU command time in microseconds across 18 rotations per mask. Compare every toggled pair with its matching disabled mask and every arm to the original. Count per-shape wins. Never pool times across different model workloads.",
+  "controls": "Reference M2 Max, no concurrent inference. Fixed synthetic inputs, two experts, 32 panels of lengths one to 32, three extra early exits, fixed nonsequential row IDs, 128 threads per group. For each of IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S and IQ3_XXS, use K=512 with 2048 outputs and K=2048 with 512 outputs. One validation warmup per shape and arm. Require finite bit-identical results on every row and untouched guards. Nine cyclic rotations then nine reversed cyclic rotations. Record every timing.",
+  "decision_rule": "Reject incomplete, nonpositive, nonfinite or incorrect observations. Flag a switch as costly if it raises median GPU duration by at least 10 percent across all matched pairs and slows at least three quarters of them. Only suggest a new full-model candidate if it is at least 3 percent faster than reference at the median across shapes and wins at least nine of twelve shapes. No production or Agent throughput claim.",
+  "inputs": {
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "driver": "scripts/check_thin_metal.py",
+    "swift": "tests/metal/thin_projection.swift",
+    "patch": "native/evon-ple/thin-tail.patch",
+    "reader": "scripts/build_paged_reader.py",
+    "grade": "scripts/grade_thin_probe.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/check_thin_metal.py",
+    "--probe",
+    "{output}"
+  ]
+}

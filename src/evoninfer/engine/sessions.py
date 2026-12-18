@@ -8,6 +8,7 @@ from collections import OrderedDict
 
 from evoninfer import telemetry
 from evoninfer.engine import json_output
+from evoninfer.engine.draft_policy import DraftPolicy
 
 
 def conversation_key(payload):
@@ -42,6 +43,8 @@ class ConversationPool:
         self.native = None
         self.starts = 0
         self.warmed_worker = None
+        self.adaptive_draft = False
+        self.draft_policies = {}
         self.slots = []
         for index in range(count):
             settings = dict(kwargs)
@@ -136,6 +139,7 @@ class ConversationPool:
                         evicted,
                     )
                 index = self.owners.pop(evicted)
+                self.draft_policies.pop(index, None)
                 slot = self.slots[index]
                 if (
                     self.fused
@@ -256,7 +260,16 @@ class ConversationPool:
         if measurement is not None:
             measurement.slot = index
         slot = self.slots[index]
+        policy = None
+        if self.adaptive_draft:
+            policies = self.draft_policies.setdefault(index, {})
+            policy = policies.setdefault(bool(plan.get("tools")), DraftPolicy())
+            plan, reason = policy.select(plan)
         result = slot.execute(plan)
+        if policy is not None:
+            stats = result["nanoattention"]
+            policy.observe(reason, stats)
+            stats["draft_policy"] = reason
         if result["choices"][0]["message"].get("tool_calls"):
             self.awaiting_tools.add(index)
         else:
@@ -307,6 +320,7 @@ class ConversationPool:
         self.warmed_worker = None
         self.memory = {}
         self.slot_cost = 0
+        self.draft_policies.clear()
         self.awaiting_tools.clear()
         self.parked_records.clear()
         self.named_owners.clear()

@@ -187,14 +187,27 @@
       "reference": "https://support.apple.com/en-us/148300"
     }
   ],
+  "paged_readers": {
+    "GGUF UD-IQ1_S": {
+      "row_mib": 64,
+      "prompt_batch": 512,
+      "compact_ram_gib": [16]
+    },
+    "GGUF UD-IQ2_XXS": {
+      "row_mib": 64,
+      "prompt_batch": 256,
+      "compact_ram_gib": []
+    }
+  },
   "profiles": [
     {
       "id": "q4-draft",
-      "ram": 96,
-      "budget": 72,
+      "ram": 64,
+      "budget": 48,
       "variant": "MLX Q4",
       "draft": true,
-      "context": 65536
+      "context": 65536,
+      "context_requirements": {"ram": 96, "budget": 72, "fallback": 32768}
     },
     {
       "id": "q4",
@@ -202,7 +215,8 @@
       "budget": 36,
       "variant": "MLX Q4",
       "draft": false,
-      "context": 32768
+      "context": 32768,
+      "context_requirements": {"ram": 64, "budget": 48, "fallback": 16384}
     },
     {
       "id": "iq2",

@@ -938,6 +938,9 @@ def test_mac_picker_matches_every_reviewed_configuration(
                 f"{plan['context']:,}",
                 f"{package['weight_bytes'] / 2**30:.2f} GiB",
             ]
+            if plan["ram"] == 64:
+                assert "DFlash2" in display["fields"][0]
+                assert "no published benchmark" in display["fields"][-1]
             exact = plan["chip"] == "M2 Max" and plan["ram"] == 96
             assert ("No on-device result" in display["fields"][-1]) != exact
         browser.close()

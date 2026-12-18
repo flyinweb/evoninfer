@@ -1,0 +1,121 @@
+--- a/ggml/src/ggml-metal/kernels/mul_mm.metal
++++ b/ggml/src/ggml-metal/kernels/mul_mm.metal
+@@ -3,6 +3,7 @@
+ 
+ constant bool    FC_mul_mm_bc_inp       [[function_constant(FC_MUL_MM + 0)]];
+ constant bool    FC_mul_mm_bc_out       [[function_constant(FC_MUL_MM + 1)]];
++constant int32_t FC_evon_width          [[function_constant(FC_MUL_MM + 8)]];
+ constant short   FC_mul_mm_ne12         [[function_constant(FC_MUL_MM + 2)]];
+ constant short   FC_mul_mm_ne13         [[function_constant(FC_MUL_MM + 3)]];
+ constant short   FC_mul_mm_r2           [[function_constant(FC_MUL_MM + 4)]];
+@@ -536,7 +537,11 @@
+         + args.nb11*i11
+         + args.nb10*iy);
+ 
++    // A half tile has two independent 8-row products. Do not consume the
++    // second panel for tails of 1..8 or 17..24. Never skip a barrier.
+     const bool has_hi = nr1 > NR1H;
++    const bool second = !FC_evon_width || nr1 > 8 + (sgitg/2)*NR1H;
++    const int evon_k = FC_evon_width ? FC_evon_width : args.ne00;
+ 
+     for (short i = 0; i < 8; i++){
+         mc[i] = make_filled_simdgroup_matrix<float, 8>(0.f);
+@@ -545,7 +550,13 @@
+     // simdgroups 2,3 own rows NR1H..NR1-1
+     const bool sg_active = has_hi || sgitg < 2;
+ 
+-    for (int loop_k = 0; loop_k < args.ne00; loop_k += NK) {
++    // Hoist the next weight lookup before the current MMA group. Width is
++    // fixed only for the two reviewed projections with aligned contractions.
++    S0_4x4 next_weight;
++    if (FC_evon_width) {
++        dequantize_func(x, il, next_weight);
++    }
++    for (int loop_k = 0; loop_k < evon_k; loop_k += NK) {
+         // load data and store to threadgroup memory
+         if (is_same<T0_4x4, block_q>::value && FC_mul_mm_bc_inp) {
+             threadgroup_barrier(mem_flags::mem_threadgroup);
+@@ -566,7 +577,11 @@
+             }
+         } else {
+             S0_4x4 temp_a;
+-            dequantize_func(x, il, temp_a);
++            if (FC_evon_width) {
++                temp_a = next_weight;
++            } else {
++                dequantize_func(x, il, temp_a);
++            }
+ 
+             threadgroup_barrier(mem_flags::mem_threadgroup);
+ 
+@@ -620,6 +635,9 @@
+         x  = (il < 2) ? x + (2 + nl - 1)/nl : x;
+ 
+         y += NK;
++        if (FC_evon_width && loop_k + NK < evon_k) {
++            dequantize_func(x, il, next_weight);
++        }
+ 
+         threadgroup_barrier(mem_flags::mem_threadgroup);
+ 
+@@ -637,14 +655,20 @@
+ 
+                 simdgroup_barrier(mem_flags::mem_none);
+ 
+-                FOR_UNROLL (short i = 0; i < 2; i++) {
+-                    simdgroup_load(mb[i], lsmb + 64*i, 8, 0, false);
++                simdgroup_load(mb[0], lsmb, 8, 0, false);
++                if (second) {
++                    simdgroup_load(mb[1], lsmb + 64, 8, 0, false);
+                 }
+ 
+                 simdgroup_barrier(mem_flags::mem_none);
+ 
+-                FOR_UNROLL (short i = 0; i < 8; i++){
+-                    simdgroup_multiply_accumulate(mc[i], mb[i/4], ma[i%4], mc[i]);
++                FOR_UNROLL (short i = 0; i < 4; ++i) {
++                    simdgroup_multiply_accumulate(mc[i], mb[0], ma[i], mc[i]);
++                }
++                if (second) {
++                    FOR_UNROLL (short i = 0; i < 4; ++i) {
++                        simdgroup_multiply_accumulate(mc[i + 4], mb[1], ma[i], mc[i + 4]);
++                    }
+                 }
+ 
+                 lsma += 8*64;
+@@ -659,7 +683,7 @@
+     if (sg_active) {
+         threadgroup float * temp_str = ((threadgroup float *) shmem) + 32*(sgitg&1) + (16*(sgitg >> 1))*NR0;
+ 
+-        for (short i = 0; i < 8; i++) {
++        for (short i = 0; i < (second ? 8 : 4); i++) {
+             simdgroup_store(mc[i], temp_str + 8*(i%4) + 8*NR0*(i/4), NR0, 0, false);
+         }
+     }
+--- a/ggml/src/ggml-metal/ggml-metal-device.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-device.cpp
+@@ -1374,14 +1374,23 @@
+     const char * infix = use_tensor ? "_tensor" : "";
+     const char * suffix = prec_f32 ? "_prec_f32" : (prec_bf16 ? "_prec_bf16" : "");
+     snprintf(base, 256, "kernel_mul_mm_id%s_%s_%s%s", infix, ggml_type_name(tsrc0), ggml_type_name(tsrc1), suffix);
+-    snprintf(name, 256, "%s_bci=%d", base, bc_inp);
++    const int k = op->src[0]->ne[0];
++    const bool qwen = !use_tensor && op->src[0]->ne[2] == 256 && op->src[2]->ne[0] == 8 &&
++        (k == 512 || k == 2048) && (tsrc0 == GGML_TYPE_IQ1_S || tsrc0 == GGML_TYPE_IQ1_M ||
++        tsrc0 == GGML_TYPE_IQ2_XXS || tsrc0 == GGML_TYPE_IQ2_XS || tsrc0 == GGML_TYPE_IQ2_S ||
++        tsrc0 == GGML_TYPE_IQ3_XXS);
++    const int width = qwen ? k : 0;
++    snprintf(name, 256, "%s_bci=%d_k=%d", base, bc_inp, width);
+ 
+     ggml_metal_pipeline_with_params res = ggml_metal_library_get_pipeline(lib, name);
+     if (!res.pipeline) {
+         ggml_metal_cv_t cv = ggml_metal_cv_init();
+ 
+         ggml_metal_cv_set_bool(cv, bc_inp, FC_MUL_MM + 0);
++        if (!use_tensor) {
++            ggml_metal_cv_set_int32(cv, width, FC_MUL_MM + 8);
++        }
+ 
+         res = ggml_metal_library_compile_pipeline(lib, base, name, cv);
+ 
+         ggml_metal_cv_free(cv);

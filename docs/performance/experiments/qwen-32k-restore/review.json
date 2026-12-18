@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "The rebuilt worker made 7/7 correct tool calls, compared with 1/7 before reserving sequence capacity. The same six hits reused 26624 of 27703 tokens each. The original and boundary styles refused recall. Label and reference supplied a ticket ID instead of the observed field. Quote, format and labeled-format passed all three turns.",
+  "limits": "The seven identical actions share one prompt on one physical 96 GiB M2 Max. The renderers differ only after that action. The native regression independently reproduced logit divergence on the previous implementation and passed on the rebuilt code. No broad performance or quality claim.",
+  "lesson": "Restoring a growing sequence needs all its pages allocated before writing the first one. Treat action retrieval separately from later instruction following. Only three styles passed the complete diagnostic.",
+  "next": "Keep the capacity fix. Compare eligible result reminders on the target-only path and repeat the original five-arm study with a single selected renderer.",
+  "attempts": {
+    "20261217T163933Z-0eed3698": "5f4c7d312d5bb016ac300f04214119c48773664c77f8ca1a5e78733383c01fb9"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-restore/attempts/20261217T163933Z-0eed3698/cases.json": "d2cc540563a22d384182c5c38d8c1483687b10f9d127eee66f6653729e1672b4"
+  },
+  "claims": []
+}

@@ -1,0 +1,69 @@
+--- a/ggml/src/ggml-metal/kernels/mul_mm.metal
++++ b/ggml/src/ggml-metal/kernels/mul_mm.metal
+@@ -275,7 +275,66 @@
+         device        char * hids,
+         threadgroup   char * shmem [[threadgroup(0)]],
+         ushort tpitg[[thread_position_in_threadgroup]],
++        ushort simd_width[[threads_per_simdgroup]],
+         ushort   ntg[[threads_per_threadgroup]]) {
++    // Qwen4: each thread visits eight routes per token, never 256 experts.
++    // Routing remains dynamic. Each entry owns a unique output row even
++    // when the same token selects the same expert more than once.
++    if (ne20 == 8 && FC_mul_mm_id_map0_ne02 == 256 && ntg == 256 && simd_width == 32) {
++        threadgroup atomic_uint * bins = (threadgroup atomic_uint *) shmem;
++        atomic_store_explicit(bins + tpitg, 0u, memory_order_relaxed);
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++
++        for (int token = tpitg; token < args.ne21; token += 256) {
++            device const int * ids = (device const int *) (src2 + token*args.nb21);
++            FOR_UNROLL (short slot = 0; slot < 8; ++slot) {
++                const uint expert = (uint) ids[slot];
++                if (expert < 256u) {
++                    atomic_fetch_add_explicit(bins + expert, 1u, memory_order_relaxed);
++                }
++            }
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++
++        // Two parallel exclusive scans. Keep the existing descriptor ABI.
++        const uint count = atomic_load_explicit(bins + tpitg, memory_order_relaxed);
++        const uint2 size = uint2(count, (count + 31u)/32u);
++        const uint2 local_prefix = uint2(simd_prefix_exclusive_sum(size.x), simd_prefix_exclusive_sum(size.y));
++        threadgroup uint2 * totals = (threadgroup uint2 *) (shmem + 256*sizeof(uint));
++        if ((tpitg & 31) == 31) {
++            totals[tpitg/32] = local_prefix + size;
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++        uint2 prefix = local_prefix;
++        for (uint group = 0; group < tpitg/32; ++group) {
++            prefix += totals[group];
++        }
++        atomic_store_explicit(bins + tpitg, prefix.x, memory_order_relaxed);
++        device uint * tiles = (device uint *) htpe;
++        if (tpitg == 255) {
++            tiles[0] = prefix.y + size.y;
++        }
++        for (uint k = 0; k < count; k += 32) {
++            const uint index = 1 + 3*(prefix.y + k/32);
++            tiles[index]     = tpitg;
++            tiles[index + 1] = prefix.x + k;
++            tiles[index + 2] = min(32u, count - k);
++        }
++        threadgroup_barrier(mem_flags::mem_threadgroup);
++        device int * entries = (device int *) hids;
++        for (int token = tpitg; token < args.ne21; token += 256) {
++            device const int * ids = (device const int *) (src2 + token*args.nb21);
++            FOR_UNROLL (short slot = 0; slot < 8; ++slot) {
++                const uint expert = (uint) ids[slot];
++                if (expert < 256u) {
++                    const uint dest = atomic_fetch_add_explicit(bins + expert, 1u, memory_order_relaxed);
++                    entries[dest] = token*8 + slot;
++                }
++            }
++        }
++        return;
++    }
++
+     const short ide = tpitg; // expert id
+ 
+     // per expert: entry count (pass 1), replaced by the base offset of the slice (pass 2)

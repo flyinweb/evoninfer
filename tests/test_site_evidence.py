@@ -1122,3 +1122,56 @@ def test_signed_selfcheck_requires_real_tool_and_export_evidence():
     ):
         with pytest.raises(ValueError, match="signed self-check"):
             release_surfaces.check_selfcheck(report | {field: value})
+
+
+@pytest.mark.browser
+def test_release_export_waits_for_the_manual_report(tmp_path):
+    """A passing startup report can be visible while the live check runs."""
+    from capture_mac_release import check_selfcheck_export
+    from playwright.sync_api import sync_playwright
+
+    startup = {"id": "old", "mode": "startup", "runtime_id": "local"}
+    live = {
+        "id": "fresh",
+        "mode": "verify",
+        "schema": "evoninfer.selfcheck.v1",
+        "status": "partial",
+        "checks": [],
+        "measurements": {"tool_requests": 2},
+    }
+    store = MagicMock()
+    store.setting.side_effect = [[startup], [live, startup]]
+    connection = MagicMock()
+    connection.credentials.return_value = ("localhost", "private-key")
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        page = browser.new_page()
+        page.set_content("""
+            <nav id="sidebar"><button data-page="reports">Reports</button></nav>
+            <button id="run">Run live check</button>
+            <article class="report-main">
+              <div class="report-label">Engine startup · Today</div>
+              Live tests passed. Verified on the current engine instance.
+              <button id="save">Export JSON</button>
+            </article>
+        """)
+        page.evaluate(
+            """([startup, live]) => {
+                let report = startup;
+                document.querySelector('#run').onclick = () => setTimeout(() => {
+                    report = live;
+                    document.querySelector('.report-label').textContent = 'Live check · Today';
+                }, 350);
+                document.querySelector('#save').onclick = () => {
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(new Blob([JSON.stringify(report)]));
+                    a.download = 'report.json';
+                    a.click();
+                };
+            }""",
+            [startup, live],
+        )
+        result = check_selfcheck_export(page, tmp_path, store, connection)
+        browser.close()
+    assert result["mode"] == "verify"
+    assert result["export_matches_history"]

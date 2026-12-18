@@ -12,7 +12,7 @@ ASSETS = (
     *(BASE + name + ".json" for name in ("profiles", "quality", "tools")),
 )
 # The reviewed catalog binds both raw case digests, receipts and measurement commits.
-CATALOG_SHA = "8585c89ed22a7cb593bfe43a10beb675f3ad60b2cf342def2eeb28cbe5dfd812"
+CATALOG_SHA = "61f54d58fd481e2f54459d7be8de22a4cb9c38e9feb47f892a428e2e291889c4"
 SOURCE = "https://github.com/flyinweb/evoninfer/blob/44a242f650ec380d1f70a6502be7dc1a3554209f/docs/performance"
 LABELS = {
     "iq1": "IQ1_S",

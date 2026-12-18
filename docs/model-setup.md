@@ -1,12 +1,19 @@
 # Set up Qwen4 on a Mac
 
-[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.6.0.
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.7.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
-On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The [hardware matrix](performance/mac-hardware-matrix.md) describes Metal with a bounded Splash row cache on compatible Macs, CPU fallback and the 32, 64 and 96 GB profiles. It allows one conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
+On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The [hardware matrix](performance/mac-hardware-matrix.md) describes Metal with a bounded Splash row cache on compatible Macs, CPU fallback and the 32, 64 and 96 GB profiles. Automatic allows one IQ1_S conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
+
+## Automatic startup
+
+[How EvonWork selects a profile and qualifies a worker](mac-startup.md)
+covers first launch, engine restart, private cache controls and the optional
+Recirculation experiment. Check the version and capabilities of the installed
+reader before comparing an installer with the source build.
 
 ## Choose
 
@@ -16,19 +23,49 @@ On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF 
 | Download files only | Prepare an immutable snapshot for the selected reader. This works for all 12 weight packages, including Q3 text, Q6, Q8, GGUF and the BF16 reference. |
 | Test running engine | Reuse the current local API and its active settings. Stream a known answer and complete a fresh, read-only CI tool fixture. |
 
-The native worker can serve the pinned MLX Q4 target. DFlash2 is optional. Choose a workload preset or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
+The native worker can serve the pinned MLX Q4 target. Automatic includes DFlash2 at 64 GiB of installed RAM and a 48 GiB effective budget. It starts with 32,768 tokens. A 96 GiB Mac with a 72 GiB budget defaults to 65,536 tokens. Existing choices stay in place. Use **Use recommendation** to adopt the new defaults, or clear **Include DFlash2 draft weights** to keep target-only Q4. Choose a use case or enter context, concurrent conversations and a total memory budget in MiB. Zero uses 75% of physical memory. Edited budgets update the recommendation. Select **Use recommendation** to apply it. A manual selection stays visible when the runtime cannot serve it. Experimental starts require a separate acknowledgment.
 
 Automatic considers supported Metal and CPU readers for IQ1_S and IQ2_XXS and the standard Metal kernel for MLX Q4. On its matching 96 GiB, 38-core M2 Max, locally built buffered and embedded archives can also be selected. Install them in the source build's qwen4-m2max directory or under the private state directory in kernels/buffered or kernels/embedded. The catalog checks the archive checksum, revisions and OS build. The worker verifies the shader and weight layout and setup checks for real archive hits. [Build a local archive](qwen4-m2max.md)
+
+## Pick a use case
+
+Choose **Prepare and start**, then pick the task that best describes your next session. Switching cards fills in the settings for review. It keeps the weight package, folders and engine budget. It does not start a download or interrupt a running server.
+
+| Use case | Example | What changes |
+| --- | --- | --- |
+| Everyday work | Summarize the last failed build. | One conversation. Automatic uses up to 16K on disk-backed weights. On eligible Q4 Macs it uses DFlash2 and 32K or 64K. |
+| Read a codebase | Find where billing limits are enforced. | One 32K conversation. IQ1 and IQ2 process 2,048 prompt tokens per batch. Q4 skips the draft model. |
+| Iterative coding | Change a retry limit and check the same files again. | IQ1 uses 32K with four checkpoints and 512-token batches. Keep the same private session and unchanged opening text to benefit from reuse. |
+| Long conversations | Compare decisions across several meetings. | IQ2 uses 32K and 256-token batches to reduce working memory. The first reply takes longer. |
+| Shared server | Give four people separate conversations. | Q4 reserves four 16K slots. Configure individual keys separately. This choice does not expose a network port. |
+
+The 32K disk-backed readers are experimental. IQ1 needs a compact-capable Metal reader, a 12 GiB engine budget and 4 GiB left for macOS. IQ2 needs a 24 GiB budget and 8 GiB left. Both require Splash PLE and one conversation. The wizard explains unavailable choices. Review the selected settings and warnings before accepting a trial. To undo manual changes, select the card again.
+
+**Read the timing by task.** The cards quote December 2026 source studies on one 96 GiB M2 Max with software memory limits. They do not predict the speed of a physical 16 GB Mac or certify a signed installer. A first read measures prompt processing. A cached edit can reuse earlier work. Report decode excludes prompt processing. Short agent tasks include tool round trips. For local measurements, use **Local tuning** after starting the engine.
+
+| Evidence | What to compare |
+| --- | --- |
+| [Short tasks](performance/qwen-prefill.md) and [profile matrix](performance/mac-hardware-matrix.md) | Repeated IQ1 runs, IQ2 CI wall time and Q4 report generation |
+| [Large batches](performance/thin-metal.md) and [32K edits](performance/32k-prefill.md) | First reads and matching-prefix reuse |
+| [32K agent and code trials](performance/iq2-spacing.md) | Q4 target-only and draft-assisted requests |
 
 ## Review storage and memory
 
 Under **Model storage and existing weights**, select an existing install library, including a mounted external SSD, or supply a folder containing the pinned weights. The macOS folder picker and direct host paths are both supported. An explicit installation uses a dedicated evoninfer-models subdirectory on the chosen volume. A complete source snapshot can be used in place when the default library is selected. The default search includes configured target and draft paths and pinned Hugging Face cache snapshots.
 
+Switching between **GGUF UD-IQ1_S** and **GGUF UD-IQ2_XXS** can reuse
+the same 10.73 GiB embedding table. Expand the file list to check its local
+source and the remaining download. With the other package installed, only
+the missing main shard needs a download. The installer verifies the locked
+digest and links or copies the table under the target filename. Keep space
+for a full copy if the volume cannot create hard links.
+[Weight placement and verification](performance/qwen-weight-placement.md)
+
 The review shows remaining model network bytes, installation storage allowance, weight-file bytes, engine budget and the room those weights leave for runtime allocations. Same-volume files can be hard-linked. The storage allowance covers an ordinary copy. Expand each snapshot and file to see its destination, revision, byte size, digest and any reusable source. Size matches still require digest verification. The optional prefix disk cache grows separately. The Mac disk image includes the inference runtime. Only missing model files require a download. To set up an offline Mac, copy the signed DMG and both complete model folders from another machine or an external drive. For the optional DFlash2 draft, keep `Qwen4-35B-A3B-4bit` and `Qwen4-35B-A3B-Dflash2` side by side. In **Reuse weights from**, choose their parent folder. Continue after the review shows zero remaining network bytes. You can leave the draft disabled to run the Q4 target alone.
 
 Local chat, workspace file tools, tracing and bundled tests use the installed runtimes and local files. Web searches, remote connectors and optional tools such as the upstream Office kit need their own service or resources. [Harness optional resources](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk-runtime/README.md)
 
-The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,384 tokens with up to eight slots. A different context, draft, workload or precision can change that peak. The native n-gram tables retain their resident mapping. SSD row caching and local Q3/Q6/Q8 execution remain qualification work. [Precision evidence and Mac coverage](qwen4-precision.md)
+The 61.08 GiB historical peak applies to a 96 GiB M2 Max Q4/DFlash2 run at 16,384 tokens with up to eight slots. A different context, draft, workload or precision can change that peak. The native MLX worker keeps its mapped n-gram tables. The GGUF Metal reader uses a bounded Splash row cache. Local Q3/Q6/Q8 execution remains qualification work. [Precision evidence and Mac coverage](qwen4-precision.md)
 
 ### Verify a 16 GB Mac from a source checkout
 

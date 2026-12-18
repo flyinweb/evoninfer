@@ -8,7 +8,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from evoninfer import paged_model, setup_plan, setup_runtime, work_access
+from evoninfer import (
+    paged_model,
+    setup_plan,
+    setup_runtime,
+    telemetry,
+    work_access,
+)
 from evoninfer.connection import Connection
 from evoninfer.engine import gguf
 from evoninfer.store import Store
@@ -177,6 +183,48 @@ def test_gguf_stream_preserves_function_arguments_usage_and_completion():
     assert result["usage"]["total_tokens"] == 9
     with pytest.raises(ValueError, match="before the generation finished"):
         gguf.collect(io.BytesIO(chunk({"delta": {"content": "partial"}})), None)
+
+
+@pytest.mark.parametrize(
+    "prompt,details,reused",
+    [
+        (2306, {"cached_tokens": 2053}, 2053),
+        (2306, {"cached_tokens": 0}, 0),
+        (3, {"cached_tokens": 3}, 3),
+        (3, {}, None),
+        (3, None, None),
+        (3, {"cached_tokens": -1}, None),
+        (3, {"cached_tokens": 4}, None),
+        (3, {"cached_tokens": True}, None),
+        (3, {"cached_tokens": "1"}, None),
+        (3.0, {"cached_tokens": 1}, None),
+    ],
+)
+def test_gguf_trace_counts_only_reported_prompt_reuse(prompt, details, reused):
+    usage = dict(prompt_tokens=prompt, prompt_tokens_details=details)
+    event = dict(
+        id="a",
+        created=42,
+        choices=[
+            dict(delta={"content": "private answer"}, finish_reason="stop")
+        ],
+        usage=usage,
+    )
+    stream = io.BytesIO(
+        b"data: " + json.dumps(event).encode() + b"\n\ndata: [DONE]\n\n"
+    )
+    result = gguf.collect(stream, None)
+    assert result["usage"] == usage
+    trace = telemetry.Measurement("chat")
+    trace.attach(result)
+    native = trace.data["native"]
+    assert "private answer" not in str(trace.data)
+    if reused is None:
+        assert "reused_prefix_tokens" not in native
+        assert "new_prefill_tokens" not in native
+    else:
+        assert native["reused_prefix_tokens"] == reused
+        assert native["new_prefill_tokens"] == prompt - reused
 
 
 def test_site_grants_are_exact_revocable_and_concurrent(tmp_path):

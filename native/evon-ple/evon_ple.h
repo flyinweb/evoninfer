@@ -14,3 +14,6 @@ std::shared_ptr<EvonPle> OpenEvonPle(const char* path, int fd, uint64_t offset,
 
 size_t StageEvonPle(EvonPle& store, std::vector<int32_t>& ids,
                     std::vector<uint8_t>& packed, bool prefill);
+
+size_t EvonPleLookahead(const EvonPle& store);
+void PrefetchEvonPle(EvonPle& store, const std::vector<uint32_t>& ids);

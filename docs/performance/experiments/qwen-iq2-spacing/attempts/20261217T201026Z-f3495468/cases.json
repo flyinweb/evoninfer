@@ -1,0 +1,769 @@
+{
+  "schema": "evoninfer.iq2-spacing.v1",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "tier": 32,
+  "control": false,
+  "simulated_ram": true,
+  "experimental_window": true,
+  "cases": [
+    {
+      "kind": "code",
+      "style": "source",
+      "policy": "omit",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 56.87570104189217,
+          "finish": "tool_calls",
+          "wall_s": 56.875808250159025,
+          "done": true,
+          "prompt": 27761,
+          "output": 70,
+          "cached": 0,
+          "prefill_s": 55.482119,
+          "decode_s": 1.3763340000000002,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "    return amount > 8371",
+            "new": "    return amount >= 8371"
+          }
+        }
+      ],
+      "error": "wrong edit"
+    },
+    {
+      "kind": "code",
+      "style": "contrast",
+      "policy": "omit",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 1.628774375654757,
+          "finish": "tool_calls",
+          "wall_s": 1.6288605844601989,
+          "done": true,
+          "prompt": 27821,
+          "output": 68,
+          "cached": 27757,
+          "prefill_s": 0.261296,
+          "decode_s": 1.344986,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "dda28f38a2609d477b01b6c07fbc8eaefe1eb36daab96a661ec61d5be2d0e947",
+          "reserve": 4096,
+          "first_visible_s": 0.2246502498164773,
+          "finish": "stop",
+          "wall_s": 0.6877906247973442,
+          "done": true,
+          "prompt": 27924,
+          "output": 24,
+          "cached": 27888,
+          "prefill_s": 0.201932,
+          "decode_s": 0.462758,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "a402b85c103e8a96cb89e24dc0d78f4fdab63d0045da01b4381b909ba6df6e5d",
+          "reserve": 4096,
+          "first_visible_s": 0.2919661672785878,
+          "finish": "stop",
+          "wall_s": 0.563795417547226,
+          "done": true,
+          "prompt": 27981,
+          "output": 13,
+          "cached": 27947,
+          "prefill_s": 0.26769299999999996,
+          "decode_s": 0.271396,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "style": "first-character",
+      "policy": "omit",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 60.64370100013912,
+          "finish": "tool_calls",
+          "wall_s": 60.643824249506,
+          "done": true,
+          "prompt": 27824,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 59.242516,
+          "decode_s": 1.378315,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "5c0161b8c2eecddd1df0e4486789d03b8dec328c7e8aa1436a7eb46b29a3f8e2",
+          "reserve": 4096,
+          "first_visible_s": 0.23630458395928144,
+          "finish": "stop",
+          "wall_s": 0.7081749998033047,
+          "done": true,
+          "prompt": 27927,
+          "output": 24,
+          "cached": 27891,
+          "prefill_s": 0.20613399999999998,
+          "decode_s": 0.471386,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "b59210cbfef9720d83c73b86ed32e980c77e11c884e42126ad30c2c78bd990bd",
+          "reserve": 4096,
+          "first_visible_s": 0.2387332497164607,
+          "finish": "stop",
+          "wall_s": 0.48624037485569715,
+          "done": true,
+          "prompt": 27984,
+          "output": 13,
+          "cached": 27950,
+          "prefill_s": 0.215327,
+          "decode_s": 0.24665,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "style": "example-edit",
+      "policy": "omit",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 61.59277491737157,
+          "finish": "tool_calls",
+          "wall_s": 61.592891625128686,
+          "done": true,
+          "prompt": 27824,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 60.180944000000004,
+          "decode_s": 1.388086,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "c6ee0aa7461c15b80b42f48b10a250e26034eee46d3b6034880b0012b63b2f39",
+          "reserve": 4096,
+          "first_visible_s": 0.2236147504299879,
+          "finish": "stop",
+          "wall_s": 0.6972233345732093,
+          "done": true,
+          "prompt": 27927,
+          "output": 24,
+          "cached": 27891,
+          "prefill_s": 0.200539,
+          "decode_s": 0.473264,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "e8d3c1e5d9c448f2bedde3c7e8238e924ad6232bcff5f08208f2e25faf9c7e6a",
+          "reserve": 4096,
+          "first_visible_s": 0.24321066681295633,
+          "finish": "stop",
+          "wall_s": 0.48744316678494215,
+          "done": true,
+          "prompt": 27984,
+          "output": 13,
+          "cached": 27950,
+          "prefill_s": 0.220164,
+          "decode_s": 0.243474,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "style": "source",
+      "policy": "preserve",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "ff8580a2ae2584a131d50c5fc56d4699cd1cd348951040f56fb5a0a69d0d7902",
+          "reserve": 4096,
+          "first_visible_s": 61.28689512517303,
+          "finish": "tool_calls",
+          "wall_s": 61.28698949981481,
+          "done": true,
+          "prompt": 27768,
+          "output": 70,
+          "cached": 0,
+          "prefill_s": 59.864684000000004,
+          "decode_s": 1.406637,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "    return amount > 8371",
+            "new": "    return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "7253293ec76d3b6e9d9d8de7c4e805f9edbd999d6d8fc3db23b38fa8eca60775",
+          "reserve": 4096,
+          "first_visible_s": 0.21680400054901838,
+          "finish": "stop",
+          "wall_s": 0.9397370833903551,
+          "done": true,
+          "prompt": 27873,
+          "output": 36,
+          "cached": 27837,
+          "prefill_s": 0.20128200000000002,
+          "decode_s": 0.722329,
+          "proposed": null,
+          "accepted": null,
+          "answer": "```json\n{\n  \"status\": \"fixed\",\n  \"receipt\": \"c170969b0b48\"\n}\n```"
+        }
+      ],
+      "error": "Expecting value: line 1 column 1 (char 0)"
+    },
+    {
+      "kind": "code",
+      "style": "contrast",
+      "policy": "preserve",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "ff8580a2ae2584a131d50c5fc56d4699cd1cd348951040f56fb5a0a69d0d7902",
+          "reserve": 4096,
+          "first_visible_s": 60.51935741584748,
+          "finish": "tool_calls",
+          "wall_s": 60.51944699976593,
+          "done": true,
+          "prompt": 27828,
+          "output": 70,
+          "cached": 0,
+          "prefill_s": 59.106108,
+          "decode_s": 1.390641,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "    return amount > 8371",
+            "new": "    return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "fa25fabb879ed53e3b06f4bab7ebe752b7b836b4f3d12c57c79b700fc42cc803",
+          "reserve": 4096,
+          "first_visible_s": 0.21455491613596678,
+          "finish": "stop",
+          "wall_s": 0.6788242496550083,
+          "done": true,
+          "prompt": 27933,
+          "output": 24,
+          "cached": 27897,
+          "prefill_s": 0.191521,
+          "decode_s": 0.463807,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "46926e949121448ad9e245b11ed8045944415d373dc748e73fbbfcebaf7826b4",
+          "reserve": 4096,
+          "first_visible_s": 0.23155200015753508,
+          "finish": "stop",
+          "wall_s": 0.47385325003415346,
+          "done": true,
+          "prompt": 27990,
+          "output": 13,
+          "cached": 27956,
+          "prefill_s": 0.20875,
+          "decode_s": 0.241542,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "style": "first-character",
+      "policy": "preserve",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "ff8580a2ae2584a131d50c5fc56d4699cd1cd348951040f56fb5a0a69d0d7902",
+          "reserve": 4096,
+          "first_visible_s": 59.561744874343276,
+          "finish": "tool_calls",
+          "wall_s": 59.561841749586165,
+          "done": true,
+          "prompt": 27831,
+          "output": 70,
+          "cached": 0,
+          "prefill_s": 57.791230000000006,
+          "decode_s": 1.746641,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "    return amount > 8371",
+            "new": "    return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "8fea3f06539dd29d794311e12c33f5e0ba0f77a07df81306953da3f74fd07a25",
+          "reserve": 4096,
+          "first_visible_s": 0.2531855423003435,
+          "finish": "stop",
+          "wall_s": 0.7168104583397508,
+          "done": true,
+          "prompt": 27936,
+          "output": 24,
+          "cached": 27900,
+          "prefill_s": 0.22843100000000002,
+          "decode_s": 0.463163,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "44f72ef583a6378be78d670c670d656620c18fd13f811accd8f06971f81dcaf7",
+          "reserve": 4096,
+          "first_visible_s": 0.22190491668879986,
+          "finish": "stop",
+          "wall_s": 0.45626033283770084,
+          "done": true,
+          "prompt": 27993,
+          "output": 13,
+          "cached": 27959,
+          "prefill_s": 0.198706,
+          "decode_s": 0.23364,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "style": "example-edit",
+      "policy": "preserve",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "ff8580a2ae2584a131d50c5fc56d4699cd1cd348951040f56fb5a0a69d0d7902",
+          "reserve": 4096,
+          "first_visible_s": 58.61351812444627,
+          "finish": "tool_calls",
+          "wall_s": 58.61360325012356,
+          "done": true,
+          "prompt": 27831,
+          "output": 70,
+          "cached": 0,
+          "prefill_s": 57.026491,
+          "decode_s": 1.563195,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "    return amount > 8371",
+            "new": "    return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "f3eaf0894fb6fd441052fbef9e19576b5d172f25b7d3f6545a25ab9f8b86296a",
+          "reserve": 4096,
+          "first_visible_s": 0.20347712468355894,
+          "finish": "stop",
+          "wall_s": 0.735665874555707,
+          "done": true,
+          "prompt": 27936,
+          "output": 24,
+          "cached": 27900,
+          "prefill_s": 0.180218,
+          "decode_s": 0.531466,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "d27a0572b381f50a67a2708b20438663e17aa1c71f5d4318fce38fba54e7ccb2",
+          "reserve": 4096,
+          "first_visible_s": 0.26092049945145845,
+          "finish": "stop",
+          "wall_s": 0.5462537910789251,
+          "done": true,
+          "prompt": 27993,
+          "output": 13,
+          "cached": 27959,
+          "prefill_s": 0.23211,
+          "decode_s": 0.28463299999999997,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    },
+    {
+      "kind": "agent",
+      "style": "source",
+      "policy": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 57.30064675025642,
+          "finish": "tool_calls",
+          "wall_s": 57.30073287524283,
+          "done": true,
+          "prompt": 27703,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 56.667165999999995,
+          "decode_s": 0.614251,
+          "proposed": null,
+          "accepted": null,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "51341604dc6b4431748ac30b3d05328b7ff4e8a0f35d3376177a47b984bfbd27",
+          "reserve": 4096,
+          "first_visible_s": 0.19575579091906548,
+          "finish": "stop",
+          "wall_s": 0.5956219164654613,
+          "done": true,
+          "prompt": 27768,
+          "output": 21,
+          "cached": 27735,
+          "prefill_s": 0.18034299999999998,
+          "decode_s": 0.39943900000000004,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "06d132f9f294f81c6fbabff2af1238dbeb707281d6dd41d4b5f6761de61c9507",
+          "reserve": 4096,
+          "first_visible_s": 0.21873183362185955,
+          "finish": "stop",
+          "wall_s": 0.40291674993932247,
+          "done": true,
+          "prompt": 27822,
+          "output": 10,
+          "cached": 27788,
+          "prefill_s": 0.20333400000000001,
+          "decode_s": 0.183784,
+          "proposed": null,
+          "accepted": null,
+          "answer": "fdffaa4d888e"
+        }
+      ]
+    },
+    {
+      "kind": "agent",
+      "style": "contrast",
+      "policy": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 57.09994641691446,
+          "finish": "tool_calls",
+          "wall_s": 57.10004712454975,
+          "done": true,
+          "prompt": 27763,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 56.448800000000006,
+          "decode_s": 0.628197,
+          "proposed": null,
+          "accepted": null,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "c8675f02cba55b237f4bae997d1303e89ed6b4aecdb490f7a9b54bf6463e9efa",
+          "reserve": 4096,
+          "first_visible_s": 0.20636700000613928,
+          "finish": "stop",
+          "wall_s": 0.9030724596232176,
+          "done": true,
+          "prompt": 27828,
+          "output": 33,
+          "cached": 27795,
+          "prefill_s": 0.183218,
+          "decode_s": 0.69377,
+          "proposed": null,
+          "accepted": null,
+          "answer": "```json\n{\n  \"status\": \"passed\",\n  \"receipt\": \"fdffaa4d888e\"\n}\n```"
+        }
+      ],
+      "error": "Expecting value: line 1 column 1 (char 0)"
+    },
+    {
+      "kind": "agent",
+      "style": "first-character",
+      "policy": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 57.37536929175258,
+          "finish": "tool_calls",
+          "wall_s": 57.37546379119158,
+          "done": true,
+          "prompt": 27766,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 56.725286999999994,
+          "decode_s": 0.618925,
+          "proposed": null,
+          "accepted": null,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "4923bac2c120d760ea0bba23182d014944c049536f9a0c2c6fb3391c5ad44c0d",
+          "reserve": 4096,
+          "first_visible_s": 0.1960705416277051,
+          "finish": "stop",
+          "wall_s": 0.6945035420358181,
+          "done": true,
+          "prompt": 27831,
+          "output": 26,
+          "cached": 27798,
+          "prefill_s": 0.173285,
+          "decode_s": 0.497897,
+          "proposed": null,
+          "accepted": null,
+          "answer": "```json\n{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}\n```"
+        }
+      ],
+      "error": "Expecting value: line 1 column 1 (char 0)"
+    },
+    {
+      "kind": "agent",
+      "style": "example-edit",
+      "policy": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 57.01966904010624,
+          "finish": "tool_calls",
+          "wall_s": 57.01978091523051,
+          "done": true,
+          "prompt": 27766,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 56.317926,
+          "decode_s": 0.679581,
+          "proposed": null,
+          "accepted": null,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "c12c3cd8f133dec2484d813a4c65fd84dbf68a6eb59fd9cdd89b8dec9a706cf7",
+          "reserve": 4096,
+          "first_visible_s": 0.20519216638058424,
+          "finish": "stop",
+          "wall_s": 0.896874874830246,
+          "done": true,
+          "prompt": 27831,
+          "output": 33,
+          "cached": 27798,
+          "prefill_s": 0.182323,
+          "decode_s": 0.690901,
+          "proposed": null,
+          "accepted": null,
+          "answer": "```json\n{\n  \"status\": \"passed\",\n  \"receipt\": \"fdffaa4d888e\"\n}\n```"
+        }
+      ],
+      "error": "Expecting value: line 1 column 1 (char 0)"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "17eee178220543eaa0f78d0c8a72f90e",
+    "created": "2026-12-17T20:10:43+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "51f8aa500723f9847d78e51381cc263d8f8fb172a87d82a994ae9d3a0b2c892c",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 34359738368,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ2_XXS",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "3392485c9f514a90976fa0b3125ff161",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 2252,
+      "peak_bytes": 13268795392,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 25769803776,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 256,
+      "recirculation": false,
+      "compact_prefill": false,
+      "recurrent_checkpoints": 2,
+      "experimental_window": false,
+      "joined_tail": false,
+      "persistent_prefix": false,
+      "weights": "GGUF UD-IQ2_XXS",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 25769803776,
+    "accounted_bytes": 13282525184,
+    "peak_bytes": 13289553920,
+    "peak_resident_bytes": 13289553920,
+    "peak_footprint_bytes": 1355475672,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  }
+}

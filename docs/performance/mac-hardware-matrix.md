@@ -1,12 +1,12 @@
 # Qwen4-35B-A3B on Apple silicon
 
-**Source profiles · 16 December 2026.** The table describes one local Work conversation with an automatic engine limit. It applies to the source reader and worker identified in the [quality](experiments/mac-matrix-quality/review.json) and [tool](experiments/mac-matrix-tools/review.json) studies. EvonWork 0.6.0 includes the profile selector. The signed installer has its own [qualification](../../website/public/releases/v0.6.0.json).
+**Source profiles · 17 December 2026.** The table describes one local Work conversation with an automatic engine limit. The [quality](experiments/mac-matrix-quality/review.json) and [tool](experiments/mac-matrix-tools/review.json) studies reflect the earlier 16 December profiles. EvonWork 0.7.0 includes the profile selector and [use cases](../model-setup.md#pick-a-use-case). The signed installer has its own [qualification](../../website/public/releases/v0.7.0.json).
 
 ## Decide on this Mac
 
 1. Read the chip, architecture, OS, GPU core count and physical unified memory. A 16 GB machine has **16 GB total**, shared by CPU and GPU. A 12 GiB engine cap leaves 4 GiB for the OS and other apps. File size on SSD, mapped address space, active pages and engine accounting differ.
 2. Apply the operator's limit or 75% of physical RAM. Keep at least 4 GiB outside the engine. Use the lower of the engine and Metal ceilings to choose a profile. The GGUF worker has a single limit. Resolve a lower separate GPU cap in Settings before launching it. A low budget on a large Mac does not imply consent to lower precision.
-3. Prefer the highest eligible target precision in the table. On 16–24 GB start at IQ1_S. On 32–36 GB prefer IQ2_XXS when at least 24 GiB is budgeted and the sparse reader and Metal are present. IQ1_S is available for comparison. At 48 GB start with Q4 and 16,384 context. At 64 GB and 48 GiB budget extend to 32,768. At 96 GB and 72 GiB budget enable the matched draft and extend to 65,536. Larger capacities preserve the same context by default. They do not trigger more agents or a larger model without a request.
+3. Prefer the highest eligible target precision in the table. On 16–24 GB start at IQ1_S. On 32–36 GB prefer IQ2_XXS when at least 24 GiB is budgeted and the sparse reader and Metal are present. IQ1_S is available for comparison. At 48 GB start with Q4 and 16,384 context. At 64 GB and a 48 GiB budget enable the matched draft with 32,768 tokens. At 96 GB and a 72 GiB budget extend to 65,536. A lower Metal ceiling also limits eligibility. Larger capacities preserve the same context by default. They do not trigger more agents or a larger model without a request.
 4. Verify OS and installed readers before launch. Use the CPU IQ1_S path on a supported Mac without a GPU, including a headless guest. Never select an unsupported instruction from a chip name. If a 64 GB or larger Mac cannot use Q4 automatically, explain the missing resource and keep manual choices available. Check the reviewed budget, disk, pressure and file hashes before starting. Preserve manual settings and verify a streamed response and a tool round trip.
 5. A higher bit width does not guarantee better answers on one task. For short, accuracy-sensitive tool calls test target-only first. For long, ordered output compare draft on and off. A locally faster draft that breaks a tool argument or leaks a prefix across users fails qualification.
 
@@ -43,17 +43,17 @@ Limit means the configured engine ceiling. SSD means target and default draft we
 | [M1 Pro](https://support.apple.com/en-us/111902) | 16 | 12 | GGUF UD-IQ1_S | 19.81 | 16,384 | 7 | Metal + Splash PLE | Dot product |
 | [M1 Pro](https://support.apple.com/en-us/111902) | 32 | 24 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 7 | Metal + Splash PLE | Dot product |
 | [M1 Max](https://support.apple.com/en-us/111900) | 32 | 24 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 7 | Metal + Splash PLE | Dot product |
-| [M1 Max](https://support.apple.com/en-us/111900) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 7 | Metal | — |
-| [M1 Ultra](https://support.apple.com/en-us/111900) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 7 | Metal | — |
+| [M1 Max](https://support.apple.com/en-us/111900) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 7 | Metal + DFlash2 | — |
+| [M1 Ultra](https://support.apple.com/en-us/111900) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 7 | Metal + DFlash2 | — |
 | [M1 Ultra](https://support.apple.com/en-us/111900) | 128 | 96 | MLX Q4 | 30.68 | 65,536 | 7 | Metal + DFlash2 | — |
 | [M2](https://support.apple.com/en-us/111867) | 16 | 12 | GGUF UD-IQ1_S | 19.81 | 16,384 | 8 | Metal + Splash PLE | INT8 matrix |
 | [M2](https://support.apple.com/en-us/111867) | 24 | 18 | GGUF UD-IQ1_S | 19.81 | 16,384 | 8 | Metal + Splash PLE | INT8 matrix |
 | [M2 Pro](https://support.apple.com/en-us/111838) | 16 | 12 | GGUF UD-IQ1_S | 19.81 | 16,384 | 8 | Metal + Splash PLE | INT8 matrix |
 | [M2 Pro](https://support.apple.com/en-us/111838) | 32 | 24 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 8 | Metal + Splash PLE | INT8 matrix |
 | [M2 Max](https://support.apple.com/en-us/111838) | 32 | 24 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 8 | Metal + Splash PLE | INT8 matrix |
-| [M2 Max](https://support.apple.com/en-us/111838) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 8 | Metal | — |
+| [M2 Max](https://support.apple.com/en-us/111838) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 8 | Metal + DFlash2 | — |
 | [M2 Max](https://support.apple.com/en-us/111838) | 96 | 72 | MLX Q4 | 30.68 | 65,536 | 8 | Metal + DFlash2 | — |
-| [M2 Ultra](https://support.apple.com/en-us/111835) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 8 | Metal | — |
+| [M2 Ultra](https://support.apple.com/en-us/111835) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 8 | Metal + DFlash2 | — |
 | [M2 Ultra](https://support.apple.com/en-us/111835) | 128 | 96 | MLX Q4 | 30.68 | 65,536 | 8 | Metal + DFlash2 | — |
 | [M2 Ultra](https://support.apple.com/en-us/111835) | 192 | 144 | MLX Q4 | 30.68 | 65,536 | 8 | Metal + DFlash2 | — |
 | [M3](https://support.apple.com/en-us/117735) | 16 | 12 | GGUF UD-IQ1_S | 19.81 | 16,384 | 9 | Metal + Splash PLE | INT8 matrix |
@@ -62,7 +62,7 @@ Limit means the configured engine ceiling. SSD means target and default draft we
 | [M3 Pro](https://support.apple.com/en-us/117736) | 36 | 27 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 9 | Metal + Splash PLE | INT8 matrix |
 | [M3 Max](https://support.apple.com/en-us/117736) | 36 | 27 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 9 | Metal + Splash PLE | INT8 matrix |
 | [M3 Max](https://support.apple.com/en-us/117736) | 48 | 36 | MLX Q4 | 29.95 | 16,384 | 9 | Metal | — |
-| [M3 Max](https://support.apple.com/en-us/117736) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 9 | Metal | — |
+| [M3 Max](https://support.apple.com/en-us/117736) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 9 | Metal + DFlash2 | — |
 | [M3 Max](https://support.apple.com/en-us/117736) | 96 | 72 | MLX Q4 | 30.68 | 65,536 | 9 | Metal + DFlash2 | — |
 | [M3 Max](https://support.apple.com/en-us/117736) | 128 | 96 | MLX Q4 | 30.68 | 65,536 | 9 | Metal + DFlash2 | — |
 | [M3 Ultra](https://support.apple.com/en-us/122211) | 96 | 72 | MLX Q4 | 30.68 | 65,536 | 9 | Metal + DFlash2 | — |
@@ -73,20 +73,20 @@ Limit means the configured engine ceiling. SSD means target and default draft we
 | [M4](https://support.apple.com/en-us/121555) | 32 | 24 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 9 | Metal + Splash PLE | SME if available |
 | [M4 Pro](https://support.apple.com/en-us/121555) | 24 | 18 | GGUF UD-IQ1_S | 19.81 | 16,384 | 9 | Metal + Splash PLE | SME if available |
 | [M4 Pro](https://support.apple.com/en-us/121555) | 48 | 36 | MLX Q4 | 29.95 | 16,384 | 9 | Metal | — |
-| [M4 Pro](https://support.apple.com/en-us/121555) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 9 | Metal | — |
+| [M4 Pro](https://support.apple.com/en-us/121555) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 9 | Metal + DFlash2 | — |
 | [M4 Max](https://support.apple.com/en-us/122211) | 36 | 27 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 9 | Metal + Splash PLE | SME if available |
 | [M4 Max](https://support.apple.com/en-us/122211) | 48 | 36 | MLX Q4 | 29.95 | 16,384 | 9 | Metal | — |
-| [M4 Max](https://support.apple.com/en-us/122211) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 9 | Metal | — |
+| [M4 Max](https://support.apple.com/en-us/122211) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 9 | Metal + DFlash2 | — |
 | [M4 Max](https://support.apple.com/en-us/122211) | 128 | 96 | MLX Q4 | 30.68 | 65,536 | 9 | Metal + DFlash2 | — |
 | [M5](https://support.apple.com/en-us/125405) | 16 | 12 | GGUF UD-IQ1_S | 19.81 | 16,384 | 10 | Metal + Splash PLE | SME if available |
 | [M5](https://support.apple.com/en-us/125405) | 24 | 18 | GGUF UD-IQ1_S | 19.81 | 16,384 | 10 | Metal + Splash PLE | SME if available |
 | [M5](https://support.apple.com/en-us/125405) | 32 | 24 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 10 | Metal + Splash PLE | SME if available |
 | [M5 Pro](https://support.apple.com/en-us/126319) | 24 | 18 | GGUF UD-IQ1_S | 19.81 | 16,384 | 10 | Metal + Splash PLE | SME if available |
 | [M5 Pro](https://support.apple.com/en-us/126319) | 48 | 36 | MLX Q4 | 29.95 | 16,384 | 10 | Metal | — |
-| [M5 Pro](https://support.apple.com/en-us/126319) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 10 | Metal | — |
+| [M5 Pro](https://support.apple.com/en-us/126319) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 10 | Metal + DFlash2 | — |
 | [M5 Max](https://support.apple.com/en-us/126319) | 36 | 27 | GGUF UD-IQ2_XXS | 21.79 | 16,384 | 10 | Metal + Splash PLE | SME if available |
 | [M5 Max](https://support.apple.com/en-us/126319) | 48 | 36 | MLX Q4 | 29.95 | 16,384 | 10 | Metal | — |
-| [M5 Max](https://support.apple.com/en-us/126319) | 64 | 48 | MLX Q4 | 29.95 | 32,768 | 10 | Metal | — |
+| [M5 Max](https://support.apple.com/en-us/126319) | 64 | 48 | MLX Q4 | 30.68 | 32,768 | 10 | Metal + DFlash2 | — |
 | [M5 Max](https://support.apple.com/en-us/126319) | 128 | 96 | MLX Q4 | 30.68 | 65,536 | 10 | Metal + DFlash2 | — |
 | [M5 Ultra](https://support.apple.com/en-us/128107) | 96 | 72 | MLX Q4 | 30.68 | 65,536 | 10 | Metal + DFlash2 | — |
 | [M5 Ultra](https://support.apple.com/en-us/128107) | 256 | 192 | MLX Q4 | 30.68 | 65,536 | 10 | Metal + DFlash2 | — |
@@ -98,6 +98,8 @@ Limit means the configured engine ceiling. SSD means target and default draft we
 <!-- mac-matrix:end -->
 
 ## Performance and functional accuracy
+
+The 64 GB recommendation now includes DFlash2 with a 32,768-token window. The historical 48 GiB measurement below used target-only Q4. The draft measurement used 72 GiB and 65,536 tokens. Neither measures the new 64 GB default.
 
 All runs used one **38-core GPU M2 Max, 96 GiB physical memory, macOS 26.6.2**, one client, one conversation, greedy decoding and reasoning off. Each source profile was run once per study. The smaller numbers are software limits on that host. They cannot reproduce the bandwidth, SSD, swap pressure or GPU of a physical 16 GB Mac.
 

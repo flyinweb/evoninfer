@@ -1,0 +1,16 @@
+{
+  "decision": "iterate",
+  "observation": "Initial admission failed before the first worker because the study did not detect a usable Metal and Splash combination. A fresh check reported 38 GPU cores and the marker was present. The next attempt passed all eight edits, including exact hashes and 1479 reused tokens on each follow-up. Direct took 3.764 and 4.229 s versus 3.870 and 4.269 s. Both mapped arms observed 24960 routes. All 1632 sampled spans were resident. Worst charge 9.978 versus 9.974 GiB.",
+  "limits": "The 96 GiB M2 Max never needed a cold-page hint. A 12 GiB software guard cannot establish 16 GB behavior. The overlap counter describes the host decode interval, not an instrumented GPU event.",
+  "lesson": "Keep the default unchanged. The mapped policy eliminated the second weight bank but the warm workload did not show a speedup.",
+  "next": "Back off probing on fully resident pages and separately validate a cold file mapping.",
+  "attempts": {
+    "20261217T103321Z-e26bae16": "1da47b0b32f784a4a6e272a4821516a283b43814ec38f3bf62d9227f128d85d7",
+    "20261217T103347Z-88bdf6d2": "66bc41e1071b1a6ef519f3a6fb13e55768e4b2e4b3d04dc6eef5487a1264050b"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-mapped-code/attempts/20261217T103321Z-e26bae16/cases.json": "c91e03c612a4bee12128e178a6840a78d476da4816fdecc7035b4a8ff67577f0",
+    "docs/performance/experiments/qwen-mapped-code/attempts/20261217T103347Z-88bdf6d2/cases.json": "ed0fdb337c995a7e937fc3eb2c0027f5d5e335d0cbcead6bcf5158fa6ee4c603"
+  },
+  "claims": []
+}

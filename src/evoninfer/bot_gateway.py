@@ -350,7 +350,15 @@ def reply_budget(payload, maximum):
 class BotGateway:
     """Give the full upstream UI an isolated origin with one-time browser entry."""
 
-    def __init__(self, connection, model, maximum=4096, *, context=None):
+    def __init__(
+        self,
+        connection,
+        model,
+        maximum=4096,
+        *,
+        context=None,
+        prefix_workspace=None,
+    ):
         self.connection = connection
         self.endpoint, self.key = connection.credentials()
         self.model = model
@@ -359,6 +367,28 @@ class BotGateway:
         self.control = secrets.token_urlsafe(32)
         self.model_token = secrets.token_urlsafe(32)
         self.instance = secrets.token_hex(8)
+        # Rotate unless this local server explicitly advertises persistence.
+        self.prompt_cache_key = secrets.token_hex(16)
+        if (
+            prefix_workspace is not None
+            and model == "qwen4-35b-a3b"
+            and urlsplit(self.endpoint).hostname
+            in {"localhost", "127.0.0.1", "::1"}
+        ):
+            path = Path(prefix_workspace).resolve(strict=True)
+            info = path.stat()
+            namespace = json.dumps(
+                [
+                    "evon-work-prefix-v1",
+                    self.endpoint,
+                    str(path),
+                    info.st_dev,
+                    info.st_ino,
+                ]
+            )
+            self.prompt_cache_key = hmac.digest(
+                self.key.encode(), namespace.encode(), "sha256"
+            ).hex()
         self.parents = set()
         self.stop_requested = threading.Event()
         self.recording = True
@@ -585,6 +615,7 @@ class BotGateway:
                 else:
                     # A direct Chat or title request needs a visible answer.
                     payload.setdefault("reasoning_effort", "off")
+                payload.setdefault("prompt_cache_key", self.prompt_cache_key)
                 headers["X-EvonInfer-Fit-Output"] = "1"
                 body = json.dumps(payload, ensure_ascii=False).encode()
         started = time.monotonic()

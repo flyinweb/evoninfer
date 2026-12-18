@@ -33,7 +33,47 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-uplift-lint
+
+# Grade near-window use independently of daily release usability checks.
+.PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-32k-physical
+AGENT_32K_EVIDENCE ?= docs/performance/experiments/qwen-iq2-spacing-matrix/attempts/20261217T202230Z-572d3099/cases.json
+perf-32k-lint:
+	uv run --locked python scripts/check_agent_32k.py "$(AGENT_32K_EVIDENCE)"
+
+BRANCH_32K_ATTEMPT ?= docs/performance/experiments/qwen-32k-branch/attempts/20261217T154000Z-5b8e4054
+perf-32k-branch-lint:
+	uv run --locked python scripts/check_32k_branch.py "$(BRANCH_32K_ATTEMPT)"
+
+perf-32k-cold-lint:
+	uv run --locked python scripts/check_32k_cold.py
+
+perf-32k-restore-lint:
+	uv run --locked python scripts/check_32k_restore.py
+
+perf-32k-replay-lint:
+	uv run --locked python scripts/check_32k_replay.py
+
+# Grade the frozen Metal studies on any host without running inference.
+.PHONY: perf-thin-lint
+perf-thin-lint:
+	uv run --locked pytest -q tests/test_thin_metal.py
+
+.PHONY: perf-32k-physical-lint
+perf-32k-physical-lint:
+	@test -n "$(PHYSICAL_ATTEMPT)" || { echo "Provide PHYSICAL_ATTEMPT=path/to/reviewed/attempt"; exit 1; }
+	uv run --locked python scripts/measure_32k_physical.py --grade "$(PHYSICAL_ATTEMPT)"
+
+perf-32k-physical:
+	uv run --locked --extra inference python scripts/measure_32k_physical.py --check-host
+	uv run --locked --extra inference python scripts/perf_journal.py run qwen-32k-physical
+
+perf-32k-local:
+	@mkdir -p .build/performance
+	@ledger=".build/performance/agent-32k-$$(date -u +%Y%m%dT%H%M%SZ).json"; \
+	echo "Recording $$ledger"; \
+	uv run --locked --extra inference python scripts/measure_agent_32k.py --this-mac "$$ledger" && \
+	uv run --locked --extra inference python scripts/check_agent_32k.py --local "$$ledger"
 
 # The additional 40 percent target uses EvonInfer as both the incumbent and challenger.
 UPLIFT_EVIDENCE ?= docs/performance/experiments/m2max-verified-argument-block/attempts/20261210T194555Z-fa8f00e9/cases.json
@@ -49,6 +89,10 @@ TOOL_STATE_EVIDENCE ?= docs/performance/experiments/m2max-bounded-tool-readback/
 perf-short-state-lint:
 	uv run --locked python scripts/check_m2_short_state.py "$(SHORT_STATE_EVIDENCE)" $(if $(SHORT_STATE_WORKER),--worker "$(SHORT_STATE_WORKER)") $(if $(SHORT_STATE_BUNDLE),--bundle "$(SHORT_STATE_BUNDLE)")
 	uv run --locked python scripts/check_m2_tool_trajectory.py "$(TOOL_STATE_EVIDENCE)" --state "$(SHORT_STATE_EVIDENCE)"
+
+.PHONY: perf-prefill-16
+perf-prefill-16:
+	uv run --locked python scripts/check_paged_prefill.py --measure-physical-16
 
 perf-journal-lint:
 	$(PYTHON) scripts/perf_journal.py check

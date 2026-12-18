@@ -16631,7 +16631,22 @@ test "compact GDN conv ring, QSA idx_raw_k/idx_blk_k cap_div, growable sequence 
     }
     try testing.expectEqual(@as(u32, 4096), eng.seq_cap);
 
+    // A long prefix can grow past reset capacity between two deltas. The
+    // draft has no attention layers in this target-state regression.
+    const draft_api = @import("dflash2.zig");
+    var prefix: @import("prompt_prefix.zig").Cache = .{};
+    defer prefix.deinit();
+    var no_layers: draft_api.Draft = undefined;
+    no_layers.k_rings = &.{};
+    no_layers.v_rings = &.{};
+    no_layers.history = try draft_api.HistoryMatcher.init(gpa);
+    defer no_layers.history.deinit(gpa);
+    no_layers.ctx_pos = eng.position;
+    const root_page = (try prefix.insert(gpa, &eng, &no_layers, all_toks[0..4096], "test", null)) orelse return error.NoRootPage;
+
     try eng.forward(all_toks[4096..4128], 31);
+    no_layers.ctx_pos = eng.position;
+    _ = (try prefix.insert(gpa, &eng, &no_layers, all_toks[4096..], "test", root_page)) orelse return error.NoTailPage;
     try ref.forward(all_toks[4096..4128], 31);
     try testing.expectEqual(@as(u32, 4224), eng.seq_cap);
     try testing.expectEqual(@as(u32, 4224), eng.stateCapacity(k_id.?));
@@ -16656,6 +16671,17 @@ test "compact GDN conv ring, QSA idx_raw_k/idx_blk_k cap_div, growable sequence 
 
     const extra_tok = [_]u32{ 21, 9, 44, 3 };
     try eng.forward(extra_tok[0..1], 0);
+    try eng2.forward(extra_tok[0..1], 0);
+    try testing.expectEqualSlices(f32, try eng.logits(0), try eng2.logits(0));
+
+    // Compare the restored state to an uninterrupted forward. Growing
+    // midway through unpacking used to lose the entire first page.
+    eng2.reset();
+    no_layers.reset();
+    try testing.expectEqual(@as(u32, 4096), eng2.seq_cap);
+    const restored = try prefix.restore(&eng2, &no_layers, all_toks, "test", 4096, 0);
+    try testing.expectEqual(total_toks, restored.count);
+    try testing.expectEqual(@as(u32, 4128), eng2.position);
     try eng2.forward(extra_tok[0..1], 0);
     try testing.expectEqualSlices(f32, try eng.logits(0), try eng2.logits(0));
 

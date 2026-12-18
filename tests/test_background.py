@@ -103,3 +103,20 @@ def test_menu_uses_a_scoped_credential_and_excludes_its_own_requests(system):
         )
         assert {"name": "Studio desk", "requests": 1} in after["keys"]
         assert key["key"] not in json.dumps(after)
+
+
+def test_unverified_background_selection_preserves_last_good_launch(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("EVONINFER_HOME", str(tmp_path))
+    service = BackgroundService(Store())
+    service.plist = tmp_path / "job.plist"
+    previous = {"args": ["--gguf-prefill", "standard"]}
+    candidate = {"args": ["--gguf-recirculation"]}
+    service.remember(candidate)
+    service.restore_unverified(candidate, previous)
+    assert json.loads(service.config.read_bytes()) == previous
+    service.restore_unverified(candidate, None)
+    assert service.config.is_file()
+    service.restore_unverified(previous, None)
+    assert not service.config.exists()

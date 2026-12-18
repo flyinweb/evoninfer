@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "All 48 tickets passed with exact paired signatures and zero cross-key hits. The control took 59.66429 s for 1502 tokens (25.17 tok/s). Joined tail plus persistence took 52.08254 s (28.84 tok/s) with 17.01601 s native prompt time versus 24.57346 s. First lookups were 6.98 and 7.10 s and restored lookups were 1.63 and 1.52 s. Both starts restored 2213 tokens on the second worker. Maximum candidate charge was 9.98 GiB.",
+  "limits": "A 12 GiB guard on the 96 GiB M2 Max cannot simulate 16 GB RAM. Private model maps started at zero residency. Controller cache was uncontrolled. The independent measurement excludes in-loop diagnostic scans but includes both launches and teardown.",
+  "lesson": "The optimized path improves throughput by 14.56 percent over the matched control but misses the 30 tok/s threshold under cold model admission.",
+  "next": "Overlap bounded Darwin read hints for the transformer shard with worker startup. Require pressure checks, no sparse table prefetch and lower first lookup and wall time in both orders.",
+  "attempts": {
+    "20261217T115900Z-db17f159": "1ec911cd3f9bafb352106c9f17bc69fa7117241422bf38a2a557c215f0b4ce3f"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-prefill-boundary/attempts/20261217T115900Z-db17f159/cases.json": "6dbdf6a5dd8a8a1ab3ce4c234d46b967732970a89d18e5cd97cc45c06ebd1db1"
+  },
+  "claims": []
+}

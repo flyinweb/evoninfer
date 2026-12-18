@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "The original Agent task passed, and original Code included leading spaces. Six annotated requests were rejected with HTTP 400 on the first turn. The external validator requires the last message to be a user or tool observation.",
+  "limits": "This diagnostic placed its static note before API validation. No annotated result can be attributed to the model. No latency comparison is meaningful.",
+  "lesson": "Do not pass an internal system note as a final public message. Keep the external schema and apply rendering after validation.",
+  "next": "Rerun the same fixed styles inside the IQ2 reader, with the public input unchanged.",
+  "attempts": {
+    "20261217T164807Z-202eab68": "84ac764f3bf787a78fd535703ee6436a14291946cef647e8dbd41b6c8b4ad875"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-format/attempts/20261217T164807Z-202eab68/cases.json": "dd120021f1858ab62da5dcbe3ba4e3c487b0573f944a056f0fc975710a6e7839"
+  },
+  "claims": []
+}

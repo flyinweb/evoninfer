@@ -281,7 +281,10 @@ def native_turn(agent, home, harness, prompt, method, *, preset, timeout_s=150):
     editor.press("Enter")
     finished = agent.locator('[data-turn-tail="1"][data-actions-reveal]')
     if method == "getApp":
-        deny = agent.get_by_text("Deny", exact=True).last
+        # The approval card can label the native Deny decision as Reject.
+        deny = agent.get_by_role(
+            "button", name=re.compile(r"^(Deny|Reject)$")
+        ).last
         # A locked Mac refuses getApp before it can show an application prompt.
         finished.or_(deny).first.wait_for(timeout=timeout_s * 1000)
         if deny.is_visible():

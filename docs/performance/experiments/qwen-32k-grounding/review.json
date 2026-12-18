@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Original cold Agent passed on the 96 GiB M2 Max. All six subsequent requests with the same first input hash reused 26624 tokens and returned text instead of a tool call. The candidate styles could not have influenced this first turn because they only render after the tool result.",
+  "limits": "One native Q4 worker, one owner and one repeated task. Only the first job reached the result renderer. No ranking of reminders or timing conclusion is valid.",
+  "lesson": "Check growth during native restore. Sequence buffers grow while engine.position is still zero. Growing after writing earlier deltas can discard them.",
+  "next": "Reserve the entire match once and repeat this diagnostic on a rebuilt worker. Require every action on the repeated prompt to be correct, and grade result and recall separately.",
+  "attempts": {
+    "20261217T162928Z-c92f9283": "2341f4469d27a45e13fc2419d6653592a33c0b8908caff13c52bf44439f6e41d"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-grounding/attempts/20261217T162928Z-c92f9283/cases.json": "b81f317b571e4ee0804c542157d7cb4e33f1b54e174660aa8a557b2e885cd1fc"
+  },
+  "claims": []
+}

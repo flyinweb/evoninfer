@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All twelve three-turn tasks passed, including every literal edit, tool receipt and recall. 16 GiB profile at 512: combined cold prefill reduction 2.68%, wall reduction 3.12%, screen fail. 32 GiB profile at 256: combined cold prefill reduction 0.89%, wall reduction 0.86%, screen fail. 16 GiB profile at 2048: combined cold prefill reduction 1.46%, wall reduction 1.60%, screen fail.",
+  "limits": "One control-first order on a 96 GiB M2 Max with simulated profile selection, real engine guards and an uncontrolled OS file cache. A separate correctness build of the next module ran around the IQ2 transition. No physical low-memory qualification or signed installer comparison.",
+  "lesson": "The scatter saves comparisons but adds atomic contention and changes the order of gathering rows. The 512 IQ1 and 256 IQ2 screens miss the threshold. Keep the original mapper in the default reader.",
+  "next": "Independently test static K, one-fragment lookahead and finer tail products with original routing. Compare a larger IQ2 batch separately.",
+  "attempts": {
+    "20261218T060648Z-97f86469": "7bb8d3601b46f9e925988840b4c16dd0e20e15c806c76b509f701a5dfa4f8bb8"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-thin-scatter-ab/attempts/20261218T060648Z-97f86469/cases.json": "b4431878e999b8aae6662020011e44b1c685c56859d8a430b250e8f510ad5223"
+  },
+  "claims": []
+}

@@ -7,6 +7,7 @@ import os
 import plistlib
 import re
 import secrets
+import socket
 import struct
 import subprocess
 import tempfile
@@ -111,8 +112,14 @@ def open_workspace(page, ticket, folder):
 def check_selfcheck_export(page, home, store, connection):
     """Exercise the installed report view, then compare its export to local history."""
     activate(page.locator('#sidebar [data-page="reports"]'))
+    previous = {row["id"] for row in store.setting("setup_selfchecks", [])}
     activate(page.get_by_role("button", name="Run live check"))
     panel = page.locator(".report-main")
+    # Startup can already say "Live tests passed" on this engine. Wait for
+    # the manual report before comparing its export with the newest receipt.
+    expect(panel.locator(".report-label")).to_contain_text(
+        "Live check ·", timeout=120_000
+    )
     expect(panel).to_contain_text("Live tests passed", timeout=120_000)
     expect(panel).to_contain_text(
         "Verified on the current engine instance", timeout=15_000
@@ -123,6 +130,10 @@ def check_selfcheck_export(page, home, store, connection):
     pending.value.save_as(path)
     raw = path.read_text()
     report = json.loads(raw)
+    if report["mode"] != "verify" or report["id"] in previous:
+        raise ValueError(
+            "Expected a new manual live check after engine startup"
+        )
     if report != store.setting("setup_selfchecks")[0] or any(
         value in raw
         for value in (
@@ -310,6 +321,67 @@ def check_small_window(
             "verified_workspace_file": True,
             "calls": calls,
         }
+
+
+def capture_first_setup(engine, home, output):
+    """Capture signed first-run recommendations before a server owns the port."""
+    home.mkdir()
+    port = 18767
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", port))
+    conn = Connection(f"http://127.0.0.1:{port}/v1", secrets.token_urlsafe(32))
+    with console(engine, home, conn) as ticket, sync_playwright() as pw:
+        browser = pw.webkit.launch()
+        page = browser.new_page(
+            viewport={"width": 1280, "height": 850},
+            locale="en-US",
+            color_scheme="dark",
+            reduced_motion="reduce",
+        )
+        page.goto(ticket)
+        page.get_by_role("button", name="Server", exact=True).first.click()
+        page.locator('#sidebar [data-page="setup"]').click()
+        page.get_by_label("Setup action").select_option("serve")
+        page.get_by_label("Weight package").select_option("MLX Q4")
+        scenes = page.locator(".setup-scenes")
+        repo = scenes.get_by_role("button", name="Read a codebase")
+        repo.click()
+        expect(repo).to_have_attribute("aria-pressed", "true")
+        expect(scenes).to_contain_text("32,768 tokens")
+        expect(scenes.locator(".scene-result")).to_be_visible(timeout=15_000)
+        expect(page.locator(".setup-readiness")).to_contain_text(
+            "Ready to prepare and test on this Mac"
+        )
+        draft = page.get_by_role(
+            "checkbox", name="Include DFlash2 draft weights"
+        )
+        expect(draft).to_be_enabled()
+        expect(draft).not_to_be_checked()
+        expect(
+            page.get_by_role("button", name="Review configuration")
+        ).to_be_enabled()
+        page.mouse.move(0, 0)
+        page.evaluate("document.fonts.ready")
+        setup = setup_geometry(page)
+        check_setup(setup)
+        page.screenshot(path=output / "setup.png", animations="disabled")
+        page.set_viewport_size({"width": REPORTED_SETUP_WIDTH, "height": 850})
+        draft.scroll_into_view_if_needed()
+        unchecked = setup_geometry(page)
+        check_unchecked_setup(unchecked)
+        browser.close()
+    return dict(
+        setup=setup,
+        setup_unchecked=unchecked,
+        first_run=dict(
+            captured_at=utc(),
+            scenario="Read a codebase",
+            context=32768,
+            reference_visible=True,
+            ready=True,
+            server_started=False,
+        ),
+    )
 
 
 def capture(image, tag, target, draft, dest, *, paged_library=None):
@@ -573,6 +645,10 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                     folder,
                     receipt,
                     paged_library=paged_library,
+                )
+            if version(tag) >= version("v0.7.0"):
+                layout.update(
+                    capture_first_setup(engine, home / "first-run", output)
                 )
         dest.mkdir(exist_ok=True, parents=True)
         images = {}

@@ -94,6 +94,7 @@ def server_snapshot(store, backend, runtime_id=None):
         else None,
         worker_pid=process.pid if live else None,
         engine_profile=getattr(backend, "profile", {}),
+        startup=getattr(backend, "startup", None),
         memory_guard=backend.guard.snapshot()
         if hasattr(backend, "guard")
         else {},
@@ -101,6 +102,14 @@ def server_snapshot(store, backend, runtime_id=None):
         tracing=store.setting("tracing"),
         model="qwen4-35b-a3b",
         context=backend.context,
+        agent_prefix=dict(
+            getattr(backend, "prefix_stats", {}),
+            enabled=getattr(backend, "store", None) is not None
+            and hasattr(backend, "prefix_stats"),
+            compact=getattr(backend, "compact", False),
+            joined_tail=getattr(backend, "join_tail", False),
+            fused_gate=getattr(backend, "fused", False),
+        ),
         worker_starts=backend.worker_starts,
         failures=backend.failures,
     )

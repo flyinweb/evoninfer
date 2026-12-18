@@ -1,0 +1,53 @@
+{
+  "origin": "prospective",
+  "workload": "qwen-recirculation-tools-v1",
+  "baseline": "Single-token Qwen4 IQ1_S Metal, one slot, Splash 64 MiB, no draft. Single pass and zero-alpha replay are distinct controls.",
+  "change": "Serial one-step Recirculation on prompt and generation. Match the norm of the flattened layer 22 residual to layer 12, add 0.07 of it to layer 12 on the replay, keep first-pass logits. Restore hybrid sequence state before replay.",
+  "hypothesis": "Serial feedback should preserve a valid tool selection, receipt and later recall through prefix reuse. Fail closed if the second graph does not bind the correction.",
+  "metric": "Greedy function and exact ticket, graded status and receipt, later recall, cached tokens, first-pass and replay differences, guard peak and streamed answer fingerprints.",
+  "controls": "M2 Max 96 GiB with 12 GiB guard, one slot, 16384 context, no draft. Greeting then compact CI lookup, tool response and follow-up on Q-104 and Q-209. Fresh readers and reversed second order. No concurrent models. No archived notes.",
+  "decision_rule": "Require all tool and answer grades, exact streams, zero replay changes for sham and all readouts changed on serial replay, exactly one replay per consumed position and sampled memory within budget. Compare sham hashes to single-pass control. Retain as research only regardless of outcome.",
+  "inputs": {
+    "driver": "scripts/measure_paged_agent.py",
+    "backend": "src/evoninfer/engine/gguf.py",
+    "reader": ".build/iq1-lab/llama-build/bin/llama-server",
+    "server": ".build/iq1-lab/llama-build/bin/libllama-server-impl.dylib",
+    "runtime": ".build/iq1-lab/llama-build/bin/libllama.1.1.1.dylib",
+    "cpu": ".build/iq1-lab/llama-build/bin/libggml-cpu.1.2.0.dylib",
+    "metal": ".build/iq1-lab/llama-build/bin/libggml-metal.1.2.0.dylib",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "mac": "src/evoninfer/memory.py",
+    "slots": "src/evoninfer/engine/sessions.py",
+    "overlay": "native/evon-ple/llama-b13104.patch",
+    "bridge": "native/evon-ple/evon_ple.cpp",
+    "store": "native/evon-ple/splash/model/SparseRowStore.cpp",
+    "ssd": "native/evon-ple/splash/model/SsdReaders.cpp",
+    "source": "native/evon-ple/splash/model/WeightSource.cpp",
+    "selector": "src/evoninfer/paged_model.py",
+    "anchor": "native/evon-ple/agent-anchor.patch",
+    "lookahead": "native/evon-ple/prompt-lookahead.patch",
+    "header": "native/evon-ple/evon_ple.h",
+    "replay": ".build/iq1-lab/llama-b13104/scripts/moe-cache-tune.py",
+    "feedback": "native/evon-ple/recirculation.h",
+    "math": "native/evon-ple/feedback_math.h",
+    "graph": "native/evon-ple/recirculation.patch"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_paged_agent.py",
+    "{output}",
+    "--reader",
+    ".build/iq1-lab/llama-build/bin/llama-server",
+    "--arms",
+    "single,sham,serial",
+    "--extended"
+  ],
+  "retain_inputs": [
+    "reader",
+    "server",
+    "cpu",
+    "metal",
+    "runtime"
+  ]
+}

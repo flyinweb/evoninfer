@@ -23,7 +23,8 @@ def close_backend(backend):
 class EngineHost:
     """Keep requests on one model owner while replacing the serving backend."""
 
-    def __init__(self, profile, key, store, build):
+    def __init__(self, profile, key, store, build, *, qualify=None):
+        self.qualify = qualify
         self.store, self.build = store, build
         self.lock = threading.Lock()
         self.pending = None
@@ -34,6 +35,8 @@ class EngineHost:
         self.server = None
         try:
             self.server = create_server(profile["port"], backend, key, store)
+            if qualify:
+                qualify(store, backend, self.server.runtime_id)
             self.attach(self.server, profile)
         except BaseException:
             if self.server is not None:
@@ -158,6 +161,15 @@ class EngineHost:
         try:
             preferences.apply_environment(profile)
             backend = self.build(profile)
+            generation = uuid.uuid4().hex
+            if self.qualify:
+                # Keep the previous configuration recoverable without loading
+                # two copies of the model into unified memory during the check.
+                if not old.backend.unload_if_idle():
+                    raise ValueError(
+                        "The previous worker could not release the model."
+                    )
+                self.qualify(self.store, backend, generation)
             self.attach(listener, profile)
         except BaseException:
             if backend is not None:
@@ -174,7 +186,7 @@ class EngineHost:
         if listener is not old:
             old.server_close()
         listener.backend = backend
-        listener.runtime_id = uuid.uuid4().hex
+        listener.runtime_id = generation
         self.server = listener
         return dict(
             runtime_id=listener.runtime_id,

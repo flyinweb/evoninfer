@@ -124,7 +124,7 @@ def _build_backend(args, profile):
             )
         variant = getattr(args, "gguf_variant", None) or paged_model.VARIANT
         model, _ = paged_model.files(args.gguf, variant)
-        binary = config.build_dir() / "llama/llama-server"
+        binary = config.paged_dir(config.build_dir()) / "llama-server"
         draft = None
         if getattr(args, "gguf_draft", None):
             if args.no_draft:
@@ -137,6 +137,8 @@ def _build_backend(args, profile):
             sparse=binary.with_name("evon-ple-v1").is_file(),
             cpu=getattr(args, "gguf_cpu", False),
             prompt_batch=getattr(args, "gguf_prompt_batch", None),
+            recirculation=getattr(args, "gguf_recirculation", False),
+            prefill=getattr(args, "gguf_prefill", None) or "auto",
             draft=draft,
         )
         limit = profile["metal_limit_mib"] * (1 << 20)
@@ -154,11 +156,20 @@ def _build_backend(args, profile):
             profile,
             dflash=bool(draft),
             agent_profile="default",
+            verified_snapshots=getattr(args, "verified_snapshots", []),
             kernel=reader.kernel,
             disk_backed=True,
+            engine_limit_bytes=total,
+            prefix_requested=backend.prefix_requested,
             gguf_variant=variant,
             ple_cache_mib=reader.row_mib,
             prompt_microbatch=reader.microbatch,
+            recirculation=bool(reader.feedback),
+            compact_prefill=backend.compact,
+            recurrent_checkpoints=reader.checkpoints,
+            experimental_window=reader.prefill in paged_model.LONG_BATCHES,
+            joined_tail=backend.join_tail,
+            persistent_prefix=backend.store is not None,
         )
         return backend
     backend = create(
@@ -180,10 +191,20 @@ def _build_backend(args, profile):
     guard = MemoryGuard(backend, total, profile["idle_seconds"])
     guard.weight_bytes = weight_bytes
     backend.guard = guard
+    backend.adaptive_draft = (
+        not args.no_draft
+        and args.agent_profile == "default"
+        and not args.qwen4_m2max_bundle
+        and getattr(args, "automatic_draft_policy", False)
+    )
     backend.profile = dict(
         profile,
+        adaptive_draft=backend.adaptive_draft,
+        draft_missing=getattr(args, "draft_missing", False),
+        engine_limit_bytes=total,
         dflash=not args.no_draft,
         agent_profile=args.agent_profile,
+        verified_snapshots=getattr(args, "verified_snapshots", []),
         kernel="Qwen4 M2 Max Metal archive"
         if args.qwen4_m2max_bundle
         else "NanoAttention Metal · affine Q4",
@@ -191,20 +212,137 @@ def _build_backend(args, profile):
     return backend
 
 
+def _select_local_profile(args, store):
+    """Resolve bare serve and login-service launches without downloading files."""
+    from evoninfer import hardware, model_files, setup_plan
+
+    if args.gguf_prefill in paged_model.LONG_BATCHES:
+        target_variant, minimum, reserve = paged_model.long_profile(
+            args.gguf_prefill
+        )
+        if (
+            args.context not in (None, paged_model.LONG_CONTEXT)
+            or args.slots not in (None, 1)
+            or args.gguf_variant not in (None, target_variant)
+            or args.gguf_cpu
+            or args.gguf_draft
+            or args.gguf_prompt_batch
+        ):
+            raise ValueError(
+                f"{args.gguf_prefill} needs one {target_variant} Metal slot, a 32,768-token window, "
+                "automatic batching and no draft."
+            )
+        args.context = paged_model.LONG_CONTEXT
+        args.slots = 1
+        args.gguf_variant = target_variant
+
+    if (
+        args.gguf
+        or args.qwen4_m2max_bundle
+        or args.agent_profile != "default"
+        or os.environ.get("NANO_TARGET_DIR")
+        or os.environ.get("NANO_DRAFT_DIR")
+    ):
+        return
+    host = hardware.identity()
+    if host.get("arch") != "arm64" or not host.get("os", "").startswith(
+        "macOS "
+    ):
+        return
+    overrides = {
+        k: getattr(args, k)
+        for k in ("total_mib", "metal_limit_mib")
+        if getattr(args, k, None) is not None
+    }
+    facts = setup_plan.overview(store, overrides=overrides)
+    match = facts["hardware_profile"]
+    if args.gguf_prefill in paged_model.LONG_BATCHES:
+        # Automatic selection preserves Q4 on larger Macs. An explicit pilot
+        # uses its pinned reader and must leave enough memory for macOS.
+        budget = facts["budget_bytes"]
+        if (
+            not facts["paged_metal"]
+            or not facts["sparse_rows"]
+            or budget < minimum
+            or host["ram_bytes"] - budget < reserve
+        ):
+            raise ValueError(
+                f"{args.gguf_prefill} needs Metal with Splash PLE, at least "
+                f"{minimum // paged_model.GIB} GiB for the engine and "
+                f"{reserve // paged_model.GIB} GiB outside it."
+            )
+    elif not match:
+        raise ValueError(
+            "No safe local profile fits this Mac. Open Server > Model setup to review the runtime and memory limits."
+        )
+    saved = store.setting("engine_preferences", {}).get("profile", {})
+    if args.slots is None:
+        args.slots = saved.get("slots", 1)
+    variant = args.gguf_variant or match["variant"]
+    if (
+        args.gguf_recirculation
+        or args.gguf_cpu
+        or args.gguf_prefill == "compact"
+    ):
+        variant = args.gguf_variant or paged_model.VARIANT
+    if args.context is None and "context" not in saved:
+        args.context = (
+            min(match["context"], paged_model.MAX_CONTEXT)
+            if variant in paged_model.MINIMUM
+            else match["context"]
+        )
+    previous = (store.setting("setup_last_ready", {}) or {}).get("choice", {})
+    library = (
+        model_files.directory(previous.get("library", ""))
+        if previous.get("variant") == variant
+        else None
+    )
+    if variant in paged_model.MINIMUM:
+        if variant not in facts["paged_variants"]:
+            raise ValueError(
+                "Install a compatible disk-backed reader in Server > Model setup."
+            )
+        args.gguf = model_files.verified_local_snapshot(store, variant, library)
+        args.gguf_variant = variant
+        args.verified_snapshots = [variant]
+        return
+    args.no_draft = args.no_draft or not match["draft"]
+    target = model_files.verified_local_snapshot(store, variant, library)
+    if not args.no_draft:
+        try:
+            draft = model_files.verified_local_snapshot(
+                store, "DFlash2", library
+            )
+        except model_files.MissingSnapshot:
+            # Upgrading an offline target-only install must not require a transfer.
+            args.no_draft = True
+            args.draft_missing = True
+        else:
+            os.environ["NANO_DRAFT_DIR"] = str(draft)
+    os.environ["NANO_TARGET_DIR"] = str(target)
+    args.verified_snapshots = (
+        [variant] if args.no_draft else [variant, "DFlash2"]
+    )
+
+
 def _inference(args):
     from functools import partial
 
-    from evoninfer import preferences
+    from evoninfer import preferences, selfcheck
     from evoninfer.engine.host import EngineHost
     from evoninfer.instance import model_lease
 
     _watch_owner("EVONINFER_SETUP_LIFELINE_FD")
     store = Store()
+    _select_local_profile(args, store)
+    args.automatic_draft_policy = True
     if not args.gguf and (
         args.gguf_variant
         or args.gguf_cpu
         or args.gguf_draft
         or args.gguf_prompt_batch
+        or args.gguf_recirculation
+        or args.gguf_prefill
     ):
         raise ValueError("GGUF reader options require --gguf MODEL_DIRECTORY.")
     if getattr(args, "gguf", None):
@@ -235,13 +373,18 @@ def _inference(args):
             os.environ["EVONINFER_QWEN4_M2MAX_BUNDLE"] = str(bundle)
         os.environ["EVONINFER_ENGINE_OWNER_PID"] = str(os.getpid())
         host = EngineHost(
-            profile, config.api_key(), store, partial(_build_backend, args)
+            profile,
+            config.api_key(),
+            store,
+            partial(_build_backend, args),
+            qualify=selfcheck.qualify,
         )
         print(
             json.dumps(
                 {
                     "state": "ready",
                     "base_url": host.url(host.server),
+                    "report_id": host.server.backend.startup["report_id"],
                     "model": config.MODEL,
                 }
             ),
@@ -386,7 +529,7 @@ def main(argv=None):
         prog="evoninfer",
         description="Local agent inference and evaluation studio",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.6.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.7.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
@@ -428,6 +571,18 @@ def main(argv=None):
         type=Path,
         metavar="MODEL_DIRECTORY",
         help="Load a verified disk-backed Qwen4 snapshot with one resident conversation.",
+    )
+    strategy = p.add_mutually_exclusive_group()
+    strategy.add_argument(
+        "--gguf-prefill",
+        choices=("auto", "compact", "standard", *paged_model.LONG_BATCHES),
+        help="Override GGUF prompt processing. Experimental 32K modes use one Metal slot. "
+        "Choose branch-32k or cold-32k for IQ1_S, or iq2-32k (256) or iq2-cold-32k (2048) for IQ2_XXS.",
+    )
+    strategy.add_argument(
+        "--gguf-recirculation",
+        action="store_true",
+        help="Experimental IQ1_S Metal feedback. Replays each token, slows prefill and disables disk prefix reuse.",
     )
     p.add_argument(
         "--gguf-prompt-batch",
@@ -575,7 +730,7 @@ def main(argv=None):
 
                 store = Store()
                 info = setup_runtime.installation()
-                if not info["available"]:
+                if not (info["available"] or info.get("gguf_available")):
                     raise ValueError(
                         "Install the local engine before enabling a background service."
                     )
@@ -583,9 +738,9 @@ def main(argv=None):
                 flags = [x for x in argv[1:] if x != "--background"]
                 env = dict(os.environ, **info["env"])
                 for role in ("target", "draft"):
-                    env["NANO_" + role.upper() + "_DIR"] = str(
-                        config.model_path(role)
-                    )
+                    name = "NANO_" + role.upper() + "_DIR"
+                    if name in os.environ:
+                        env[name] = str(config.model_path(role))
                 if args.qwen4_m2max_bundle:
                     for i, flag in enumerate(flags):
                         if flag == "--qwen4-m2max-bundle":

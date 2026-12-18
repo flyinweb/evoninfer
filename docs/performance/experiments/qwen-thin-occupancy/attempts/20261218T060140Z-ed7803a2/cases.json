@@ -1,0 +1,85 @@
+{
+  "schema": "evoninfer.thin.v1",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "arms": [
+    {
+      "tier": 16,
+      "control": false,
+      "width": 512,
+      "variant": "trace",
+      "simulated_ram": true,
+      "experimental_window": true,
+      "cases": [],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "cca29e0e3b664ef3b1a2ac4617e9d584",
+        "created": "2026-12-18T06:02:06+00:00",
+        "mode": "startup",
+        "status": "fail",
+        "model": "qwen4-35b-a3b",
+        "client_build": "bdc30d6c81a27ca0ba727479e00cd015e5b8fad93e2571f13915c828e93e29b4",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 17179869184,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "skipped",
+            "message": "No active memory limit was reported."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "fail",
+            "message": "Check tool support, context and engine stability. Retry the full check."
+          },
+          {
+            "name": "Setup",
+            "status": "fail",
+            "message": "Inspect setup progress on this Mac, correct the failure and retry."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "GGUF UD-IQ1_S",
+            "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+          }
+        ],
+        "runtime_id": "61bcaeb94f964a65b433bf11560119c8",
+        "decision": "Startup blocked. Review the failed check before retrying."
+      },
+      "error": "worker startup failed"
+    }
+  ]
+}

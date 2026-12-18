@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Seven of ten tasks passed. All three Q4 arms processed 27703 and 27761 input tokens on their first calls. Both adaptive DFlash2 arms passed both tasks. Target-only Q4 at a 48 GiB guard returned correct JSON then refused the recall. IQ2_XXS added a Markdown fence to the JSON and kept leading spaces in the edit arguments. IQ1_S passed both. All guards remained clear.",
+  "limits": "One observation per profile on one 96 GiB M2 Max with simulated lower capacities. Prior Q4 runs changed answers at temperature zero. Passing one trial is insufficient to establish reliability. The older baseline did not use these renderer changes.",
+  "lesson": "The system boundary merits a separate diagnostic. Reject the IQ2 prefix reminder as tested. It lost the Agent case and did not address the edit failure.",
+  "next": "Compare render-only data cues with exactly the same action and grader. Check literal whitespace and machine-readable answers on the IQ2 path. Require a fresh five-arm sweep.",
+  "attempts": {
+    "20261217T161832Z-a560ef2e": "9659cefe3bc02c89d25ff0e2defa21f9a9ccadddc27e4ce7224295f7624ea6f0"
+  },
+  "evidence": {
+    "docs/performance/experiments/qwen-32k-tool-context/attempts/20261217T161832Z-a560ef2e/cases.json": "6afe79664c4bfea793cb15685bb42cb179f1d03351161ee21dba7aa153281252"
+  },
+  "claims": []
+}

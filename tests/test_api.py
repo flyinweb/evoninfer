@@ -405,3 +405,28 @@ def test_named_diagnostics_and_legacy_trace_headers(system):
         ),
     )
     assert conflict.status_code == 400
+
+
+@pytest.mark.parametrize("route", ["chat/completions", "responses"])
+def test_prompt_cache_routing_and_validation_before_admission(
+    system, monkeypatch, route
+):
+    received = []
+
+    def prepare(body):
+        received.append(body.get("prompt_cache_key"))
+        return body
+
+    monkeypatch.setattr(system.backend, "prepare", prepare)
+    body = (
+        CHAT if route == "chat/completions" else dict(model=MODEL, input="Test")
+    )
+    with httpx.Client(headers=headers(system)) as client:
+        for key in ("", "  ", 1, [], "a" * 257, "private-project"):
+            response = client.post(
+                system.url + "/" + route, json=dict(body, prompt_cache_key=key)
+            )
+            assert response.status_code == (
+                200 if key == "private-project" else 400
+            )
+    assert received == ["private-project"]

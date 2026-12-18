@@ -1,0 +1,192 @@
+--- a/ggml/src/ggml-metal/ggml-metal-impl.h
++++ b/ggml/src/ggml-metal/ggml-metal-impl.h
+@@ -188,4 +188,5 @@
+ #define OP_UNARY_NUM_TRUNC       120
+ #define OP_UNARY_NUM_XIELU       121
++#define OP_UNARY_NUM_EVON_PLE    122
+ 
+ #define OP_SUM_ROWS_NUM_SUM_ROWS 10
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -1664,4 +1664,9 @@
+ 
+     switch (op->op) {
++        case GGML_OP_MAP_CUSTOM1:
++            // Private Qwen4 PLE gate. Other custom ops retain their CPU fallback.
++            return op->op_params[GGML_MAX_OP_PARAMS / 4 - 1] == 0x45565031 &&
++                   op->type == GGML_TYPE_F32 && op->src[0]->type == GGML_TYPE_F32 &&
++                   ggml_is_contiguous(op->src[0]) && ggml_is_contiguous(op);
+         case GGML_OP_SCALE:
+             return ggml_is_contiguous_rows(op->src[0]) && (op->src[0]->type == GGML_TYPE_F32 || op->src[0]->type == GGML_TYPE_F16 || op->src[0]->type == GGML_TYPE_BF16);
+--- a/ggml/src/ggml-metal/ggml-metal-device.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-device.cpp
+@@ -251,4 +251,5 @@
+ 
+     switch (op->op) {
++        case GGML_OP_MAP_CUSTOM1: op_num = OP_UNARY_NUM_EVON_PLE;   break;
+         case GGML_OP_SCALE:      op_num = OP_UNARY_NUM_SCALE;      break;
+         case GGML_OP_FILL:       op_num = OP_UNARY_NUM_FILL;       break;
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -1,3 +1,4 @@
+ #include "ggml-metal-ops.h"
++#include <atomic>
+ 
+ #include "ggml.h"
+@@ -313,4 +314,5 @@
+                 n_fuse = ggml_metal_op_acc(ctx, idx);
+             } break;
++        case GGML_OP_MAP_CUSTOM1:
+         case GGML_OP_SCALE:
+         case GGML_OP_FILL:
+@@ -900,4 +902,11 @@
+     }
+ 
++    if (op->op == GGML_OP_MAP_CUSTOM1) {
++        GGML_ASSERT(op->op_params[GGML_MAX_OP_PARAMS / 4 - 1] == 0x45565031);
++        if (getenv("EVONINFER_PLE_TRACE")) {
++            static std::atomic<bool> seen{false};
++            if (!seen.exchange(true)) fprintf(stderr, "evon-ple-gate metal=1\n");
++        }
++    }
+     auto pipeline = ggml_metal_library_get_pipeline_unary(lib, op);
+ 
+--- a/ggml/src/ggml-metal/kernels/unary.metal
++++ b/ggml/src/ggml-metal/kernels/unary.metal
+@@ -149,4 +149,10 @@
+         }
+ 
++        if (FC_OP == OP_UNARY_NUM_EVON_PLE) {
++            const TC mag = sqrt(max(abs(x), 1.0e-6f));
++            const TC signed_root = (TC(x > 0) - TC(x < 0)) * mag;
++            dst_ptr[i0] = ggml_metal_unary_cast<T>(1 / (1 + exp(-signed_root)));
++        }
++
+         if (FC_OP == OP_UNARY_NUM_SIGMOID) {
+             dst_ptr[i0] = ggml_metal_unary_cast<T>(1 / (1 + exp(-x)));
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1510,4 +1510,15 @@
+ }
+ 
++// Fallback for schedulers that cannot place the private gate on Metal.
++static void evon_ple_gate(ggml_tensor * dst, const ggml_tensor * src, int ith, int nth, void *) {
++    const float * input = static_cast<const float *>(src->data);
++    float * output = static_cast<float *>(dst->data);
++    for (int64_t i = ith; i < ggml_nelements(src); i += nth) {
++        const float x = input[i];
++        const float mag = sqrtf(fmaxf(fabsf(x), 1.0e-6f));
++        output[i] = 1.0f / (1.0f + expf(-float((x > 0) - (x < 0)) * mag));
++    }
++}
++
+ ggml_tensor * llama_model_qwen4exp::graph::build_ple(
+         llm_graph_input_rs * inp,
+@@ -1534,6 +1545,14 @@
+     s = ggml_scale(ctx0, s, 1.0f / sqrtf((float) n_embd));
+ 
+-    ggml_tensor * mag  = ggml_sqrt(ctx0, ggml_clamp(ctx0, ggml_abs(ctx0, s), 1e-6f, INFINITY));
+-    ggml_tensor * gate = ggml_sigmoid(ctx0, ggml_mul(ctx0, ggml_sgn(ctx0, s), mag));
++    ggml_tensor * gate;
++    if (n_tokens > 1 && s->type == GGML_TYPE_F32 && ggml_is_contiguous(s) &&
++            std::getenv("EVON_PLE_FUSED_GATE")) {
++        gate = ggml_map_custom1(ctx0, s, evon_ple_gate, 1, nullptr);
++        static_assert(GGML_MAX_OP_PARAMS >= 48, "need room after custom callback parameters");
++        gate->op_params[GGML_MAX_OP_PARAMS / 4 - 1] = 0x45565031;
++    } else {
++        ggml_tensor * mag = ggml_sqrt(ctx0, ggml_clamp(ctx0, ggml_abs(ctx0, s), 1e-6f, INFINITY));
++        gate = ggml_sigmoid(ctx0, ggml_mul(ctx0, ggml_sgn(ctx0, s), mag));
++    }
+     cb(gate, "ple_gate", il);
+ 
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -79,4 +79,5 @@
+     bool include_usage   = false;
+     bool evon_agent_anchor = false;
++    bool evon_capture_prefix = false;
+     std::string evon_expert_scope;
+     bool cache_prompt    = true; // remember the prompt to avoid reprocessing all prompt
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -40,4 +40,7 @@
+             ctx.params.evon_expert_scope = key;
+         }));
++
++    add((new field_bool("evon_capture_prefix", params.evon_capture_prefix))
++        ->set_desc("Save only the pre-user state in the private worker directory"));
+ 
+     add((new field_bool("evon_agent_anchor", params.evon_agent_anchor))
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -4502,5 +4502,16 @@
+                             const auto & checkpoints = slot.prompt.checkpoints;
+ 
+-                            if (pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back()->n_tokens + params_base.checkpoint_min_step) {
++                            // Keep the first user split. A very short continuation can instead
++                            // snapshot its beginning when a verified user anchor already exists.
++                            const bool compact = slot.task->params.evon_agent_anchor &&
++                                !spec && !has_mtmd && slots.size() == 1 && !checkpoints.empty() &&
++                                checkpoints.front()->n_tokens >= 512 && checkpoints.front()->n_tokens < pos &&
++                                spans.is_user_start(checkpoints.front()->n_tokens) &&
++                                batch.size() - n_tokens_prev <= 8 && slot.task->n_tokens() - pos <= 64 &&
++                                std::getenv("EVON_PLE_COMPACT");
++                            if (compact && std::getenv("EVONINFER_PLE_TRACE")) {
++                                fprintf(stderr, "evon-compact join=1\n");
++                            }
++                            if (!compact && (pos == last_user_pos || checkpoints.empty() || pos > checkpoints.back()->n_tokens + params_base.checkpoint_min_step)) {
+                                 break;
+                             }
+@@ -4517,4 +4528,12 @@
+                             bool should_break = false;
+                             for (int offset : checkpoint_offsets) {
++                                // A scoped agent already has a checkpoint at the user boundary.
++                                // Avoid an extra four-token GPU pass on short tool continuations.
++                                if (offset == 4 && slot.task->params.evon_agent_anchor &&
++                                        !spec && !has_mtmd && slots.size() == 1 &&
++                                        slot.task->n_tokens() >= 512 && !spans.spans.empty() &&
++                                        std::getenv("EVON_PLE_JOIN_TAIL")) {
++                                    continue;
++                                }
+                                 const int n_last = std::min(n_batch, offset);
+                                 if (slot.task->n_tokens() == slot.prompt.n_tokens() + n_last) {
+@@ -4591,4 +4610,39 @@
+                     // note: we create the checkpoint before calling llama_decode(), so the current batch is not
+                     //       yet processed and therefore it is not part of the checkpoint.
++                    if (do_checkpoint && slot.task->params.evon_capture_prefix &&
++                            slot.task->params.evon_agent_anchor && !params_base.slot_save_path.empty() &&
++                            !spec && !has_mtmd && slots.size() == 1 && n_tokens_start >= 512 &&
++                            pos_max + 1 == n_tokens_start && spans.is_user_start(n_tokens_start)) {
++                        // The current user batch has not been evaluated. Never serialize
++                        // its tokens, another user turn or a partial recurrent snapshot.
++                        for (const auto & span : spans.spans) {
++                            if (span.role == COMMON_CHAT_ROLE_SYSTEM) continue;
++                            if (span.role == COMMON_CHAT_ROLE_USER && span.pos == size_t(n_tokens_start)) {
++                                const auto & ids = slot.prompt.tokens.get_tokens();
++                                llama_tokens prefix(ids.begin(), ids.begin() + n_tokens_start);
++                                const auto packed = server_tokens(prefix, false).serialize();
++                                const auto file = params_base.slot_save_path + "prefix.tmp";
++                                const auto n = llama_state_seq_save_file(ctx_tgt, file.c_str(), slot.id,
++                                    reinterpret_cast<const llama_token *>(packed.data()), packed.size() / sizeof(llama_token));
++                                if (n != 0) {
++                                    std::rename(file.c_str(), (params_base.slot_save_path + "prefix.bin").c_str());
++                                }
++                            }
++                            break;
++                        }
++                    }
++                    // The reader already invalidated checkpoints beyond the shared
++                    // token prefix. Do not recopy a matching recurrent anchor.
++                    if (do_checkpoint && slot.task->params.evon_agent_anchor &&
++                            !spec && !has_mtmd && slots.size() == 1 && is_user_start &&
++                            !slot.prompt.checkpoints.empty() && n_tokens_start >= 512 &&
++                            slot.prompt.checkpoints.front()->n_tokens == n_tokens_start &&
++                            slot.prompt.checkpoints.front()->pos_max == pos_max &&
++                            std::getenv("EVON_PLE_COMPACT")) {
++                        if (std::getenv("EVONINFER_PLE_TRACE")) {
++                            fprintf(stderr, "evon-compact reuse=1\n");
++                        }
++                        do_checkpoint = false;
++                    }
+                     if (do_checkpoint) {
+                         create_checkpoint(slot, n_tokens_cur, pos_min, pos_max);

@@ -1,5 +1,7 @@
 """Shared local configuration, credentials, and pinned model revisions."""
 
+import functools
+import json
 import os
 import secrets
 import stat
@@ -60,7 +62,7 @@ def state_dir() -> Path:
 
 def local_secret(name: str) -> str:
     """Create a secret atomically, or read the existing owner-only file."""
-    if name not in {"api.key", "studio.key"}:
+    if name not in {"api.key", "studio.key", "prefix.key"}:
         raise ValueError("Unknown credential")
     path = state_dir() / name
     if not path.exists():
@@ -160,6 +162,15 @@ def build_dir() -> Path:
     )
 
 
+def paged_dir(build):
+    """Use the standalone source build in a checkout and the bundled reader in an app."""
+    if build == Path(__file__).resolve().parents[2] / ".build":
+        staged = build / "reader/libexec/llama"
+        if (staged / "llama-server").is_file():
+            return staged
+    return build / "llama"
+
+
 def native_library() -> Path:
     """Locate the in-process scheduling library produced by the Rust build."""
     ext = "dylib" if sys.platform == "darwin" else "so"
@@ -174,3 +185,9 @@ def model_path(role: str) -> Path:
         .expanduser()
         .resolve()
     )
+
+
+@functools.lru_cache(maxsize=1)
+def mac_catalog():
+    """Read the bundled hardware and reader profiles without network access."""
+    return json.loads((DATA / "mac-hardware.json").read_text())
