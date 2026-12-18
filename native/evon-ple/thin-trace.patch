@@ -77,7 +77,7 @@
          threadgroup   char * shmem [[threadgroup(0)]],
          ushort tpitg[[thread_position_in_threadgroup]],
          ushort   ntg[[threads_per_threadgroup]]) {
-@@ -318,6 +319,7 @@
+@@ -318,7 +319,8 @@
      }
  
      cnt[ide] = n_all;
@@ -85,3 +85,4 @@
  
      threadgroup_barrier(mem_flags::mem_threadgroup);
  
+     // exclusive prefix sum over the counts: the entries of this expert start at bas[ide] -
