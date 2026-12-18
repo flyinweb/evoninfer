@@ -21,6 +21,12 @@ def grade(data, expected):
         and active["context"] == 32768
         and active["slots"] == 1
         and active["dflash"] is False
+        and active["engine_provider"] == "llama-cpp"
+        and active["weights"] == "GGUF UD-IQ1_S"
+        and active["compact_prefill"] is True
+        and active["prompt_microbatch"] == 2048
+        and active["ple_cache_mib"] == 64
+        and active["max_tokens"] == 4096
         and not guard["blocked"]
         and 0
         < guard["peak_bytes"]
@@ -55,7 +61,10 @@ def grade(data, expected):
 def check(path):
     """Require an intact journal attempt and a matching pack identity."""
     path = path.resolve()
-    study = path.parents[1]
+    require(
+        path.parent.name == "attempts", "Specify a journal attempt directory"
+    )
+    study = path.parent.parent
     plan = study / "plan.json"
     spec = load(plan)
     status, digest = read_receipt(path, spec, sha(plan))
@@ -87,7 +96,22 @@ def check(path):
             inputs[key] == sha(ROOT / spec["inputs"][key]),
             "Changed fixtures or evaluator",
         )
+    require(
+        inputs["base1"]
+        == "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee"
+        and inputs["base2"]
+        == "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        "Unexpected control weights",
+    )
     if data["name"] != "control":
+        recipe_path = study / "recipe.json"
+        recipe = load(recipe_path)
+        require(
+            sha(recipe_path) == inputs["recipe"]
+            and recipe["sha256"] == inputs["pack"]
+            and recipe["arm"] == data["name"],
+            "Unreviewed weight recipe",
+        )
         require(
             inputs["pack"] == data["pack_sha256"]
             and inputs["ngram"] == inputs["base2"],
