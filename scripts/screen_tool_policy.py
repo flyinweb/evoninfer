@@ -1,4 +1,4 @@
-"""Measure a schema-first tool instruction on the unmodified IQ1 control."""
+"""Measure a schema-first tool instruction on either IQ1 pack."""
 
 import sys
 from pathlib import Path
@@ -49,4 +49,6 @@ if __name__ == "__main__":
     if sys.argv[1] == "--worker":
         raise SystemExit(worker())
     with patch.object(mixed, "__file__", __file__):
-        mixed.main("control", Path(sys.argv[1]))
+        mixed.main(
+            sys.argv[2] if len(sys.argv) == 3 else "control", Path(sys.argv[1])
+        )
