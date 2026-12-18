@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Both IQ1 configurations passed both exact tasks. Compact used 10.51 GiB peak and its Agent trial returned 64 tokens in 47.09 seconds. Draft used 10.95 GiB and took 58.95 seconds for the same count. IQ2 Q8 passed startup but the guard unloaded it during the first action at 12,886,540,288 bytes. No Code result for IQ2.",
+  "limits": "One 96 GiB M2 Max simulating 16 GiB selection with real 12 GiB admission. The host cache, download activity, different prefill batches, and missing draft acceptance counters preclude a causal draft speed claim. Guard trip is a lower bound on required memory. Neither physical 16 GiB nor a shipped speed measurement.",
+  "lesson": "Keep compact as the engineering control. Startup success alone cannot qualify a configuration. Reject this IQ2 combination under the guard.",
+  "next": "Compare both surviving arms to the native Q4 reference on identical tool arguments. Run full Splash on an eligible physical Mac before selecting a new default.",
+  "attempts": {
+    "20261218T152232Z-ad310f6f": "2c37493ea46aafb873a011b0d795376e6ac6021562a2f01b56ac6b80158fbacb"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-quality-screen/attempts/20261218T152232Z-ad310f6f/cases.json": "06934f152617886c095885c285c2311f19ef0481dedfdeb8d57ebdd420e1e8c0"
+  },
+  "claims": []
+}
