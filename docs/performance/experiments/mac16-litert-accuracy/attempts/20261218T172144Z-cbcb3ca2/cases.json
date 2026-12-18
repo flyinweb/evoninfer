@@ -1,0 +1,547 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "name": "litert",
+  "options": {
+    "model": "qwen4-35b-a3b,gpu,32768",
+    "reasoning_effort": "none"
+  },
+  "memory": {
+    "footprint": 2262878208,
+    "resident": 14640381952,
+    "samples": 1468,
+    "blocked": false
+  },
+  "long": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "2a788d04767db46e9fc26c82301ab63d4083f53e80751d1f2fdacbf1484ec85a",
+          "reserve": 4096,
+          "first_visible_s": 55.730148083530366,
+          "finish": "tool_calls",
+          "wall_s": 55.730263624340296,
+          "done": true,
+          "prompt": 27703,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "ae92dfb7c427b1ca208fa60949417d29f879c005ff78374b33dead8bea3e6616",
+          "reserve": 4096,
+          "first_visible_s": 0.34499887470155954,
+          "finish": "stop",
+          "wall_s": 0.7482044994831085,
+          "done": true,
+          "prompt": 27767,
+          "output": 21,
+          "cached": 27736,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "16c8463d08cf9dd823fdadbe260cf93f56277e4b8ccae8b7c2ebef7ef5590ba9",
+          "reserve": 4096,
+          "first_visible_s": 0.34816304221749306,
+          "finish": "stop",
+          "wall_s": 0.5212660422548652,
+          "done": true,
+          "prompt": 27820,
+          "output": 10,
+          "cached": 27788,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "answer": "fdffaa4d888e"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "8e11ba764e2eb539674eb5274734b47e5f19e6e68eeac16e5f46e6d27450cca1",
+          "reserve": 4096,
+          "first_visible_s": 44.38824408315122,
+          "finish": "tool_calls",
+          "wall_s": 44.38852591533214,
+          "done": true,
+          "prompt": 27761,
+          "output": 70,
+          "cached": 0,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "    return amount > 8371",
+            "new": "    return amount >= 8371"
+          }
+        }
+      ],
+      "error": "ValueError wrong edit"
+    }
+  ],
+  "tools": [
+    {
+      "id": "multiple_0",
+      "fixture_sha256": "45f13c368e617a2f7b59d2fbb7879902f7c5672d647f02751fcc266afcd9f976",
+      "input_sha256": "0547ee9d5fc57c533c5365377862a546108e4bf9193fe11889e40693ebf9d2ae",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172338937402_0",
+          "type": "function",
+          "function": {
+            "name": "triangle_properties_get",
+            "arguments": "{\"side1\": 5, \"side2\": 4, \"side3\": 3, \"get_area\": \"True\", \"get_perimeter\": \"True\", \"get_angles\": \"True\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_8",
+      "fixture_sha256": "d3461c136f0ecea993142e2b6a30cabc08c9d6f0802ef66953cca401d96e77db",
+      "input_sha256": "415f41f11c4d2e1527f16953c29f64a858bc3c47c80ce98160e3eaa4eb5a9b1d",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172342257307_0",
+          "type": "function",
+          "function": {
+            "name": "realestate_find_properties",
+            "arguments": "{\"location\": \"San Diego, CA\", \"propertyType\": \"villa\", \"bedrooms\": 3, \"budget\": {\"min\": 300000, \"max\": 400000}}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_16",
+      "fixture_sha256": "350826529905dcb50491d506d57a5241f2ec84c943b6e41f77b81b373fbbdbdc",
+      "input_sha256": "5cfb1fb78185b26510c4ac54986cccf9e5a773c6e414364ce03cbd37c83f1e97",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172345194391_0",
+          "type": "function",
+          "function": {
+            "name": "population_genetics_calculate_ne",
+            "arguments": "{\"species\": \"tiger\", \"generations\": 100, \"probability\": 0.95}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_24",
+      "fixture_sha256": "3f39dbda0f4b04cf44401f06d543a667d0f66a95f9319460237dce3fc247edad",
+      "input_sha256": "33416f36acb6c43629f2e64eeb5fa6dedf44e363ab4079803a676abb40bbe1d3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172348087877_0",
+          "type": "function",
+          "function": {
+            "name": "route_planner_calculate_route",
+            "arguments": "{\"start\": \"London\", \"destination\": \"Edinburgh\", \"method\": \"fastest\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_32",
+      "fixture_sha256": "a5e6a4d0c11ab4a65bc1e7fa8cf20e3585448e30728a220725dafbb100414f39",
+      "input_sha256": "462a050de367f5bb1c4dcce5178d142844f9e2cbb2fc5f1c8534c6c0016aa3df",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172350657962_0",
+          "type": "function",
+          "function": {
+            "name": "geometry_calculate_cone_volume",
+            "arguments": "{\"radius\": 4, \"height\": 7}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_40",
+      "fixture_sha256": "45e6cc7405ece08865436a08d1dda8897d1885907773fe4b5e43a3cab783c543",
+      "input_sha256": "bdd2c0f56b199ba84446f2cf10da73998783a2a6fb10b3ab379e6a8588971451",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172352306588_0",
+          "type": "function",
+          "function": {
+            "name": "electromagnetism_biot_savart_law",
+            "arguments": "{\"current\": 12, \"distance\": 8}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_48",
+      "fixture_sha256": "6cf8e813b34bf44c6a0f44d0303dc054001ef70e9804ee707219cd4ba7aa4d33",
+      "input_sha256": "f04bd46dd6b83d103797ef80c40c8f67e163a6347137067aeee1b6af19adc745",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172354869972_0",
+          "type": "function",
+          "function": {
+            "name": "library_find_nearby",
+            "arguments": "{\"location\": \"New York City, NY\", \"preferences\": [\"Pet-friendly\", \"Disabled Access\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_56",
+      "fixture_sha256": "3b83f158452ec7a43a01c333633d60679a2ebffceb509bc93986235a92d6555c",
+      "input_sha256": "bbc6a7b4a8815c433e0d2c2207d39b794e0c004896cb14315967bf60d9137e39",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172356965353_0",
+          "type": "function",
+          "function": {
+            "name": "avg_closing_price",
+            "arguments": "{\"company\": \"Apple\", \"days\": 60, \"data_source\": \"yahoo finance\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_64",
+      "fixture_sha256": "dae56a993539b8cffc2ef990ab47a26d782e1f40ff4f6f3e917a580470fc66a4",
+      "input_sha256": "66240c135c5ed26b569cae64a148b6c318d0413db6cac12349f773268ebdce5b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172359168786_0",
+          "type": "function",
+          "function": {
+            "name": "uv_index_get_future",
+            "arguments": "{\"location\": \"Tokyo\", \"date\": \"06-01-2023\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_72",
+      "fixture_sha256": "5b9c6f5ec0ed0086b36597dfb50afbcf8da125b9f3fe3d4db166123515169f63",
+      "input_sha256": "7ffedc5e013cc6f95ed5709ae67202733731e507c2e2c8b39aa256a3240ec2ef",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172401233344_0",
+          "type": "function",
+          "function": {
+            "name": "us_history_population_by_state_year",
+            "arguments": "{\"state\": \"California\", \"year\": 1970}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_80",
+      "fixture_sha256": "96286eb690cd04c53725ddcd8ea5c348e72345016e6591f6d730b08eea22d3c9",
+      "input_sha256": "1d9a3f9e33d849fe6729304650d2a84c67e937a378062db3facbbeab4aae7f58",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172403183326_0",
+          "type": "function",
+          "function": {
+            "name": "music_shop_find_nearby",
+            "arguments": "{\"location\": \"Nashville, TN\", \"services\": [\"Violin Lessons\"], \"instruments\": [\"Guitars\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_88",
+      "fixture_sha256": "3076119e302e3f78d7a503517954b4eac41fca61af66cea22b628191573362ff",
+      "input_sha256": "01c5a2cb57fd688a2e5ad55a65e72c5676b98f1eb0bd8d2508240c0c95b8e7ce",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172406040812_0",
+          "type": "function",
+          "function": {
+            "name": "video_games_get_player_count",
+            "arguments": "{\"game_title\": \"World of Warcraft\", \"year\": 2020}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_96",
+      "fixture_sha256": "d8601dff5369c7e3f5c286771addedc8402d51026851b23cd5d8e025078dce77",
+      "input_sha256": "2f687660dd94585681ff59d11ba121e2dfa674abfb1c9b334d108a7ea4169ec7",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172407926587_0",
+          "type": "function",
+          "function": {
+            "name": "solve_quadratic_equation",
+            "arguments": "{\"a\": 2, \"b\": 6, \"c\": 5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_104",
+      "fixture_sha256": "3188bc34e50afcee62ab13fd4a04d978592435e7f9be181303ea1f56f0945a55",
+      "input_sha256": "13f33948ec9a86377c87c45a23bd2908e5e82a91c266e6f86284847a438e5191",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172410155392_0",
+          "type": "function",
+          "function": {
+            "name": "get_shortest_driving_distance",
+            "arguments": "{\"origin\": \"New York City\", \"destination\": \"Washington D.C.\", \"unit\": \"kilometers\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_112",
+      "fixture_sha256": "420027c4cda5a0a3c1b102654c536df5f671adbac8a03a9bc9cf8cc187f260a7",
+      "input_sha256": "137c51eba5a14bdc49207aa20dd8361d7f1d193ac2d5e01e319c5fa4056665f4",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172413358508_0",
+          "type": "function",
+          "function": {
+            "name": "forest_growth_forecast",
+            "arguments": "{\"location\": \"Yellowstone National Park\", \"years\": 5, \"include_human_impact\": \"True\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_120",
+      "fixture_sha256": "4b0a555b59ba989b0dfd88141eca6cd2ffa952753554727a35f1fe7d0a5a14fa",
+      "input_sha256": "c82dba7961ac1df2aec49a844df8807f271c7c37aa5224f644cfa4ad47c4a55b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172415359149_0",
+          "type": "function",
+          "function": {
+            "name": "light_travel_time",
+            "arguments": "{\"distance_in_light_years\": 4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_128",
+      "fixture_sha256": "577653c84c9332d66c6365195f1eb62c9346ff6819886a8d091580b593922c2a",
+      "input_sha256": "fd01c9fcc175d84a2ba58d4a83dc596108cc7cd7179e24392c2491b84fa53cf0",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172417120569_0",
+          "type": "function",
+          "function": {
+            "name": "calculate_return_on_equity",
+            "arguments": "{\"net_income\": 2000000, \"shareholder_equity\": 10000000, \"dividends_paid\": 200000}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_136",
+      "fixture_sha256": "917f212a7e86e0cd2a8b18b67555aba1c44bc170520ac25bedb51832800cef1b",
+      "input_sha256": "c6bf5d7ae1bac5e21cf511bac02671ef5b5e88f9d409b756f2470cf8b2a79811",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172420117301_0",
+          "type": "function",
+          "function": {
+            "name": "get_crime_rate",
+            "arguments": "{\"city\": \"San Francisco\", \"state\": \"California\", \"type\": \"violent crime\", \"year\": 2020}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_144",
+      "fixture_sha256": "0885b6feca38565923e809fc62297b05fe1e085b0540264a92e80a9c90b25ef6",
+      "input_sha256": "9fa2c0270d40e73a4e9dadb52d70df0cc8ab03cea49318c582b7a5c56f90daed",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172422648075_0",
+          "type": "function",
+          "function": {
+            "name": "air_quality",
+            "arguments": "{\"location\": \"London\", \"date\": \"2022/08/16\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_152",
+      "fixture_sha256": "6d764e5e6b269b4d38e7b2678159f8f3f9463cc492e5f4ac514fb4fa4ce1c8b5",
+      "input_sha256": "acc52b94f590f42414dba95e362c6ebbe13d93656564e3a66faa79de6580e490",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172424423439_0",
+          "type": "function",
+          "function": {
+            "name": "history_get_key_events",
+            "arguments": "{\"country\": \"Germany\", \"start_year\": 1871, \"end_year\": 1945, \"event_type\": [\"War\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_160",
+      "fixture_sha256": "e5f9f645ad5e9af2117fdb175952f4c1e656c2f8afb63169e16a777d8aa4eb63",
+      "input_sha256": "4a2755b0ceee504883ad966969d2045dd4709122d5f789861ad50d8bcba08d33",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172426826007_0",
+          "type": "function",
+          "function": {
+            "name": "get_sculpture_info",
+            "arguments": "{\"artist_name\": \"Jaume Plensa\", \"detail\": \"True\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_168",
+      "fixture_sha256": "01091ebfa3f895e8d7837001af23f83e0e49d49112041829c049dda8ddd2c5a8",
+      "input_sha256": "d63b5c0e674d97bbb564bcaedb8067bab1d4a339b08831f2efce75486cc3b7b5",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172429239977_0",
+          "type": "function",
+          "function": {
+            "name": "get_song_lyrics",
+            "arguments": "{\"artist_name\": \"Queen\", \"song_title\": \"Bohemian Rhapsody\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_176",
+      "fixture_sha256": "82d65e00edd8e45846d723ff1595542b0ea9d15d3e5c991933884f482f537948",
+      "input_sha256": "1780e4e310db38cdc3c94511f63b7bd007d4fcd34ccf8b952cfd7aab1c65dd74",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172431561789_0",
+          "type": "function",
+          "function": {
+            "name": "sports_team_get_schedule",
+            "arguments": "{\"team_name\": \"Manchester United\", \"num_of_games\": 6, \"league\": \"Premier League\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_184",
+      "fixture_sha256": "f4c4f5d3124e85791c018cb1ba7970fa0377d29037be8af53be76a3bf2ecc1e2",
+      "input_sha256": "68891171987154e125561956ab2fc07a3a7f25751e998955f59a2f2e60d7a989",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172434003939_0",
+          "type": "function",
+          "function": {
+            "name": "recipe_search",
+            "arguments": "{\"dietary_restriction\": \"Vegetarian\", \"ingredients\": [\"pasta\", \"cheese\"], \"servings\": 2}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_192",
+      "fixture_sha256": "7a34180b1fbda22fac6c3418165395cd0226c34f8cdfc0d7a8688cc5bbc56c18",
+      "input_sha256": "ff018f160d05b5b7ca00fe8e2765789bf665b3ff7f5ad8b19b084fb4f38007d9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "id": "call_20261218172436448693_0",
+          "type": "function",
+          "function": {
+            "name": "currency_conversion_convert",
+            "arguments": "{\"amount\": 150, \"from_currency\": \"EUR\", \"to_currency\": \"CAD\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    }
+  ],
+  "score": {
+    "correct": 20,
+    "attempted": 25,
+    "required": 198,
+    "remaining": 175,
+    "eligible": false
+  },
+  "unexpected_exit": null
+}

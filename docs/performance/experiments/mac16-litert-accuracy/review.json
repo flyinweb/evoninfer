@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "LiteRT Q2 passed Agent at 27703 prompt tokens. The edit incorrectly retained four leading spaces. The frozen grader scored 20/25. Correctly interpreting nested alternatives restores one case to 21/25. Three booleans were strings and one crime category differed.",
+  "limits": "M2 Max with 96 GiB. Sampled server RSS reached 14640381952 bytes, above the 12 GiB envelope. RSS includes mapped files. This is neither a physical 16 GiB run nor product delivery.",
+  "lesson": "A tool finish is insufficient. Check the raw typed arguments. Preserve v1 evidence even when the pinned evaluator has a defect.",
+  "next": "Test the corrected evaluator, then compare matched IQ1 and mixed precision tensors using all 200 examples without changing the expected answers.",
+  "attempts": {
+    "20261218T172144Z-cbcb3ca2": "8ea35af0335acdbdceffb0fcf2e7c1f4d195a6388001d107f893ff70b55f5b91"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-litert-accuracy/attempts/20261218T172144Z-cbcb3ca2/cases.json": "36a1f424d306b415c68c474e0f7534398dc907eff55d2e1704888aacef87e7f0"
+  },
+  "claims": []
+}
