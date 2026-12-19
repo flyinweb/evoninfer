@@ -20,6 +20,7 @@ def audit(path):
     name = {
         "mac16-dense-tiles-v1": "dense",
         "mac16-wide-tiles-v1": "wide",
+        "mac16-alternate-tiles-v1": "alt",
     }.get(plan["workload"])
     host = data["host"]
     require(

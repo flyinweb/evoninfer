@@ -22,6 +22,7 @@ def main():
             "families",
             "dense",
             "wide",
+            "alt",
         ),
     )
     variant = parser.parse_args().variant
