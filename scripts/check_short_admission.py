@@ -6,7 +6,8 @@ from pathlib import Path
 
 from agent_32k_cases import KINDS
 from check_agent_32k import require
-from check_mac16_short import audit as prior_audit, grade
+from check_mac16_short import audit as prior_audit
+from check_mac16_short import grade
 from check_stable_mac16 import validate_primer
 from measure_short_admission import CEILING, SAMPLES, SECONDS, allowed
 from perf_journal import ROOT, load, read_plan, read_receipt, sha
