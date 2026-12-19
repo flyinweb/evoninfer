@@ -548,3 +548,20 @@ or a post-generation correction cannot replace an initial failed verdict.
 python scripts/screen_abstention_budget.py --check \
   docs/performance/experiments/mac16-tool-budget/attempts/20261219T023855Z-09bf54c5
 ```
+
+### Offline dispatch audit plan
+
+Keep the original first responses and verdicts frozen. Replay
+`mac16-expert-guidance/20261218T180429Z-689ca311` (200 positives),
+the guided arm of `mac16-abstention/20261219T022815Z-ae0e7ccb` (30 negatives)
+and each arm of `mac16-tool-budget/20261219T023855Z-09bf54c5` (15 negatives
+per arm). Compare dispatch as returned with a check on the entire call
+batch against the caller's grants, IDs and schema. Simulate grants for
+all advertised tools on every case. Never infer permission from the
+expected answer. Separately flag numeric literals absent from the user
+message and schema defaults for review. Count blocks, review flags,
+unflagged calls and missing calls by original verdict and arm. Do not
+pool cohorts, execute tools or count an intervention as a correct first
+response. Reject automatic use if any correct call is impeded or any
+unwanted call passes. This audit cannot establish real user permission
+or infer intent from numeric matches.
