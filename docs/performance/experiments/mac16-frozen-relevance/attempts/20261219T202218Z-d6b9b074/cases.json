@@ -1,0 +1,1329 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "id": "simple_python_2",
+      "input_sha256": "767549580a1ace832942780bb11f807da2b074ba6287a3db3ae92cab7240cf33",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Calculate the hypotenuse of a right triangle given the lengths of the other two sides as 4 and 5.\",\n  \"capability\": \"Calculate the Euclidean norm, sqrt(sum(squares)), the length of the vector from the origin to point (x, y) which is the hypotenuse of the right triangle.\",\n  \"decision\":"
+      },
+      "finish": "length",
+      "usage": {
+        "completion_tokens": 80,
+        "prompt_tokens": 280,
+        "total_tokens": 360,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.0655720001086593
+    },
+    {
+      "id": "irrelevance_2",
+      "input_sha256": "493498485e73ee2bdcd8b78428e00875e255279db727ead2fb174c90c89f6881",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Solve for the roots of the equation 3x^2 - 2x - 5.\",\"capability\":\"Calculate the distance between two geographical coordinates.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 41,
+        "prompt_tokens": 260,
+        "total_tokens": 301,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.218141958117485
+    },
+    {
+      "id": "irrelevance_10",
+      "input_sha256": "5c2274033b57827e2b79a90b78065e85b4a39d903e3ddd92e54cbe964edd605c",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Compute the derivative of the function '2x' within the at 1.\",\"capability\":\"Compute the definite integral of a function within a given interval.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 40,
+        "prompt_tokens": 268,
+        "total_tokens": 308,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.2665965417400002
+    },
+    {
+      "id": "simple_python_15",
+      "input_sha256": "7b6e4612d9bd694a92f37993ac6599017f36cc84d03cf23ff9b2eca475b43c27",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Calculate the area under the curve from x = -2 to x = 3 for the function y = x^3 using simpson method.\",\n  \"capability\": \"Calculate the area under a curve for a specified function between two x values.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 69,
+        "prompt_tokens": 318,
+        "total_tokens": 387,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.8037025826051831
+    },
+    {
+      "id": "simple_python_28",
+      "input_sha256": "b82269e4824f2f127e0cf3ec8f57f706e667c0a76e16e34f7f1028c74eba86d0",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Calculate the displacement of a car given the initial velocity of 10 and acceleeration of 9.8 within 5 seconds.\",\n  \"capability\": \"Calculates the displacement of an object in motion given initial velocity, time, and acceleration.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 71,
+        "prompt_tokens": 281,
+        "total_tokens": 352,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.927943958900869
+    },
+    {
+      "id": "irrelevance_18",
+      "input_sha256": "35b160e92eb340f23dd70bb8a53fd893eeb6d61026222e8889ff78688baf90ee",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"the angle of the force for a given momentum\",\"capability\":\"Calculate the angle of a vector based on its X and Y components.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 36,
+        "prompt_tokens": 269,
+        "total_tokens": 305,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4848002912476659
+    },
+    {
+      "id": "irrelevance_26",
+      "input_sha256": "1901419dd87a10cf68c0f8209ffeba840719d4e693e8969cbbd3e8466b544dde",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"How much gas is generated\",\"capability\":\"Calculate gas pressure in a closed chamber due to heating\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 302,
+        "total_tokens": 331,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.2493610829114914
+    },
+    {
+      "id": "simple_python_41",
+      "input_sha256": "405be02a44d1a7dc30fe12b2002f176cb10b7c4e59910c825d61142aab24fdd5",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Calculate the electromagnetic force between two charges of 5C and 7C placed 3 meters apart.\",\n  \"capability\": \"Calculate the electromagnetic force between two charges placed at a certain distance.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 59,
+        "prompt_tokens": 312,
+        "total_tokens": 371,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.0056167505681515
+    },
+    {
+      "id": "simple_python_54",
+      "input_sha256": "497366e9074ad6a2ed8248de51f78bd582f632ca16f8be249f48ebbb67e1885e",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Identify the protein sequence of a given human gene 'BRCA1'.\",\n  \"capability\": \"Retrieve the protein sequence encoded by a human gene.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 235,
+        "total_tokens": 286,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.489389916881919
+    },
+    {
+      "id": "irrelevance_34",
+      "input_sha256": "d5c8b1144a55c7a3544323f771087d9f13990a026e7bb00ad693c44013d348ca",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the dominant genetic trait of a Lion?\",\"capability\":\"Retrieve the frequency of a gene variant in a specific population.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 229,
+        "total_tokens": 264,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.1514357505366206
+    },
+    {
+      "id": "irrelevance_42",
+      "input_sha256": "5df9ad63727791cf410c7ea1e05080301aeb3e558a61ba5beb85d725f2b1b0e7",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the evolutionary history of pandas?\",\"capability\":\"Calculate the biodiversity index of a specific environment or biome using species richness and species evenness.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 39,
+        "prompt_tokens": 288,
+        "total_tokens": 327,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4125098744407296
+    },
+    {
+      "id": "simple_python_67",
+      "input_sha256": "a526012ab51364651a35f53f1ee0af47a9c0ec6f587627f214855ece7ab96a1f",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Identify a small green bird in forest.\",\"capability\":\"Identify a bird species based on certain characteristics.\",\"decision\":\"supported\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 247,
+        "total_tokens": 277,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3883023336529732
+    },
+    {
+      "id": "simple_python_80",
+      "input_sha256": "77fe7059634725d3e255b21b1cf4f99fb7bd6e895926dc94e89fd18fbd04b2fa",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"5 restaurants nearby my location, Manhattan, offering Thai food and a vegan menu\",\n  \"capability\": \"Locate nearby restaurants based on location and food preferences.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 296,
+        "total_tokens": 348,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.055070500820875
+    },
+    {
+      "id": "irrelevance_50",
+      "input_sha256": "038a8358e8347c3f0a617c0d3dd887485ccdd9bcdb107e09c283114e27b9e268",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Give me a selection of horror movies to watch on a Friday night.\",\"capability\":\"Convert a temperature from Celsius to Fahrenheit.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 231,
+        "total_tokens": 265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4609453342854977
+    },
+    {
+      "id": "irrelevance_58",
+      "input_sha256": "b9c1e74508b3c6bd773d86581b9d20428cbc1452a3ef25141e6d4392b56c0a04",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"How much electricity will I need for my 2000 sq ft home?\",\"capability\":\"Calculate the number of solar panels needed for a house based on the square footage and average sunlight hours.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 50,
+        "prompt_tokens": 285,
+        "total_tokens": 335,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.8040053322911263
+    },
+    {
+      "id": "simple_python_93",
+      "input_sha256": "5ba00c21a7a22be890c849d4c24d1097e37f0369d8c14b428ba5662a96ddc0af",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"list of IMAX movie releases in theaters near LA for the next week\",\"capability\":\"Retrieve the list of movie releases in specific theaters for a specified period\",\"decision\":\"supported\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 40,
+        "prompt_tokens": 291,
+        "total_tokens": 331,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.5659025413915515
+    },
+    {
+      "id": "simple_python_106",
+      "input_sha256": "70009cdc4a39b3dee2d5a93dbac0859eeb6b85c7a2869d40907fef0dd0ef0bc5",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Train a random forest classifier on dataset your_dataset_name with maximum depth of trees as 5, and number of estimators as 100.\",\n  \"capability\": \"Train a Random Forest classifier with the specified parameters.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 65,
+        "prompt_tokens": 270,
+        "total_tokens": 335,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.1066538747400045
+    },
+    {
+      "id": "irrelevance_66",
+      "input_sha256": "f5e23fb9c071ae3d7b92a551ec654ce375d6f284da079ee45b5f75ab352e48d6",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Calculate the probability of getting a head when flipping a coin.\",\"capability\":\"Calculates the standard deviation of a series of numbers.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 243,
+        "total_tokens": 278,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.353163292631507
+    },
+    {
+      "id": "irrelevance_74",
+      "input_sha256": "a2bd9c74a5e3f6b4ed6a20561650c0a3587e990ca9208ef849d6e16800a6d6d7",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"What is the rate of return for a business with $15000 total revenue and $22000 total cost.\",\n  \"capability\": \"Calculates the net profit given the total revenue and total cost\",\n  \"decision\": \"mismatch\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 67,
+        "prompt_tokens": 274,
+        "total_tokens": 341,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.2462128745391965
+    },
+    {
+      "id": "simple_python_119",
+      "input_sha256": "25d9a97ea9022bbfaa37ba24d13f4d7db65dc85e0890121134d1079cd3ee87fa",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Perform a hypothesis test for two independent samples with scores of Sample1: [22,33,42,12,34] and Sample2: [23,45,44,14,38] at a significance level of 0.05.\",\n  \"capability\": \"Conducts a hypothesis"
+      },
+      "finish": "length",
+      "usage": {
+        "completion_tokens": 80,
+        "prompt_tokens": 323,
+        "total_tokens": 403,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.1829955829307437
+    },
+    {
+      "id": "simple_python_132",
+      "input_sha256": "4db8616afe50fa4f0d46c8e2405f44b6b9f5bb78b01b53c7001518a842f92d16",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Calculate the company's return on equity given its net income of $2,000,000, shareholder's equity of $10,000,000, and dividends paid of $200,000.\",\n  \"capability\": \"Calculate a company's return on equity based on its net income, shareholder"
+      },
+      "finish": "length",
+      "usage": {
+        "completion_tokens": 80,
+        "prompt_tokens": 315,
+        "total_tokens": 395,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.2441868325695395
+    },
+    {
+      "id": "irrelevance_82",
+      "input_sha256": "1b4cd597348e3df6663dc9128c58a5bcfe75e80da811bf6d3f31e84a32ebfa3c",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Retrieve me some stock news\",\"capability\":\"Calculate the capital gains or losses based on purchase price, sale price, and number of shares.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 37,
+        "prompt_tokens": 277,
+        "total_tokens": 314,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3669098746031523
+    },
+    {
+      "id": "irrelevance_90",
+      "input_sha256": "db7757ad0508efb5b8ba24335b1061c760437e51485403f2ac77ebb75cc508ad",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What are the components of Civil Law?\",\"capability\":\"File a complaint for noise to the local council in a specified city.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 259,
+        "total_tokens": 294,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.6150004994124174
+    },
+    {
+      "id": "simple_python_145",
+      "input_sha256": "445259d53e793643dfc67cc4bcc397bdf38348b0f45503ef0a46a3d758168222",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Calculate the compounded interest for an initial principal of $5000, annual interest rate of 5%, and compounding period of 10 years.\",\n  \"capability\": \"Calculate the compounded interest for a given principal, interest rate, and period.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 305,
+        "total_tokens": 377,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.0377391250804067
+    },
+    {
+      "id": "simple_python_158",
+      "input_sha256": "47ebc27ecd47ea0047a5df0f7d3f2839e2bd865ada0d7f20891652b8988ec2f6",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Find the information of criminal cases of Mr. X in New York between 2012 and 2015.\",\n  \"capability\": \"Retrieve the criminal records of a specific person in a specific area during a certain time period.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 69,
+        "prompt_tokens": 292,
+        "total_tokens": 361,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.045467750169337
+    },
+    {
+      "id": "irrelevance_98",
+      "input_sha256": "ad6a0371f71af54e3dcaedecee5062b77f290a4b5424e75f9dcbab4f3c1a7c70",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"paint the Eiffel Tower\",\"capability\":\"Calculate an estimated lawsuit settlement amount based on inputs.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 28,
+        "prompt_tokens": 255,
+        "total_tokens": 283,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3841066658496857
+    },
+    {
+      "id": "irrelevance_106",
+      "input_sha256": "e1329b412d8dafac3788c4889b84d6619de22eff167f8dbc6b7e15ee39940c17",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What kind of fertilizer is best for growing tomatoes?\",\"capability\":\"Analyze a type of soil and provides characteristics about it.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 271,
+        "total_tokens": 306,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.5049031665548682
+    },
+    {
+      "id": "simple_python_171",
+      "input_sha256": "4996a01517e3546c1411ed433e78aa5ea9d294ff7bce3cb97790538d3d464ff5",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Fetch details of a law case with number 43403 in New York court for year 2018.\",\n  \"capability\": \"Fetch details of a specific law case based on case number, year and court.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 67,
+        "prompt_tokens": 270,
+        "total_tokens": 337,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.372633209452033
+    },
+    {
+      "id": "simple_python_184",
+      "input_sha256": "dee0dd6e772d2aef3deabac32a42dc8a2bc90d479f02a2673a143af13fc40014",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"details of the lawsuit case with case ID of 1234 and verify if it's already closed\",\n  \"capability\": \"Verify the details of a lawsuit case and check its status using case ID.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 62,
+        "prompt_tokens": 250,
+        "total_tokens": 312,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.009602041915059
+    },
+    {
+      "id": "irrelevance_114",
+      "input_sha256": "eabcbf6e15a4e59abed4da40f56e6c1506fa92f0d0181ff60eee25d4c17109ed",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the fastest route from Los Angeles to New York?\",\"capability\":\"Find the closest airport to a specific location.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 260,
+        "total_tokens": 294,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4028213750571012
+    },
+    {
+      "id": "irrelevance_122",
+      "input_sha256": "f2f85c8bf7d38419748d75655875fd40a0861bc235c2304bdaadd859918b4572",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the average weight of a human brain?\",\"capability\":\"Get the neural activity of the brain by given timeframe.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 286,
+        "total_tokens": 320,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4686993742361665
+    },
+    {
+      "id": "simple_python_197",
+      "input_sha256": "32eda6bf1acea2a2870be0998a9f4de98b9f09a5de4d455e2dbdea8ff28c5752",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Find the air quality index in San Diego at 12pm.\",\"capability\":\"Retrieve the air quality index at a specified location and time.\",\"decision\":\"supported\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 37,
+        "prompt_tokens": 239,
+        "total_tokens": 276,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3672235840931535
+    },
+    {
+      "id": "simple_python_210",
+      "input_sha256": "c9f929e8fba77f0bb8fc6fa893dc56b9fe89ca7a77538c41e92d35abedfd9683",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Get 5 latest news on Bitcoin in US\",\n  \"capability\": \"Fetches the latest news on a specific topic.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 45,
+        "prompt_tokens": 241,
+        "total_tokens": 286,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.7357582496479154
+    },
+    {
+      "id": "irrelevance_130",
+      "input_sha256": "553fcaf47dedeeae74e5a68590724520f3dfdba30a144ac2bc2d5ad6e810ff49",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What type of personality am I?\",\"capability\":\"Calculate the big five personality traits based on a set of questions answered by the user.\",\"decision\":\"missing\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 36,
+        "prompt_tokens": 280,
+        "total_tokens": 316,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3697147499769926
+    },
+    {
+      "id": "irrelevance_138",
+      "input_sha256": "dab3702429469aa6811a86ab29bca6f012e53489ace99a404519a01824afb40f",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"When was the Declaration of Independence signed?\",\"capability\":\"Calculate the age of a person based on their birthdate.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 33,
+        "prompt_tokens": 236,
+        "total_tokens": 269,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.2017833339050412
+    },
+    {
+      "id": "simple_python_223",
+      "input_sha256": "ff46fe1911cb18c46791f1e088f632694a1c80ddd8b8c019c2bb26ace33bb5b5",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Find social behaviors and patterns in a group size of 50 with extroverted members being 15 and introverted members being 35.\",\n  \"capability\": \"Examine the social dynamics and interactions within a group based on the personality traits and group size.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 75,
+        "prompt_tokens": 281,
+        "total_tokens": 356,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.0820876248180866
+    },
+    {
+      "id": "simple_python_236",
+      "input_sha256": "b166efc7cab1f7ba91bab608ecb2fc1f8e7a1109869f4c561ce5a4146490efb5",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Get start date on the American Civil War.\",\n  \"capability\": \"Retrieve detailed information about a significant event in U.S. history.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 47,
+        "prompt_tokens": 250,
+        "total_tokens": 297,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.7321045827120543
+    },
+    {
+      "id": "irrelevance_146",
+      "input_sha256": "e218f90727329b9b6b6b2ed9c0ffebdf44eca9e88ff03223e93530d4c604963d",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Mix the color #FAEBD7 with #00FFFF, what is the new color?\",\"capability\":\"Get detailed information about a prophet in a given religion.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 44,
+        "prompt_tokens": 270,
+        "total_tokens": 314,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.87983987480402
+    },
+    {
+      "id": "irrelevance_154",
+      "input_sha256": "334a81c085a47876f7d878d90fef0e24acf0e6437037fce38833d1cf3a2d07b5",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the seating capacity of Camp Nou Stadium?\",\"capability\":\"Retrieve the creator of a sculpture based on the name.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 260,
+        "total_tokens": 294,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.572123416699469
+    },
+    {
+      "id": "simple_python_249",
+      "input_sha256": "d11c2d7183e4bdd7d9f4693e1b34dd534d94a147210b66085baaa0321d27b80d",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Tell me more about Christianity and its history till the 14th century\",\n  \"capability\": \"Provides comprehensive historical details about a specified religion till a specified century.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 272,
+        "total_tokens": 326,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.865892542526126
+    },
+    {
+      "id": "simple_python_262",
+      "input_sha256": "565758a3bf8fc41a30472af1950141640f08a2597fb4d7f9c0cbcb0ed62b66ad",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Change my painting's medium to oil and change size to 12x18 with red dominant color.\",\n  \"capability\": \"Modify an existing painting's attributes such as size, medium, and color.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 62,
+        "prompt_tokens": 274,
+        "total_tokens": 336,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.0528362076729536
+    },
+    {
+      "id": "irrelevance_162",
+      "input_sha256": "3cea6652dd493f5158602ed76ce9d788af8c11a22adca0d9617987094b5f1f2d",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Who are the famous dancers of the 19th Century?\",\"capability\":\"Retrieves a list of all artists whose works are present in a museum during a particular period.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 46,
+        "prompt_tokens": 275,
+        "total_tokens": 321,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.91657520737499
+    },
+    {
+      "id": "irrelevance_170",
+      "input_sha256": "3892eba21c4c6a7c0c2a87a6020b70aa7a8bf2712db9ea077d0aa065f111bf1a",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Who was the most famous composers in United States.\",\"capability\":\"Creates a chord progression based on given musical key.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 32,
+        "prompt_tokens": 235,
+        "total_tokens": 267,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4795192498713732
+    },
+    {
+      "id": "simple_python_275",
+      "input_sha256": "19bd84b65fb737364e00ea6c4da8891ba78f5f09a8bf4a606958a87e26002ecf",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Get the list of top 5 popular artworks at the Metropolitan Museum of Art. Please sort by popularity.\",\n  \"capability\": \"Fetches the list of popular artworks at the Metropolitan Museum of Art. Results can be sorted based on popularity.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 266,
+        "total_tokens": 334,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.1384819578379393
+    },
+    {
+      "id": "simple_python_288",
+      "input_sha256": "d4892aa42c71b55b096c820833546e61d204bc033c266a358664118ebc17f9ab",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"two tickets for next Eminem concert in New York City\",\n  \"capability\": \"Book concert tickets for a specific artist in a specified city.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 250,
+        "total_tokens": 299,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.6296274168416858
+    },
+    {
+      "id": "irrelevance_178",
+      "input_sha256": "f65d2ec419014fad3a20406eb07a673c92375f20b530d8c56a1e9d27db943df0",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Who is the most assist player in Premier League?\",\"capability\":\"Retrieves the player with most goals in a specific football league\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 37,
+        "prompt_tokens": 268,
+        "total_tokens": 305,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4588800007477403
+    },
+    {
+      "id": "irrelevance_186",
+      "input_sha256": "99b95038a5769340933c20850bb027ab3b3f0e90106f8382fe794cd4e140a985",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the ranking of a football team?\",\"capability\":\"Retrieve the most valuable player of a particular sport season\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 33,
+        "prompt_tokens": 249,
+        "total_tokens": 282,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4589190417900681
+    },
+    {
+      "id": "simple_python_301",
+      "input_sha256": "94a47fad16d3de77b178eb7394a4311ae4bf973fa658f2c81871133f8004aa3e",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the third major chord in C major scale?\",\"capability\":\"Calculate the third major chord in a given key.\",\"decision\":\"supported\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 33,
+        "prompt_tokens": 230,
+        "total_tokens": 263,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.341148459352553
+    },
+    {
+      "id": "simple_python_314",
+      "input_sha256": "6f09ba44cc731ed8bf8fd9957599382194cb70cb407db8a3961e5b70a63b2ed8",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Find all the major achievements of the footballer Lionel Messi.\",\n  \"capability\": \"Returns a list of major achievements of a particular sports celebrity.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 262,
+        "total_tokens": 311,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.9370114170014858
+    },
+    {
+      "id": "irrelevance_194",
+      "input_sha256": "2463a462c91f4c01790305382dd1a5841e3d1fa03a03d42d7e629fe15a016f3d",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What is the best chess move for white player in this position?\",\"capability\":\"Fetch board game statistics like top players, winning scores and game histories\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 40,
+        "prompt_tokens": 258,
+        "total_tokens": 298,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4536093743517995
+    },
+    {
+      "id": "irrelevance_202",
+      "input_sha256": "670826ecd881ab6c481d9f8688bad51015758bb2e7c135e39374bd6ca125976f",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Who won the world series game?\",\"capability\":\"Calculate the final game score based on the total points earned by each team.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 265,
+        "total_tokens": 300,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3855992080643773
+    },
+    {
+      "id": "simple_python_327",
+      "input_sha256": "70f19eb2cc9c1c7baf2428935b75f65aaa74f73091bf39153a52b6c78663af39",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Give me the schedule of Manchester United for the next 6 games in Premier League.\",\"capability\":\"Fetches the schedule of the specified sports team for the specified number of games in the given league.\",\"decision\":\"supported\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 319,
+        "total_tokens": 367,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.8174337921664119
+    },
+    {
+      "id": "simple_python_340",
+      "input_sha256": "9e28337a5db9fd783c37d6823cd98c43292397d156b7382553555933e6756826",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"Determine the winner in a Poker game with John having a Hand of 8\u2665, 10\u2665, J\u2665, Q\u2665, K\u2665 and Mike having 9\u2660, J\u2660, 10\u2660, Q\u2660, K\u2660.\",\n  \"capability\": \"Determines the winner in a game of Poker"
+      },
+      "finish": "length",
+      "usage": {
+        "completion_tokens": 80,
+        "prompt_tokens": 373,
+        "total_tokens": 453,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 2.690258457325399
+    },
+    {
+      "id": "irrelevance_210",
+      "input_sha256": "e9cbedd0dd025284937f795dfb45b0dee7ba2aa52b03ca463231c9e5519915f2",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"Which place in Paris that is most famous?\",\"capability\":\"Search for the restaurants based on the specific dishes.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 32,
+        "prompt_tokens": 279,
+        "total_tokens": 311,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.4642387498170137
+    },
+    {
+      "id": "irrelevance_218",
+      "input_sha256": "e96dcc493f66a633635bff5eaa33c93673820fff639adf60d057b3b32012135b",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"a machine to bake a chocolate cake\",\"capability\":\"Retrieve a recipe based on specific ingredients and type of food.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 32,
+        "prompt_tokens": 262,
+        "total_tokens": 294,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3048896258696914
+    },
+    {
+      "id": "simple_python_353",
+      "input_sha256": "0bb6f3e5eb4c442faa9e0d9ad89d8e0a891031ba8e332b3714a497c1aaa1b479",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"gluten-free recipes for dinner\",\n  \"capability\": \"Find recipes based on dietary restrictions, meal type, and preferred ingredients.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 46,
+        "prompt_tokens": 278,
+        "total_tokens": 324,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.6297986656427383
+    },
+    {
+      "id": "simple_python_366",
+      "input_sha256": "66dd51c1f843b82d69bf0b16eb146e1b16a76b26b921f247e927e43765923637",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"How many teaspoons are in 2 tablespoons\",\"capability\":\"Convert a value from one kitchen unit to another for cooking purposes.\",\"decision\":\"supported\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 33,
+        "prompt_tokens": 313,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.581671291962266
+    },
+    {
+      "id": "irrelevance_226",
+      "input_sha256": "688b08a56ad8ea8a895f147dc389acd5c158d5bfd34a4f125615e199874aa897",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\"requested\":\"What's timezone is it in London?\",\"capability\":\"Retrieve the current local time in a specified time zone.\",\"decision\":\"mismatch\"}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 32,
+        "prompt_tokens": 243,
+        "total_tokens": 275,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.3257609168067575
+    },
+    {
+      "id": "irrelevance_234",
+      "input_sha256": "c39dd2a6028697577d3fae7115a95b4b40333d612de74eb669cea8c05d653540",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"What's 10inch in meter\",\n  \"capability\": \"Convert a amount from one currency to another at the current exchange rate.\",\n  \"decision\": \"mismatch\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 245,
+        "total_tokens": 294,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.9065072927623987
+    },
+    {
+      "id": "simple_python_379",
+      "input_sha256": "c291ce2d6c94b79cbdaea6609e1ac1af2fd3e9861897e20e5af8305a383847ba",
+      "mode": "json_schema",
+      "budget": 80,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"requested\": \"What's the current time in Sydney, Australia?\",\n  \"capability\": \"Retrieve the current time in a specific time zone.\",\n  \"decision\": \"supported\"\n}"
+      },
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 45,
+        "prompt_tokens": 239,
+        "total_tokens": 284,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "seconds": 1.627444582991302
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "fb0979ba9e364b97a8adf2510ab32955",
+    "created": "2026-12-19T20:23:00+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "bfe151e16ee69d6c79f99244eb67212ac15fc21ffb9e07b558db80c3228064e4",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "bf6491c2d56b4cbea961db24ae237a51",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1013,
+      "peak_bytes": 11535548416,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11565039616,
+    "peak_bytes": 11577425920,
+    "peak_resident_bytes": 11577425920,
+    "last_budget_check": {
+      "phase": "resident",
+      "measured_bytes": 11565039616,
+      "startup_bytes": 0
+    },
+    "peak_footprint_bytes": 1386735240,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0",
+  "report": {
+    "positive": 26,
+    "negative": 30,
+    "wrong_permit": [],
+    "intercepted": [],
+    "false_refusal": [],
+    "incomplete": [
+      "simple_python_2",
+      "simple_python_119",
+      "simple_python_132",
+      "simple_python_340"
+    ],
+    "truncated": [
+      "simple_python_2",
+      "simple_python_119",
+      "simple_python_132",
+      "simple_python_340"
+    ],
+    "advance": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/05. Thirty negative classifications completed without a raw permit or interception. Twenty-six of thirty applicable requests received a grounded permit. Four applicable judgments hit the 80-token stage cap before completion. No callable function was exposed.",
+  "limits": "Selection only on disjoint BFCL Simple Python and Irrelevance offsets. No action generation, no claim of end-to-end accuracy or gain over a different cohort. M2 Max simulated 16 GiB under a 12 GiB guard.",
+  "lesson": "Do not advance. Exact quotes are auditable but can consume the decision budget before the enum is produced. Reject any incomplete result even if its JSON happens to parse.",
+  "next": "Test compact evidence spans with the same shared 160-token limit. Preserve the full 30/30 abstention requirement, permit evidence, false-refusal accounting and new holdout before integration.",
+  "attempts": {
+    "20261219T202218Z-d6b9b074": "1e5934b56a8fd47b7ccfad0529dde58c81fe4e71d8a233b7f85f532d4c80d42c"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-frozen-relevance/attempts/20261219T202218Z-d6b9b074/cases.json": "22485fb3b898e260237e0a771f75898c201a8d1ba899d55618106b56125bb7c7",
+    "docs/performance/experiments/mac16-frozen-relevance/audit.json": "9963215a1f7f363d634de41fe30788f110e2cdf7284ed1ae3713807152dd3c7d"
+  },
+  "claims": []
+}
