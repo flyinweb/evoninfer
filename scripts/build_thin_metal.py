@@ -12,7 +12,7 @@ def main():
     """Keep the production and signed reader directories untouched."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "variant", choices=("trace", "scatter", "tail", "spans")
+        "variant", choices=("trace", "scatter", "tail", "spans", "routed")
     )
     variant = parser.parse_args().variant
     build = ROOT / ".build"
@@ -20,9 +20,16 @@ def main():
     output = build / "thin" / variant
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
-        module = build_reader(
-            work, Path(folder), metal_patch=OVERLAY / f"thin-{variant}.patch"
-        )
+        overlay = OVERLAY / f"thin-{variant}.patch"
+        if variant == "routed":
+            # Keep the exact same completion record format as the unsplit study.
+            combined = Path(folder) / "routed.patch"
+            combined.write_bytes(
+                (OVERLAY / "thin-spans.patch").read_bytes()
+                + overlay.read_bytes()
+            )
+            overlay = combined
+        module = build_reader(work, Path(folder), metal_patch=overlay)
         base = work / "libexec/llama"
         new = Path(folder) / "new"
         shutil.copytree(base, new, symlinks=True)
