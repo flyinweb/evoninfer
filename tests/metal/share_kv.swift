@@ -114,6 +114,17 @@ func probe(_ n: Int) throws {
         let ms = (cb.gpuEndTime-cb.gpuStartTime)*1000
         print(n, i, group, ms, same, intact, single, scratch)
         fflush(stdout)
+        if !same {
+            let ref = reference.contents().assumingMemoryBound(to: UInt32.self)
+            var mismatches = 0
+            var error: Float = 0
+            for j in 0..<count where ptr[j] != ref[j] {
+                mismatches += 1
+                error = max(error, abs(Float(bitPattern: ptr[j])-Float(bitPattern: ref[j])))
+            }
+            print("bit mismatches", mismatches, "maximum absolute error", error)
+            fflush(stdout)
+        }
         precondition(same && intact && single && ms > 0)
     }
 }
