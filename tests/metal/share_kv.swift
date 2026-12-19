@@ -6,7 +6,8 @@ import Metal
 let device = MTLCreateSystemDefaultDevice()!
 let queue = device.makeCommandQueue()!
 let tokens = 28672, selected = 2051, padded = 2080, dim = 256, heads = 16
-let libraries = try CommandLine.arguments.dropFirst().map {
+let registers = CommandLine.arguments.last == "--registers"
+let libraries = try CommandLine.arguments.dropFirst().prefix(2).map {
     try device.makeLibrary(source: String(contentsOfFile: $0, encoding: .utf8), options: nil)
 }
 let order = [1, 2, 4] + Array(repeating: [1, 2, 4, 4, 2, 1], count: 3).flatMap { $0 }
@@ -16,6 +17,10 @@ func buffer(_ length: Int) -> MTLBuffer {
 }
 
 func pipeline(_ group: Int) throws -> MTLComputePipelineState {
+    if registers && group > 1 {
+        let fn = libraries[1].makeFunction(name: "evon_sparse_" + String(group))!
+        return try device.makeComputePipelineState(function: fn)
+    }
     let values = MTLFunctionConstantValues()
     for i in 0...6 {
         var enabled = i == 0 || i == 5
@@ -84,10 +89,10 @@ func probe(_ n: Int) throws {
         for (slot,b) in [args,q,k,v,mask,args,args,dst,ids].enumerated() {
             enc.setBuffer(b, offset: 0, index: slot)
         }
-        let scratch = 7168*group+512
+        let scratch = registers && group > 1 ? 4128 : 7168*group+512
         precondition(scratch <= device.maxThreadgroupMemoryLength)
         enc.setThreadgroupMemoryLength(scratch, index: 0)
-        enc.dispatchThreadgroups(MTLSize(width: n, height: heads/group, depth: 1),
+        enc.dispatchThreadgroups(MTLSize(width: n, height: registers ? heads : heads/group, depth: 1),
                                  threadsPerThreadgroup: MTLSize(width: 32, height: 4, depth: 1))
         enc.endEncoding()
         cb.commit()

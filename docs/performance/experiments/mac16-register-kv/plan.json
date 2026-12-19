@@ -1,0 +1,25 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-register-kv-v1",
+  "baseline": "AX-03. Unpatched pinned GGML F16 sparse attention, one token and one query head per threadgroup. Preserve four SIMD groups, 32 keys per slice, NE=1, FP32 reductions.",
+  "change": "AX-03. One query head per threadgroup. Keep query fragments, indices, scores and output accumulators in registers and shuffle within each SIMD group. Compare stripes of two and four keys with the original one-head implementation. Only reductions use shared storage.",
+  "hypothesis": "Reducing threadgroup scratch from 7680 to 4128 bytes and removing shared staging barriers might improve speed without changing per-lane dot products or the four-way reduction tree.",
+  "metric": "One GPU interval per dispatch. For both 2048 and 1024 query rows, warm the control, stripe 2 and stripe 4 once then run three mirrored triples, six timings per group. Require identical float bits for every output, a pristine 128-word guard and an independent single-live-row oracle every 257 rows. Record threadgroup bytes.",
+  "controls": "38-core M2 Max. Synthetic deterministic FP32 queries, F16 KV and a shared mask at 28672 KV rows, 16 query heads, two KV heads, dimension 256, maximum 2051 selected rows padded to 2080. Include short tails and row-specific mask weights. No process launch, model or host timing claim. Abort on pressure or mismatch.",
+  "decision_rule": "Only consider integration if the same stripe cuts the median by at least 10 percent and wins five of six timing pairs at each size with all gates intact. No model, memory tier or product qualification from the microbenchmark. A separate matched full-graph test is mandatory before rollout.",
+  "inputs": {
+    "runner": "scripts/measure_shared_kv.py",
+    "source": "native/evon-ple/sparse_registers.metal",
+    "probe": "tests/metal/share_kv.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "geometry": "docs/performance/experiments/mac16-gqa/audit.json"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_shared_kv.py",
+    "{output}",
+    "--registers"
+  ]
+}

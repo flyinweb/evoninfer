@@ -51,7 +51,7 @@ def render(folder, paired):
     )
 
 
-def grade(lines):
+def grade(lines, *, registers=False):
     """Check every lane comparison and apply the paired rule to each size."""
     rows = iter(lines)
     eligible = {2, 4}
@@ -65,7 +65,8 @@ def grade(lines):
                 and row[:3] == list(map(str, (size, index, group)))
                 and 0 < float(row[3]) < 10000
                 and row[4:7] == ["true"] * 3
-                and int(row[7]) == 7168 * group + 512,
+                and int(row[7])
+                == (4128 if registers and group > 1 else 7168 * group + 512),
                 "Invalid timing, scratch, parity, tail or guard",
             )
             if index >= 3:
@@ -84,7 +85,7 @@ def grade(lines):
     return dict(shapes=summary, eligible=sorted(eligible))
 
 
-def run(path):
+def run(path, *, registers=False):
     """Keep both rendered source digests, compiler failures and partial runs."""
     host = hardware.identity()
     archive = ROOT / f".build/reader/llama-{UPSTREAM}.tar.gz"
@@ -110,18 +111,31 @@ def run(path):
         src = base / f"llama.cpp-{UPSTREAM}"
         before, after = base / "stock.metal", base / "paired.metal"
         before.write_text(render(src / "ggml/src", False))
-        subprocess.run(
-            ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / "share-kv.patch"],
-            cwd=src,
-            check=True,
-        )
-        after.write_text(render(src / "ggml/src", True))
+        if registers:
+            after.write_text(
+                before.read_text()
+                + "\n"
+                + (OVERLAY / "sparse_registers.metal").read_text()
+            )
+        else:
+            subprocess.run(
+                [
+                    "/usr/bin/patch",
+                    "-p1",
+                    "-f",
+                    "-i",
+                    OVERLAY / "share-kv.patch",
+                ],
+                cwd=src,
+                check=True,
+            )
+            after.write_text(render(src / "ggml/src", True))
         data.update(reference=sha(before), candidate=sha(after))
         save(path, data)
         exe = base / "gpu"
         for args in (
             ["xcrun", "swiftc", "-O", "tests/metal/share_kv.swift", "-o", exe],
-            [exe, before, after],
+            [exe, before, after] + (["--registers"] if registers else []),
         ):
             p = subprocess.run(args, text=True, capture_output=True)
             data.update(lines=p.stdout.splitlines(), returncode=p.returncode)
@@ -135,10 +149,10 @@ def run(path):
             save(path, data)
             p.check_returncode()
         require(memory.pressure() == 1, "Memory pressure")
-        data["report"] = grade(data["lines"])
+        data["report"] = grade(data["lines"], registers=registers)
         save(path, data)
         print(json.dumps(data["report"], indent=2))
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), registers=sys.argv[2:] == ["--registers"])
