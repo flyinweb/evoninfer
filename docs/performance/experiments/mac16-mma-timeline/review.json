@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03. Prelaunch admission rejected the first 2.010 s interval at 83.07% CPU busy, above the 60% ceiling. Memory pressure remained normal. No worker launched, no primer, no measured calls or GPU intervals.",
+  "limits": "Admission failure only. The measured machine was busy. No inference latency, correctness, hardware or rejection-rate claim follows.",
+  "lesson": "Retain the refusal. Do not bypass admission, interfere with other workloads or treat missing telemetry as zero. Unit tests cover overlapping GPU waits and damaged records.",
+  "next": "Check sustained headroom before staging another independent process. Preserve this rejection. Keep the same frozen pack, module, clock coverage and per-interval limits.",
+  "attempts": {
+    "20261219T203807Z-51c3ee00": "1616788fcae1e872a9a8e3067e155bcfca3fade2b3ef36526bb96246fe283d0b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mma-timeline/attempts/20261219T203807Z-51c3ee00/cases.json": "61df8a2eeb1560524138745059ccae7ee578ba6ee9b616f319e743d0d7077149"
+  },
+  "claims": []
+}
