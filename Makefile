@@ -191,3 +191,12 @@ reports:
 
 verify:
 	uv run --locked python scripts/check_release.py
+
+# Fail on per-request drift, even when a pooled mean looks acceptable.
+FROZEN_MMA_RUNS ?= $(wildcard $(MAC16_STUDIES)/mac16-frozen-mma/attempts/*) $(wildcard $(MAC16_STUDIES)/mac16-guarded-mma/attempts/*)
+.PHONY: perf-frozen-mma-replay perf-frozen-mma-lint
+perf-frozen-mma-replay:
+	uv run --locked python scripts/qualify_frozen_mma.py $(FROZEN_MMA_RUNS)
+
+perf-frozen-mma-lint:
+	uv run --locked python scripts/qualify_frozen_mma.py $(FROZEN_MMA_RUNS) --strict

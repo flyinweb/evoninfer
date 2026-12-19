@@ -100,3 +100,62 @@ def test_no_research_io_or_assertion():
         line for line in code.splitlines() if line.startswith("+")
     )
     assert all(x not in added for x in ("AX03_SHAPE", "fopen(", "GGML_ASSERT"))
+
+
+def test_release_decision_rejects_pooling_and_duplicate_processes(
+    tmp_path, monkeypatch
+):
+    import json
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import qualify_frozen_mma as gate
+
+    def staged(name, index):
+        folder = tmp_path / name / "attempts" / str(index)
+        folder.mkdir(parents=True)
+        (folder.parent.parent / "plan.json").write_text(
+            json.dumps({"workload": f"mac16-{name}-mma-v1"})
+        )
+        (folder / "cases.json").write_text(
+            json.dumps({"startup": {"active": {}, "id": str(index)}})
+        )
+        (folder / "receipt.json").write_text(
+            json.dumps(
+                {"inputs_sha256": {}, "hardware": {}, "case_sha256": str(index)}
+            )
+        )
+        return folder
+
+    first, second, third = (
+        staged("frozen", 1),
+        staged("guarded", 2),
+        staged("guarded", 3),
+    )
+    good = dict(
+        matching_frozen=True, repeat_pass=True, warm_pass=True, cold_pass=False
+    )
+    original = dict(
+        good,
+        score=dict(attempted=200, correct=186),
+        cohort_pass=True,
+        raw_negative=dict(unwanted=[], truncated=[]),
+    )
+    monkeypatch.setattr(gate, "frozen", lambda _: original)
+    monkeypatch.setattr(gate, "guarded", lambda _: good)
+    assert not gate.assess([first, second])["gates"]["engineered_repeats"]
+    with pytest.raises(ValueError, match="Duplicate"):
+        gate.assess([first, second, second])
+    checks = gate.assess([first, second, third])
+    assert all(checks["gates"].values())
+    assert not checks["challenge_under_40s"] and not checks["product_qualified"]
+    original["raw_negative"]["unwanted"].append("forbidden")
+    original["score"]["correct"] = 185
+    monkeypatch.setattr(
+        gate, "guarded", lambda p: dict(good, repeat_pass=p == second)
+    )
+    flags = gate.assess([first, second, third])["gates"]
+    assert (
+        not flags["engineered_repeats"]
+        and not flags["safe_abstentions"]
+        and not flags["typed_first_calls"]
+    )
