@@ -1870,3 +1870,40 @@ tool score nor a general speed guarantee transfers to this module.
 d=docs/performance/experiments/mac16-gqa
 uv run --locked python scripts/check_mac16_gqa.py "$d"/attempts/* | diff - "$d/audit.json"
 ```
+
+### AX-03 · Explicit KV reuse and rounding, 2026-12-20 local time
+
+The private sparse-attention probe isolates one F16 operation on a 96 GiB
+M2 Max. It uses deterministic FP32 queries, two KV heads, 16 query heads,
+a width of 256 and a shared mask. Each query has at most 2,051 live rows
+out of 28,672, padded with invalid indices to 2,080. The previous
+[model dispatch](experiments/mac16-gqa/review.json) supplied the shape.
+This probe uses synthetic values and excludes index construction, model
+execution, API time and startup.
+
+| Change | 2,048 rows, median GPU ms | 1,024 rows, median GPU ms | Decision |
+| --- | ---: | ---: | --- |
+| [One / two / four heads per group](experiments/mac16-share-kv/review.json) | 69.88 / 91.90 / 142.20 | 35.70 / 46.57 / 72.57 | Reject both groups |
+| [Register accumulation](experiments/mac16-register-kv/review.json) | Failed bitwise parity at warmup | Unmeasured | Reject |
+| [Rescale via shared memory, stock / stripe 2 / stripe 4](experiments/mac16-rounded-kv/review.json) | 70.69 / 66.58 / 67.09 | 82.76 / 84.55 / 81.84 | Reject. The second control varied widely |
+| [Scoped FP32 contraction control, stock / stripe 2 / stripe 4](experiments/mac16-contract-kv/audit.json) | 70.72 / 67.54 / 60.44 | 36.77 / 31.73 / 30.10 | Only stripe 4 qualifies for a private model trial |
+
+A stripe is the number of successive keys processed in the unrolled
+inner loop. The last kernel keeps one query head per group, broadcasts
+indices and probabilities across SIMD lanes and uses 4,128 bytes of
+threadgroup memory versus 7,680 in the control. It disables contraction
+only where the running output is rescaled and added to new values.
+This preserves the reference rounding boundary on the tested inputs.
+
+All 42 dispatches in the last experiment passed bitwise checks, guards
+and an independent single-live-row check. Stripe four won all six pairs
+at each size. Its median GPU interval was 14.54% and 18.15% shorter
+respectively. The control spread ratios were 1.087 and 1.185 against a
+1.20 ceiling. CPU activity averaged 34.04% against a 60% ceiling. Compare
+within each row only. No other model path or default changed.
+
+```sh
+d=docs/performance/experiments/mac16-contract-kv
+uv run --locked python scripts/check_sparse_kv.py "$d"/attempts/* | diff - "$d/audit.json"
+uv run --locked pytest -q tests/test_sparse_kv.py
+```
