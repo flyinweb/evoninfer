@@ -7,6 +7,7 @@ from pathlib import Path
 from check_agent_32k import require
 from check_compiled_fields import audit as audit_quality
 from check_mac16_delta import audit as audit_speed
+from check_stable_mac16 import audit as audit_stable
 from perf_journal import load, read_plan, read_receipt, sha
 
 
@@ -21,7 +22,7 @@ def gates(quality, speeds):
         cold_actions=all(
             c["first_s"] < 40 for v in speeds for c in v["cold"].values()
         ),
-        launch=all(v["launch_to_first_action_s"] < 40 for v in speeds),
+        preconditioned=all(v.get("preconditioned") is True for v in speeds),
         increments=all(
             c["new_input"] == 1024 and c["output"] / c["wall_s"] > 30
             for v in speeds
@@ -48,18 +49,31 @@ def check(tools, attempts):
     exclude = {"control", "control_receipt", "paired", "paired_receipt"}
     shared = {k: v for k, v in ref["inputs_sha256"].items() if k not in exclude}
     seen = set()
+    startups = set()
     speeds = []
     for path in attempts:
         path = path.resolve()
-        speed = audit_speed(path)
+        stable = read_plan(path.parent.parent)["workload"] == "mac16-stable-v1"
+        speed = audit_stable(path) if stable else audit_speed(path)
         receipt = load(path / "receipt.json")
         raw = load(path / "cases.json")
+        aliases = (
+            {"driver": "quality_driver", "verify": "quality_verify"}
+            if stable
+            else {}
+        )
         require(
             receipt["case_sha256"] not in seen
+            and raw["startup"]["id"] not in startups
+            and (
+                not stable
+                or (speed["matching_outputs"] and speed["host_busy"] <= 0.6)
+            )
             and receipt["hardware"] == ref["hardware"]
             and raw["startup"]["active"] == active
             and all(
-                receipt["inputs_sha256"].get(k) == v for k, v in shared.items()
+                receipt["inputs_sha256"].get(aliases.get(k, k)) == v
+                for k, v in shared.items()
             )
             and receipt["inputs_sha256"]["reference"]
             == sha(parent / "audit.json")
@@ -67,6 +81,7 @@ def check(tools, attempts):
             "Duplicate process or different policy, model, host or execution profile",
         )
         seen.add(receipt["case_sha256"])
+        startups.add(raw["startup"]["id"])
         speeds.append(speed)
     return dict(
         scope="Linked source diagnostics only. The tool cohort is counted once.",

@@ -89,7 +89,9 @@
     "stripe_grade": "scripts/check_mac16_stripe.py",
     "micro": "docs/performance/experiments/mac16-mma-kv/review.json",
     "prior_cases": "docs/performance/experiments/mac16-delta-paired/attempts/20261219T133946Z-6dbf3e1d/cases.json",
-    "stable_grade": "scripts/check_stable_mac16.py"
+    "stable_grade": "scripts/check_stable_mac16.py",
+    "quality_driver": "scripts/screen_mixed_tools.py",
+    "quality_verify": "scripts/measure_32k_cold.py"
   },
   "command": [
     ".venv/bin/python",

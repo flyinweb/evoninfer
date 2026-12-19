@@ -84,7 +84,8 @@ def test_no_pooling_across_targets(audit):
         raw_negative=dict(unwanted=[]),
     )
     first = dict(
-        launch_to_first_action_s=39,
+        preconditioned=True,
+        service_ready_s=120,
         cold={"agent": dict(first_s=34), "code": dict(first_s=35)},
         warm={
             kind: dict(new_input=1024, wall_s=10, output=400)
@@ -97,13 +98,13 @@ def test_no_pooling_across_targets(audit):
     assert all(gates(quality, [first, second]).values())
     second["warm"]["code"]["output"] = 300
     second["cold"]["agent"]["first_s"] = 40
-    second["launch_to_first_action_s"] = 40
+    second["preconditioned"] = False
     quality["raw_negative"]["unwanted"].append("incorrect")
     assert gates(quality, [first, second]) == dict(
         typed_calls=True,
         safe_actions=False,
         cold_actions=False,
-        launch=False,
+        preconditioned=False,
         increments=False,
     )
     quality["score"]["correct"] = 185

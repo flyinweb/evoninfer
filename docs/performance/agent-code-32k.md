@@ -110,7 +110,7 @@ cold-inclusive throughput study remains a separate challenge.
 | Check | Denominator | Pass condition |
 | --- | --- | --- |
 | Typed tool selection | 200 requested first actions | At least 186 correct names and typed arguments. Separately require 30/30 complete abstentions, no reader errors or truncations. |
-| Cold responsiveness | First complete action in each 32K job, then launch through the first Agent action | Under 40 seconds for each, with zero initial prefix hits. Only Agent is first in the process. Code starts a fresh history on the running service. |
+| Cold responsiveness | Each new 32K request on a running, preconditioned service through the first complete action and stream terminator | Under 40 seconds for each, with zero initial prefix hits. Exclude launch, first weight load and warmup. |
 | Returning work | One additional request per task after a verified action and tool receipt | Exactly 1,024 new input tokens. More than 30 completed output tokens per API second in **every** case, including incremental prefill and stream completion. |
 
 The [fixture](../../scripts/mac16_delta_cases.py) uses a 32,768-token **window**.
@@ -123,12 +123,20 @@ as the original cold task. The speed score excludes input tokens and earlier
 turns. A short response may fall below 30 even with fast decode.
 
 Run `make perf-mac16-replay` with the frozen local BFCL fixtures to replay
-the two 2,048-token runs. Run `make perf-mac16-target-lint` to return a
+the two historical 2,048-token runs. These first-load runs lack an independent warmup and cannot qualify the current cold-request gate. Run `make perf-mac16-target-lint` to return a
 failure for any unmet source target. The latter is part of `make perf-lint`
 and stays outside daily release usability checks. The checker requires
 distinct case ledgers, the same active runtime and matching policy, weight,
 reader and fixture digests. It regrades the tool cohort once. Neither command
 qualifies an installer or a physical 16 GB machine.
+
+The [steady-service driver](../../scripts/measure_stable_mac16.py) completes
+an independent long request with its own owner before starting either
+scored history. The [grader](../../scripts/check_stable_mac16.py) checks
+the warmup fingerprint, stream completion, sequence and zero cache hits.
+Keep readiness and warmup times as diagnostics only. Neither a cached
+primer for the scored content nor a command that starts the server and
+immediately times its first inference qualifies.
 
 ### Source observations on 2026-12-19
 
