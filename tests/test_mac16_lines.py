@@ -71,3 +71,28 @@ def test_trace_and_abstention(lines):
     assert lines.attempted(dict(row, raw_calls=[{}]))
     assert lines.attempted(dict(row, finish="tool_calls"))
     assert lines.attempted(dict(row, text="<tool_call>"))
+
+
+def test_holdout_replay_and_tampering(lines):
+    import check_mac16_lines as audit
+
+    attempt = audit.STUDY / "attempts/20261219T082327Z-1e100acc"
+    report = audit.audit(attempt)
+    assert not report["retain_for_testing"]
+    for results in report["arms"].values():
+        assert len(results) == 5
+        assert all(r["passed"] for r in results.values())
+        assert sum(r["exact_action"] for r in results.values()) == 3
+        assert not any(
+            r["negative_attempt"] or r["missing_action"] or r["truncated"]
+            for r in results.values()
+        )
+
+    data = audit.load(attempt / "cases.json")
+    bare, inspect = data["arms"][1]["cases"][:2]
+    bare["calls"][0]["raw_calls"][0]["function"]["arguments"] = "{}"
+    with pytest.raises(ValueError, match="Inconsistent task verdict"):
+        audit.grade(lines.TASKS[0], bare, True)
+    inspect["calls"][0]["prompt"] = 17303
+    with pytest.raises(ValueError, match="Incomplete stream"):
+        audit.grade(lines.TASKS[1], inspect, True)

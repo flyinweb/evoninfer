@@ -1122,3 +1122,56 @@ For AX-02, measure the common token count and available checkpoint positions
 before changing placement. Include restart and revocation in a separate
 trial. Run `uv run --locked pytest -q tests/test_mac16_session.py` to
 verify fixture isolation, strict rejection and the recorded failure pattern.
+
+### AX-01 and AX-05 · Constraining line arguments during decoding · 2026-12-19
+
+[Reject promotion](experiments/mac16-line-shapes/review.json). The
+[paired study](experiments/mac16-line-shapes/plan.json) tested a private
+Qwen XML parser overlay on the 96 GiB M2 Max with simulated 16 GiB profile
+selection and a real 12 GiB limit. Both IQ1_S workers received the same
+JSON Schema patterns. The control observed the declarations. The candidate
+also translated those two patterns into grammar rules during sampling.
+Neither supplied a filename, comparison operator or numeric answer. Tool
+choice remained automatic. Edits were applied only to synthetic strings
+after exact grading, with no trimming, repair or retry.
+
+The [first attempt](experiments/mac16-line-contract/review.json) stopped
+because replacing a read-only system instruction also removed 192 reference
+modules. The stream finished, but its 17,303 input tokens failed the 27,500
+minimum. Its answer was not graded. The replacement study used new operands
+and checked the reference segment before launch. No partial results carried
+over.
+
+| Task | Initial input tokens | Observe, total API s | Bind, total API s | Verified in both arms |
+| --- | ---: | ---: | ---: | --- |
+| Edit without indentation | 27,809 | 53.877 | 56.832 | Exact lines, receipt and recall |
+| Inspect without editing | 27,773 | 54.391 | 51.409 | 5672, no tool |
+| Preserve four spaces | 27,818 | 56.966 | 52.664 | Exact lines, receipt and recall |
+| Report without editing | 27,777 | 52.926 | 50.999 | 8326, no tool |
+| Agent lookup | 27,709 | 54.230 | 52.594 | Exact ticket, receipt and recall |
+
+The [case ledger](experiments/mac16-line-shapes/attempts/20261219T082327Z-1e100acc/cases.json)
+shows **5/5 in each arm**, including 3/3 exact actions, 0/2 unwanted
+API-visible attempts, zero application blocks, zero missing actions and
+zero truncations. Native instrumentation recorded two field matches on
+each of 16 Code parser builds per arm and none for Agent. This records
+grammar selection. It cannot tell how many tokens the sampler suppressed.
+Peak guard accounting was 10.54 GiB in both arms.
+
+All initial requests had zero reused tokens. Including cold prefill and
+both follow-ups, the Agent task delivered 64 output tokens at 1.18 and
+1.22 tok/s, respectively. The two edits together delivered 208 at 1.88
+and 1.90 tok/s. These are single observations in fixed order. There was
+no continuous-work trial, general tool benchmark or signed installer test.
+The accuracy tie fails the required improvement. Both arms saw the same
+patterns and different operands from the prior session, so the effect of
+declaring patterns alone remains unknown. The default reader is unchanged.
+
+Regrade the stored API responses offline.
+
+    uv run --locked python scripts/check_mac16_lines.py docs/performance/experiments/mac16-line-shapes/attempts/20261219T082327Z-1e100acc
+
+For AX-02, instrument the exact token prefix, available checkpoint positions
+and selected reuse before changing placement. The current four-state reader
+can still skip ordinary mid-prompt checkpoints. For AX-01, move to independent
+multi-tool tasks that can distinguish tool selection from argument shape.
