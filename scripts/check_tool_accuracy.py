@@ -103,6 +103,18 @@ def check(path):
     plan = study / "plan.json"
     spec = load(plan)
     status, digest = read_receipt(path, spec, sha(plan))
+    if spec["workload"] == "mac16-guarded-tools-v1":
+        from guarded_tool_cohort import audit as audit_guarded
+
+        report = audit_guarded(path)
+        print("Guarded first calls", report["score"])
+        print("Raw negatives", report["raw_negative"])
+        print("Intercepted frames", report["intercepted"])
+        policy.require_eligible(report["score"])
+        require(report["cohort_pass"], "Abstention or truncation gate failed")
+        raise ValueError(
+            "Source diagnostic only. Integrated release qualification required."
+        )
     if spec["workload"] in {"mac16-mma-profile-v1", "mac16-frozen-mma-v1"}:
         if spec["workload"] == "mac16-frozen-mma-v1":
             from check_frozen_mma import audit as audit_profile
