@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "After the primer the two zero-hit calls took 47.617 and 50.061 s. Warm rates were 37.45 and 37.35 output tok/s. Exact historical parity: True.",
+  "limits": "One source run on a 96 GiB M2 Max emulating a 16 GiB selector with a 12 GiB guard. OS page cache is uncontrolled. The 32K window reserves 4096 tokens. These are not physical 16 GiB or signed product results.",
+  "lesson": "Retain this preconditioned stock control. Neither job passes 40 s even when all startup and initial loading is excluded.",
+  "next": "Compare the long-only 4096 variant with this running service control on identical histories.",
+  "attempts": {
+    "20261219T182605Z-6b5e48ce": "6d19297882daf5d39787ce71d2a0951a8d656ce600437ac82f3d181ceea4a707"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-stable-stock/attempts/20261219T182605Z-6b5e48ce/cases.json": "64cd44f51f3868c2ac9ad6ab4db745bafc886cc632ee119eebb77de9459c2cdf",
+    "docs/performance/experiments/mac16-stable-stock/audit.json": "1451fcffd211949d19db6efebff0e7d100eaed45e0f12a280b889d94ad77a8c5"
+  },
+  "claims": []
+}

@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "After a separate 27841-token primer, Agent and Code took 42.344 and 41.493 s to a complete first tool call. Both missed 40 s. The 1024-token continuations delivered 36.55 and 38.18 output tok/s including prefill. All operations, receipts and typed fields passed but the Agent JSON used less whitespace (318 vs 360 tokens).",
+  "limits": "One source run on a 96 GiB M2 Max emulating a 16 GiB selector with a 12 GiB guard. OS page cache is uncontrolled. The 32K window reserves 4096 tokens. These are not physical 16 GiB or signed product results.",
+  "lesson": "Reject under the original exact-output rule. The sparse matrix operation transfers to full-model prefill but the gain does not establish a qualified reader or preserve all bytes.",
+  "next": "Use a 4096-row batch with the matrix kernel only for large work. Keep 1K updates on stock attention. Audit against the same reference.",
+  "attempts": {
+    "20261219T182054Z-37c0412b": "839c5c5bf12005ecb44f2f75bcd7e2eea455df15831391d68654825ef1207fea"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-stable-mma/attempts/20261219T182054Z-37c0412b/cases.json": "169ed7e5616ec4c8c0ddb63b50ead7d660783c4bda8a0342144dd4a632c9b7e2",
+    "docs/performance/experiments/mac16-stable-mma/audit.json": "3620f39a2e169b76ff7400e79b29a0c0a25b073bae645c4de390f78b4529a26f"
+  },
+  "claims": []
+}
