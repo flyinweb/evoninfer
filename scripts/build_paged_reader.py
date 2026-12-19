@@ -16,7 +16,9 @@ SOURCE_SHA256 = (
 )
 
 
-def build_reader(work, temp, *, metal_patch=None, common_patch=None):
+def build_reader(
+    work, temp, *, metal_patch=None, common_patch=None, server_patch=None
+):
     """Compile the verified b13104 source with embedded Metal and local rpaths."""
     archive = verified_download(
         work,
@@ -43,11 +45,14 @@ def build_reader(work, temp, *, metal_patch=None, common_patch=None):
             cwd=source,
             check=True,
         )
-    if common_patch is not None and metal_patch is not None:
+    overlays = [
+        p for p in (metal_patch, common_patch, server_patch) if p is not None
+    ]
+    if len(overlays) > 1:
         raise ValueError("Only one isolated library can be rebuilt at a time")
-    if metal_patch is not None or common_patch is not None:
+    if overlays:
         subprocess.run(
-            ["/usr/bin/patch", "-p1", "-f", "-i", metal_patch or common_patch],
+            ["/usr/bin/patch", "-p1", "-f", "-i", overlays[0]],
             cwd=source,
             check=True,
         )
@@ -97,12 +102,16 @@ def build_reader(work, temp, *, metal_patch=None, common_patch=None):
     target = "ggml-metal" if metal_patch is not None else "llama-server"
     if common_patch is not None:
         target = "llama-common"
-    jobs = "4" if common_patch is not None else "6"
+    if server_patch is not None:
+        target = "llama-server-impl"
+    jobs = "4" if common_patch is not None or server_patch is not None else "6"
     subprocess.run(
         [*cmake, "--build", out, "--target", target, "--parallel", jobs],
         check=True,
     )
     binary = out / "bin"
+    if server_patch is not None:
+        return binary / "libllama-server-impl.dylib"
     if common_patch is not None:
         return binary / "libllama-common.1.1.1.dylib"
     if metal_patch is not None:
