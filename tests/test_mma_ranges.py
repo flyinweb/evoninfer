@@ -50,7 +50,7 @@ def test_matched_triplets_distinguish_shared_and_extra_time(ranges):
             )
     result = ranges.analyze(list(reversed(rows)))
     assert result["flank_ms"]["late_over_early"] == 2
-    assert result["paired_ratio"]["late_over_early"] == 1.5
+    assert result["paired_ratio"]["late_over_early"] == pytest.approx(1.5)
     with pytest.raises(ValueError):
         ranges.analyze(rows[:-21])
     rows[10] = (rows[10][0]._replace(attention=0), 1)

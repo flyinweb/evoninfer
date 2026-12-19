@@ -205,5 +205,5 @@ perf-frozen-mma-lint:
 .PHONY: perf-frozen-diagnostics-lint
 perf-frozen-diagnostics-lint:
 	uv run --locked pytest -q tests/test_mma_oracle.py tests/test_steady_mma_report.py \
-		tests/test_mma_timeline.py tests/test_mac16_spans.py tests/test_frozen_mma.py \
+		tests/test_mma_ranges.py tests/test_mma_timeline.py tests/test_mac16_spans.py tests/test_frozen_mma.py \
 		tests/test_frozen_pack.py tests/test_perf_cores.py tests/test_operand_audit.py

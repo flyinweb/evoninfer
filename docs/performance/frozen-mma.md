@@ -177,3 +177,18 @@ samples matched exactly. Both output guards remained intact.
 Run `make perf-frozen-diagnostics-lint` to replay these checks from the saved
 records. This target cannot approve a release. Run `make perf-frozen-mma-lint`
 separately for the non-instrumented qualification decision.
+
+### What slows down within a request?
+
+A [matched comparison of the same trace](experiments/mac16-range-contrast/audit.json)
+paired 240 attention-containing command buffers with their immediate neighbors
+across the 48 full batches. In the table's history order, the median ratios
+of center to neighbor duration rose by 3.25%, 6.26%, 4.85% and 5.34% from
+early to late batches. Neighbor duration changed by +18.95%, −0.57%, +7.25%
+and +8.09%. Neither measure crossed its threshold in every history.
+
+Each center includes dense and recurrent work. Adjacent pairs share a
+neighbor. These measurements cannot isolate a single operator or count as
+independent runs. The next controlled probe should vary the physical KV
+footprint while keeping logical operands, sparse row counts and output
+fixed, then reverse the order to check for drift.
