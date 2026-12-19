@@ -4,6 +4,13 @@ Design and engineering backlog · 2026-12-19 · Proposed work, independent of th
 
 EvonInfer is being designed as an agent inference and execution system for Apple silicon. A user should be able to give a Mac a task, leave it working, inspect what happened and resume safely. The unit of success is a verified outcome within a time, memory and permission budget. A faster wrong edit is a failed job.
 
+## Current release candidate
+
+AX-01/02/03/04/05 · [Frozen IQ1 Metal qualification](../docs/performance/frozen-mma.md#qualification-record-for-2026-12-19-utc).
+Distribution is blocked on cold-request stability and tool abstention. Preserve
+the 42.34 s observation, collect comparable traces and qualify required argument
+provenance independently. Physical 16 GB and signed installer checks remain open.
+
 ## What the system optimizes
 
 1. **Correctness and authority constrain every plan.** Preserve the task, model contract and approvals. A plausible function call is a proposal. Only the tool owner can authorize an effect.

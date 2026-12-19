@@ -163,3 +163,29 @@ def test_release_decision_rejects_pooling_and_duplicate_processes(
         and not flags["safe_abstentions"]
         and not flags["typed_first_calls"]
     )
+
+
+def test_trace_distinguishes_unavailable_bytes_from_different_fields(
+    monkeypatch,
+):
+    import copy
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import qualify_frozen_mma as gate
+
+    reference = gate.load(gate.REFERENCE / "cases.json")
+    current = copy.deepcopy(reference)
+    cold = current["cold"][0]["calls"][0]
+    cold.update(text="", parts=[])
+    report = gate.trace_comparison(reference, current)
+    assert len(report["stream_unavailable"]) == 6
+    assert not report["field_mismatches"] and not report["stream_mismatches"]
+    cold["arguments"]["ticket"] = False
+    reference["cold"][0]["calls"][0]["arguments"]["ticket"] = 0
+    current["warm"][0]["calls"][1]["text"] += " "
+    report = gate.trace_comparison(reference, current)
+    assert report["field_mismatches"] == ["cold/agent/action"]
+    assert report["stream_mismatches"] == ["warm/agent/receipt"]
+    current["warm"].pop()
+    with pytest.raises(ValueError):
+        gate.trace_comparison(reference, current)

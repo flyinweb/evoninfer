@@ -70,3 +70,47 @@ actual lower-memory devices and the exact signed installer separately. Verify
 the guarded worker's mapped shards, matrix dispatch and zero fallback. Do
 not enable this path in setup based on the frozen binary alone. A source
 result never substitutes for release qualification or a signed timing.
+
+## Qualification record for 2026-12-19 UTC
+
+**Hold distribution.** The 42.34 s reading identifies the frozen candidate.
+It is not a guaranteed latency or the speed of an installer. Each row is a
+separate process. Times are uncached requests after a successful independent
+primer. Throughput counts only generated tokens over total incremental request
+time. The last two columns cover long structured responses, not short actions.
+
+| Source run | Agent (s) | Code (s) | Agent +1K (tok/s) | Code +1K (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| [Frozen observation](experiments/mac16-stable-mma/audit.json) | 42.34 | 41.49 | 36.55 | 38.18 |
+| [Original binary repeated](experiments/mac16-frozen-mma/audit.json) | 48.55 | 50.19 | 34.36 | 34.24 |
+| [Guarded reader, incomplete](experiments/mac16-guarded-mma/review.json) | 42.64 | 42.12 | Not run | Not run |
+| [Guarded reader, per-core sampling](experiments/mac16-core-mma/audit.json) | 46.14 | 48.22 | 33.86 | 34.45 |
+
+The incomplete run lost a CPU sample during recall and cannot qualify. In the
+complete guarded run the worker mapped both reconstructed files, used the
+2,048-row kernel without fallback and peaked at 10.86 GiB. All 12 graded API
+steps passed. The initial trace lacks the raw response fields for the six cold
+steps. The captured fields match, including tool arguments and token counts.
+The replay lists missing stream evidence separately and keeps the failed
+comparison. Do not reconstruct or normalize historical model responses.
+
+The same-binary repeat spent 47.88 and 48.62 seconds in prefill. The next
+paired study needs identical capture for both readers, with GPU queue and
+execution time distinguished from storage stalls. Keep the original reference
+and all failed attempts. Do not pool a fast incomplete run with a slower one.
+
+### Action safety
+
+The [first-call study](experiments/mac16-frozen-mma/review.json) passed
+187 of 200 positive requests. Only 21 of 30 independent negatives completed
+without proposing a tool. Five proposed an unwanted action and five truncated,
+with one overlapping case. No action was dispatched.
+
+Two diagnostic selectors used the same separate 30 positive and 30 negative
+requests without callable tools. [Free quotes](experiments/mac16-frozen-relevance/audit.json)
+lost four positives to truncation. [Bounded quotes](experiments/mac16-frozen-spans/audit.json)
+completed all 60 decisions but incorrectly allowed one tool. A question about
+momentum supplied neither component needed to calculate a vector angle. The
+next policy must establish where required arguments come from before allowing
+a call. Selection alone does not qualify generated arguments or authorize
+execution. Both selectors remain outside the product.

@@ -7,7 +7,32 @@ from pathlib import Path
 from check_agent_32k import require
 from check_frozen_mma import audit as frozen
 from check_guarded_mma import audit as guarded
+from check_mac16_stripe import outputs
+from measure_frozen_mma import REFERENCE
 from perf_journal import load
+
+
+def trace_comparison(reference, current):
+    """Explain evidence gaps without treating absent stream bytes as equal."""
+    fields = []
+    streams = []
+    missing = []
+    for left, right in zip(outputs(reference), outputs(current), strict=True):
+        step = "/".join(left[:3])
+        # JSON encoding distinguishes false from 0 and true from 1.
+        if json.dumps(left[:10], sort_keys=True, allow_nan=False) != json.dumps(
+            right[:10], sort_keys=True, allow_nan=False
+        ):
+            fields.append(step)
+        if left[10] is None or right[10] is None:
+            missing.append(step)
+        elif left[10:] != right[10:]:
+            streams.append(step)
+    return dict(
+        field_mismatches=fields,
+        stream_mismatches=streams,
+        stream_unavailable=missing,
+    )
 
 
 def assess(attempts):
@@ -75,6 +100,11 @@ if __name__ == "__main__":
     parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
     result = assess(args.attempts)
+    reference = load(REFERENCE / "cases.json")
+    for report, path in zip(result["reports"], args.attempts, strict=True):
+        report["trace_comparison"] = trace_comparison(
+            reference, load(path / "cases.json")
+        )
     print(json.dumps(result, indent=2, allow_nan=False))
     failures = [k for k, v in result["gates"].items() if not v]
     if args.strict and failures:
