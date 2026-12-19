@@ -82,6 +82,18 @@ These are experiments per chip and workload. See the [hardware matrix](../docs/p
 
 ## Evidence and next decisions
 
+**AX-05 is required for machine-readable answers.** The
+[32K receipt study](../docs/performance/experiments/mac16-receipts/review.json)
+passed four strict jobs across two tasks. A separate
+[provider contract regression](../tests/test_structured.py) showed that
+validating only the first choice could admit an unverified second answer.
+Legacy function calls could also pass alongside valid text or a truncated
+answer. Check the complete envelope on both API routes and validate
+constrained reader frames before merging them. Keep usage-only trailers.
+Run `make structured-lint` on every source change. Next test unseen nested
+receipts with plausible stale values on both providers. Score structural
+validity and agreement with the actual tool result independently.
+
 On 2026-12-19 the [expert refit](../docs/performance/experiments/mac16-mixed-expert/review.json) scored 180/200 on the unmodified API path. [Guidance plus refit](../docs/performance/experiments/mac16-expert-guidance/review.json) reached 184/200 in a diagnostic. Neither clears the [93% floor](../scripts/tool_qualification.py). A [separate narrow holdout](../docs/performance/experiments/mac16-direction-holdout/review.json) had 17 unwanted calls on 20 negatives. Its shadow selector flagged 16 of those 17. Keep it out of production. A blocked proposal still counts in the raw model report.
 
 In the [same diagnostic ledger](../docs/performance/experiments/mac16-expert-guidance/attempts/20261218T180429Z-689ca311/cases.json), 27,703 initial Agent tokens took 44.32 s to prefill out of 45.90 s across three API requests. At 64 actual output tokens, 30 tok/s permits 2.13 s for all three requests combined. Even eliminating all other time would require over 20 times faster prefill in this case. This is a feasibility bound for one trace, not a forecast. These source runs used a 96 GiB M2 Max with simulated 16 GiB selection and a real 12 GiB guard. They do not qualify a physical 16 GB Mac or a signed build.

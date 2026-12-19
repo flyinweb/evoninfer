@@ -137,17 +137,53 @@ def _matches(value, node):
     return "enum" not in node or value in node["enum"]
 
 
+def _text_only(message):
+    return (
+        isinstance(message, dict)
+        and message.get("tool_calls") in (None, [])
+        and message.get("function_call") is None
+        and all(
+            message.get(k) is None or isinstance(message[k], str)
+            for k in ("content", "reasoning_content")
+        )
+    )
+
+
+def _single(choices):
+    return (
+        isinstance(choices, list)
+        and len(choices) == 1
+        and isinstance(choices[0], dict)
+        and type(choices[0].get("index", 0)) is int
+        and choices[0].get("index", 0) == 0
+    )
+
+
+def verify_chunk(choices, finished):
+    """Allow usage-only frames after a single answer, never new choices."""
+    if choices == []:
+        return
+    if (
+        finished is not None
+        or not _single(choices)
+        or not _text_only(choices[0].get("delta", {}))
+    ):
+        raise RequestError(
+            "Unexpected structured output stream.",
+            502,
+            "structured_output_invalid",
+        )
+
+
 def verify(message, finish, root):
     """Reject mismatches without repairing text or fabricating a complete result."""
-    if finish == "length" and not message.get("tool_calls"):
-        return
     try:
+        if not _text_only(message):
+            raise ValueError("Unexpected dispatch")
         text = message.get("content")
-        if (
-            finish != "stop"
-            or message.get("tool_calls")
-            or not isinstance(text, str)
-        ):
+        if finish == "length":
+            return
+        if finish != "stop" or not isinstance(text, str):
             raise ValueError("Unexpected completion")
         value = json.loads(
             text,
@@ -169,5 +205,10 @@ def verify(message, finish, root):
 
 def verify_result(result, root):
     """Enforce the contract even for providers that lack constrained decoding."""
-    choice = result["choices"][0]
-    verify(choice["message"], choice["finish_reason"], root)
+    choices = result.get("choices") if isinstance(result, dict) else None
+    if not _single(choices):
+        raise RequestError(
+            "Expected one structured answer.", 502, "structured_output_invalid"
+        )
+    choice = choices[0]
+    verify(choice.get("message"), choice.get("finish_reason"), root)

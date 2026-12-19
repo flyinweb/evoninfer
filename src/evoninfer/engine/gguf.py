@@ -691,14 +691,11 @@ class GgufBackend:
                 constrained = request.get("response_format", {}).get(
                     "type"
                 ) in ("json_schema", "json_object")
-                answer = collect(response, None if constrained else emit)
                 if constrained:
-                    choice = answer["choices"][0]
-                    structured.verify(
-                        choice["message"],
-                        choice["finish_reason"],
-                        structured.schema(request),
-                    )
+                    answer = collect(response, None, constrained=True)
+                    structured.verify_result(answer, structured.schema(request))
+                else:
+                    answer = collect(response, emit)
                 worker.prefix_scope = scope
                 if key:
                     output = Path(worker.folder.name) / "prefix.bin"
@@ -738,7 +735,7 @@ class GgufBackend:
     close = abort
 
 
-def collect(response, emit):
+def collect(response, emit, *, constrained=False):
     """Deliver committed text and reconstruct OpenAI's indexed tool calls."""
     message = {"role": "assistant", "content": ""}
     calls = {}
@@ -791,14 +788,17 @@ def collect(response, emit):
             for name in ("predicted_n", "draft_n", "draft_n_accepted"):
                 if name in timings:
                     metrics[name] = timings[name]
-        for choice in chunk.get("choices", []):
+        choices = chunk.get("choices", [])
+        if constrained:
+            structured.verify_chunk(choices, finished)
+        for choice in choices:
             delta = choice.get("delta", {})
             for field in ("content", "reasoning_content"):
                 if value := delta.get(field):
                     message[field] = message.get(field, "") + value
                     if emit:
                         emit(field, value)
-            for part in delta.get("tool_calls", []):
+            for part in delta.get("tool_calls") or []:
                 call = calls.setdefault(
                     part["index"],
                     dict(

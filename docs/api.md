@@ -129,7 +129,10 @@ if response.status == "completed":
   receives the schema as an instruction and verifies the generated answer
   before delivery. Both reject a malformed completed answer, duplicate
   keys, nonfinite numbers, unexpected tool calls and mismatched fields.
-  Strict mode never removes fences, fills missing fields or retries.
+  Strict mode accepts a single answer. It rejects extra choices and
+  legacy function calls, including on truncated turns. After a native
+  finish event, only metadata can follow. Strict mode never removes
+  fences, fills missing fields or retries.
 - A completed contract violation returns HTTP 502 with
   `structured_output_invalid`, or an SSE error after streaming starts.
   Streaming holds the answer until verification. A token limit produces
