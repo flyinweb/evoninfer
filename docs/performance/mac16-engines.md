@@ -816,3 +816,50 @@ The original 184/200 BFCL grade and cold 32K timings remain unchanged.
 python scripts/screen_direction_holdout.py --check \
   docs/performance/experiments/mac16-direction-holdout/attempts/20261219T054514Z-a3d6def8
 ```
+
+## AX-12 and AX-03 · Cold prefill time budget
+
+[Offline analysis](experiments/mac16-phase-budget/review.json) on December 19,
+2026 regraded four existing source ledgers. The 96 GiB M2 Max simulated a
+16 GiB profile under a 12 GiB engine guard. Each of the eight tasks passed
+the original three-turn checks, with no first-request reuse and two later
+hits. No new inference, installer or physical 16 GB measurement took place.
+
+| Source arm | Agent cold / API s | Agent cold budget s | Code cold / API s | Code cold budget s |
+| --- | ---: | ---: | ---: | ---: |
+| Original IQ1 | 45.246 / 47.070 | 0.310 | 49.926 / 52.597 | 0.829 |
+| Expert refit | 44.103 / 46.150 | 0.087 | 45.890 / 48.339 | 1.051 |
+| Original with guidance | 45.016 / 46.591 | 0.558 | 45.938 / 48.882 | 0.557 |
+| Expert refit with guidance | 44.317 / 45.903 | 0.547 | 45.604 / 48.203 | 0.902 |
+
+The budget for the first prompt is actual output divided by 30 minus all
+other API time. At 64 Agent tokens the full allowance is 2.133 s. In the
+expert refit run, 2.046 s was already spent elsewhere. A small change in
+later latency therefore changes the remaining budget substantially. Code
+emitted 105 tokens and has a separate 3.5 s allowance. These are conditional
+budgets for observed traces. The arms have different weights or policy,
+later request IDs vary, and the two follow-ups cannot establish sustained
+performance. See [all phase intervals](experiments/mac16-phase-budget/attempts/20261219T061605Z-8361487a/cases.json).
+
+The [streaming client](../../scripts/measure_agent_32k.py) measures through
+the stream terminator. The [GGUF adapter](../../src/evoninfer/engine/gguf.py)
+maps the reader's prompt and predicted milliseconds to prefill and decode.
+In the pinned b13104 reader, server-common.h measures prompt start to the
+last prompt timestamp, then generation from that boundary. The server
+updates prompt timing after synchronization for output batches. Residual
+client time stays unassigned. Counting first-visible latency again would
+double-count part of these same intervals.
+
+**Decision.** All eight initial prompts exceeded 90% of API wall time and
+the entire target allowance. Measure GPU command buffer spans alongside
+host waits before choosing an operator. The existing [row counting
+patch](../../native/evon-ple/thin-trace.patch) measures routed work volume.
+It cannot resolve elapsed attention, projection, dequantization or I/O
+time. Compare tracing on and off in the same isolated build. Preserve
+command order, report mixed buffers separately and avoid a synchronization
+barrier per operator.
+
+```sh
+python scripts/analyze_mac16_phases.py --check \
+  docs/performance/experiments/mac16-phase-budget/attempts/20261219T061605Z-8361487a/cases.json
+```

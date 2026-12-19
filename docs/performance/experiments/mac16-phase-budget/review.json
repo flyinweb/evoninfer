@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "AX-12 and AX-03. Regraded eight three-call tasks from four existing source ledgers. Initial server prompt time consumed 95.57 to 96.62 percent of Agent API time and 93.98 to 94.92 percent of Code API time. Every cold phase alone exceeded the entire 30 tok/s budget. At fixed other costs only 0.087 to 0.558 seconds remain for each 27,703-token Agent prefill.",
+  "limits": "Offline accounting on previously seen runs, with no new model measurement. The 96 GiB M2 Max simulated 16 GiB under a real 12 GiB cap. Server prompt time includes synchronization. The ledger has no per-operation GPU spans, page waits or command buffer overlap. API wall time excludes external work. Later requests have per-run metadata. Do not compare arms causally or treat these two follow-ups as sustained performance.",
+  "lesson": "All eight observations pass the decision rule for nested prompt tracing. Non-prefill time also nearly exhausts the budget on one Agent run. A decode-only intervention cannot meet the cold goal, and a cold-only strategy is extremely sensitive to variation in later requests. No operator ranking follows from the aggregate counters.",
+  "next": "AX-03. Add opt-in per-command-buffer labels, completion timestamps and operation ranges to an isolated Metal reader. Validate coverage and observer cost against the identical trace-off build before inferring any operator costs. Correlate CPU PLE waits without summing overlapping spans. Independently measure incremental work on longer sessions.",
+  "attempts": {
+    "20261219T061605Z-8361487a": "b0868711b7551bc3eb7d94dcb1564c66c8ef5fa28c4283d7d52c9ed06b48dcc2"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-phase-budget/attempts/20261219T061605Z-8361487a/cases.json": "c879b0fc8ad26157d5671a807ec78814a290a666cc0d0664182ce95aa0dcf1b8"
+  },
+  "claims": []
+}
