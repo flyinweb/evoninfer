@@ -25,7 +25,7 @@ from evoninfer.http import RequestError
 
 VERSION = "0.2.2rc2"
 # An older live workspace can own the same library and model credential.
-WORKSPACE_PROTOCOL = 7
+WORKSPACE_PROTOCOL = 8
 LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 
 
@@ -96,6 +96,14 @@ def configure_model(
     """Build a Cordis profile overlay consumed by the complete web application."""
     # Register this preset at every size so its saved sessions can be reopened
     # after a model or window change. Only the default for new tasks changes.
+    # The pinned harness reserves 65,536 tokens unless the model overrides it.
+    # Keep a separate margin for the summary directive and template overhead.
+    policy = {
+        "provider": "evoninfer",
+        "model": model,
+        "headroomTokens": min(2048, context // 16, (context - maximum) // 4),
+        "maxTokens": min(2048, maximum),
+    }
     essentials = {
         "id": "evon-essentials",
         "name": "Workspace essentials",
@@ -128,7 +136,10 @@ def configure_model(
                 "group": True,
                 "isolate": {"compaction": True},
                 "config": [
-                    {"name": "@deepseek-ai/dsh-compaction-basic"},
+                    {
+                        "name": "@deepseek-ai/dsh-compaction-basic",
+                        "config": {"modelPolicies": [policy]},
+                    },
                     {"name": "@deepseek-ai/dsh-command-compact"},
                 ],
             },
@@ -136,7 +147,15 @@ def configure_model(
     }
     overlay = [
         {"id": "ui-brand-official", "disabled": True},
-        {"insert": [{"id": "evonbot-ui", "name": "@evoninfer/evonbot-ui"}]},
+        {
+            "insert": [
+                {
+                    "id": "evonbot-ui",
+                    "name": "@evoninfer/evonbot-ui",
+                    "config": {"compaction": policy},
+                }
+            ]
+        },
         {
             "insert": [
                 {

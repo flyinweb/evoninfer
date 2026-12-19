@@ -24,6 +24,7 @@ from aiohttp import (
 from evoninfer import bot_brand, work_access
 from evoninfer.bot import WORKSPACE_PROTOCOL, binding
 from evoninfer.config import STANDARD_BOT_CONTEXT, validate_secret
+from evoninfer.work_history import checkpoint_history
 
 LIMIT = 300 * 1024**2  # Matches the Harness document upload limit.
 STATIC = Path(__file__).parent / "static"
@@ -116,7 +117,7 @@ def work_request(messages):
     return ""
 
 
-def focus_work_tools(payload):
+def focus_work_tools(payload, *, compacting=False):
     """Route explicit Work requests using only the active preset's actual tools."""
     messages = payload.get("messages")
     if (
@@ -134,7 +135,8 @@ def focus_work_tools(payload):
     computer = "computer_use" in available
     if not (browser or computer):
         return
-    request = work_request(messages)
+    # The last message on a compaction request is the summarizer directive.
+    request = work_request(messages[:-1] if compacting else messages)
     signed_in = re.search(
         r"\b(?:browser|chrome|safari|edge|firefox)\b|浏览器", request, re.I
     ) and re.search(r"\b(?:signed|logged)[ -]in\b|已(?:经)?登录", request, re.I)
@@ -604,6 +606,18 @@ class BotGateway:
             ):
                 return access_reply(self.model, refusal, payload.get("stream"))
             if local_qwen and isinstance(payload, dict):
+                compacting = req.headers.get("X-EvonWork-Compaction") == "1"
+                if (
+                    self.context
+                    and self.context >= 32768
+                    and payload.get("tools")
+                ):
+                    history = payload.get("messages")
+                    projected = checkpoint_history(
+                        history, req.headers.get("X-EvonWork-Checkpoints")
+                    )
+                    if projected is not history:
+                        payload["messages"] = projected
                 fitted = reply_budget(payload, self.maximum)
                 if payload.get("tools") and repeated_browser_read(payload):
                     payload.pop("tools")
@@ -611,7 +625,7 @@ class BotGateway:
                 if payload.get("tools"):
                     # Preserve the engine's tool-trained reasoning profile.
                     describe_functions(payload["tools"])
-                    focus_work_tools(payload)
+                    focus_work_tools(payload, compacting=compacting)
                 else:
                     # A direct Chat or title request needs a visible answer.
                     payload.setdefault("reasoning_effort", "off")
