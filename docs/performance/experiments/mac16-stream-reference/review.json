@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-03/04. The frozen 1024/2048 reader completed all 12 scored steps after a separate primer. Agent and Code zero-hit requests took 40.392 and 42.145 s through the complete action, including 39.745 and 40.586 s of prefill. Both within 5 percent of the original, neither below 40 s. The exact 1K increments delivered 34.90 and 36.16 output tok/s. Both canonical shards and the original Metal image were observed. Peak accounted memory reached 10.86 GiB.",
+  "limits": "Single new reference on the 96 GiB M2 Max with a simulated 16 GiB selection and actual 12 GiB guard. Every comparable field matched. The original observation has no raw content for its six cold steps and cannot support retrospective byte parity. The rejected symlink trial is not included.",
+  "lesson": "Keep this fresh reference for byte comparisons, including all outer whitespace and generated tool arguments. Keep the original latency denominator and all earlier failures. The new control does not independently prove stability or tool abstention.",
+  "next": "Run two separate non-instrumented guarded services with the same streaming capture. Compare to both references and report each arm. Never transfer first-call quality or installer qualification.",
+  "attempts": {
+    "20261219T224414Z-2e2f29a6": "82a70bda9bc22413c7d206fbaed237662d00eadbd30cff0046bf034bc4c0f1fe"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-stream-reference/attempts/20261219T224414Z-2e2f29a6/cases.json": "89327c502da8d9bc2c28071f31e7b985ee16a02ecde4733145b9bf649b47a914",
+    "docs/performance/experiments/mac16-stream-reference/audit.json": "b4c09aa0233f6d8f263882f141eb270ec8bc907cbfe094a5dbd2e626c3ab891b"
+  },
+  "claims": []
+}

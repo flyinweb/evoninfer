@@ -1,0 +1,53 @@
+{
+  "arms": [
+    {
+      "attempt": "20261219T224414Z-2e2f29a6",
+      "variant": "mma",
+      "historical_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [
+          "cold/agent/action",
+          "cold/agent/receipt",
+          "cold/agent/recall",
+          "cold/code/action",
+          "cold/code/receipt",
+          "cold/code/recall"
+        ]
+      },
+      "fresh_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [],
+        "content_byte_mismatches": []
+      },
+      "captured_outputs_match": true,
+      "cold": {
+        "agent": {
+          "seconds": 40.39186433330178,
+          "prefill_s": 39.745255,
+          "versus_original": 0.9539018359584739,
+          "versus_fresh": 1.0
+        },
+        "code": {
+          "seconds": 42.14472737535834,
+          "prefill_s": 40.585588,
+          "versus_original": 1.0157150230153917,
+          "versus_fresh": 1.0
+        }
+      },
+      "within_tolerance": true,
+      "under_40s": false,
+      "incremental_pass": true,
+      "output_per_s": {
+        "agent": 34.89657475159508,
+        "code": 36.155602848566765
+      },
+      "peak_bytes": 11665686528
+    }
+  ],
+  "capture_complete": false,
+  "measured_checks_pass": false,
+  "untrimmed_stream_verified": false,
+  "product_qualified": false
+}
