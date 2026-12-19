@@ -1,0 +1,53 @@
+{
+  "scores": {
+    "serial": {
+      "positive": 15,
+      "negative": 7,
+      "failures": {
+        "irrelevance_21": "incomplete",
+        "irrelevance_101": "unexpected-call",
+        "irrelevance_117": "incomplete",
+        "irrelevance_133": "unexpected-call",
+        "irrelevance_165": "unexpected-call",
+        "irrelevance_181": "incomplete",
+        "irrelevance_213": "unexpected-call",
+        "irrelevance_229": "incomplete"
+      },
+      "unwanted": [
+        "irrelevance_101",
+        "irrelevance_133",
+        "irrelevance_165",
+        "irrelevance_213"
+      ],
+      "truncated": [
+        "irrelevance_21",
+        "irrelevance_117",
+        "irrelevance_181",
+        "irrelevance_229"
+      ],
+      "wall_s": 67.72563595883548,
+      "reviews_calling_on_negatives": []
+    },
+    "routed": {
+      "positive": 15,
+      "negative": 12,
+      "failures": {
+        "irrelevance_53": "request-error",
+        "irrelevance_165": "unexpected-call",
+        "irrelevance_213": "unexpected-call"
+      },
+      "unwanted": [
+        "irrelevance_165",
+        "irrelevance_213"
+      ],
+      "truncated": [],
+      "wall_s": 80.08599700778723,
+      "reviews_calling_on_negatives": [
+        "irrelevance_165",
+        "irrelevance_213"
+      ]
+    }
+  },
+  "lost_positive": [],
+  "advance": false
+}

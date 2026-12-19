@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "Both arms passed all 15 positive cases. Complete abstentions increased from 7/15 to 12/15. Four unwanted calls fell to two. The other candidate failure was an incomplete decision at 64 tokens on irrelevance_53. Count it as a review truncation and a failed request even though no truncated native action was emitted. API time increased from 67.73 to 80.09 seconds.",
+  "limits": "Independent 15+15 diagnostic, no executed actions. A 96 GiB M2 Max selected a simulated 16 GiB profile under the 12 GiB guard. Distinct inputs prevent a direct comparison with the explanation-first cohort.",
+  "lesson": "A decision-first schema preserved argument coverage here. Reject default rollout while unwarranted actions remain. The 200 multi-tool cases cannot establish single-function abstention.",
+  "next": "Check requested result type and required input dependencies separately. Count incomplete review stages independently from truncated action streams.",
+  "attempts": {
+    "20261219T142915Z-2413a374": "0189c0e74b427ea221acfe5b1b62d0fedf2d4ebdc7029827c3be33e516ec0cb2"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-compact-relevance/attempts/20261219T142915Z-2413a374/cases.json": "e9e608d6b68b734d72873c0d3144e8ad498a1f47a80c143064e870fbe2caff78",
+    "docs/performance/experiments/mac16-compact-relevance/audit.json": "c8100212c8bb4753d8dfd8db17d571dd16a55a89bfb21a1720b93021041b8937"
+  },
+  "claims": []
+}
