@@ -630,3 +630,37 @@ or change the 184/200 BFCL result. No runtime defaults changed.
 python scripts/screen_tool_intent.py --check \
   docs/performance/experiments/mac16-tool-intent/attempts/20261219T031510Z-fa56e22d
 ```
+
+### Matched English and Chinese tool requests · 2026-12-19
+
+The [crossover](experiments/mac16-intent-transfer/plan.json) tested the
+same twelve operations and resource IDs in both languages. Each operation
+had one request the function could answer and one it could not. Both
+conditions kept the English output field declaration. The candidate added
+a single example about looking up a book's page count versus its author.
+The example was independent of the twelve tasks.
+
+| User language and policy | Requested calls correct | Unwanted calls | Complete abstentions | Fully correct pairs |
+| --- | ---: | ---: | ---: | ---: |
+| English, control | 12/12 | 5/12 | 7/12 | 7/12 |
+| English, example | 12/12 | 7/12 | 5/12 | 5/12 |
+| Chinese, control | 12/12 | 10/12 | 2/12 | 2/12 |
+| Chinese, example | 12/12 | 6/12 | 6/12 | 6/12 |
+
+Reject the example for default use. In English it recovered two negative
+cases and lost four. In Chinese it recovered five and lost one. Both
+languages regressed on a request for the end time when the function
+returned only the start time. No responses were truncated, blocked,
+rewritten or retried. All tools were inert. All 24 repeated control
+inputs reproduced their earlier grades, so they add no new coverage.
+
+These 96 short responses used the same source build setup, a 96 GiB M2
+Max simulating 16 GiB with a 12 GiB guard and 10.74 GiB peak. They do
+not change the 184/200 BFCL grade or measure 32K throughput. The
+[review](experiments/mac16-intent-transfer/review.json) records why
+these development cases cannot justify a language-specific default.
+
+```sh
+python scripts/screen_intent_transfer.py --check \
+  docs/performance/experiments/mac16-intent-transfer/attempts/20261219T034451Z-5e51929b
+```
