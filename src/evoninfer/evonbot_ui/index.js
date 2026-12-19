@@ -1,7 +1,7 @@
 // Keep provenance across pi-ai's conversion of checkpoint messages to plain text.
 import { createHash } from 'node:crypto';
 
-export function apply(ctx, { compaction } = {}) {
+export function apply(ctx, { compaction, projectCheckpoints = false } = {}) {
   // Preset-local groups own separate compaction engines. Keep the preset's
   // complete plugin list and any existing per-model overrides intact.
   if (compaction) {
@@ -27,6 +27,7 @@ export function apply(ctx, { compaction } = {}) {
     if (request.purpose === 'compaction') {
       headers.set('X-EvonWork-Compaction', '1');
     }
+    if (!projectCheckpoints) return headers;
     const session = request.sessionId && ctx.get('sessions')?.get(request.sessionId);
     if (!session) return headers;
     const marks = [];

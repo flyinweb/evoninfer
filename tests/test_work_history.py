@@ -149,7 +149,12 @@ def test_gateway_only_projects_marked_local_work_history(
     from evoninfer.bot_gateway import BotGateway
     from evoninfer.config import MODEL
 
-    gateway = BotGateway(system.studio.connection, MODEL, context=context)
+    gateway = BotGateway(
+        system.studio.connection,
+        MODEL,
+        context=context,
+        project_checkpoints=True,
+    )
     seen = []
 
     def prepare(body):

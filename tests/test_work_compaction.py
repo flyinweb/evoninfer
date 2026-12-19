@@ -1,6 +1,7 @@
 """Exercise Work compaction across the real Harness and authenticated model hop."""
 
 import os
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,8 @@ from evoninfer.bot import executable
 
 
 @pytest.mark.browser
-def test_work_checkpoint_round_trip(system, tmp_path, monkeypatch):
+@pytest.mark.parametrize("project", [False, True])
+def test_work_checkpoint_round_trip(system, tmp_path, monkeypatch, project):
     """Cause real automatic compaction with deterministic synthetic model turns."""
     from playwright.sync_api import sync_playwright
 
@@ -58,6 +60,12 @@ def test_work_checkpoint_round_trip(system, tmp_path, monkeypatch):
         return result
 
     monkeypatch.setattr(bot_gateway.BotGateway, "_model", capture)
+    if project:
+        monkeypatch.setattr(
+            bot_gateway,
+            "BotGateway",
+            partial(bot_gateway.BotGateway, project_checkpoints=True),
+        )
     monkeypatch.setattr(system.backend, "execute", model)
     with sync_playwright() as browsers:
         chrome = (
@@ -104,9 +112,10 @@ def test_work_checkpoint_round_trip(system, tmp_path, monkeypatch):
         for t in turns[-1]["tools"]
     )
     assert any(flag == "1" for flag, _ in ingress)
-    assert any(marks for _, marks in ingress)
+    assert any(marks for _, marks in ingress) is project
     assert any(
-        m.get("role") == "tool" and "ZQ-482" in str(m.get("content"))
+        m.get("role") == ("tool" if project else "user")
+        and "The saved project receipt is ZQ-482." in str(m.get("content"))
         for b in turns
         if b not in summaries
         for m in b["messages"]

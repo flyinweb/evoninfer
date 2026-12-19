@@ -94,8 +94,6 @@ def configure_model(
     gateway, model, context, maximum, documents, *, disk_backed=False
 ):
     """Build a Cordis profile overlay consumed by the complete web application."""
-    # Register this preset at every size so its saved sessions can be reopened
-    # after a model or window change. Only the default for new tasks changes.
     # The pinned harness reserves 65,536 tokens unless the model overrides it.
     # Keep a separate margin for the summary directive and template overhead.
     policy = {
@@ -104,6 +102,7 @@ def configure_model(
         "headroomTokens": min(2048, context // 16, (context - maximum) // 4),
         "maxTokens": min(2048, maximum),
     }
+    # Keep saved sessions available even after a model or window change.
     essentials = {
         "id": "evon-essentials",
         "name": "Workspace essentials",
@@ -152,7 +151,12 @@ def configure_model(
                 {
                     "id": "evonbot-ui",
                     "name": "@evoninfer/evonbot-ui",
-                    "config": {"compaction": policy},
+                    "config": {
+                        "compaction": policy,
+                        "projectCheckpoints": getattr(
+                            gateway, "project_checkpoints", False
+                        ),
+                    },
                 }
             ]
         },

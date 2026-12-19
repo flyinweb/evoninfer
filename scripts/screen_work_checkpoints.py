@@ -149,7 +149,7 @@ def grade(choice, expected):
     return "pass" if text == expected else "answer"
 
 
-def run(output):
+def run(output, *, cases=CASES):
     """Alternate order for matched short diagnostics on a single guarded engine."""
     host = hardware.identity()
     require(
@@ -171,12 +171,18 @@ def run(output):
             str(engine.base_url).rstrip("/") + "/v1",
             engine.headers["Authorization"].removeprefix("Bearer "),
         )
-        gateway = BotGateway(conn, config.MODEL, maximum=160, context=32768)
+        gateway = BotGateway(
+            conn,
+            config.MODEL,
+            maximum=160,
+            context=32768,
+            project_checkpoints=True,
+        )
         gateway.start()
         try:
             url = f"http://127.0.0.1:{gateway.port}/_model/v1/chat/completions"
             with httpx.Client(timeout=120, trust_env=False) as work:
-                for i, (name, summary, question, expected) in enumerate(CASES):
+                for i, (name, summary, question, expected) in enumerate(cases):
                     payload = body(summary, question)
                     for project in (
                         [False, True] if i % 2 == 0 else [True, False]

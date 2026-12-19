@@ -360,12 +360,14 @@ class BotGateway:
         *,
         context=None,
         prefix_workspace=None,
+        project_checkpoints=False,
     ):
         self.connection = connection
         self.endpoint, self.key = connection.credentials()
         self.model = model
         self.maximum = maximum
         self.context = context
+        self.project_checkpoints = project_checkpoints
         self.control = secrets.token_urlsafe(32)
         self.model_token = secrets.token_urlsafe(32)
         self.instance = secrets.token_hex(8)
@@ -608,8 +610,9 @@ class BotGateway:
             if local_qwen and isinstance(payload, dict):
                 compacting = req.headers.get("X-EvonWork-Compaction") == "1"
                 if (
-                    self.context
-                    and self.context >= 32768
+                    self.project_checkpoints
+                    and self.context
+                    and self.context >= STANDARD_BOT_CONTEXT
                     and payload.get("tools")
                 ):
                     history = payload.get("messages")
