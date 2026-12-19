@@ -49,3 +49,45 @@ def test_first_changed_record_and_evidence(sweep, block, kind):
             sweep.grader(kind, block, phase)(
                 kind, "read_ci_run", dict(ticket="CI-94217")
             )
+
+
+def test_crossover_gate_and_receipt_replay(sweep):
+    import check_mac16_edit_sweep as check
+
+    attempt = sweep.STUDY / "attempts/20261219T091637Z-94d10a64"
+    report = check.audit(attempt)
+    assert report["retain"] is False
+    for key, pair in report["pairs"].items():
+        assert (
+            pair["matched"]
+            and pair["continuous_faster"]
+            and not pair["complete"]
+        )
+        assert pair["delta_cached"] == [
+            0,
+            0,
+            0,
+            0,
+            12288 if key.endswith("agent") else 12800,
+        ]
+        for result in report["results"][key].values():
+            assert result["continuous"]["tok_s"] is None
+            assert result["including_seed"]["tok_s"] is None
+            jobs = result["jobs"]
+            assert sum(j["passed"] for j in jobs) == 3
+            assert all(
+                j["first_correct"]
+                and j["disk_ok"]
+                and not j["missing"]
+                and not j["truncated"]
+                for j in jobs
+            )
+            assert all(j["fenced_receipt"] != j["passed"] for j in jobs)
+    row = check.load(attempt / "cases.json")["arms"][0]["cases"][1]
+    row["passed"] = True
+    del row["error"]
+    with pytest.raises(ValueError, match="Misgraded"):
+        check.replay(row, 0)
+    row["calls"][1]["input_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="Request drift"):
+        check.replay(row, 0)

@@ -1275,3 +1275,61 @@ both run orders before enabling any default. The study does not qualify
 a physical 16 GiB Mac, an installer or broad tool accuracy. Regrade offline.
 
     uv run --locked python scripts/check_mac16_interior.py docs/performance/experiments/mac16-interior-checkpoint/attempts/20261219T085729Z-bacfdb14
+
+### AX-02 and AX-09 · Early, middle and late repository edits · 2026-12-19
+
+[Reject promotion](experiments/mac16-edit-sweep/review.json). The
+[preregistered crossover](experiments/mac16-edit-sweep/plan.json) reused the
+two frozen server libraries and changed the inputs. Block 0 ran control
+then interior, with Agent before Code. Block 1 reversed both orders.
+Each arm started a fresh private service. Both used IQ1_S on the 96 GiB
+M2 Max with simulated 16 GiB selection, a real 12 GiB guard and four states.
+In each sequence the target changed on every edit. Earlier dependency
+changes accumulated. Repeat and middle also returned 36 validation lines
+alongside the tool result. All turns stayed in the 32K protocol band.
+
+**Each reader produced 20/20 correct initial operations but only 12/20
+complete jobs.** The same eight jobs failed in each arm. Agent failed on
+the repeat and middle edit, Code on the early and late edits in both
+blocks. All sixteen failures wrapped the receipt in a Markdown code block.
+The grader required a bare JSON object and stopped before recall. No
+answers were rewritten or retried. There were zero missing positive
+actions, application interventions or truncations. This positive-only
+workload cannot estimate unwanted calls or qualify the 200-case gate.
+
+The [raw ledger](experiments/mac16-edit-sweep/attempts/20261219T091637Z-94d10a64/cases.json)
+retains every response, native checkpoint list and per-request timing.
+Each cell below gives **control → interior** wall seconds across all API
+requests actually made. An asterisk denotes time to a failed receipt in
+both arms. No failed task earns throughput credit.
+
+| Block and workload | Seed | Repeat | Early | Middle | Late |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 Agent | 51.51 → 52.01 | 3.00 → 3.24* | 35.10 → 33.63 | 36.17 → 35.18* | 35.75 → 11.74 |
+| 0 Code | 56.45 → 54.81 | 4.41 → 3.83 | 36.76 → 35.53* | 37.34 → 37.22 | 36.22 → 12.37* |
+| 1 Code | 53.97 → 53.81 | 4.27 → 4.35 | 35.97 → 35.57* | 38.36 → 37.05 | 37.60 → 12.23* |
+| 1 Agent | 53.88 → 53.27 | 3.14 → 3.70* | 34.29 → 33.57 | 34.28 → 34.99* | 34.22 → 11.57 |
+
+| Late edit | Control first + follow-ups (s) | Interior first + follow-ups (s) | Extra tokens reused |
+| --- | ---: | ---: | ---: |
+| 0 Agent | 34.74 + 1.01 | 10.52 + 1.22 | 12,288 |
+| 0 Code, failed | 35.51 + 0.71 | 11.59 + 0.78 | 12,800 |
+| 1 Code, failed | 36.89 + 0.71 | 11.30 + 0.93 | 12,800 |
+| 1 Agent | 33.20 + 1.02 | 10.23 + 1.34 | 12,288 |
+
+The first changed record was at module 232, 342 or just before 479 in
+block 0 and 251, 370 or just before 448 in block 1. Earlier changes
+invalidated the interior state. The two policies reused identical token
+counts outside the late edits. Peak accounting stayed below 10.56 GiB
+by both the guard and independent samples at 10 ms intervals plus job
+boundaries. Sampling may miss shorter peaks. Each seed wrote one private
+snapshot. No other stage read or wrote a snapshot.
+
+Every continuous segment and every seed-inclusive segment contained a
+failure. Neither 30 tok/s target has a qualifying rate. Keep this policy
+out of the default reader. Next isolate the receipt format using a
+declared JSON contract on that turn only, with fresh fixtures and exact
+grading. Verify that tool definitions stay in the rendered prefix and
+that a disabled tool cannot fire. Regrade the current evidence offline.
+
+    uv run --locked python scripts/check_mac16_edit_sweep.py docs/performance/experiments/mac16-edit-sweep/attempts/20261219T091637Z-94d10a64

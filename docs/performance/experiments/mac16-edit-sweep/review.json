@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-02 and AX-09. Two blocks in opposite reader orders. Each reader passed 12/20 complete jobs with 20/20 exact first actions, no missing actions, intervention or truncation. Both failed on the same eight receipts with Markdown fences. The interior reader recovered 12,288 Agent and 12,800 Code tokens on both late forks, zero additional tokens on earlier edits or repeats. Early and middle changes precede the new checkpoint. All 40 jobs stayed below 10.56 GiB by guard and by 10 ms samples. No extra disk operations.",
+  "limits": "One 96 GiB M2 Max simulating a 16 GiB Mac, IQ1_S, 12 GiB engine guard. Two independent synthetic dependency sequences, each run once per policy. A failed receipt ends its job before recall. Timings for those jobs show only time to failure. No valid continuous or cold-inclusive throughput segment. All requests have a required operation, so this is not a negative test or BFCL qualification. Sampling can miss transient peaks.",
+  "lesson": "The matched placement effect survives the new late positions. It cannot restore state preceding an earlier mutation, and a faster invalid response is still invalid. Individual total times rose for block 0 Agent seed and repeat, block 1 Agent repeat and middle, and block 1 Code repeat. Enforce the complete-job gate. Keep the candidate private and retain all failed texts.",
+  "next": "AX-01 and AX-05. Compare a declared JSON object contract at the receipt turn only against unrestricted text on disjoint requests. Keep automatic tool choice at the first decision, preserve the rendered tool prefix and require exact status and receipt with no stripping of Markdown or retry. Check independent no-tool negatives. AX-02: investigate fixed-cap placement across earlier changes only after strict output parity.",
+  "attempts": {
+    "20261219T091637Z-94d10a64": "ab0f1c5ed12df2ce5191f50abed63fd95a918dcf0ab893090ecb460028fd5b74"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-edit-sweep/attempts/20261219T091637Z-94d10a64/cases.json": "3a6860d10d890e17cc141c31a2e64c3b91c9a3dd77075606f0e346f51ca2c191"
+  },
+  "claims": []
+}
