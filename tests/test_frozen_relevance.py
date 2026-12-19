@@ -92,3 +92,28 @@ def test_explicit_contracts(screen, body, field, value):
 def test_invalid_cannot_authorize(screen, body, text, finish):
     with pytest.raises((ValueError, RequestError)):
         screen.assess(body, dict(content=text), finish)
+
+
+def test_bounded_grammar_preserves_original_policy(screen, body):
+    import compact_relevance as compact
+
+    original = screen.request(body)
+    wire = compact.request(body)
+    assert original["messages"] == wire["messages"]
+    assert wire["max_tokens"] == original["max_tokens"] == 80
+    assert "enum" not in screen.SCHEMA["properties"]["requested"]
+    for text in [
+        "谁负责这个项目？",
+        "a " * 40,
+        " ".join(f"op{i}" for i in range(256)),
+    ]:
+        spans = compact.spans(text)
+        assert len(spans) <= 128 and len(spans) == len(set(spans))
+        assert all(s in text and len(s.encode()) <= 24 for s in spans)
+    valid = dict(requested="Who owns", capability="owner", decision="supported")
+    assert compact.assess(body, dict(content=json.dumps(valid)), "stop")[
+        "permit"
+    ]
+    invalid = dict(valid, capability="Look up the owner of an issue.")
+    with pytest.raises(RequestError):
+        compact.assess(body, dict(content=json.dumps(invalid)), "stop")
