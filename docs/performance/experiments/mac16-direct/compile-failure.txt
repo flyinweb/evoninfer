@@ -1,0 +1,9 @@
+Recording docs/performance/experiments/mac16-direct/attempts/20261219T142747Z-46dee127
+tests/metal/prefill_panel.swift:54:21: error: value of type 'Any' has no member 'makeFunction'
+52 |   let baseline = try pipeline("kernel_mul_mm_" + format + "_f32", values)
+53 |   let dense = try [baseline] + variants.map {
+54 |     let fn = try $0.makeFunction(name: "kernel_mul_mm_" + format + "_f32", constantValues: values)
+   |                     |- error: value of type 'Any' has no member 'makeFunction'
+   |                     `- note: cast 'Any' to 'AnyObject' or use 'as!' to force downcast to a more specific type to access members
+55 |     return try device.makeComputePipelineState(function: fn)
+56 |   }

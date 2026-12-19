@@ -7,7 +7,7 @@ let queue = device.makeCommandQueue()!
 let source = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)
 let library = try device.makeLibrary(source: source, options: nil)
 let direct = CommandLine.arguments[3] == "--direct"
-let variants = try direct ? ["scheduled", "direct"].map {
+let variants: [MTLLibrary] = try direct ? ["scheduled", "direct"].map {
   let text = try String(contentsOfFile: CommandLine.arguments[1] + "." + $0, encoding: .utf8)
   return try device.makeLibrary(source: text, options: nil)
 } : []
