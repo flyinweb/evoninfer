@@ -1,0 +1,26 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-mma-pairs-v1",
+  "baseline": "AX-03. The existing eight-head evon_sparse_mma SIMD matrix kernel, one SIMD group, scalar adjacent F16 loads and unmodified FP32 accumulations.",
+  "change": "Request one aligned half2 load per adjacent key or value pair. Preserve the original matrix products, ordering, precision, shared mask, selected positions and workgroup layout.",
+  "hypothesis": "Explicit vector loads may reduce gather instructions and stall time if the compiler leaves adjacent scalar loads separate. Otherwise reject this extra specialization.",
+  "metric": "One warmup per implementation then six mirrored GPU intervals per shape for both 2048 and 1024 queries. Record maximum absolute error, relative L2 error, bit mismatches, single-live-row equality and destination bounds for every buffer. Preserve compiler and correctness failures.",
+  "controls": "38-core M2 Max. Synthetic deterministic FP32 queries, F16 KV and a shared mask at 28672 KV rows, 16 query heads, two KV heads, dimension 256, maximum 2051 selected rows padded to 2080. Include short tails and row-specific mask weights. No process launch, model or host timing claim. Abort on pressure or mismatch.",
+  "decision_rule": "Require every output bit to match the original matrix kernel, all guards and singleton checks, at least 5/6 paired wins and 10 percent lower median per shape. Require original spread <= 1.2, host CPU <= 60 percent and normal pressure. Only then consider integration with aligned strides. Not a full-model or delivery claim.",
+  "inputs": {
+    "runner": "scripts/measure_shared_kv.py",
+    "source": "native/evon-ple/sparse_mma.metal",
+    "probe": "tests/metal/mma_kv.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "geometry": "docs/performance/experiments/mac16-gqa/audit.json",
+    "driver": "scripts/measure_mma_kv.py",
+    "pairs": "scripts/measure_mma_pairs.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_mma_pairs.py",
+    "{output}"
+  ]
+}
