@@ -1,0 +1,47 @@
+"""The live Work experiment must not forward generated actions."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def screen(monkeypatch):
+    pytest.importorskip("aiohttp")
+    pytest.importorskip("playwright")
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "scripts")
+    )
+    import screen_work_live
+
+    return screen_work_live
+
+
+def events(delta, finish="stop"):
+    event = dict(
+        choices=[dict(delta=delta, finish_reason=finish)],
+        usage=dict(prompt_tokens=26220, completion_tokens=8),
+    )
+    return b"data: " + json.dumps(event).encode() + b"\n\ndata: [DONE]\n\n"
+
+
+def test_live_no_repeated_receipt(screen):
+    text = list(screen.notes())
+    assert len(text) == 14 and text[0].count(screen.RECEIPT) == 1
+    assert screen.RECEIPT not in "".join(text[1:]) + screen.RECALL
+    reply = screen.inspect_events(events(dict(content=screen.RECEIPT)))
+    assert reply["exact_receipt"] and reply["prompt"] == 26220
+    assert screen.RECEIPT not in str(reply)
+
+
+def test_live_stream_blocks_calls_and_truncation(screen):
+    for raw in (
+        events(dict(content="Hi", tool_calls=[{}])),
+        events(dict(content="Hi", function_call={"name": "open"})),
+        events(dict(content="<tool_call>")),
+        events(dict(content="Hi"), "length"),
+        events(dict(content="Hi")).split(b"data: [DONE]")[0],
+    ):
+        with pytest.raises(ValueError):
+            screen.inspect_events(raw)
