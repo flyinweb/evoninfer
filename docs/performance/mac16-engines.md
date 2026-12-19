@@ -1907,3 +1907,38 @@ d=docs/performance/experiments/mac16-contract-kv
 uv run --locked python scripts/check_sparse_kv.py "$d"/attempts/* | diff - "$d/audit.json"
 uv run --locked pytest -q tests/test_sparse_kv.py
 ```
+
+### AX-03 · Register attention in the full reader, 2026-12-20 local time
+
+The [private integration](experiments/mac16-stripe/audit.json) loaded
+the four-wide F16 kernel from the preceding probe. The first recorded
+dispatch used 2,048 query rows, a 2,051-key upper bound and four SIMD
+groups. The host kept the stock scratch allocation and selected the new
+pipeline only for the guarded 1,024 and 2,048 row shapes. Decode kept
+its original pipeline. All four tasks passed. Across 12 calls the recorded
+tool names, arguments, visible results, token counts and cache lengths
+matched the [earlier reader](experiments/mac16-delta-paired/audit.json).
+This comparison excludes random transport IDs and cannot establish
+bitwise parity for every hidden activation.
+
+| Job | Cold tokens, zero hits | Prefill | First action after request | Reused + new input | Output / API time | Output tok/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Agent | 27,703 | 44.49 s | 45.13 s | 27,587 + 1,024 | 360 / 9.676 s | 37.21 |
+| Code | 27,761 | 47.24 s | 48.65 s | 27,628 + 1,024 | 341 / 9.037 s | 37.73 |
+
+The 96 GiB M2 Max simulated the 16 GiB profile with a 12 GiB engine
+guard. Peak charge was 10.87 GiB. The 32,768-token window reserved
+4,096 tokens for output. Readiness took 22.00 s. Launch through the first
+Agent action took 67.13 s. Both warm requests cleared 30 output tok/s
+including incremental prefill. Cold actions missed 40 s by 5.13 and
+8.65 s even after readiness. This is a single source run with uncontrolled
+OS file caching. The [screening rule](experiments/mac16-stripe/plan.json)
+allows a fresh crossover in both orders. Historical timings cannot
+attribute a speedup to this kernel. Tool safety, physical 16 GB and
+signed-build qualification remain open. No default changed.
+
+```sh
+d=docs/performance/experiments/mac16-stripe
+uv run --locked python scripts/check_mac16_stripe.py "$d"/attempts/* | diff - "$d/audit.json"
+uv run --locked pytest -q tests/test_mac16_stripe.py
+```
