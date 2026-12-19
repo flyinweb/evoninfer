@@ -1,0 +1,36 @@
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2760,2 +2760,15 @@
+             }
++            // AX-02 private four-state trial. When advancing a short tool tail,
++            // replace its most recent snapshot, leaving the user boundary,
++            // interior and pre-answer states available for a branch.
++            if (slot.task->params.evon_agent_anchor && !spec && slots.size() == 1 &&
++                    params_base.n_ctx_checkpoints == 4 && slot.prompt.checkpoints.size() == 4 &&
++                    slot.task->params.message_spans.is_user_start((*victim)->n_tokens)) {
++                const auto recent = std::prev(slot.prompt.checkpoints.end());
++                const int64_t advance = int64_t(slot.prompt.n_tokens()) - n_tokens_cur - (*recent)->n_tokens;
++                if (advance >= 0 && advance <= params_base.checkpoint_min_step) {
++                    victim = recent;
++                }
++            }
++
+             const auto & cur = **victim;
+@@ -4573,6 +4586,16 @@
+                         // skip ordinary mid-prompt checkpoints, unless the batch starts a user
+                         // message or we are near the end of the prompt
+                         if (!is_user_start && !near_prompt_end) {
+-                            do_checkpoint = false;
++                            // Use an existing batch boundary, without splitting a GPU dispatch.
++                            // Persist only the original pre-user state on disk.
++                            const int64_t length = int64_t(slot.task->n_tokens()) - last_user_pos;
++                            const int64_t target = last_user_pos + (3 * length) / 4;
++                            const bool interior = slot.task->params.evon_agent_anchor &&
++                                params_base.n_ctx_checkpoints == 4 && slots.size() == 1 &&
++                                !spec && !has_mtmd && last_user_pos >= 512 && length >= 8192 &&
++                                int64_t(n_tokens_start) <= target && target < int64_t(slot.prompt.n_tokens()) &&
++                                !slot.prompt.checkpoints.empty() &&
++                                slot.prompt.checkpoints.front()->n_tokens == last_user_pos;
++                            do_checkpoint = do_checkpoint && interior;
+                         }
+                     }
