@@ -62,7 +62,7 @@ def audit(path):
     require(
         status == "complete"
         and digest
-        and plan["workload"] == "mac16-compact-relevance-v1"
+        and plan["workload"] == "mac16-frozen-spans-v1"
         and inputs["compact"] == sha(Path(__file__))
         and inputs["screen"] == sha(Path(screen.__file__))
         and inputs["relevance"] == sha(Path(prior.__file__))
