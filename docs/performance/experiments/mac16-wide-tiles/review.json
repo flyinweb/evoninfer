@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03. All four jobs passed at zero initial cache hits. Agent prefill 44.976857 to 43.747628 s, Code 47.379199 to 45.077016 s. Pooled prefill down 3.82%, combined API wall down 3.70%. Both peaks below 10.51 GiB.",
+  "limits": "Single candidate-first order, original IQ1_S weights and a 96 GiB M2 Max with 12 GiB guard. OS cache and thermal state can change. Synthetic output equality is limited to eight Q4_K and Q5_K panels. No claim for physical 16 GB, default settings or signed artifacts.",
+  "lesson": "The first order clears the preregistered screen but cannot establish a repeatable improvement. Both initial requests still dominate their API clocks.",
+  "next": "Re-run the same binaries, weights, inputs and grades in control-first order. Require independent passage in both orders. Retain failures and keep the module isolated.",
+  "attempts": {
+    "20261219T130051Z-df97867d": "898b879a345f3b1131cc5a0c91f04e80f28e4aa93acfbb15c5f3b2aaf63c76fd"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-wide-tiles/attempts/20261219T130051Z-df97867d/cases.json": "e7209aecea24fd403bb21d5c8250444e5cfffe4c91ce0d21585ab05d46938f18",
+    "docs/performance/experiments/mac16-wide-tiles/audit.json": "7f04fa19865966674f35b13e79e9d9d3d933ae1bbd3cea4250c377c9677b3749"
+  },
+  "claims": []
+}
