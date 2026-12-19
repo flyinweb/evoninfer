@@ -1942,3 +1942,44 @@ d=docs/performance/experiments/mac16-stripe
 uv run --locked python scripts/check_mac16_stripe.py "$d"/attempts/* | diff - "$d/audit.json"
 uv run --locked pytest -q tests/test_mac16_stripe.py
 ```
+
+### AX-03 · Matched register crossover, 2026-12-20 local time
+
+**Keep the stock reader.** The [four-process crossover](experiments/mac16-stripe-crossover/audit.json)
+replaced the historical comparison with a fresh stock reader on either
+side of two independent candidate launches. The candidate changed cold
+prefill time by +3.11% and +0.82% on Agent, and by −0.67% and +1.58% on
+Code. None of the four comparisons met the [2% reduction rule](experiments/mac16-stripe-crossover/plan.json).
+The earlier synthetic result does not establish an end-to-end improvement.
+
+| Order | Ready / launch to Agent action (s) | Job | Prefill (s) | First action (s) | Follow-ups (s) | Cold output tok/s | Warm output tok/s |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 · Stock | 12.58 / 57.00 | Agent | 43.78 | 44.42 | 1.07 | 1.41 | 37.35 |
+| 1 · Stock | | Code | 46.46 | 47.88 | 1.20 | 2.14 | 37.24 |
+| 2 · Stripe | 14.53 / 60.31 | Agent | 45.14 | 45.78 | 1.04 | 1.37 | 39.00 |
+| 2 · Stripe | | Code | 46.15 | 47.52 | 1.15 | 2.16 | 38.54 |
+| 3 · Stripe | 9.30 / 54.56 | Agent | 44.64 | 45.26 | 1.02 | 1.38 | 39.17 |
+| 3 · Stripe | | Code | 45.52 | 46.86 | 1.16 | 2.19 | 38.83 |
+| 4 · Stock | 12.28 / 57.19 | Agent | 44.27 | 44.91 | 1.02 | 1.39 | 39.05 |
+| 4 · Stock | | Code | 44.82 | 46.16 | 1.15 | 2.22 | 38.82 |
+
+All 16 tasks passed. The [48 calls](experiments/mac16-stripe-crossover/attempts/20261219T173056Z-9e654fbb/cases.json)
+matched the frozen visible results, arguments, token counts and cache
+lengths. Cold throughput divides 64 Agent or 105 Code output tokens by
+all three API calls including zero-hit prefill of 27,703 or 27,761 tokens.
+Warm throughput divides 360 or 341 output tokens by the final streamed
+request through completion, including exactly 1,024 new input tokens
+after 27,587 or 27,628 reused tokens. Only the warm cases cleared 30 tok/s.
+The 32,768-token window reserved 4,096 tokens for output.
+
+The M2 Max had 96 GiB and simulated 16 GiB selection. The 12 GiB guard
+peaked at 10.87 GiB. Host CPU activity averaged 13.29–14.41% by arm.
+OS page caching and other GPU work were uncontrolled. Both candidate
+dispatch markers matched the expected shape. The study does not qualify
+tool safety, a physical 16 GB machine or a signed installer.
+
+```sh
+d=docs/performance/experiments/mac16-stripe-crossover
+uv run --locked python scripts/check_stripe_crossover.py "$d"/attempts/* | diff - "$d/audit.json"
+uv run --locked pytest -q tests/test_stripe_crossover.py
+```
