@@ -19,7 +19,7 @@ def assess(attempts):
     for path in attempts:
         name = load(path.parent.parent / "plan.json")["workload"]
         require(
-            name in {"mac16-frozen-mma-v1", "mac16-guarded-mma-v1"},
+            name in {"mac16-frozen-mma-v1", "mac16-guarded-mma-v2"},
             "Unknown candidate",
         )
         raw = load(path / "cases.json")
@@ -40,7 +40,7 @@ def assess(attempts):
         report = (frozen if name == "mac16-frozen-mma-v1" else guarded)(path)
         reports.append(dict(attempt=path.name, workload=name, **report))
     full = [r for r in reports if r["workload"] == "mac16-frozen-mma-v1"]
-    engineered = [r for r in reports if r["workload"] == "mac16-guarded-mma-v1"]
+    engineered = [r for r in reports if r["workload"] == "mac16-guarded-mma-v2"]
     gates = dict(
         original_reproduced=bool(full) and all(r["repeat_pass"] for r in full),
         typed_first_calls=bool(full)

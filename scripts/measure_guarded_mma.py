@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import measure_short_admission as admission
 import measure_stable_mac16 as warm
+import perf_cores
 from check_agent_32k import require
 from perf_journal import ROOT
 
@@ -56,37 +57,40 @@ def isolated(driver, tier, target_only, data, **kwargs):
                 options["stderr"] = trace
             return launch(argv, *args, **options)
 
-        with (
-            patch.object(subprocess, "Popen", start),
-            admission.guarded(
-                warm.stable, driver, tier, target_only, data, **kwargs
-            ) as client,
-        ):
-            yield client
-            rows = subprocess.check_output(
-                ["ps", "-axo", "pid=,ppid=,comm="], text=True
-            ).splitlines()
-            tree = [row.split(None, 2) for row in rows if row.strip()]
-            children = {
-                pid for pid, parent, _ in tree if parent == str(os.getpid())
-            }
-            (pid,) = [
-                pid
-                for pid, parent, cmd in tree
-                if parent in children and cmd.endswith("/llama-server")
+        try:
+            with (
+                patch.object(admission, "perf_host", perf_cores),
+                patch.object(subprocess, "Popen", start),
+                admission.guarded(
+                    warm.stable, driver, tier, target_only, data, **kwargs
+                ) as client,
+            ):
+                yield client
+                rows = subprocess.check_output(
+                    ["ps", "-axo", "pid=,ppid=,comm="], text=True
+                ).splitlines()
+                tree = [row.split(None, 2) for row in rows if row.strip()]
+                children = {
+                    pid for pid, parent, _ in tree if parent == str(os.getpid())
+                }
+                (pid,) = [
+                    pid
+                    for pid, parent, cmd in tree
+                    if parent in children and cmd.endswith("/llama-server")
+                ]
+                opened = subprocess.check_output(
+                    ["/usr/sbin/lsof", "-nP", "-p", pid, "-Fn"], text=True
+                ).splitlines()
+                data["mapped_pack"] = all(
+                    "n" + str(p) in opened for p in (EXPERT, NGRAM)
+                )
+        finally:
+            trace.seek(0)
+            data["dispatch"] = [
+                line.strip().decode("ascii")
+                for line in trace
+                if line.startswith(b"EvonInfer IQ1 Metal ")
             ]
-            opened = subprocess.check_output(
-                ["/usr/sbin/lsof", "-nP", "-p", pid, "-Fn"], text=True
-            ).splitlines()
-            data["mapped_pack"] = all(
-                "n" + str(p) in opened for p in (EXPERT, NGRAM)
-            )
-        trace.seek(0)
-        data["dispatch"] = [
-            line.strip().decode("ascii")
-            for line in trace
-            if line.startswith(b"EvonInfer IQ1 Metal ")
-        ]
         require(
             data["mapped_pack"]
             and "EvonInfer IQ1 Metal matrix rows=2048" in data["dispatch"]

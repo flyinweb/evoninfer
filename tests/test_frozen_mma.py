@@ -114,7 +114,11 @@ def test_release_decision_rejects_pooling_and_duplicate_processes(
         folder = tmp_path / name / "attempts" / str(index)
         folder.mkdir(parents=True)
         (folder.parent.parent / "plan.json").write_text(
-            json.dumps({"workload": f"mac16-{name}-mma-v1"})
+            json.dumps(
+                {
+                    "workload": f"mac16-{name}-mma-v{2 if name == 'guarded' else 1}"
+                }
+            )
         )
         (folder / "cases.json").write_text(
             json.dumps({"startup": {"active": {}, "id": str(index)}})

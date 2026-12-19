@@ -51,7 +51,7 @@ def audit(path):
     require(
         status == "complete"
         and digest
-        and plan["workload"] == "mac16-guarded-mma-v1"
+        and plan["workload"] == "mac16-guarded-mma-v2"
         and plan["command"]
         == [
             ".venv/bin/python",
@@ -72,6 +72,7 @@ def audit(path):
                 "installer",
                 "admission",
                 "host_meter",
+                "cores",
                 "serial",
             )
         )
