@@ -255,3 +255,55 @@ errors in the table. It falls 14 correct calls short of the 198-call floor.
 The long fixtures already have a system message, so the guidance does
 not affect them. These are diagnostic runs on the same known cases.
 Neither policy nor weight changes are enabled for users.
+
+### Independent reader screens and paired failure analysis
+
+The [GSQ IQ2_S screen](experiments/mac16-gsq-iq2-s/review.json) stopped
+after 20 correct first calls in 25 attempts. Even a perfect remainder
+could only reach 195/200. The first Agent request produced no tool call.
+Code passed. The [IQ3_XXS screen](experiments/mac16-gsq-iq3-xxs/review.json)
+completed all 200 with 176 correct and passed both near-window tasks.
+Peak sampled server RSS was 13.31 and 15.31 GiB respectively, including
+mapped pages. Both exceed this screen's 12 GiB exclusion threshold. RSS
+and the product memory guard use different accounting.
+
+On identical wire inputs, IQ3_XXS recovered three first calls and lost
+eleven relative to IQ1 with the expert refit and guidance. Thirteen
+cases failed in both. An oracle selecting either of those two existing
+answers could therefore score at most 187/200. This bound applies only
+to those stored answers. The two runs also differ in their instructions
+and serving path, so the comparison cannot isolate weight precision.
+
+Recompute the paired changes from the research checkout after provisioning
+the frozen BFCL fixtures. The audit verifies the journal, reference,
+wire digests and raw grades before comparing each pair.
+
+```sh
+python scripts/compare_tool_calls.py \
+  docs/performance/experiments/mac16-expert-guidance/attempts/* \
+  docs/performance/experiments/mac16-gsq-iq3-xxs/attempts/*
+```
+
+### First-turn argument grounding
+
+The [grounding experiment](experiments/mac16-grounding/review.json)
+replaced only the unprompted first-turn guidance in the expert arm. It
+recovered cases 24, 74, 94 and 193, but lost 21, 92, 135, 153 and 164.
+Argument-value failures fell from ten to nine and extra calls from two to
+one. Missing tool finishes rose from two to five. The score fell from
+184 to 183 out of 200. The replacement stays disabled. Exact string
+requirements include formatting differences, which remain failures.
+
+The same run independently checked the two three-turn tasks. Their system
+instructions bypass both guidance policies. The measured engine peak was
+10.884 GiB under the 12 GiB guard. This single source run used simulated
+16 GiB planning on a physical 96 GiB M2 Max.
+
+| 32K task | Cold input tokens | First request | Both follow-ups | Follow-up tokens cached | Output tokens / full wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Agent | 27,703 | 45.05 s | 1.28 s | 55,523/55,590 | 64 / 46.33 s (1.38 tok/s) |
+| Code | 27,761 | 48.32 s | 1.28 s | 55,715/55,785 | 105 / 49.60 s (2.12 tok/s) |
+
+These short-answer rates include cold prefill. They describe this fixture
+only. Neither warm decode speed nor the product's hardware qualification
+can be inferred from them.

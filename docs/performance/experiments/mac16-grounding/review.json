@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "183/200 strict first calls. Four recoveries and five regressions against the 184/200 expert-guidance control. Nine argument-value errors, five missing tool finishes, one extra call, one missing argument and one wrong function. Both separate 32K tasks passed. Peak guarded memory was 10.884 GiB.",
+  "limits": "The 96 GiB M2 Max simulated a 16 GiB profile. The development cases informed the hypothesis. Neither long case uses the new instruction. The source observation cannot qualify a release.",
+  "lesson": "Reject this replacement. Preserving names helped but three additional missing calls erased the benefit. Strict strings still include format differences. Never change the scorer to recover them.",
+  "next": "Evaluate explicit schema metadata and independent abstention cases. Keep long-context compaction separate from first-turn policy.",
+  "attempts": {
+    "20261219T015457Z-c098e6fb": "5b263b866631e99ac58e5acc4577d2313391ec57a6af5b7f1813565fb052c8f6"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-grounding/attempts/20261219T015457Z-c098e6fb/cases.json": "3997a069ace914e7dbce3631d7896bd921229c37d0e1df28851d7fefbd7d338f"
+  },
+  "claims": []
+}
