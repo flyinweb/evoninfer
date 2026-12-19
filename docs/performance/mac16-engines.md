@@ -1373,3 +1373,51 @@ installer require separate qualification. See the [decision](experiments/mac16-r
 Regrade without starting a worker.
 
     uv run --locked python scripts/check_mac16_receipts.py docs/performance/experiments/mac16-receipts/attempts/20261219T094950Z-27fc33ad
+
+### AX-03 · Matched operation families at 32K
+
+**Reject single-family prioritization.** The [prospective plan](experiments/mac16-metal-families/plan.json)
+paired identical graph positions across two private processes. The first split
+six full graphs per task at fusion boundaries. The second inverted the schedule.
+Each task supplied 12 matched pairs of 2,048-token graphs. Shorter batches,
+decode and follow-ups are outside the family shares. Both processes passed the
+original action, receipt and recall on both tasks. The
+[sealed cases](experiments/mac16-metal-families/attempts/20261219T100435Z-e7fdbedb/cases.json)
+preserve the completion records, including every overlapping range.
+
+| Workload | Ordinary → split GPU envelope | Split first | Ordinary first | Pooled |
+| --- | ---: | ---: | ---: | ---: |
+| Agent | 41.445 → 41.892 s | −6.35% | +9.90% | +1.08% |
+| Code | 43.591 → 44.400 s | +0.24% | +3.49% | +1.86% |
+
+Pooling hid opposite order effects outside the 5% tolerance on Agent.
+The split changed 21 command buffers to 1,063 per graph. Concurrent intervals
+occupied 0.543 ms on Agent and 0.520 ms on Code across the matched full
+graphs. Any overlap fails the original decision rule. For diagnosis only,
+an interval sweep sets simultaneous time aside and credits each other
+interval to at most one family. The groups can include auxiliary work.
+
+| Split envelope | Dense | Routed | Flash attention | Recurrent | Other, mixed, gaps and overlap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Agent | 36.98% | 25.92% | 20.84% | 6.29% | 9.97% |
+| Code | 37.25% | 26.05% | 20.65% | 6.31% | 9.73% |
+
+No family reached 40%. Optimizing routed projections alone would leave
+most of the observed work intact. Next measure fewer boundaries within
+unchanged schedules and separate dense projection shapes from auxiliary
+work. Keep the observer out of the production reader.
+
+| Job | Cold prefill (s) | Three API calls (s) | Generated tokens | Output tok/s including prefill |
+| --- | ---: | ---: | ---: | ---: |
+| Agent, original schedule | 45.93 | 47.56 | 64 | 1.35 |
+| Agent, inverted | 49.31 | 51.39 | 64 | 1.25 |
+| Code, original schedule | 50.37 | 52.89 | 105 | 1.99 |
+| Code, inverted | 50.81 | 53.52 | 105 | 1.96 |
+
+This IQ1_S source probe ran on a 96 GiB M2 Max simulating 16 GiB.
+The 12 GiB guard reported a 10.52 GiB peak. Cold means zero reused prompt
+tokens. The OS file cache was uncontrolled. These instrumented timings
+do not qualify either 30 tok/s target, a physical 16 GB machine, a
+signed build or the independent tool selection gate. Regrade offline with
+
+    uv run --locked python scripts/check_mac16_families.py docs/performance/experiments/mac16-metal-families/attempts/20261219T100435Z-e7fdbedb
