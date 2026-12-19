@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "Serial actions preserved 15/15 positives but only 8/15 complete abstentions with two calls and five truncations. Asking for an explanation first improved abstentions to 15/15 but lost four positives, including two truncated action errors. Total API time rose from 80.41 to 101.72 seconds.",
+  "limits": "Fifteen paired examples per class. This measures a single documented function on simulated 16 GiB, not the multi-tool gate. No actions were executed.",
+  "lesson": "An explanation consumes scarce generation budget before action selection. Reject this policy despite the negative result improvement.",
+  "next": "Try a compact capability decision with a bounded token cost. Freeze another disjoint diagnostic before testing.",
+  "attempts": {
+    "20261219T142312Z-955a8a4a": "efc3202e49f904acd057d1c979af08a031f95080b88342eec85f45cabb082ca1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-relevance/attempts/20261219T142312Z-955a8a4a/cases.json": "c163e4d8add7604ab5ca269899d1db4e12461eab51ce198f13fbac075e030ca4",
+    "docs/performance/experiments/mac16-relevance/audit.json": "35a395bb83fc7669112182ac5b7e9183ed69d09cff14eabfaf8064374108827a"
+  },
+  "claims": []
+}
