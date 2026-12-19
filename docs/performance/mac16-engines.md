@@ -1018,3 +1018,16 @@ Replay this comparison offline without weights using the following command.
 python scripts/screen_typed_arguments.py --check \
   docs/performance/experiments/mac16-typed-arguments/attempts/20261219T064952Z-0d0d9c7a
 ```
+
+### AX-09 · Admission at the handoff between two requests · 2026-12-19
+
+The [regression suite](../../tests/test_paged_admission.py) compares the
+guard at `3de1111` with a fresh check after acquiring the execution permit.
+Keep the real serial gate and paged provider. Simulate process observations,
+a 16 GiB Mac, a 12 GiB limit, 9 GiB of first-shard weights and the 64 MiB
+PLE allocation. Stop the timer to isolate decisions between its samples.
+Test a fresh or exited worker, equality and one byte over, resident and
+Metal growth, a queued tool result, missing measurements, and critical
+pressure arriving during launch. Require every unsafe request to fail
+before prompt processing, every feasible boundary to pass and the next
+safe request to recover. No model load, hardware measurement or speed claim.
