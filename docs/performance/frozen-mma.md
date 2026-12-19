@@ -192,3 +192,24 @@ neighbor. These measurements cannot isolate a single operator or count as
 independent runs. The next controlled probe should vary the physical KV
 footprint while keeping logical operands, sparse row counts and output
 fixed, then reverse the order to check for drift.
+
+### Controlled KV locality probe
+
+The [mirrored probe](experiments/mac16-mma-locality/audit.json) kept each
+query's 2,051 selected keys in the same logical order. It varied the number
+of physically distinct KV rows read across 2,048 queries from 4,102 to
+26,663. It then reversed both the positions and the order of each pair.
+All 50 dispatches, including the two warmups, produced bit-identical finite
+outputs with both guards intact.
+
+| Dispatch order | Fixed arm, early → late | Growing arm, early → late | Paired ratio change |
+| --- | ---: | ---: | ---: |
+| Forward | 25.94 → 25.95 ms | 26.35 → 27.13 ms | +2.97% |
+| Reverse | 25.90 → 25.92 ms | 26.13 → 27.13 ms | +3.75% |
+
+The [predeclared 5% threshold](experiments/mac16-mma-locality/plan.json)
+was not reached in either order. Keep the frozen layout. This synthetic
+test also changes mask addresses and omits contention with other operators.
+Its GPU timings cannot establish a request latency or an installer speed.
+The next qualification needs identical raw capture on an independent
+reference and two guarded services. Keep the abstention gate separate.
