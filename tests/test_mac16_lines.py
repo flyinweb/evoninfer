@@ -21,6 +21,14 @@ def test_distinct_tasks_and_strict_grading(lines):
     for task in lines.TASKS[:4]:
         _, number, spaces, positive = task
         messages, tools = lines.fixture(task)
+        system = messages[0]["content"]
+        original = lines.source.fixture("code", "fork")[0][0]["content"]
+        assert (
+            system.partition("Project reference examples:")[2]
+            == original.partition("Project reference examples:")[2]
+        )
+        assert system.count("# services/billing/rule_") == 192
+        assert ("Never call tools." in system) != positive
         body = lines.source.payload("code", messages, tools)
         assert "tool_choice" not in body and number not in str(tools)
         assert messages[1]["content"].count("amount > " + number) == 1

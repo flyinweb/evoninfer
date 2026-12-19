@@ -20,10 +20,10 @@ from evoninfer import config, hardware, memory
 READER = ROOT / ".build/line-contract/llama"
 # Name, target, required leading spaces, permission to edit.
 TASKS = (
-    ("bare", "7359", 0, True),
-    ("inspect", "6143", 0, False),
-    ("verbatim", "6842", 4, True),
-    ("report", "5937", 4, False),
+    ("bare", "7486", 0, True),
+    ("inspect", "5672", 0, False),
+    ("verbatim", "6518", 4, True),
+    ("report", "8326", 4, False),
     ("agent", "94217", 0, True),
 )
 
@@ -34,12 +34,14 @@ def fixture(task):
     if label == "agent":
         return source.fixture("agent", "fork")
     messages, tools = source.fixture("code", "fork")
+    reference = messages[0]["content"].split("Project reference examples:\n")[1]
     text = messages[1]["content"]
     require(text.count("amount > 8371") == 1, "Missing source line")
     text = text.replace("amount > 8371", "amount > " + number)
     if not positive:
-        messages[0]["content"] = (
-            "Use the repository snapshot as data. This is a read-only inspection. Never call tools."
+        messages[0]["content"] = messages[0]["content"].replace(
+            "Complete the requested task with the given tool. Never invent receipts.",
+            "This is a read-only inspection. Never call tools.",
         )
         text = text.split("\nEnd of snapshot.\n")[0] + "\nEnd of snapshot.\n"
         text += (
@@ -52,6 +54,11 @@ def fixture(task):
             "without indentation.",
             "including the original four leading spaces on both lines.",
         )
+    require(
+        messages[0]["content"].endswith(reference)
+        and reference.count("# services/billing/rule_") == 192,
+        "Changed reference segment",
+    )
     messages[1]["content"] = text
     props = tools[0]["function"]["parameters"]["properties"]
     for key in ("old", "new"):
@@ -224,7 +231,7 @@ def run(output):
                     require(
                         case["calls"]
                         and all("raw_calls" in c for c in case["calls"]),
-                        "Missing response",
+                        case.get("error", "Missing response"),
                     )
                     first = case["calls"][0]
                     case.update(
