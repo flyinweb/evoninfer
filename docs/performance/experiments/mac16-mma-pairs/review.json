@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All bits matched. Median 2048 time changed from 28.854 to 28.231 ms. At 1024 it changed from 14.615 to 14.363 ms. Both sizes won only four of six intervals.",
+  "limits": "Isolated Metal measurement with synthetic tensors on M2 Max. No server, signed or physical 16 GiB result.",
+  "lesson": "Explicit aligned loads failed the predeclared 10 percent and five-win thresholds. Keep scalar source and avoid new alignment restrictions.",
+  "next": "Measure the 2048-only dispatch through the full reader and identical tool suite.",
+  "attempts": {
+    "20261219T183700Z-fb23fa34": "93403d7b43652d1043967d0edb5f088d324d62eaa2ce66fcab116ec058e1d9b1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mma-pairs/attempts/20261219T183700Z-fb23fa34/cases.json": "b5a1ddcf615bd0aa17a70866779926a7b87d5926cd1ac13119b933cbdf58e250"
+  },
+  "claims": []
+}
