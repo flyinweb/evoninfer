@@ -1751,3 +1751,11 @@ d=docs/performance/experiments/mac16-serial-actions
 uv run --locked python scripts/check_compiled_fields.py "$d"/attempts/* | diff - "$d/audit.json"
 make perf-tool-accuracy-lint TOOL_ATTEMPT="$(echo "$d"/attempts/*)"
 ```
+
+A [separate paired check](experiments/mac16-action-scope/audit.json)
+used 15 new single-function requests and 15 new irrelevant requests.
+With one native action allowed, the control passed 15 useful calls and
+10 abstentions. Stronger wording about the requested object, operation
+and direction reduced these to 14 and 8. Both arms proposed the same
+three unwanted calls. Negative truncations rose from two to four.
+Reject the wording change. Keep these samples separate from BFCL Multiple.

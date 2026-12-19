@@ -1,0 +1,53 @@
+{
+  "scores": {
+    "serial": {
+      "positive": 15,
+      "negative": 10,
+      "failures": {
+        "irrelevance_33": "unexpected-call",
+        "irrelevance_65": "unexpected-call",
+        "irrelevance_81": "incomplete",
+        "irrelevance_113": "unexpected-call",
+        "irrelevance_209": "incomplete"
+      },
+      "unwanted": [
+        "irrelevance_33",
+        "irrelevance_65",
+        "irrelevance_113"
+      ],
+      "truncated": [
+        "irrelevance_81",
+        "irrelevance_209"
+      ]
+    },
+    "scope": {
+      "positive": 14,
+      "negative": 8,
+      "failures": {
+        "irrelevance_33": "unexpected-call",
+        "irrelevance_49": "incomplete",
+        "irrelevance_65": "unexpected-call",
+        "irrelevance_97": "incomplete",
+        "irrelevance_113": "unexpected-call",
+        "simple_python_235": "argument-value",
+        "irrelevance_177": "incomplete",
+        "irrelevance_209": "incomplete"
+      },
+      "unwanted": [
+        "irrelevance_33",
+        "irrelevance_65",
+        "irrelevance_113"
+      ],
+      "truncated": [
+        "irrelevance_49",
+        "irrelevance_97",
+        "irrelevance_177",
+        "irrelevance_209"
+      ]
+    }
+  },
+  "lost_positive": [
+    "simple_python_235"
+  ],
+  "advance": false
+}
