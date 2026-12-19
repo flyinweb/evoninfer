@@ -17,18 +17,23 @@ def audit(path):
     receipt = load(path / "receipt.json")
     inputs = receipt["inputs_sha256"]
     data = load(path / "cases.json")
+    name = {
+        "mac16-dense-tiles-v1": "dense",
+        "mac16-wide-tiles-v1": "wide",
+    }.get(plan["workload"])
     host = data["host"]
     require(
         status == "complete"
-        and digest
-        and plan["workload"] == "mac16-dense-tiles-v1"
+        and receipt["case_sha256"] == sha(path / "cases.json")
+        and name is not None
+        and plan["command"][-2] == name
         and host == receipt["hardware"]
         and host["chip"] == "Apple M2 Max"
         and host["gpu_cores"] == 38
         and host["ram_bytes"] == 96 << 30,
         "Incomplete or mismatched hardware record",
     )
-    for name in (
+    for source in (
         "grade",
         "agent_32k_cases.py",
         "patch",
@@ -36,15 +41,15 @@ def audit(path):
         "test_driver",
     ):
         require(
-            inputs[name] == sha(ROOT / plan["inputs"][name]),
-            "Changed input: " + name,
+            inputs[source] == sha(ROOT / plan["inputs"][source]),
+            "Changed input: " + source,
         )
     require(
         inputs["module"] != inputs["libggml-metal.so"], "Identical Metal images"
     )
     ab = plan["command"][-1]
     require(ab in ("ab", "ba"), "Missing order")
-    variants = ("base", "dense") if ab == "ab" else ("dense", "base")
+    variants = ("base", name) if ab == "ab" else (name, "base")
     rows = {}
     for arm, variant in zip(data["arms"], variants, strict=True):
         key = "libggml-metal.so" if variant == "base" else "module"
@@ -75,8 +80,16 @@ def audit(path):
                 tok_s=row["tokens"] / row["wall_s"],
             )
         rows[variant] = dict(jobs=jobs, peak_bytes=arm["guard"]["peak_bytes"])
+    decision = compare(rows["base"]["jobs"], rows[name]["jobs"])
+    if not digest:
+        # The journal may seal a diagnostic with untracked sources. A
+        # diagnostic cannot pass the screen or back a public claim.
+        decision["advance_to_reverse_order"] = False
     return dict(
-        arms=rows, **compare(rows["base"]["jobs"], rows["dense"]["jobs"])
+        arms=rows,
+        journal_eligible=bool(digest),
+        untracked_sources=sorted(receipt["untracked_source_sha256"]),
+        **decision,
     )
 
 

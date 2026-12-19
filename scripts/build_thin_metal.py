@@ -21,6 +21,7 @@ def main():
             "routed",
             "families",
             "dense",
+            "wide",
         ),
     )
     variant = parser.parse_args().variant
