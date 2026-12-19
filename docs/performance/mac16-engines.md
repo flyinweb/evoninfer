@@ -1983,3 +1983,52 @@ d=docs/performance/experiments/mac16-stripe-crossover
 uv run --locked python scripts/check_stripe_crossover.py "$d"/attempts/* | diff - "$d/audit.json"
 uv run --locked pytest -q tests/test_stripe_crossover.py
 ```
+
+### AX-01/05 · Can argument checks prevent unwanted actions? 2026-12-20
+
+**Reject all three global vetoes.** This [offline replay](experiments/mac16-action-evidence/attempts/20261219T180139Z-788e71fc/cases.json)
+used the [original 200 positive and 30 negative requests](experiments/mac16-serial-actions/audit.json).
+It preserved every first response, error and grade. No function ran.
+A filter could see the user message, the proposed call and the advertised
+schema. It could never see the case ID, reference answers or grade.
+
+| Hypothetical check | Visible unwanted calls caught / 4 | Correct positives withheld | Correct first calls retained / 200 |
+| --- | ---: | ---: | ---: |
+| Closed names, required fields, recursive types, enums and numeric maximum | 0 | 1 | 186 |
+| Above plus required string literals | 1 | 31 | 156 |
+| Above plus required numeric and boolean literals | 2 | 60 | 127 |
+
+These are counterfactual counts. The observed first-call grade remains
+187/200. Of 198 proposed positive actions, 197 selected the expected
+operation. Ten of those 197 failed their arguments. Two other positive
+requests stopped without a call. No positive was blocked by the reader
+or truncated. The twelve incorrect fields included two spacing differences,
+two exponent notation differences, one casing difference, one factor of
+100, one omission and five other values. No normalization earned credit.
+
+Twenty-one negatives finished without calling. Four complete unwanted
+calls reached the API. The reader blocked one more partial proposal.
+Four other replies ran out of tokens. This gives five raw unwanted
+proposals and five truncations with one overlap. No hypothetical veto
+changes those totals. Matching every required literal still allowed a
+grocery search for a bakery request and a time-difference operation for
+a distance request. Conversely, closing every object rejected a valid
+subject-to-grade dictionary whose keys were intentionally open.
+
+The checks cover a schema subset and provide no evidence of native
+generation constraints. The original measurement simulated 16 GiB on
+a 96 GiB M2 Max. This replay adds no hardware, latency or release result.
+The next selection test should keep argument literals fixed while varying
+the requested result, then vary missing inputs independently.
+
+With the pinned BFCL data present, reproduce the ledger offline with
+
+```sh
+d=docs/performance/experiments/mac16-action-evidence
+dir=$(mktemp -d)
+uv run --locked python scripts/analyze_mac16_actions.py "$dir/replay.json"
+cmp "$dir/replay.json" "$d"/attempts/*/cases.json
+rm "$dir/replay.json"
+rmdir "$dir"
+uv run --locked pytest -q tests/test_mac16_action_evidence.py
+```
