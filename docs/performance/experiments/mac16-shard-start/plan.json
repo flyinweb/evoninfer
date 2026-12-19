@@ -1,0 +1,19 @@
+{
+  "origin": "prospective",
+  "workload": "offline-iq1-integrity-start-v1",
+  "baseline": "Resolve the installed IQ1_S pair sequentially with one SQLite receipt update per successful file. No inference or network.",
+  "change": "Use two independent SHA-256 readers on first verification of a complete two-file GGUF snapshot. Recheck both signatures at the barrier and persist together. Leave the receipt hit path unmodified.",
+  "hypothesis": "Hashing both large files concurrently should reduce mandatory first verification time on Apple Silicon without skipping any bytes.",
+  "metric": "Wall seconds from offline resolution to a verified folder in each fresh database, then resolution with those same receipts. Report both orders separately.",
+  "controls": "Serial, paired, paired, serial on a 96 GiB M2 Max. Identical pinned stock IQ1_S pair, catalog, signature check, database type and digest. No concurrent model tests. File cache is uncontrolled and journal hashing can prime it. This isolates verification, not prefill or an end-to-end cold boot.",
+  "decision_rule": "Adopt for this pair only if paired saves at least 10 percent in each order with identical full signatures, valid receipt hits under 100 ms, normal memory pressure and passing corruption, mutation and reuse tests. No physical 16 GB or installer claim.",
+  "inputs": {
+    "runner": "scripts/measure_snapshot_start.py",
+    "snapshot": "src/evoninfer/model_files.py",
+    "store": "src/evoninfer/store.py",
+    "catalog": "src/evoninfer/data/setup-files.json",
+    "base1": ".build/mixed/base1.gguf",
+    "base2": ".build/mixed/base2.gguf"
+  },
+  "command": [".venv/bin/python", "-u", "scripts/measure_snapshot_start.py", "{output}"]
+}
