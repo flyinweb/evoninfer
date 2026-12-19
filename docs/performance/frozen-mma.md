@@ -310,3 +310,29 @@ After staging the pinned BFCL files, replay the full gate with
 `make perf-tool-accuracy-lint TOOL_ATTEMPT=docs/performance/experiments/mac16-guarded-tools/attempts/20261219T231729Z-70a53335`.
 Its nonzero exit is intentional. The offline diagnostic suite checks the
 saved records without counting a blocked frame as a safe refusal.
+
+### Structured recovery on the guarded reader
+
+The [AX-05 replay](experiments/mac16-guarded-recovery/audit.json) exercised
+Chat Completions and Responses, each buffered and streamed. It supplied
+inert Agent and Code tool histories with a current result and a stale
+alternative. Dispatch stayed disabled. Each fault was followed by a new
+request with different values on the same reader process.
+
+| Request | Required client-visible behavior | Passed |
+| --- | --- | ---: |
+| Open object in strict schema | HTTP 400 with `invalid_json_schema` | 8/8 |
+| Three-token generation limit | Chat `length` or Responses `incomplete` with `max_output_tokens` | 8/8 |
+| Independent next request | Exact current object, including array order, labels, counts and booleans | 16/16 |
+
+A truncated response can contain the start of a JSON object. Clients must
+check the terminal status before consuming it. The [raw responses](experiments/mac16-guarded-recovery/attempts/20261219T233914Z-d3d90aba/cases.json)
+include the partial text. Run `make structured-lint` to replay the matrix
+and inject missing stream endings, duplicate frames, hidden proposals and
+wrong values offline.
+
+Peak accounted memory was 10.78 GiB on the 96 GiB M2 Max with simulated
+16 GiB selection. These short requests establish recovery from two API
+faults in one process. Process death, physical 16 GiB operation and signed
+delivery remain unqualified. This result leaves the independent first-call
+and abstention scores unchanged.
