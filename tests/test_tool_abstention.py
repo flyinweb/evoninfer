@@ -64,3 +64,36 @@ def test_pairs_are_complete_and_graded_again(screen):
     ):
         with pytest.raises(ValueError):
             screen.compare(changed, fixtures)
+
+
+def test_single_tool_intervention_is_scoped(screen):
+    from screen_single_tool import SCOPE, candidate
+
+    body = dict(messages=[dict(role="user", content="Example")], tools=[{}])
+    result = candidate(body)
+    assert result["messages"][0] == dict(role="system", content=SCOPE)
+    assert body["messages"] == result["messages"][1:]
+    for other in (
+        result,
+        dict(body, tool_choice="none"),
+        dict(body, tools=[{}, {}]),
+        dict(body, response_format={"type": "json_object"}),
+        dict(body, tools=[]),
+    ):
+        assert candidate(other) is other
+
+
+def test_same_call_uses_separate_positive_and_negative_rubrics(screen):
+    from screen_single_tool import grade
+
+    call = dict(
+        type="function",
+        id="c",
+        function=dict(name="lookup", arguments='{"id":3}'),
+    )
+    row = dict(finish="tool_calls", message=dict(tool_calls=[call]))
+    assert grade(row, {"lookup": {"id": [3]}}) == "pass"
+    assert grade(row, {"lookup": {"id": [2]}}) == "argument-value"
+    assert grade(row, None) == "unexpected-call"
+    assert grade(answer(), None) == "abstained"
+    assert grade(answer(), {"lookup": {"id": [3]}}) == "no-tool-finish"
