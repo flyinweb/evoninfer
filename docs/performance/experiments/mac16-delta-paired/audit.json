@@ -1,0 +1,54 @@
+{
+  "width": 2048,
+  "peak_bytes": 11665932288,
+  "service_ready_s": 11.432820041663945,
+  "launch_to_first_action_s": 67.05234112590551,
+  "launch_pass": false,
+  "cold": {
+    "agent": {
+      "wall_s": 56.78210545890033,
+      "first_s": 55.61952108424157,
+      "follow_s": 1.1625843746587634,
+      "tokens": 64,
+      "prompt": 27703,
+      "prefill_s": 54.903502,
+      "first_visible_s": 55.619372291490436
+    },
+    "code": {
+      "wall_s": 60.33716025110334,
+      "first_s": 58.9752002498135,
+      "follow_s": 1.3619600012898445,
+      "tokens": 105,
+      "prompt": 27761,
+      "prefill_s": 57.438631,
+      "first_visible_s": 58.97509487532079
+    }
+  },
+  "cold_pass": false,
+  "warm": {
+    "agent": {
+      "prompt": 28611,
+      "cached": 27587,
+      "new_input": 1024,
+      "output": 360,
+      "wall_s": 10.10572758410126,
+      "prefill_s": 2.217261,
+      "first_visible_s": 2.2535832496359944,
+      "output_per_s": 35.62336279144973,
+      "decode_per_s": 45.72386934996578
+    },
+    "code": {
+      "prompt": 28652,
+      "cached": 27628,
+      "new_input": 1024,
+      "output": 341,
+      "wall_s": 10.475070125423372,
+      "prefill_s": 2.381172,
+      "first_visible_s": 2.4011732498183846,
+      "output_per_s": 32.55348135306328,
+      "decode_per_s": 42.11974296055213
+    }
+  },
+  "warm_pass": true,
+  "product_qualified": false
+}

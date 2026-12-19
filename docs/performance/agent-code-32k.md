@@ -102,6 +102,61 @@ length reported by the server on every turn, including after cache restore.
 A prompt of 32,768 *input* tokens with a 4,096-token output allowance would
 need at least 36,864 total tokens and is outside this study.
 
+## 16 GB service targets and exact 1K increments
+
+Use these three checks together on the same inference profile. The older
+cold-inclusive throughput study remains a separate challenge.
+
+| Check | Denominator | Pass condition |
+| --- | --- | --- |
+| Typed tool selection | 200 requested first actions | At least 186 correct names and typed arguments. Separately require 30/30 complete abstentions, no reader errors or truncations. |
+| Cold responsiveness | First complete action in each 32K job, then launch through the first Agent action | Under 40 seconds for each, with zero initial prefix hits. Only Agent is first in the process. Code starts a fresh history on the running service. |
+| Returning work | One additional request per task after a verified action and tool receipt | Exactly 1,024 new input tokens. More than 30 completed output tokens per API second in **every** case, including incremental prefill and stream completion. |
+
+The [fixture](../../scripts/mac16_delta_cases.py) uses a 32,768-token **window**.
+The original cold prompts use 27,703 Agent and 27,761 Code tokens. Keep
+4,096 output positions free. Each incremental history starts separately at
+27,502 input tokens so the update fits. Require the original tool receipt
+and all 20 ordered bindings, rejecting duplicate JSON keys. Cold and warm
+fixtures have different archive boundaries. Never time the shorter fixture
+as the original cold task. The speed score excludes input tokens and earlier
+turns. A short response may fall below 30 even with fast decode.
+
+Run `make perf-mac16-replay` with the frozen local BFCL fixtures to replay
+the two 2,048-token runs. Run `make perf-mac16-target-lint` to return a
+failure for any unmet source target. The latter is part of `make perf-lint`
+and stays outside daily release usability checks. The checker requires
+distinct case ledgers, the same active runtime and matching policy, weight,
+reader and fixture digests. It regrades the tool cohort once. Neither command
+qualifies an installer or a physical 16 GB machine.
+
+### Source observations on 2026-12-19
+
+The 38-core M2 Max had 96 GiB, simulated 16 GiB selection and a real 12 GiB
+engine guard. The [typed-call ledger](experiments/mac16-serial-actions/audit.json)
+scored 187/200 but only 21/30 complete abstentions. Five raw unwanted actions
+and five truncations overlap on one case. No tools were dispatched on these
+negative examples. Keep this experimental policy out of automatic routing.
+
+| Source run | Service ready | Launch through Agent action | Agent / Code cold action | Agent / Code 1K output tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| [2,048 control](experiments/mac16-delta-2048/audit.json) | 17.17 s | 78.62 s | 61.45 / 68.25 s | 34.66 / 33.55 |
+| [4,096 diagnostic](experiments/mac16-delta-4096/audit.json) | 17.06 s | 69.04 s | 51.98 / 55.90 s | 34.42 / 32.93 |
+| [2,048 paired verification](experiments/mac16-delta-paired/audit.json) | 11.43 s | 67.05 s | 55.62 / 58.98 s | 35.62 / 32.55 |
+
+Every process started with an empty verification database. The service checked
+the stock GGUF files, then the isolated harness selected the journal-pinned
+expert refit. Filesystem cache, background load and thermals were uncontrolled.
+CPU-intensive tests overlapped the control. Do not attribute cold request
+differences to batch size or combine the fastest stages across runs.
+
+[Integrity crossover](experiments/mac16-shard-start/review.json) measured
+only the two pinned IQ1_S files. Two simultaneous full digest checks saved
+4.89–5.06 seconds across both orders. A valid receipt already took about
+one millisecond. This optimization targets a first check and leaves ordinary
+receipt hits unchanged. [Metal GDN expansion](experiments/mac16-gdn-loop/review.json)
+preserved all checked state but missed its speed threshold and remains isolated.
+
 ## Original reference run on 2026-12-17
 
 One source build on a 38-core M2 Max with 96 GiB. Only the 96 GiB row

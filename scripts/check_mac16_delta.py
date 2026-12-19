@@ -26,6 +26,7 @@ def warm(case):
     cut, length = delta.BOUNDS[kind]
     messages, tools = delta.initial(kind, cut)
     require(case["passed"] is True and "error" not in case, "Failed warm case")
+    available = 0
     for step, row in zip(
         ("action", "receipt", "delta"), case["calls"], strict=True
     ):
@@ -40,13 +41,15 @@ def warm(case):
             and type(row["output"]) is int
             and 0 < row["output"] <= RESERVE
             and type(row["cached"]) is int
-            and 0 <= row["cached"] < row["prompt"]
+            and 0 <= row["cached"] <= available
+            and row["cached"] < row["prompt"]
             and math.isfinite(row["wall_s"])
             and 0 < row["first_visible_s"] <= row["wall_s"]
             and 0 < row["prefill_s"] <= row["wall_s"]
             and 0 < row["decode_s"] <= row["wall_s"],
             "Changed request, budget, incomplete stream or invalid timing",
         )
+        available = row["prompt"] + row["output"]
         text = row["text"]
         if step == "action":
             require(
@@ -189,7 +192,9 @@ def audit(path):
         result = validate_case(case)
         row = case["calls"][0]
         require(
-            row["cached"] == 0 and 0 < row["prefill_s"] <= row["wall_s"],
+            row["cached"] == 0
+            and row["prompt"] == {"agent": 27703, "code": 27761}[case["kind"]]
+            and 0 < row["prefill_s"] <= row["wall_s"],
             "Expected cold prompt",
         )
         cold[case["kind"]] = dict(

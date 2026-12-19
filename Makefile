@@ -33,7 +33,7 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-work-history-lint perf-tool-accuracy-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-work-history-lint perf-tool-accuracy-lint perf-mac16-target-lint perf-uplift-lint
 
 # Replay the reviewed Work pressure trial without starting an inference worker.
 WORK_HISTORY_ATTEMPT ?= docs/performance/experiments/mac16-work-live/attempts/20261219T023153Z-b909aebe
@@ -45,6 +45,19 @@ perf-work-history-lint:
 perf-tool-accuracy-lint:
 	uv run --locked python scripts/check_tool_accuracy.py "$(TOOL_ATTEMPT)"
 
+
+# Regrade the local BFCL fixtures once and both independent 2048-token runs.
+MAC16_STUDIES = docs/performance/experiments
+MAC16_QUALITY ?= $(MAC16_STUDIES)/mac16-serial-actions/attempts/20261219T124949Z-368d2a5a
+MAC16_FIRST ?= $(MAC16_STUDIES)/mac16-delta-2048/attempts/20261219T132725Z-b339982d
+MAC16_REPEAT ?= $(MAC16_STUDIES)/mac16-delta-paired/attempts/20261219T133946Z-6dbf3e1d
+MAC16_CHECK = uv run --locked python scripts/check_mac16_targets.py "$(MAC16_QUALITY)" "$(MAC16_FIRST)" "$(MAC16_REPEAT)"
+.PHONY: perf-mac16-replay perf-mac16-target-lint
+perf-mac16-replay:
+	$(MAC16_CHECK)
+
+perf-mac16-target-lint:
+	$(MAC16_CHECK) --strict
 
 # Grade near-window use independently of daily release usability checks.
 .PHONY: perf-32k-lint perf-32k-local perf-32k-branch-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-32k-physical

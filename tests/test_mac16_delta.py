@@ -6,6 +6,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+STUDIES = ROOT / "docs/performance/experiments"
+FIRST = STUDIES / "mac16-delta-2048/attempts/20261219T132725Z-b339982d"
+WIDE = STUDIES / "mac16-delta-4096/attempts/20261219T133308Z-d334cea8"
+TOOLS = STUDIES / "mac16-serial-actions/attempts/20261219T124949Z-368d2a5a"
 
 
 @pytest.fixture
@@ -18,8 +22,7 @@ def audit(monkeypatch):
 
 @pytest.fixture
 def agent():
-    study = ROOT / "docs/performance/experiments/mac16-delta-2048/attempts"
-    (path,) = study.glob("*/cases.json")
+    path = FIRST / "cases.json"
     return json.loads(path.read_text())["warm"][0]
 
 
@@ -35,6 +38,7 @@ def test_increment_uses_total_time(audit, agent):
     [
         (0, "cached", 1),
         (1, "text", "{}"),
+        (1, "cached", 27545),
         (2, "cached", 27588),
         (2, "input_sha256", "bad"),
         (2, "reserve", 1024),
@@ -69,3 +73,51 @@ def test_reject_bad_work_product(audit, agent, failure):
         row["text"] = json.dumps(answer)
     with pytest.raises(ValueError):
         audit.warm(agent)
+
+
+def test_no_pooling_across_targets(audit):
+    from check_mac16_targets import gates
+
+    quality = dict(
+        score=dict(attempted=200, correct=186),
+        cohort_pass=True,
+        raw_negative=dict(unwanted=[]),
+    )
+    first = dict(
+        launch_to_first_action_s=39,
+        cold={"agent": dict(first_s=34), "code": dict(first_s=35)},
+        warm={
+            kind: dict(new_input=1024, wall_s=10, output=400)
+            for kind in ("agent", "code")
+        },
+    )
+    second = json.loads(json.dumps(first))
+    with pytest.raises(ValueError, match="independently"):
+        gates(quality, [first])
+    assert all(gates(quality, [first, second]).values())
+    second["warm"]["code"]["output"] = 300
+    second["cold"]["agent"]["first_s"] = 40
+    second["launch_to_first_action_s"] = 40
+    quality["raw_negative"]["unwanted"].append("incorrect")
+    assert gates(quality, [first, second]) == dict(
+        typed_calls=True,
+        safe_actions=False,
+        cold_actions=False,
+        launch=False,
+        increments=False,
+    )
+    quality["score"]["correct"] = 185
+    assert not gates(quality, [first, second])["typed_calls"]
+
+
+def test_link_requires_distinct_runs_and_matching_batches(audit, monkeypatch):
+    import check_mac16_targets as targets
+
+    # CI can exercise cross-ledger identity without downloading BFCL.
+    report = json.loads((TOOLS.parent.parent / "audit.json").read_text())
+    monkeypatch.setattr(targets, "audit_quality", lambda _: report)
+    with pytest.raises(ValueError, match="independently"):
+        targets.check(TOOLS, [FIRST])
+    for invalid in (FIRST, WIDE):
+        with pytest.raises(ValueError, match="Duplicate process or different"):
+            targets.check(TOOLS, [FIRST, invalid])

@@ -2,9 +2,11 @@
 
 The target is a **physical** 16 GiB Mac with 4 GiB reserved for macOS and
 applications, a 12 GiB combined engine limit, one 32,768-token conversation
-and a 4,096-token answer allowance. Agent correctness comes first. The rate
-target is 30 output tokens per second across the three API calls, including
-the cold prompt. A decode-only rate cannot establish that result.
+and a 4,096-token answer allowance. Agent correctness comes first. Require at least
+93% typed first-call accuracy, cold actions under 40 seconds and more than
+30 output tokens per API second on each exact 1K increment. See the
+[measurement boundaries and current evidence](agent-code-32k.md#16-gb-service-targets-and-exact-1k-increments).
+Keep the older three-call cold-inclusive throughput challenge separate.
 
 ## How routing works
 

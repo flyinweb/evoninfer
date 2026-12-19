@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-02/03. First verification used two readers. Ready took 11.433 s. Launch to completed Agent action was 67.052 s. The two zero-hit actions completed in 55.620 and 58.975 seconds. Incremental Agent and Code output rates including 1024 new input tokens were 35.623 and 32.553 tok/s with 27587 and 27628 prefix hits. Peak sampled charge was 10.865 GiB.",
+  "limits": "Second process on the same 96 GiB M2 Max, simulated 16 GiB selection, actual 12 GiB engine guard. Process ready includes verification of the pinned stock model before the private reader substitutes the refit. No physical 16 GB or signed build. Different host load and filesystem cache. Same reproducible tasks, not new production traffic. No fresh BFCL claims.",
+  "lesson": "First verification savings carried through to readiness. Initial prefill alone still exceeds 40 seconds on each workload. Do not estimate a batch benefit or a production lower bound from this comparison.",
+  "next": "Measure full-width attention and routed projection time in separate matched buffers. Keep long prompt fingerprints, mandatory output reserve, prior receipt and typed tool safety gates unchanged.",
+  "attempts": {
+    "20261219T133946Z-6dbf3e1d": "896b438f5ce28e45ba32437cb9b43e4ec7fe22e68b9cd3f06a98ecd6f189b65c"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-delta-paired/attempts/20261219T133946Z-6dbf3e1d/cases.json": "f5df8398db636fc9a77dbf389f20eb52eabdda57b0d7c7840dcb78a2a846d09d",
+    "docs/performance/experiments/mac16-delta-paired/audit.json": "bbad79e46eb1d9392e43fad6e47cf9ffdb88ad04a2ce98aa4a5076ef307974f9"
+  },
+  "claims": []
+}
