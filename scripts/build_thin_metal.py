@@ -12,7 +12,8 @@ def main():
     """Keep the production and signed reader directories untouched."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "variant", choices=("trace", "scatter", "tail", "spans", "routed")
+        "variant",
+        choices=("trace", "scatter", "tail", "spans", "routed", "families"),
     )
     variant = parser.parse_args().variant
     build = ROOT / ".build"
@@ -21,9 +22,9 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
         overlay = OVERLAY / f"thin-{variant}.patch"
-        if variant == "routed":
+        if variant in ("routed", "families"):
             # Keep the exact same completion record format as the unsplit study.
-            combined = Path(folder) / "routed.patch"
+            combined = Path(folder) / f"{variant}.patch"
             combined.write_bytes(
                 (OVERLAY / "thin-spans.patch").read_bytes()
                 + overlay.read_bytes()
