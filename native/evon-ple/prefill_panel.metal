@@ -7,10 +7,10 @@ inline uint evon_tile(uint row, uint col, uint width) {
 
 template<typename Block, ushort Pieces,
          void (*expand)(device const Block *, short, thread half4x4 &)>
-kernel void evon_expand(constant uint & k, device const Block * w,
+kernel void evon_expand(constant uint & k, device const char * w,
                         device half * a, uint id [[thread_position_in_grid]]) {
     half4x4 p;
-    expand(w + id/Pieces, short(id % Pieces), p);
+    expand((device const Block *)w + id/Pieces, short(id % Pieces), p);
     const uint offset = evon_tile(id*16/k, id*16%k, k);
     FOR_UNROLL (short i=0; i<4; ++i) {
         *(device half4 *)(a + offset + 64*(i/2) + 4*(i%2)) = p[i];
