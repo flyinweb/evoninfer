@@ -430,3 +430,39 @@ python scripts/tool_coverage.py \
   "$d"/mac16-expert-guidance/attempts/* "$d"/mac16-grounding/attempts/* \
   "$d"/mac16-gsq-iq3-xxs/attempts/* "$d"/mac16-residual/attempts/*
 ```
+
+### Negative tool requests
+
+The [independent abstention trial](experiments/mac16-abstention/review.json)
+uses every eighth item starting at zero in the pinned
+[BFCL V4 irrelevance file](https://github.com/ShishirPatil/gorilla/blob/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_irrelevance.json).
+The single offered function does not satisfy the request. Each pair uses
+the private expert pack. Order alternates. Only the system instruction
+changes. The worker never dispatches a tool.
+
+| First response on 30 negative prompts | No guidance | Generic guidance |
+| --- | ---: | ---: |
+| Complete answer without a tool request | 15 | 21 |
+| Incomplete at the 160-token limit | 11 | 5 |
+| Unwanted tool request | 4 | 4 |
+
+In case 8, a request for an integral produced a string-to-integer call.
+Guidance avoided that call but introduced other mistakes. Both arms fail
+the zero unwanted call requirement. The six extra completed replies do
+not establish better authorization decisions. A complete reply without
+a tool call does not establish factual accuracy.
+
+Provision the linked file under `.build/matrix-bfcl/` before going
+offline. The audit checks its pinned SHA-256, matches the model pack,
+and regrades all 60 stored replies without starting an engine.
+
+```sh
+python scripts/screen_tool_abstention.py --check \
+  docs/performance/experiments/mac16-abstention/attempts/20261219T022815Z-ae0e7ccb
+```
+
+In the source Work client, **Model activity** labels summary requests
+separately and displays the most recent 40 calls when recording is on.
+Compaction preserves a smaller configured summary cap even when the
+request carries a full tool catalog. The label and timing data contain
+no summary text.
