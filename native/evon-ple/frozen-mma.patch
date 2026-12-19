@@ -1,0 +1,72 @@
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -10,6 +10,9 @@
+ #include "ggml-metal-fusion.h"
+ #include "ggml-metal-tuning.h"
+ 
++#include "frozen_mma.h"
++#include <cstdio>
++#include <cstdlib>
+ #include <cassert>
+ #include <algorithm>
+ #include <limits>
+@@ -4458,7 +4461,42 @@
+             /*.n_kv_max_padded =*/ n_kv_max_padded,
+         };
+ 
+-        auto pipeline = ggml_metal_library_get_pipeline_flash_attn_ext_vec(lib, op, has_mask, has_sinks, has_bias, has_scap, has_kvpad, use_sparse, has_rows, nqptg, cfg.NE, nsg, nwg, kv_type, ns10, ns20);
++        const bool eligible = use_sparse && has_mask && !has_sinks && !has_bias &&
++            !has_scap && !has_kvpad && !has_rows && !dequant_kv &&
++            op->src[0]->type == GGML_TYPE_F32 && kv_type == GGML_TYPE_F16 &&
++            op->src[2]->type == GGML_TYPE_F16 && op->src[3]->type == GGML_TYPE_F16 &&
++            op->type == GGML_TYPE_F32 && ggml_is_contiguous(op) &&
++            ne00 == 256 && ne10 == 256 && ne20 == 256 &&
++            ne02 == 16 && ne03 == 1 &&
++            ne12 == 2 && ne22 == 2 && ne13 == 1 && ne23 == 1 &&
++            ne31 >= ne01 && ne32 == 1 && ne33 == 1 &&
++            nb00 == 4 && nb10 == 2 && nb20 == 2 && nb30 == 2 &&
++            nqptg == 1 && nhptg == 1 && ncpsg == 32 && nsg == 4 && nwg == 1 &&
++            evon::allows_matrix(std::getenv("EVON_FROZEN_MMA"), props_dev->desc,
++                                props_dev->has_simdgroup_mm, ne01,
++                                n_kv_max_sparse, n_kv_max_padded);
++        static std::atomic<bool> disabled{false};
++        static std::atomic<unsigned> reported{0};
++        bool matrix = false;
++        auto pipeline = evon::select_pipeline(eligible, matrix, disabled, [&]() {
++            const char * name = "evon_sparse_mma";
++            auto compiled = ggml_metal_library_get_pipeline(lib, name);
++            if (!compiled.pipeline) {
++                compiled = ggml_metal_library_compile_pipeline(lib, name, name, nullptr);
++            }
++            return compiled;
++        }, [&](const ggml_metal_pipeline_with_params & candidate) {
++            return nsg*32 <= ggml_metal_pipeline_max_theads_per_threadgroup(candidate);
++        }, [&]() {
++            return ggml_metal_library_get_pipeline_flash_attn_ext_vec(lib, op, has_mask, has_sinks, has_bias, has_scap, has_kvpad, use_sparse, has_rows, nqptg, cfg.NE, nsg, nwg, kv_type, ns10, ns20);
++        });
++        if (eligible) {
++            const unsigned bit = matrix ? (ne01 == 2048 ? 2u : 1u) : 4u;
++            if (!(reported.fetch_or(bit, std::memory_order_relaxed) & bit)) {
++                std::fprintf(stderr, "EvonInfer IQ1 Metal %s rows=%lld\n",
++                             matrix ? "matrix" : "fallback", (long long) ne01);
++            }
++        }
+ 
+         GGML_ASSERT(nsg*32 <= ggml_metal_pipeline_max_theads_per_threadgroup(pipeline));
+ 
+@@ -4480,9 +4518,12 @@
+             ggml_metal_encoder_set_buffer(enc, bid_pad, 6);
+             ggml_metal_encoder_set_buffer(enc, bid_dst, 7);
+ 
+-            ggml_metal_encoder_set_threadgroup_memory_size(enc, smem, 0);
+-
+-            ggml_metal_encoder_dispatch_threadgroups(enc, (ne01 + nqptg - 1)/nqptg, (ne02 + nhptg - 1)/nhptg, ne03*nwg, 32, nsg, 1);
++            if (matrix) {
++                ggml_metal_encoder_dispatch_threadgroups(enc, ne01, 2, 1, 32, 1, 1);
++            } else {
++                ggml_metal_encoder_set_threadgroup_memory_size(enc, smem, 0);
++                ggml_metal_encoder_dispatch_threadgroups(enc, (ne01 + nqptg - 1)/nqptg, (ne02 + nhptg - 1)/nhptg, ne03*nwg, 32, nsg, 1);
++            }
+         } else {
+             // sanity checks
+             assert(ggml_metal_op_flash_attn_ext_extra_tmp(op) != 0);

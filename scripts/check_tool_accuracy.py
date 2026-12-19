@@ -103,8 +103,11 @@ def check(path):
     plan = study / "plan.json"
     spec = load(plan)
     status, digest = read_receipt(path, spec, sha(plan))
-    if spec["workload"] == "mac16-mma-profile-v1":
-        from check_mma_profile import audit as audit_profile
+    if spec["workload"] in {"mac16-mma-profile-v1", "mac16-frozen-mma-v1"}:
+        if spec["workload"] == "mac16-frozen-mma-v1":
+            from check_frozen_mma import audit as audit_profile
+        else:
+            from check_mma_profile import audit as audit_profile
 
         report = audit_profile(path)
         score = report["score"]
