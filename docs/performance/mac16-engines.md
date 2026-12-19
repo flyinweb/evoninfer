@@ -1175,3 +1175,51 @@ For AX-02, instrument the exact token prefix, available checkpoint positions
 and selected reuse before changing placement. The current four-state reader
 can still skip ordinary mid-prompt checkpoints. For AX-01, move to independent
 multi-tool tasks that can distinguish tool selection from argument shape.
+
+### AX-02 and AX-11 · Where a late edit loses its prefix · 2026-12-19
+
+The [native trace study](experiments/mac16-checkpoint-trace/plan.json)
+recorded token counts and recurrent state positions before invalidation.
+It did not change placement. The [ledger](experiments/mac16-checkpoint-trace/attempts/20261219T084822Z-6279d3f7/cases.json)
+and [review](experiments/mac16-checkpoint-trace/review.json) cover a
+96 GiB M2 Max simulating 16 GiB, IQ1_S, one slot and a 12 GiB engine
+guard. Peak accounting reached 10.56 GiB. Both workloads passed all five
+exact actions, receipts and recall turns. The Code tool declared the
+unindented line pattern with no private grammar binding.
+
+| Live fork | Common tokens | Available states before invalidation | Selected | Common tokens recomputed |
+| --- | ---: | --- | ---: | ---: |
+| Agent | 25,733 | 10,661 / 27,197 / 27,741 / 27,798 | 10,661 | 15,072 |
+| Code | 25,813 | 10,726 / 27,297 / 27,876 / 27,933 | 10,726 | 15,087 |
+
+On both live forks, three of four states fell after the first changed token.
+The unchanged repeat used the state 512 tokens before prompt end. These
+counts isolate a placement gap inside a long user message. The reader
+could not use a later recurrent state without also consuming changed input.
+
+| Stage | Agent first + follow-ups (s) | Code first + follow-ups (s) |
+| --- | ---: | ---: |
+| Seed | 50.685 + 1.004 | 54.130 + 0.966 |
+| Repeat | 1.636 + 1.386 | 2.360 + 1.074 |
+| Fork | 33.558 + 1.223 | 33.900 + 1.217 |
+| Restart | 34.889 + 1.287 | 35.410 + 1.031 |
+| New application key | 54.420 + 0.908 | 52.948 + 0.987 |
+
+Repeat plus fork delivered 132 Agent tokens in 37.802 s (3.49 tok/s)
+and 206 Code tokens in 38.551 s (5.34 tok/s). Including the seed gave
+200 in 89.490 s (2.23 tok/s) and 309 in 93.647 s (3.30 tok/s).
+The 30 tok/s targets remain open. Only API request time counts here.
+
+Each private worker unload was followed by a new worker generation.
+The service remained up. Disk restored just the pre-user state, matching
+the seed writes of 339,635,748 and 341,303,128 bytes. Both revoked keys
+received HTTP 401 without a native trace entry. Identical requests with
+fresh keys had zero initial reuse and no disk read. These observations
+test access isolation, not physical deletion. No production service,
+installed client or default profile changed.
+
+Next test one existing batch boundary near three quarters of the long
+user message while holding the state count at four. Keep the disk boundary
+unchanged. Regrade offline with the following command.
+
+    uv run --locked python scripts/check_mac16_checkpoints.py docs/performance/experiments/mac16-checkpoint-trace/attempts/20261219T084822Z-6279d3f7

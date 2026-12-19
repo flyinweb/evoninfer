@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "AX-02 and AX-11. All ten jobs passed the exact three-turn grader. The two live forks matched 25,733 and 25,813 tokens. Selection rewound to 10,661 and 10,726, recomputing 15,072 and 15,087 common tokens. Both private restarts loaded the original pre-user size. Two revoked clients received 401 with no native admission. New clients had zero initial reuse. Peak guard accounting was 10.56 GiB.",
+  "limits": "96 GiB M2 Max simulating 16 GiB with a 12 GiB guard. One ordered source diagnostic for each kind, using four states, one slot and a late change. Restart is a real worker unload and reload under the same private service. A 401 and zero reuse do not imply immediate erasure of stored files. No physical, signed, BFCL or speedup claim.",
+  "lesson": "The live fork has a much longer verified common prefix than the restart. Both reuse only the pre-user boundary. The three other live snapshots are beyond the edit, so adding capacity alone cannot recover the missing interior state. No 30 tok/s qualification.",
+  "next": "Measure one interior snapshot at an existing batch boundary three quarters into a long final user message. Keep the four-state cap and replace adjacent short-tail states. Require exact answers, unchanged disk boundary and zero cross-key reuse.",
+  "attempts": {
+    "20261219T084822Z-6279d3f7": "bed6a13d69cc0f1205adbd2353c74975ff4808e393b7c8b81f5e0b2267c096c1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-checkpoint-trace/attempts/20261219T084822Z-6279d3f7/cases.json": "146fc1f1a6e87b21f09d86cd081ee276537fc8bd595740696a07f2428d21c232"
+  },
+  "claims": []
+}

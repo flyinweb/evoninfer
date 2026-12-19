@@ -45,3 +45,23 @@ def test_forks(probe, kind, old, new):
     assert (
         user.count(old) == 1 and user.replace(old, new) == fork[0][1]["content"]
     )
+
+
+def test_replay_and_isolation_evidence(probe):
+    import check_mac16_checkpoints as audit
+
+    path = probe.STUDY / "attempts/20261219T084822Z-6279d3f7"
+    result = audit.audit(path)
+    assert result["complete_grades"] and result["placement_candidate"]
+    assert [r["eligible_replayed"] for r in result["workloads"].values()] == [
+        15072,
+        15087,
+    ]
+    rows = audit.load(path / "cases.json")["cases"]
+    rows[-1]["revoked_status"] = 200
+    with pytest.raises(ValueError, match="Revocation"):
+        audit.summarize(rows)
+    rows[-1]["revoked_status"] = 401
+    rows[2]["calls"][0]["cached"] += 1
+    with pytest.raises(ValueError, match="Native and API"):
+        audit.summarize(rows)
