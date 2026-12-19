@@ -699,3 +699,39 @@ and do not measure 32K throughput.
 python scripts/screen_tool_locale.py --check \
   docs/performance/experiments/mac16-tool-locale/attempts/20261219T041504Z-8660369b
 ```
+
+### Relevance selection before argument generation · 2026-12-19
+
+The [operation study](experiments/mac16-operation-choice/plan.json) separated
+selection from generation for [ten new operations](experiments/mac16-operation-choice/operations.json).
+Each pair asks about two facts of the same type concerning the same object.
+For example, a desired replica count does not reveal how many replicas
+are healthy. The classifier saw only the capability description and
+the question. It could return YES or NO and had no tools. After every
+decision, the worker independently generated one ordinary first response.
+It did not see the decision. No tool executed and no response was blocked,
+retried, edited or replaced.
+
+| Request | Correct raw calls | Raw unwanted calls | Raw abstentions | Unwanted calls flagged | Correct calls flagged |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English | 10/10 | 5/10 | 5/10 | 5/5 | 5/10 |
+| Chinese | 10/10 | 9/10 | 1/10 | 9/9 | 4/10 |
+
+Reject this gate. The classifier correctly rejected all 20 negative
+requests but would have blocked nine of the 20 correct calls. It accepted
+only 11 of 20 requested operations. All 40 decisions parsed successfully.
+Neither stage had any truncation. The raw tool results stand, including
+all 14 unwanted calls. This diagnostic does not change BFCL's 184/200.
+
+The 40 selector requests took 17.915 s in total (0.432 s median), followed
+in each case by a raw request (49.115 s total, 1.102 s median). These are
+HTTP wall times in a fixed order on a single worker. Cache effects make
+them unsuitable for predicting incremental production latency. The
+[review](experiments/mac16-operation-choice/review.json) records the
+10.74 GiB peak under a 12 GiB guard on the 96 GiB M2 Max simulating 16 GiB.
+This short source study does not measure cold 32K performance.
+
+```sh
+python scripts/screen_operation_choice.py --check \
+  docs/performance/experiments/mac16-operation-choice/attempts/20261219T044526Z-29f8b2a2
+```
