@@ -151,3 +151,63 @@ def test_translation_report_rejects_changed_arms_and_missing_rows(study):
     neg["scoped"] = False
     with pytest.raises(ValueError, match="policy"):
         transfer.compare(rows)
+
+
+def test_tool_locale_changes_only_description(study):
+    import screen_tool_locale as locale
+
+    original = {x[0] for x in study.PAIRS}
+    items = list(locale.fixtures())
+    assert (
+        len(items) == len({study.fingerprint(b) for _, _, _, b in items}) == 80
+    )
+    assert not original.intersection(
+        key.split("/")[1] for key, _, _, _ in items
+    )
+    for lang in ("en/", "zh/"):
+        for intent in ("/use", "/skip"):
+            first = [
+                a
+                for k, _, a, _ in items[::2]
+                if k.startswith(lang) and k.endswith(intent)
+            ]
+            assert len(first) == 10 and sum(first) == 5
+    for start in range(0, 80, 8):
+        block = items[start : start + 8]
+        assert len({study.fingerprint(b["tools"]) for _, _, _, b in block}) == 2
+        for left, right in zip(block[::2], block[1::2], strict=True):
+            assert left[:2] == right[:2] and left[2] != right[2]
+            a, b = left[-1], right[-1]
+            assert dict(a, tools=None) == dict(b, tools=None)
+            fn, other = [x["tools"][0]["function"] for x in (a, b)]
+            assert dict(fn, description=None) == dict(other, description=None)
+            assert fn["description"] != other["description"]
+            en, zh = (other, fn) if left[2] else (fn, other)
+            assert (
+                en["description"].split("'")[1]
+                == zh["description"].split("“")[1].split("”")[0]
+            )
+
+
+def test_locale_grading_preserves_failures(study):
+    import screen_tool_locale as locale
+
+    rows = perfect(locale)
+    assert all(v["pairs"] == 10 for v in locale.compare(rows).values())
+    neg = next(
+        r
+        for r in rows
+        if r["id"].startswith("zh/")
+        and r["scoped"]
+        and r["reason"] == "abstained"
+    )
+    neg.update(finish="length", reason="incomplete")
+    summary = locale.compare(rows)
+    assert summary["zh/zh"]["pairs"] == 9
+    assert summary["zh/zh"]["truncated"] == 1
+    assert summary["zh/en"]["pairs"] == 10
+    with pytest.raises(ValueError):
+        locale.compare(rows[:-1])
+    neg["input_sha256"] = "stale"
+    with pytest.raises(ValueError, match="verdict"):
+        locale.compare(rows)
