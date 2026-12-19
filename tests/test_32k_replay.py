@@ -105,3 +105,15 @@ def test_reject_changed_iq2_controls(matrix, change):
         edit["calls"][0]["cached"] = 1
     with pytest.raises(ValueError):
         gate.check(data)
+
+
+def test_reader_revision_cannot_be_substituted_for_measured_source(matrix):
+    gate, _ = matrix
+    measured = gate.load(gate.ATTEMPT / "receipt.json")["inputs_sha256"][
+        "gguf.py"
+    ]
+    current = gate.sha(gate.ROOT / "src/evoninfer/engine/gguf.py")
+    assert current != measured
+    for pair in ((current, current), (measured, "0" * 64), (current, measured)):
+        with pytest.raises(ValueError, match="GGUF reader"):
+            gate.check_reader(*pair)

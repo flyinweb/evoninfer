@@ -190,3 +190,36 @@ def test_live_reader_missing_sample_does_not_reuse_old_headroom(
     assert check(backend.guard) == "memory_unavailable"
     state.worker = (GIB, 10 * GIB)
     assert check(backend.guard) == "admitted"
+
+
+def test_startup_reservations_are_separate_from_measured_peak(reader):
+    backend, state = reader
+    guard = backend.guard
+    assert check(guard) == "admitted"
+    snapshot = guard.snapshot()
+    assert snapshot["peak_bytes"] == GIB
+    assert snapshot["last_budget_check"] == {
+        "phase": "cold",
+        "measured_bytes": GIB,
+        "startup_bytes": 9 * GIB + CACHE,
+    }
+    backend.native = state.transport
+    assert check(guard) == "admitted"
+    assert guard.snapshot()["last_budget_check"] == {
+        "phase": "resident",
+        "measured_bytes": 11 * GIB,
+        "startup_bytes": 0,
+    }
+
+
+def test_missing_watch_sample_clears_total_without_erasing_peak(reader):
+    backend, state = reader
+    guard = backend.guard
+    backend.native = state.transport
+    state.worker = (GIB, 11 * GIB + 1)
+    assert check(guard) == "memory_budget"
+    state.host = (None, None)
+    assert guard.sample() is state.transport.process
+    snapshot = guard.snapshot()
+    assert snapshot["accounted_bytes"] is None
+    assert snapshot["peak_bytes"] == 12 * GIB + 1

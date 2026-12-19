@@ -544,7 +544,11 @@ class GgufBackend:
             )
         if payload.get("response_format"):
             request["response_format"] = payload["response_format"]
+        previous = getattr(self, "native", None)
         worker = self.worker()
+        # A cold launch can outlast the admission sample by several seconds.
+        if worker is not previous and getattr(self, "guard", None):
+            self.guard.check()
         length = prompt_length(worker, request)
         if (
             tools

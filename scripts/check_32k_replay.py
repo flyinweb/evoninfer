@@ -14,12 +14,27 @@ STUDY = ROOT / "docs/performance/experiments/qwen-iq2-spacing-matrix"
 ATTEMPT = STUDY / "attempts/20261217T202230Z-572d3099"
 
 
+def check_reader(measured, current):
+    """Bind the historical replay and the admission-only revision separately."""
+    require(
+        measured
+        == "5b30916ab3dfa709105dcad82868778099236df55250f8442efa46e4530a9a79"
+        and current
+        == "367ff04fc20fe30af6ca1567e1d13f945131761269fed65225b3d5967855db51",
+        "Changed historical or current GGUF reader",
+    )
+
+
 def reviewed():
     """Bind the matrix to its review, hardware, executable driver and grader."""
     plan = load(STUDY / "plan.json")
     status, digest = read_receipt(ATTEMPT, plan, sha(STUDY / "plan.json"))
     receipt = load(ATTEMPT / "receipt.json")
     data = load(ATTEMPT / "cases.json")
+    check_reader(
+        receipt["inputs_sha256"]["gguf.py"],
+        sha(ROOT / "src/evoninfer/engine/gguf.py"),
+    )
     require(
         status == "complete"
         and digest == sha(ATTEMPT / "cases.json")
@@ -30,8 +45,7 @@ def reviewed():
         and all(
             receipt["inputs_sha256"][key] == sha(ROOT / path)
             for key, path in plan["inputs"].items()
-            if path.startswith("scripts/")
-            or key in ("restore", "backend", "gguf.py")
+            if path.startswith("scripts/") or key in ("restore", "backend")
         ),
         "Unbound 32K replay evidence",
     )
@@ -110,5 +124,6 @@ if __name__ == "__main__":
     except (ValueError, KeyError, TypeError, OSError, IndexError) as exc:
         raise SystemExit(str(exc)) from exc
     print(
+        "Historical 32K replay before AX-09 admission changes. "
         "Q4 passed 6/6 cold and 8/8 warm tasks. IQ2 passed Agent and both edit contracts."
     )

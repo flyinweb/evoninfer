@@ -89,7 +89,12 @@ def _build_paged(args, profile, host, total):
             "For Metal GGUF, lower the engine limit to the Metal limit or raise the Metal limit."
         )
     backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
-    guard = MemoryGuard(backend, total, profile["idle_seconds"])
+    guard = MemoryGuard(
+        backend,
+        total,
+        profile["idle_seconds"],
+        startup_cache_bytes=reader.row_mib * MIB,
+    )
     guard.weight_bytes = model.stat().st_size + (
         draft.stat().st_size if draft else 0
     )

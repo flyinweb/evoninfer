@@ -1031,3 +1031,42 @@ Metal growth, a queued tool result, missing measurements, and critical
 pressure arriving during launch. Require every unsafe request to fail
 before prompt processing, every feasible boundary to pass and the next
 safe request to recover. No model load, hardware measurement or speed claim.
+
+**Result.** Six of the seven frozen tests failed on the unmodified source
+at `3b31207`. The existing critical-pressure check at queue handoff passed.
+Cold starts ignored host RSS and PLE capacity. An exited process still
+looked warm. A live reader could grow past the budget between watchdog
+ticks, and the waiting request proceeded. Startup could also cross into
+critical pressure before tokenization. A missing process sample permitted
+work without evidence of headroom.
+
+Keep the admission fix. All seven checks and two additional diagnostic
+checks pass. The paged provider reserves the first shard, optional draft
+and PLE capacity at a cold start. It measures host and worker residency at
+handoff and checks again when a newly launched worker becomes ready. The
+live charge is the larger of combined RSS and the host footprint plus the
+larger of worker footprint and Metal allocation. Measured peaks exclude
+prospective startup bytes. Inspect `memory_guard.last_budget_check` for
+the phase, measured bytes and startup reservation. Missing macOS readings
+return HTTP 503 with `memory_unavailable`. A new admission may succeed
+when readings recover. The independent watchdog still blocks a worker
+that it observes over budget.
+
+The first broader run stopped at 21 historical replay setup errors because
+the GGUF wrapper changed. The replay now pins both the measured wrapper
+and the current admission revision. It rejects substitution in either
+direction. Six IQ2 spacing tests also exposed a dependency on a worker
+counter in the initial fix. Comparing worker identity instead preserved
+the existing prompt fixtures. The final targeted run passed 284 tests
+and seven subtests. The historical 32K, cold, restore and replay checks
+passed without new model runs. Use `uv run --locked pytest -q
+tests/test_paged_admission.py` after building the native admission library
+to repeat the nine guard checks.
+
+**Remaining risk.** A serial permit prevents simultaneous execution in one
+backend. The check cannot predict every future KV, recurrent checkpoint,
+staging or Metal scratch allocation. It provides no physical 16 GB or
+signed-build qualification. Next, AX-02 and AX-09 should replay a session
+with a retained prefix, a fork, a changed dependency and a forced eviction.
+Compare each result with clean replay and measure the memory needed to
+restore a checkpoint before admitting that restore.
