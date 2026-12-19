@@ -52,11 +52,12 @@ def test_recall_needs_exact_post_summary_answer_and_ui(screen):
 
     note = next(screen.notes())
     ok = dict(screen.inspect_events(events(dict(content="OK"))), summary=False)
-    summary = dict(ok, summary=True)
+    summary = dict(ok, summary=True, prompt=17000)
     answer = dict(
         screen.inspect_events(events(dict(content=screen.RECEIPT))),
         summary=False,
     )
+    answer["prompt"] = 18000
     data = dict(
         streams=[ok, summary, answer],
         inputs=[screen.sha(note), screen.sha(screen.RECALL)],
@@ -67,6 +68,8 @@ def test_recall_needs_exact_post_summary_answer_and_ui(screen):
     assert recall(data)["summaries"] == 1
     for bad in (
         dict(data, streams=[ok, answer, summary]),
+        dict(data, streams=[ok, summary, dict(answer, prompt=28000)]),
+        dict(data, streams=[dict(ok, prompt=8000), summary, answer]),
         dict(data, visible=False),
         dict(data, streams=[ok, summary, dict(answer, answer_sha256="wrong")]),
         dict(data, inputs=[screen.sha(note), screen.sha(screen.RECEIPT)]),

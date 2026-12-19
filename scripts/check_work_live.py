@@ -38,7 +38,19 @@ def recall(data):
     summaries = [i for i, row in enumerate(rows) if row["summary"] is True]
     require(
         summaries
-        and any(
+        and all(
+            0 < i < len(rows) - 1
+            and rows[i - 1]["summary"] is False
+            and rows[i - 1]["prompt"] + rows[i - 1]["output"] >= 26214
+            and rows[i]["output"] <= 2048
+            and rows[i + 1]["summary"] is False
+            and rows[i + 1]["prompt"] < rows[i - 1]["prompt"]
+            for i in summaries
+        ),
+        "Missing pressure or no reduction after summary",
+    )
+    require(
+        any(
             row["summary"] is False
             and row["exact_receipt"] is True
             and row["answer_sha256"] == sha(RECEIPT)
@@ -59,10 +71,13 @@ def audit(path):
     plan = read_plan(study)
     status, digest = read_receipt(path, plan, file_sha(study / "plan.json"))
     receipt = load(path / "receipt.json")
+    review = load(study / "review.json")
     require(
         status == "complete"
         and digest
         and plan["workload"] == "mac16-work-live-v1"
+        and review["attempts"].get(path.name) == file_sha(path / "receipt.json")
+        and digest in review["evidence"].values()
         and all(
             receipt["inputs_sha256"][key]
             == file_sha(ROOT / plan["inputs"][key])

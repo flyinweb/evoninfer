@@ -491,6 +491,5 @@ check on a 96 GiB M2 Max under a 12 GiB engine cap. It does not measure
 stream latency, accuracy across sessions or performance on a 16 GiB Mac.
 
 ```sh
-python scripts/check_work_live.py \
-  docs/performance/experiments/mac16-work-live/attempts/20261219T023153Z-b909aebe
+make perf-work-history-lint
 ```

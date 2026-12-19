@@ -33,7 +33,13 @@ QUALITY_EVIDENCE ?= docs/evidence/performance-workloads.json
 QUALITY_OUTPUT ?= .build/performance/workloads.json
 
 perf-lint:
-	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-tool-accuracy-lint perf-uplift-lint
+	$(MAKE) -k perf-journal-lint perf-state-lint perf-short-state-lint perf-agent-lint perf-workload-lint perf-32k-lint perf-32k-cold-lint perf-32k-restore-lint perf-32k-replay-lint perf-thin-lint perf-work-history-lint perf-tool-accuracy-lint perf-uplift-lint
+
+# Replay the reviewed Work pressure trial without starting an inference worker.
+WORK_HISTORY_ATTEMPT ?= docs/performance/experiments/mac16-work-live/attempts/20261219T023153Z-b909aebe
+.PHONY: perf-work-history-lint
+perf-work-history-lint:
+	uv run --locked python scripts/check_work_live.py "$(WORK_HISTORY_ATTEMPT)"
 
 .PHONY: perf-tool-accuracy-lint
 perf-tool-accuracy-lint:
