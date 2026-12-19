@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "On 40 unseen first requests the ordinary tool response was correct for all 20 positives and called a tool on 17/20 negatives. The generic classifier was correct on 26/40 decisions, flagged 13/17 unwanted calls and endangered 10/20 valid calls. Resource binding produced 39/40 correct decisions, flagged 16/17 unwanted calls and endangered 0/20 valid calls. The bound classifier recovered 14 decisions and lost one. No invalid decisions, truncations, blocks, retries or executions occurred. Bound selector HTTP median was 0.438 s. Peak accounted memory was 10.74 GiB.",
+  "limits": "One source run on a 96 GiB M2 Max simulating 16 GiB with a 12 GiB engine guard, ten new synthetic operations translated into two languages. Narrow single-resource syntax and read-only tools. Two classifiers and one shared raw reply per request. The decisions were not applied. This result cannot establish 99 percent tool accuracy, physical 16 GiB support, cold speed or a signed release gain.",
+  "lesson": "Reject deployment. The gain transferred to unseen contrasts without sacrificing valid calls in this sample, but an English request for an actual start time was approved against a scheduled-time field. The classifier still needs independent calibration. Avoid tuning it on these held-out examples.",
+  "next": "Freeze this holdout. Return to the original 200-case accuracy deficit and distinguish representational from factual failures without changing verdicts. Test a schema-driven argument generation intervention trained or calibrated on independent examples. Keep this selector in shadow mode and charge its latency separately.",
+  "attempts": {
+    "20261219T054514Z-a3d6def8": "5fb6ced748c8cfbab6bed7b091f9ba6d3d7c2ffbbce2203001a9180ae4de18f3"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-direction-holdout/attempts/20261219T054514Z-a3d6def8/cases.json": "8368ac9593e29d1f9463cf0acf7b9449fc33858e21ffabc62bad62a8b29d6856"
+  },
+  "claims": []
+}

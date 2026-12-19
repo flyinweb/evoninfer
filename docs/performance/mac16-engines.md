@@ -769,3 +769,39 @@ records the remaining error and limits of this paired replay.
 python scripts/screen_bound_operation.py --check \
   docs/performance/experiments/mac16-bound-operation/attempts/20261219T051505Z-dc1fc3ad
 ```
+
+### Direction and state holdout · 2026-12-19
+
+The [holdout](experiments/mac16-direction-holdout/plan.json) froze both
+classifiers before exposing them to [ten new operations](experiments/mac16-direction-holdout/operations.json).
+The 40 questions alternate English and Chinese and contrast source with
+destination, inbound with outbound, or planned with observed state.
+Each question had two independent shadow decisions and one shared,
+unmodified first tool response. The decisions never entered the tool
+request. No tool was executed or blocked.
+
+| Selector | Correct decisions | Unwanted raw calls flagged | Correct raw calls flagged | Median selector HTTP time |
+| --- | ---: | ---: | ---: | ---: |
+| Generic description | 26/40 | 13/17 | 10/20 | 0.418 s |
+| Resource and field | 39/40 | 16/17 | 0/20 | 0.438 s |
+
+The raw responses passed 20/20 requested calls and produced unwanted calls
+on 7/10 English and 10/10 Chinese negatives. Only three raw negatives
+ended in a complete abstention. The bound selector identified six of
+seven English and all ten Chinese unwanted calls. It recovered 14 decisions
+and regressed on one. The English question asked when a timer actually
+started, while the tool could only return its scheduled start time.
+Reject deployment. All 120 HTTP responses completed without truncation.
+The shared raw calls took 47.675 s, the generic decisions 17.571 s and the
+bound decisions 17.848 s. These are isolated stage totals in a single
+worker, not production latency estimates.
+
+The [review](experiments/mac16-direction-holdout/review.json) records a
+10.74 GiB peak under a 12 GiB guard on the 96 GiB M2 Max simulating 16 GiB.
+The 39/40 result measures relevance classification on a narrow holdout.
+The original 184/200 BFCL grade and cold 32K timings remain unchanged.
+
+```sh
+python scripts/screen_direction_holdout.py --check \
+  docs/performance/experiments/mac16-direction-holdout/attempts/20261219T054514Z-a3d6def8
+```
