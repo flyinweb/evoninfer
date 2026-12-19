@@ -165,3 +165,115 @@ def test_contract_over_http(system, route, stream, answer):
         assert "response.completed" not in reply.text
     else:
         assert reply.status_code == 200 and json.dumps(GOOD) in reply.text
+
+
+def test_strict_generation_skips_numerical_retry(monkeypatch):
+    from evoninfer.engine.backend import NonFiniteGeneration
+    from evoninfer.vendor.qwen4_adapter import Qwen4Backend
+
+    backend = object.__new__(LocalBackend)
+    backend.use_draft = True
+    run = Mock(side_effect=NonFiniteGeneration())
+    monkeypatch.setattr(Qwen4Backend, "execute", run)
+    with pytest.raises(NonFiniteGeneration):
+        backend.execute(dict(payload=BODY, tools=[]))
+    run.assert_called_once()
+
+
+@pytest.mark.parametrize("stream", [True, False])
+def test_sdk_keeps_incomplete_output_distinct(system, stream):
+    from openai import OpenAI
+
+    original = system.backend.execute
+
+    def incomplete(body):
+        result = original(body)
+        result["choices"][0].update(
+            finish_reason="length",
+            message=dict(role="assistant", content='{"items":'),
+        )
+        return result
+
+    system.backend.execute = Mock(side_effect=incomplete)
+    with OpenAI(
+        base_url=system.url, api_key=system.key, max_retries=0, timeout=5
+    ) as client:
+        chat = client.chat.completions.create(
+            model="qwen4-35b-a3b", **BODY, stream=stream
+        )
+        response = client.responses.create(
+            model="qwen4-35b-a3b",
+            input="Report.",
+            store=False,
+            text=dict(format=dict(type="json_schema", **SPEC)),
+            stream=stream,
+        )
+        if stream:
+            assert [
+                c.choices[0].finish_reason
+                for c in chat
+                if c.choices and c.choices[0].finish_reason
+            ] == ["length"]
+            events = [e.type for e in response]
+            assert (
+                "response.completed" not in events
+                and events[-1] == "response.incomplete"
+            )
+        else:
+            assert chat.choices[0].finish_reason == "length"
+            assert (
+                response.status == "incomplete"
+                and response.incomplete_details.reason == "max_output_tokens"
+            )
+    assert system.backend.execute.call_count == 2
+
+
+def test_invalid_schema_rejected_before_admission(system):
+    system.backend.prepare = Mock(
+        side_effect=AssertionError("Should never prepare")
+    )
+    body = dict(
+        input="answer",
+        text=dict(format=dict(type="json_schema", **dict(SPEC, strict=False))),
+    )
+    reply = httpx.post(
+        system.url + "/responses",
+        headers={"Authorization": "Bearer " + system.key},
+        json=body,
+        trust_env=False,
+    )
+    assert (
+        reply.status_code == 400
+        and reply.json()["error"]["code"] == "invalid_json_schema"
+    )
+    system.backend.prepare.assert_not_called()
+
+
+def test_bound_nested_values_and_schema_changes():
+    import copy
+
+    properties = copy.deepcopy(ROOT["properties"])
+    properties["extra"] = dict(
+        type="object",
+        properties={
+            "flag": {"type": "boolean"},
+            "n": {"type": "number"},
+            "none": {"type": "null"},
+        },
+        required=["flag", "n", "none"],
+        additionalProperties=False,
+    )
+    root = dict(ROOT, properties=properties, required=list(properties))
+    payload = dict(
+        BODY, response_format=dict(FMT, json_schema=dict(SPEC, schema=root))
+    )
+    value = dict(json.loads(GOOD), extra=dict(flag=True, n=0.125, none=None))
+    message = dict(content=json.dumps(value))
+    structured.verify(message, "stop", structured.schema(payload))
+    properties["extra"]["properties"]["flag"]["type"] = "string"
+    with pytest.raises(RequestError, match="contract"):
+        structured.verify(message, "stop", structured.schema(payload))
+    for _ in range(9):
+        properties["extra"] = dict(type="array", items=properties["extra"])
+    with pytest.raises(RequestError, match="nested"):
+        structured.schema(payload)

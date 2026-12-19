@@ -134,7 +134,11 @@ site-lint:
 	uv run --locked python scripts/site_evidence.py
 	uv run --locked pytest -q tests/test_site_evidence.py tests/test_site_editorial.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
 
-lint: site-lint
+.PHONY: structured-lint
+structured-lint:
+	uv run --locked pytest -q tests/test_structured.py tests/test_json_output.py tests/test_format_repair.py
+
+lint: site-lint structured-lint
 	uv run --locked ruff check
 	uv run --locked ruff format --check
 	cargo fmt --check --manifest-path native/fusion/Cargo.toml

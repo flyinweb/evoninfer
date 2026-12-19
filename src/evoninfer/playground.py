@@ -85,6 +85,7 @@ def session(handler, store, endpoint, method):
         or not isinstance(data.get("turns"), list)
         or any(not _valid_turn(t) for t in data["turns"])
         or not isinstance(data.get("options"), dict)
+        or not isinstance(data["options"].get("outputSchema", ""), str)
         or set(data) != {"user", "turns", "options"}
         or set(data["options"])
         - {
@@ -96,6 +97,7 @@ def session(handler, store, endpoint, method):
             "stream",
             "trace",
             "format",
+            "outputSchema",
             "agent",
         }
     ):

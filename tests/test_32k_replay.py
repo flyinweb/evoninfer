@@ -117,3 +117,15 @@ def test_reader_revision_cannot_be_substituted_for_measured_source(matrix):
     for pair in ((current, current), (measured, "0" * 64), (current, measured)):
         with pytest.raises(ValueError, match="GGUF reader"):
             gate.check_reader(*pair)
+
+
+def test_metal_schema_revision_is_distinct_from_historical_backend(matrix):
+    gate, _ = matrix
+    measured = gate.load(gate.ATTEMPT / "receipt.json")["inputs_sha256"][
+        "backend"
+    ]
+    current = gate.sha(gate.ROOT / "src/evoninfer/engine/backend.py")
+    assert current != measured
+    for pair in ((current, current), (measured, "0" * 64), (current, measured)):
+        with pytest.raises(ValueError, match="Metal backend"):
+            gate.check_backend(*pair)

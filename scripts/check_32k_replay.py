@@ -15,13 +15,24 @@ ATTEMPT = STUDY / "attempts/20261217T202230Z-572d3099"
 
 
 def check_reader(measured, current):
-    """Bind the historical replay and the admission-only revision separately."""
+    """Bind the historical replay and the structured-output revision separately."""
     require(
         measured
         == "5b30916ab3dfa709105dcad82868778099236df55250f8442efa46e4530a9a79"
         and current
-        == "367ff04fc20fe30af6ca1567e1d13f945131761269fed65225b3d5967855db51",
+        == "0490f87018656892af5a12cff6ed5bc3dd267ca5b1c70630e4bffb93311bd7ba",
         "Changed historical or current GGUF reader",
+    )
+
+
+def check_backend(measured, current):
+    """Do not transfer older Q4 timings to a schema-aware Metal backend."""
+    require(
+        measured
+        == "c72cbc9b56dc001e4a3f7e9dbe034db6899628dbbe90b9c55d12c7eabb3ec6de"
+        and current
+        == "8494620eb9953baf33a8dc17d5c3de1524a5e4bf4637b1b23fc92a50b14c3ea4",
+        "Changed historical or current Metal backend",
     )
 
 
@@ -31,6 +42,10 @@ def reviewed():
     status, digest = read_receipt(ATTEMPT, plan, sha(STUDY / "plan.json"))
     receipt = load(ATTEMPT / "receipt.json")
     data = load(ATTEMPT / "cases.json")
+    check_backend(
+        receipt["inputs_sha256"]["backend"],
+        sha(ROOT / "src/evoninfer/engine/backend.py"),
+    )
     check_reader(
         receipt["inputs_sha256"]["gguf.py"],
         sha(ROOT / "src/evoninfer/engine/gguf.py"),
@@ -45,7 +60,7 @@ def reviewed():
         and all(
             receipt["inputs_sha256"][key] == sha(ROOT / path)
             for key, path in plan["inputs"].items()
-            if path.startswith("scripts/") or key in ("restore", "backend")
+            if path.startswith("scripts/") or key == "restore"
         ),
         "Unbound 32K replay evidence",
     )

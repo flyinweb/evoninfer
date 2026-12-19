@@ -132,9 +132,34 @@ ${p.raw}</textarea>`
                     [
                       ['text', 'Text'],
                       ['json_object', 'JSON object'],
+                      ['json_schema', 'JSON Schema · strict'],
                     ],
                     p.format,
                   )}
+                  <div
+                    class="pg-span"
+                    id="pg-contract"
+                    ${p.format === 'json_schema' ? '' : 'hidden'}
+                  >
+                    <label class="field" for="pg-schema">Output schema</label>
+                    <textarea
+                      id="pg-schema"
+                      data-pg-field="outputSchema"
+                      rows="6"
+                      spellcheck="false"
+                      autocapitalize="off"
+                      aria-describedby="pg-schema-note"
+                    >
+${p.outputSchema}</textarea
+                    >
+                    <small class="pg-help" id="pg-schema-note"
+                      >${p.agent
+                        ? 'Applies after you return the tool result. '
+                        : ''}Require
+                      every field and set additionalProperties to false. Answers
+                      appear after validation.</small
+                    >
+                  </div>
                   <label class="field pg-span"
                     >Model ID<input
                       data-pg-field="model"
@@ -568,6 +593,14 @@ async function send(s, { render, api, notice }, observation) {
     });
     r.state = 'Receiving';
     await receive(r, response, update);
+    if (
+      (body.response_format?.type === 'json_schema' ||
+        body.text?.format?.type === 'json_schema') &&
+      (r.finish === 'length' || r.finish === 'max_output_tokens')
+    )
+      throw Error(
+        'The output limit interrupted the JSON answer. Increase the limit and send again.',
+      );
     if (composed && !r.text.trim() && !r.calls.some(Boolean)) {
       throw Error(
         r.finish === 'length' || r.finish === 'max_output_tokens'
@@ -657,6 +690,10 @@ export function bind(s, callbacks) {
         : el.type === 'number'
           ? el.valueAsNumber
           : el.value;
+    if (key === 'format') {
+      const editor = document.getElementById('pg-contract');
+      if (editor) editor.hidden = el.value !== 'json_schema';
+    }
     partial(s, false);
   });
   document.addEventListener(

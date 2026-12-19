@@ -13,7 +13,7 @@ from perf_journal import ROOT, load, read_plan, read_receipt, sha
 LIB = "libllama-server-impl.dylib"
 
 
-def replay(row, block):
+def replay(row, block, *, payload=sweep.payload):
     """Reconstruct all sent messages, including the exact tool log, before grading."""
     kind, phase = row["kind"], row["phase"]
     messages, tools = sweep.fixture(kind, block, phase)
@@ -34,7 +34,7 @@ def replay(row, block):
     outcome = None
     correct = False
     for index, call in enumerate(calls):
-        body = sweep.payload(kind, messages, tools, phase)
+        body = payload(kind, messages, tools, phase)
         require(fingerprint(body) == call["input_sha256"], "Request drift")
         raw = call["raw_calls"]
         text = call["text"]

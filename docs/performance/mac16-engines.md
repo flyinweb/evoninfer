@@ -1333,3 +1333,43 @@ grading. Verify that tool definitions stay in the rendered prefix and
 that a disabled tool cannot fire. Regrade the current evidence offline.
 
     uv run --locked python scripts/check_mac16_edit_sweep.py docs/performance/experiments/mac16-edit-sweep/attempts/20261219T091637Z-94d10a64
+
+### AX-05 and AX-01 · Strict receipts after automatic selection
+
+**Keep the explicit option and expand coverage.** The [frozen study](experiments/mac16-receipts/plan.json)
+compared free text with the [strict output contract](../api.md#strict-structured-answers)
+on the same IQ1_S reader. Both arms exposed the same tool for the first
+action and the recall question. Only the tool-result turn in the candidate
+declared two required strings and disabled dispatch. The schema supplied
+neither the answer nor the allowed status values. The grader required an
+exact operation, the actual in-memory result and unquoted recall.
+
+The [case ledger](experiments/mac16-receipts/attempts/20261219T094950Z-27fc33ad/cases.json)
+has two distinct positive tasks, each repeated with 36 additional validation
+lines, and two separate read-only tasks per arm. Both arms got **4/4 first
+actions** and **2/2 abstentions** correct. There were zero raw unwanted
+calls, interceptions, missing calls, false blocks, retries or truncations.
+The control completed **3/4** jobs. Markdown fences invalidated its second
+Agent receipt. The strict arm completed **4/4** with no stripping, editing
+or retries. Receipt reuse was unchanged across the arms.
+
+| 32K job | Control first + follow-ups (s) | Strict first + follow-ups (s) | Cached receipt tokens |
+| --- | ---: | ---: | ---: |
+| Agent seed | 50.63 + 0.97 | 54.29 + 0.97 | 27,741 |
+| Agent repeat | 1.85 + 1.76 to failure | 1.58 + 1.80 | 27,741 |
+| Code seed | 57.11 + 1.26 | 59.07 + 0.96 | 27,876 |
+| Code repeat | 3.01 + 1.73 | 2.73 + 2.08 | 27,876 |
+
+The failed control rules out a paired Agent rate. The Code repeat measured
+21.74 versus 21.40 output tok/s. Including the Code seed gives 3.26 versus
+3.18 output tok/s. These are single-order observations. UI tests overlapped
+part of the strict run. Neither 30 tok/s goal nor the 200-case first-call
+gate is qualified. The source experiment on a 96 GiB M2 Max simulated 16 GiB
+with a 12 GiB engine guard. Peak guard and sampled accounting reached
+10.55 GiB in the control and 10.57 GiB in the candidate. Short spikes may
+escape sampling. Physical 16 GiB, Metal validation-only decoding and the
+installer require separate qualification. See the [decision](experiments/mac16-receipts/review.json).
+
+Regrade without starting a worker.
+
+    uv run --locked python scripts/check_mac16_receipts.py docs/performance/experiments/mac16-receipts/attempts/20261219T094950Z-27fc33ad
