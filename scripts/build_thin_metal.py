@@ -11,7 +11,9 @@ from build_paged_reader import OVERLAY, ROOT, build_reader
 def main():
     """Keep the production and signed reader directories untouched."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("variant", choices=("trace", "scatter", "tail"))
+    parser.add_argument(
+        "variant", choices=("trace", "scatter", "tail", "spans")
+    )
     variant = parser.parse_args().variant
     build = ROOT / ".build"
     work = build / "reader"

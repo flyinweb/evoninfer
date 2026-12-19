@@ -1,0 +1,86 @@
+--- a/ggml/src/ggml-metal/ggml-metal-context.m
++++ b/ggml/src/ggml-metal/ggml-metal-context.m
+@@ -24,7 +24,59 @@
+     id<MTLCommandBuffer> obj;
+ };
+ 
++// AX-03 diagnostic module only. Never retain or serialize tensors.
++#include <fcntl.h>
++#include <unistd.h>
++#include <stdatomic.h>
++
++static _Atomic(uint64_t) evon_graph_seq;
++static int evon_trace_fd = -1;
++
++static uint64_t evon_begin_graph(void) {
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{
++        const char * path = getenv("EVON_GRAPH_TRACE");
++        if (path && *path) {
++            evon_trace_fd = open(path, O_WRONLY | O_APPEND | O_CLOEXEC | O_NOFOLLOW);
++        }
++    });
++    return evon_trace_fd < 0 ? 0 : atomic_fetch_add(&evon_graph_seq, 1) + 1;
++}
++
++static void evon_trace_buffer(uint64_t graph, id<MTLCommandBuffer> cb,
++                              const struct ggml_cgraph * gf, int first, int end) {
++    if (!graph || end <= first) { return; }
++    int routed = 0, dense = 0, attn = 0, recurrent = 0, tokens = 0;
++    for (int i = first; i < end; i++) {
++        const struct ggml_tensor * node = gf->nodes[i];
++        switch (node->op) {
++            case GGML_OP_MUL_MAT_ID:
++                routed++;
++                tokens = MAX(tokens, (int) node->src[2]->ne[1]);
++                break;
++            case GGML_OP_MUL_MAT: dense++; break;
++            case GGML_OP_FLASH_ATTN_EXT: attn++; break;
++            case GGML_OP_GATED_DELTA_NET:
++            case GGML_OP_SSM_SCAN: recurrent++; break;
++            default: break;
++        }
++    }
++    const int total = gf->n_nodes;
++    [cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
++        // Use one append per range. Completion callbacks can arrive out of order.
++        const uint64_t row[] = {
++            graph, total, first, end, tokens, routed, dense, attn, recurrent,
++            (uint64_t) (done.GPUStartTime * 1e9), (uint64_t) (done.GPUEndTime * 1e9),
++            done.status == MTLCommandBufferStatusCompleted,
++        };
++        if (write(evon_trace_fd, row, sizeof(row)) != sizeof(row)) {
++            GGML_LOG_ERROR("Incomplete Metal trace record\n");
++        }
++    }];
++}
++
+ struct ggml_metal {
++    uint64_t evon_graph;
+     char name[128];
+ 
+     ggml_metal_device_t  dev;
+@@ -499,6 +551,7 @@
+ 
+     @autoreleasepool {
+         ctx->gf = gf;
++        ctx->evon_graph = evon_begin_graph();
+ 
+         // the main thread encodes [0, cb_start[0]) and the extra command buffer i encodes [cb_start[i], cb_start[i + 1])
+         // a fusion cannot span two command buffers, so each boundary moves to the end of the fusable group it falls
+@@ -594,6 +647,7 @@
+                 }
+ 
+                 ggml_metal_op_free(ctx_op);
++                evon_trace_buffer(ctx->evon_graph, cmd_buf, gf, i0, i1);
+ 
+                 [cmd_buf commit];
+ 
+@@ -826,6 +880,7 @@
+         }
+ 
+         ggml_metal_op_free(ctx_op);
++        evon_trace_buffer(ctx->evon_graph, cmd_buf, ctx->gf, idx_start, idx_end);
+ 
+         if (cb_idx < 2 || ctx->abort_callback == NULL) {
+             [cmd_buf commit];
