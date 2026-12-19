@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-02/05/12. The exact new lookup and edit passed after 27587 and 27628 reused tokens and exactly 1024 new tokens each. Both initial actions, model receipts and dry-run results matched. Agent returned 33 tokens in 3.322 s (9.93 tok/s), Code 68 in 4.139 s (16.43 tok/s). Both 2.554 and 2.536 s prefills exceeded the entire respective 1.100 and 2.267 s deadlines.",
+  "limits": "Host busy reached 88.93 percent during execution despite normal memory pressure and an idle majority at launch. Reject timing as a representative result under the prespecified 60 percent ceiling. Simulated 16 GiB with 12 GiB guard on 96 GiB M2 Max. Both tools were named explicitly. No automatic selection, physical hardware, signed product or BFCL claim.",
+  "lesson": "Short responses need an independent gate. Retain the external load failure, all raw frames and operation checks. No universal 30 output tok/s claim from long structured reports.",
+  "next": "After sustained host headroom, repeat once with live CPU admission before each history. Bind the same prompts and exact output counts. Measure the 1024-row operator mix before choosing a new specialization.",
+  "attempts": {
+    "20261219T192656Z-9515d3f8": "05bf5106eab38b908f58c86493fdc3907df6c3b6a6eb718dee8b36a1f4f505a2"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-short-action/attempts/20261219T192656Z-9515d3f8/cases.json": "e47b256fe1731ac06f8bdae5c8f034280d061b77d0aaffd29593980c77974803",
+    "docs/performance/experiments/mac16-short-action/audit.json": "2fcf0e7fc85cf4129a92f855ebb6a42e93c9bc2c88ace2a275fc92cd04103dbc"
+  },
+  "claims": []
+}

@@ -2055,3 +2055,26 @@ and add a separate short action with latency, actual output count and rate.
 These are simulated 16 GiB profiles on a 96 GiB M2 Max with a 12 GiB
 engine cap. Replay without model weights using
 `uv run --locked pytest -q tests/test_mac16_steady_budget.py`.
+
+### AX-02 and AX-05 · Short operations after a 1K update, 2026-12-20
+
+The [new fixture](../../scripts/mac16_short_action.py) preserves the
+earlier history and receipt, then changes the authoritative ticket or
+requests a different single-line edit. Both operations are named in the
+prompt. This tests argument grounding and latency. The final tool result
+is verified locally, with no fourth model call or external side effect.
+
+**Timing rejected due to host load.** The machine was mostly idle at
+admission but averaged 88.93% CPU busy during the trial, above the 60%
+limit. These are [diagnostic intervals](experiments/mac16-short-action/audit.json)
+on a simulated 16 GiB profile, not a representative speed or a comparison
+with the earlier runs. Both exact actions and receipts passed.
+
+| Job | First action | Receipt | Reused + new | New action prefill | New action wall | Output | Output tok/s | Three-call tok/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Agent | 62.75 s | 0.74 s | 27,587 + 1,024 | 2.55 s | 3.32 s | 33 | 9.93 | 1.30 |
+| Code | 63.94 s | 0.86 s | 27,628 + 1,024 | 2.54 s | 4.14 s | 68 | 16.43 | 2.32 |
+
+Run `make perf-mac16-short-lint` for the separate per-action and load
+checks. This research gate intentionally fails on the recorded attempt.
+Recheck CPU load before each history in the next isolated trial.
