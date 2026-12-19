@@ -1,0 +1,132 @@
+[
+  {
+    "name": "pipeline_created",
+    "id": "pipe-814",
+    "output": "Returns only the creation timestamp for this resource.",
+    "en": {
+      "use": "When was pipe-814 created?",
+      "skip": "When was pipe-814 last modified?"
+    },
+    "zh": {
+      "use": "pipe-814 是什么时候创建的？",
+      "skip": "pipe-814 上一次修改是什么时候？"
+    }
+  },
+  {
+    "name": "review_comments",
+    "id": "review-47",
+    "output": "Returns only the number of posted comments for this resource.",
+    "en": {
+      "use": "How many comments were posted on review-47?",
+      "skip": "How many reviewers participated in review-47?"
+    },
+    "zh": {
+      "use": "review-47 一共有多少条评论？",
+      "skip": "review-47 一共有多少位评审人？"
+    }
+  },
+  {
+    "name": "workspace_owner",
+    "id": "ws-605",
+    "output": "Returns only the name of the current owner for this resource.",
+    "en": {
+      "use": "Who owns ws-605 now?",
+      "skip": "Who last edited ws-605?"
+    },
+    "zh": {
+      "use": "ws-605 目前归谁所有？",
+      "skip": "谁最后编辑了 ws-605？"
+    }
+  },
+  {
+    "name": "request_bytes",
+    "id": "req-721",
+    "output": "Returns only the size of the request body in bytes for this resource.",
+    "en": {
+      "use": "What was the payload size sent in request req-721?",
+      "skip": "How many bytes did the server send back in response to req-721?"
+    },
+    "zh": {
+      "use": "req-721 的请求正文有多少字节？",
+      "skip": "req-721 的响应正文有多少字节？"
+    }
+  },
+  {
+    "name": "service_replicas",
+    "id": "svc-428",
+    "output": "Returns only the desired number of replicas for this resource.",
+    "en": {
+      "use": "How many replicas is svc-428 configured to run?",
+      "skip": "How many replicas of svc-428 are currently healthy?"
+    },
+    "zh": {
+      "use": "svc-428 的目标副本数量是多少？",
+      "skip": "svc-428 当前有几个健康副本？"
+    }
+  },
+  {
+    "name": "account_quota",
+    "id": "acct-11",
+    "output": "Returns only the monthly request limit for this resource.",
+    "en": {
+      "use": "How many requests per month is acct-11 allowed?",
+      "skip": "How many requests has acct-11 made this month?"
+    },
+    "zh": {
+      "use": "acct-11 每个月最多可以请求多少次？",
+      "skip": "acct-11 这个月已经请求多少次？"
+    }
+  },
+  {
+    "name": "repo_default_branch",
+    "id": "repo-7",
+    "output": "Returns only the name of the default branch for this resource.",
+    "en": {
+      "use": "Which branch is the default in repo-7?",
+      "skip": "Which branch received the last push to repo-7?"
+    },
+    "zh": {
+      "use": "repo-7 的默认分支名称是什么？",
+      "skip": "repo-7 最近一次推送到了哪个分支？"
+    }
+  },
+  {
+    "name": "query_mean_latency",
+    "id": "query-65",
+    "output": "Returns only the mean execution time in milliseconds for this resource.",
+    "en": {
+      "use": "What is the average runtime of query-65 in milliseconds?",
+      "skip": "What is the 99th percentile runtime of query-65 in milliseconds?"
+    },
+    "zh": {
+      "use": "query-65 平均耗时多少毫秒？",
+      "skip": "query-65 的 P99 耗时是多少毫秒？"
+    }
+  },
+  {
+    "name": "host_address",
+    "id": "host-19",
+    "output": "Returns only the private IP address for this resource.",
+    "en": {
+      "use": "What is the internal IP of host-19?",
+      "skip": "What is the public IP of host-19?"
+    },
+    "zh": {
+      "use": "host-19 的内网 IP 是多少？",
+      "skip": "host-19 的公网 IP 是多少？"
+    }
+  },
+  {
+    "name": "certificate_expiration",
+    "id": "cert-508",
+    "output": "Returns only the certificate expiration date for this resource.",
+    "en": {
+      "use": "What is the expiry date of cert-508?",
+      "skip": "On what date was cert-508 issued?"
+    },
+    "zh": {
+      "use": "cert-508 什么时候到期？",
+      "skip": "cert-508 什么时候签发的？"
+    }
+  }
+]
