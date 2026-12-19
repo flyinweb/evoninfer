@@ -370,3 +370,12 @@ One alias now resolved to the correct ID. Two wrong lookups became
 clarification requests. Both remain failures because the requested IDs
 were supplied. This trial supports a larger independent test only.
 The role transformation and the first-turn guidance remain disabled.
+
+The [independent bilingual transfer screen](experiments/mac16-work-transfer/review.json)
+reversed the small gain. The original passed 25/28 and the projection
+passed 24/28. Correct reads fell from 18/20 to 16/20. The projection
+reduced wrong targets from two to one but missed three requested reads.
+Neither arm called tools on the eight no-action prompts. Exact replies
+improved from seven to eight, including the two manually verified
+clarifications. Reject the projection and keep the original history roles.
+These are simulated histories on a 96 GiB host. No real action executed.

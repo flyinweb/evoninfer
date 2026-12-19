@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Original 25/28, projected 24/28. Exact lookups fell from 18/20 to 16/20. Wrong targets fell from two to one, but the candidate used a Chinese alias and missed three requested reads. Both made zero calls on eight no-action prompts and asked the two required ID questions. Exact no-action replies improved from seven to eight.",
+  "limits": "Synthetic bilingual checkpoint probes, unmodified IQ1 on 96 GiB M2 Max with simulated 16 GiB and 12 GiB guard. Observed peak 10.38 GiB. No actual tools executed. Results are not BFCL, production or 16 GiB device evidence.",
+  "lesson": "Reject projection. Three fixes and four new failures do not satisfy the frozen decision rule. Reducing wrong calls through unnecessary clarification is not success.",
+  "next": "Keep the original role. Investigate schema-level obligations and typed argument errors on the separate frozen first-call cohort without tuning on transfer prompts.",
+  "attempts": {
+    "20261219T021147Z-6307284a": "bf03f3965ede4bc2ad1554e405e1b1f78f245a1c424e652fd5091572982ff0e9"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-work-transfer/attempts/20261219T021147Z-6307284a/cases.json": "ebacc9f19429301c2e742080d2897082632d586496f2dcd7c3f7c68bb4597d5f"
+  },
+  "claims": []
+}
