@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "AX-02/03/12. Regraded all eight new first requests and eight exact 1K increments. Initial prefill alone took 40.089 to 48.666 s, 96.6 to 98.6 percent of the first API call. With other costs fixed Agent needs more than 703.7 to 705.1 input tok/s and Code 719.1 to 720.2. All four Agent increments spent 1.941 to 2.330 s in prefill alone. At those durations a 33-token action would already exceed its 1.1 s allowance before decode.",
+  "limits": "Offline arithmetic on four 96 GiB M2 Max recordings with simulated 16 GiB selection and enforced 12 GiB budget. Each observed update returned 318 to 360 tokens. The 33-token scenario reuses only the observed action length. It is not a measured short continuation. Changing a request may also change prefill. No physical, release, or accuracy claim.",
+  "lesson": "Retain the 1K gate but limit its claim to the measured output lengths. An unqualified 30 output tok/s floor would obscure fixed prefill cost. No current cold request can pass by optimizing decode alone.",
+  "next": "Freeze a cache-hit 1024-token update requiring a single short action with independent arguments and a receipt. Report end-to-end action latency and output rate separately. Profile dense and routed critical spans on the preconditioned path.",
+  "attempts": {
+    "20261219T185457Z-416fb19f": "6be6ca1635d6686c0d5ea4aed4e00441a07bf8d5770ecd78c538c8dd770cc0ac"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-steady-budget/attempts/20261219T185457Z-416fb19f/cases.json": "c69b1a5a8776ed397739086fefd0744265b3e8df2c594510a29a8f8c7bd94ad7"
+  },
+  "claims": []
+}

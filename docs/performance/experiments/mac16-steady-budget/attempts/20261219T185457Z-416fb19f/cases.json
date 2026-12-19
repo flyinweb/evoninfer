@@ -1,0 +1,169 @@
+{
+  "scope": "Offline phase accounting, simulated 16 GiB on 96 GiB M2 Max. Shorter responses are modeled, not timed.",
+  "arms": {
+    "stable-stock": {
+      "matches_stock": true,
+      "tasks": {
+        "agent": {
+          "cold_s": 47.61678474955261,
+          "cold_prefill_s": 46.97312,
+          "cold_decode_s": 0.629167,
+          "cold_unassigned_s": 0.014497749552603523,
+          "cold_prefill_share": 0.986482397899437,
+          "prefill_limit_s": 39.356335250447394,
+          "required_input_tok_s": 703.901921347849,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 2.064655,
+          "delta_output": 360,
+          "delta_output_per_s": 37.44832634886858,
+          "delta_headroom_s": 2.38675329182297,
+          "minimum_output_even_with_free_decode": 62,
+          "estimated_minimum_output_at_constant_cost": 167,
+          "action_tokens": 33,
+          "action_length_impossible_at_observed_prefill": true
+        },
+        "code": {
+          "cold_s": 50.06126666627824,
+          "cold_prefill_s": 48.665775000000004,
+          "cold_decode_s": 1.3802590000000001,
+          "cold_unassigned_s": 0.015232666278237161,
+          "cold_prefill_share": 0.9721243236696155,
+          "prefill_limit_s": 38.60450833372176,
+          "required_input_tok_s": 719.1129015299555,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 2.01273,
+          "delta_output": 341,
+          "delta_output_per_s": 37.352286632517625,
+          "delta_headroom_s": 2.237372833738725,
+          "minimum_output_even_with_free_decode": 61,
+          "estimated_minimum_output_at_constant_cost": 162,
+          "action_tokens": 68,
+          "action_length_impossible_at_observed_prefill": false
+        }
+      }
+    },
+    "stable-mma": {
+      "matches_stock": false,
+      "tasks": {
+        "agent": {
+          "cold_s": 42.34383750054985,
+          "cold_prefill_s": 41.701389000000006,
+          "cold_decode_s": 0.6270739999999999,
+          "cold_unassigned_s": 0.01537450054984646,
+          "cold_prefill_share": 0.9848278158411716,
+          "prefill_limit_s": 39.35755149945015,
+          "required_input_tok_s": 703.88016897817,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 1.941054,
+          "delta_output": 318,
+          "delta_output_per_s": 36.54993515109399,
+          "delta_headroom_s": 1.8995741665363308,
+          "minimum_output_even_with_free_decode": 59,
+          "estimated_minimum_output_at_constant_cost": 161,
+          "action_tokens": 33,
+          "action_length_impossible_at_observed_prefill": true
+        },
+        "code": {
+          "cold_s": 41.49266912508756,
+          "cold_prefill_s": 40.088843000000004,
+          "cold_decode_s": 1.3888150000000001,
+          "cold_unassigned_s": 0.015011125087553978,
+          "cold_prefill_share": 0.9661668879180693,
+          "prefill_limit_s": 38.596173874912445,
+          "required_input_tok_s": 719.2681867889677,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 1.813458,
+          "delta_output": 341,
+          "delta_output_per_s": 38.17977921384023,
+          "delta_headroom_s": 2.435237333613138,
+          "minimum_output_even_with_free_decode": 55,
+          "estimated_minimum_output_at_constant_cost": 146,
+          "action_tokens": 68,
+          "action_length_impossible_at_observed_prefill": false
+        }
+      }
+    },
+    "long-mma": {
+      "matches_stock": true,
+      "tasks": {
+        "agent": {
+          "cold_s": 44.190449833869934,
+          "cold_prefill_s": 43.55957299999999,
+          "cold_decode_s": 0.617908,
+          "cold_unassigned_s": 0.012968833869940966,
+          "cold_prefill_share": 0.9857236838221456,
+          "prefill_limit_s": 39.36912316613006,
+          "required_input_tok_s": 703.6732792625002,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 1.951214,
+          "delta_output": 360,
+          "delta_output_per_s": 36.24625555290218,
+          "delta_headroom_s": 2.06793958414346,
+          "minimum_output_even_with_free_decode": 59,
+          "estimated_minimum_output_at_constant_cost": 175,
+          "action_tokens": 33,
+          "action_length_impossible_at_observed_prefill": true
+        },
+        "code": {
+          "cold_s": 46.26258883345872,
+          "cold_prefill_s": 44.826436,
+          "cold_decode_s": 1.421799,
+          "cold_unassigned_s": 0.014353833458720544,
+          "cold_prefill_share": 0.9689564966061726,
+          "prefill_limit_s": 38.56384716654128,
+          "required_input_tok_s": 719.8711238562829,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 1.744112,
+          "delta_output": 341,
+          "delta_output_per_s": 36.587335585663624,
+          "delta_headroom_s": 2.046501791539292,
+          "minimum_output_even_with_free_decode": 53,
+          "estimated_minimum_output_at_constant_cost": 157,
+          "action_tokens": 68,
+          "action_length_impossible_at_observed_prefill": false
+        }
+      }
+    },
+    "mma-profile": {
+      "matches_stock": false,
+      "tasks": {
+        "agent": {
+          "cold_s": 47.43086429219693,
+          "cold_prefill_s": 46.718424,
+          "cold_decode_s": 0.697528,
+          "cold_unassigned_s": 0.014912292196932242,
+          "cold_prefill_share": 0.9849793946868023,
+          "prefill_limit_s": 39.28755970780307,
+          "required_input_tok_s": 705.1341494874722,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 2.329632,
+          "delta_output": 318,
+          "delta_output_per_s": 34.55030880746701,
+          "delta_headroom_s": 1.396030166558921,
+          "minimum_output_even_with_free_decode": 70,
+          "estimated_minimum_output_at_constant_cost": 199,
+          "action_tokens": 33,
+          "action_length_impossible_at_observed_prefill": true
+        },
+        "code": {
+          "cold_s": 49.949681165628135,
+          "cold_prefill_s": 48.494038,
+          "cold_decode_s": 1.441162,
+          "cold_unassigned_s": 0.014481165628133397,
+          "cold_prefill_share": 0.9708578086654575,
+          "prefill_limit_s": 38.54435683437187,
+          "required_input_tok_s": 720.2351337522948,
+          "prefill_alone_exceeds_deadline": true,
+          "delta_prefill_s": 2.01478,
+          "delta_output": 341,
+          "delta_output_per_s": 36.13277879250602,
+          "delta_headroom_s": 1.929252457308273,
+          "minimum_output_even_with_free_decode": 61,
+          "estimated_minimum_output_at_constant_cost": 175,
+          "action_tokens": 68,
+          "action_length_impossible_at_observed_prefill": false
+        }
+      }
+    }
+  }
+}

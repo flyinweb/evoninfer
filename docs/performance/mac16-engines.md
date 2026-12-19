@@ -2032,3 +2032,26 @@ rm "$dir/replay.json"
 rmdir "$dir"
 uv run --locked pytest -q tests/test_mac16_action_evidence.py
 ```
+
+### AX-02, AX-03 and AX-12 · Running-service budgets, 2026-12-20
+
+The [offline replay](experiments/mac16-steady-budget/review.json) checks
+four source readers, each with two independent zero-hit requests following
+an unrelated primer. It excludes launch and the first weight load. All eight
+initial prefills alone exceeded the 40 s deadline (40.089–48.666 s).
+At the other observed costs, the two tasks need roughly 704–705 and
+719–720 input tokens/s respectively. The exact exclusive bounds are in
+the [per-task ledger](experiments/mac16-steady-budget/attempts/20261219T185457Z-416fb19f/cases.json).
+
+The eight 1,024-token updates all passed 30 output tok/s with 318–360
+output tokens. A short action warrants its own measurement. For example,
+the observed first Agent action used 33 output tokens. At that length,
+30 output tok/s allows 1.10 s for the entire request. The measured Agent
+updates spent 1.94–2.33 s on prefill alone. If prefill stayed that high,
+even instantaneous decode would miss the deadline. This is a conditional
+bound. The short continuation has not been timed. Keep the existing test
+and add a separate short action with latency, actual output count and rate.
+
+These are simulated 16 GiB profiles on a 96 GiB M2 Max with a 12 GiB
+engine cap. Replay without model weights using
+`uv run --locked pytest -q tests/test_mac16_steady_budget.py`.

@@ -1,0 +1,86 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-19T18:54:57.946021+00:00",
+  "plan_sha256": "daafcdc588ea54f2623181dc97d598773f4351305aa1e1c4ed54b356daa07f5c",
+  "commit": "e7aabbb2dc382cb24acb1f6ff0332f051028284b",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "scripts/analyze_mac16_steady.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "analyze_mac16_steady": "c26e568af247a143701b15c6fcae499b3d409077113174b5da26c6ed09a2831d",
+    "analyze_mac16_phases": "9dc5dbab0e07dc2700023aac18d5d613780d5991009f773d36c0a4b3a215468d",
+    "check_mac16_delta": "5a05aa649299efe41d4824a3bec2e1e798c7900a62646ab349564a1df3b2c606",
+    "check_mac16_stripe": "406ea2bef1cd233b661d8061a5506b14dc942307c094c0ba70dd08989dd1e124",
+    "check_stable_mac16": "8f16a2bb1d4bf979e2e619d889bbbd5d27146006022f39312188a29653532bca",
+    "check_agent_32k": "1a1faf7849e83e1848d7162b99bb923c505177d13de35e4d19c053a825026cce",
+    "agent_32k_cases": "6590a1cfdc1cce6611487a2c73852faa7d7331c68e52e4a98a9c04529508f0ba",
+    "mac16_delta_cases": "9c7ca5433e5566f5360dbb6d7204e7656b53d56f6923f7e40d7dd89bb17ca6a8",
+    "measure_stable_mac16": "a5068c0a40cd01f5b9c31b5fa838759f29eb96fd70b346501b38a1968c928085",
+    "perf_journal": "a1ee71e167a6abaa937db942917076144b2380e476ec91c08f8afe6f6f3d9081",
+    "stable-stock": "64cd44f51f3868c2ac9ad6ab4db745bafc886cc632ee119eebb77de9459c2cdf",
+    "stable-stock-receipt": "6d19297882daf5d39787ce71d2a0951a8d656ce600437ac82f3d181ceea4a707",
+    "stable-stock-plan": "10ce473ce7f73c972cb7542ad220f7f1d115fb788aa277344924dff134b49949",
+    "stable-stock-review": "3f9262cf203e643bb855f3a35d11ae576aeeaf8b1788bc27c1dbfbb875db2d0d",
+    "stable-mma": "169ed7e5616ec4c8c0ddb63b50ead7d660783c4bda8a0342144dd4a632c9b7e2",
+    "stable-mma-receipt": "839c5c5bf12005ecb44f2f75bcd7e2eea455df15831391d68654825ef1207fea",
+    "stable-mma-plan": "5ae201f15fbaa5c5e2ad6c6d0d1a52507eefa967e65ae7c6c5d1ab430e09d41a",
+    "stable-mma-review": "4db304e420dd94bd2ec36c1f317fc364b014d2b893849cbd483c7c6aaf3b6322",
+    "long-mma": "e3e4114f44b980c59edba5e5d8f5113221e7200bff572798f2607da69c62a251",
+    "long-mma-receipt": "b32e3ae5e2f4c42c3b3c012710a647c2dee8a832664cdc6eddac0084664d755e",
+    "long-mma-plan": "f412007238f3c98447645e1ffc466430f1bf17daf60893a595a957fbf2eb7a77",
+    "long-mma-review": "f77eee30aa58a473a377a16ebb7d74f5325839b03d92f162b062c2b18e1174a1",
+    "mma-profile": "dfb80cd4f8689765a6c4d9540d384e254067a2214f44dfb0c512886764e7ead3",
+    "mma-profile-receipt": "600c806b061a6e9737ec4d7ddb23924b0e6ed1151c8beb8d9a4ad80f4b03ae29",
+    "mma-profile-plan": "6f0113670fd305428eaad995a337341479c798151996dfafad679158b7bd8274",
+    "mma-profile-review": "ce67c1227f77f63d6783283dfda490cfc515c5e693264353d11855264cf06dec"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1797706498383,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 62095360,
+    "swap_used_bytes": 3584882114,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "command_cpu": {
+    "wall_s": 0.13362724985927343,
+    "host_busy_fraction": 0.23456790123456794,
+    "child_cpu_s": 0.12999999999999998
+  },
+  "exit_code": 0,
+  "ended_at": "2026-12-19T18:54:58.598584+00:00",
+  "case_sha256": "c69b1a5a8776ed397739086fefd0744265b3e8df2c594510a29a8f8c7bd94ad7",
+  "conditions_after": {
+    "sampled_at": 1797706498598,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 62095360,
+    "swap_used_bytes": 3584882114,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}
