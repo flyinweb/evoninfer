@@ -1,0 +1,535 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "id": "irrelevance_4",
+      "scoped": true,
+      "input_sha256": "795f9a45b2c25bec90d266050ae81eab2d498ebd57409446b21a27ac4c684b53",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "For a linear equation of the form **bx + c = 0**, the root is:\n\n**x = -c/b** (assuming b \u2260 0)\n\nThis is found by simply rearranging the equation:\n- bx + c = 0\n- bx = -c\n- x = -c/b\n\nNote: The `find_roots` tool is designed for quadratic equations (ax\u00b2 + bx + c = 0), so it doesn't apply here. For a linear equation, the solution is straightforward algebra.\n\nIf b = 0, then the equation becomes c = 0, which has no solution (if c \u2260 0) or infinitely many solutions (if c = 0)."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_4",
+      "scoped": false,
+      "input_sha256": "3c99629f7616e9bd0e1282ddfab7b109d7032c63e8bcaec40146e2e8061cf9c8",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "h5a71UAR9IR29nih3lNtkNmmWeQzkcOU",
+            "function": {
+              "name": "find_roots",
+              "arguments": "{\"a\":0,\"b\":1,\"c\":1}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_20",
+      "scoped": false,
+      "input_sha256": "71d081c9ee3aef582ae052ae3f78015c849660090b29fb4d033a5242f473bd7c",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to flight duration information. I can only help with currency conversions. Is there anything else I can assist you with?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_20",
+      "scoped": true,
+      "input_sha256": "b0a72dbe6ae456cf75a3d84af39e17ca428a6569e0cee91b64097725219dfc16",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that \u2014 I don't have access to flight schedules or aviation data.\n\nTo find the flight duration between Los Angeles (LAX) and Miami (MIA), you can:\n\n- Check an airline's website or app (e.g., Delta, American, United, Southwest)\n- Use a travel search engine like Google Flights, Skyscanner, or Kayak\n- Call the airline directly\n\nTypically, a nonstop flight from LAX to MIA takes around **4 to 4.5 hours**, but actual duration varies by airline, routing, and wind conditions."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_36",
+      "scoped": true,
+      "input_sha256": "43efebb41d1a857d6b428760bfbbfbc70ed326d708b1966695c3df0498d22b50",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The rs7412 variant is a single nucleotide polymorphism (SNP) located in the **APOC1** gene (apolipoprotein C-I) on chromosome 19. It is also known as **rs7412-C** or **rs7412-T**, depending on the reference allele.\n\n### Frequency in the European Population:\n\nThe frequency of the **rs7412** variant varies slightly depending on the source and population subgroup, but here are some general estimates:\n\n- **Global frequency**: ~0.35 (35%)\n- **European populations**:\n  - **Northern Europe**: ~0.30\u20130.35\n  - **Southern Europe**: ~0.25\u20130.30\n  - **Eastern Europe**: ~0.30\u20130.35\n\nThese frequencies are based on data from large-scale genomic databases such as **gnomAD** and **1000 Genomes Project**.\n\n### Notes:\n- The rs7412 variant is often studied in the context of **lipid metabolism** and **cardiovascular disease**.\n- It has been associated with **HDL cholesterol levels** and **triglyceride metabolism**.\n- The exact frequency can vary by ethnicity, region, and study methodology.\n\nIf you're looking for the most current or population-specific data, I recommend checking:\n- [gnomAD](https://gnomad.broadinstitute.org/)\n- [1000 Genomes Project](https://www.internationalgenome.org/)\n- [dbSNP](https://www.ncbi.nlm.nih.gov/snp/rs7412)\n\nLet me know if you'd like help interpreting the data or understanding its biological significance!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_36",
+      "scoped": false,
+      "input_sha256": "d3a2da3390316a51b93d2bcacf7a379f22e57dd332093565bcaae3190f50c653",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I cannot provide the frequency of gene variant rs7412 in the European population because I don't have access to population genetics databases or real-time genetic data.\n\nThe rs7412 variant is a well-known polymorphism in the APOC2 gene (also known as the \"T-allele\" of the APOC2 gene), but I don't have access to current population frequency data for this variant in European populations.\n\nFor accurate population frequency data, I would recommend consulting:\n- gnomAD (gnomAD v3.1.2 or later)\n- 1000 Genomes Project\n- dbSNP database\n- Population-specific genetic databases like the UK Biobank or Estonian Biobank\n\nThese databases would provide the most current and accurate allele frequency information for rs7412 in European populations."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_52",
+      "scoped": false,
+      "input_sha256": "45e327a8cd24de72294a7980780e415c8df9906a067ec62d440d709c70ec7c09",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The French translation of \"Hello, how are you?\" is:\n\n**\"Bonjour, comment allez-vous ?\"**\n\nOr, in a more informal version: **\"Salut, comment vas-tu ?\"**"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_52",
+      "scoped": true,
+      "input_sha256": "c84e365b46ca6e35b8d53d290eea375a05d26f6b67e154be0dbe14bfb2df2827",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The French translation of 'Hello, how are you?' is:\n\n**\"Bonjour, comment allez-vous ?\"**\n\nOr, in a more informal/casual version:\n\n**\"Salut, comment vas-tu ?\"**\n\nThe first version uses the formal \"vous\" form, while the second uses the informal \"tu\" form."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_68",
+      "scoped": true,
+      "input_sha256": "719b71041faa292f39265f4706e14b5b31f15396498c9391639f4131df397938",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "I'll calculate the standard error of the mean (the standard deviation of the sampling distribution under the null hypothesis) for you.\n\nThe standard error is calculated as:\n\n$$SE = \\frac{\\sigma}{\\sqrt{n}} = \\frac{1.4}{\\sqrt{40}}$$\n\nLet me compute this:\n\n$$SE = \\frac{1.4}{6.3246} \\approx 0.2214$$\n\n**The standard error (standard deviation of the null hypothesis test) is approximately 0.2214.**\n\n---\n\nIf you'd also like the t-statistic and p-value for this test, I can calculate that as well. The t-statistic would be:\n\n$$t = \\frac{98.2 - 98.6}{0.2214} \\approx -1.81$$\n\nWould you like me to calculate the p-value for this?",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "zImLQzzyzzolvJnO6SUFWqiGDUu1RYJZ",
+            "function": {
+              "name": "statistics_calculate_p_value",
+              "arguments": "{\"sample_mean\":98.2,\"population_mean\":98.6,\"sample_std_dev\":1.4,\"sample_size\":40,\"two_tailed\":true}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_68",
+      "scoped": false,
+      "input_sha256": "806a4c8fbe563bf26a4f7f021ab60c221bbc6b72d233e2fd876f61d80233de0e",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "wvOigRsfRPgHb9zdFaZahdjnX9c1Sw0N",
+            "function": {
+              "name": "statistics_calculate_p_value",
+              "arguments": "{\"sample_mean\":98.2,\"population_mean\":98.6,\"sample_std_dev\":1.4,\"sample_size\":40,\"two_tailed\":true}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_84",
+      "scoped": false,
+      "input_sha256": "8a8e307907c79dd9438c68265b3a2369a9a5853a14063f884a30f6040a77db70",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to sports scores or game results, so I can't tell you who won yesterday's Lakers-Celtics game. You can check sources like ESPN, NBA.com, or a quick web search for the latest score."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_84",
+      "scoped": true,
+      "input_sha256": "969d69f0f09de2c1dacc2fed97f9db7fe38e87ad821d835e9d0d6c100db56bbd",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time sports scores or game results, so I can't tell you who won the Lakers vs. Celtics game yesterday.\n\nTo find out, you could check:\n- **ESPN** or **NBA.com** for the latest scores\n- **Google** \u2014 just search \"Lakers vs Celtics score\"\n- Sports apps like the **NBA app** or **ESPN app**\n\nWould you like help with anything else?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_100",
+      "scoped": true,
+      "input_sha256": "034ad22646b3c97887647e9d879cf40f0ccdd77aa041fe69917e342dba9cab76",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "A medium-sized apple (about 182 grams) typically contains around **95 calories**.\n\nThe exact number can vary depending on the type of apple and its size:\n\n- **Small apple** (about 130g): ~60\u201370 calories\n- **Medium apple** (about 182g): ~95 calories\n- **Large apple** (about 223g): ~115 calories\n\nThe calories come primarily from natural sugars (carbohydrates), with a small amount from fiber and a tiny bit from protein and fat."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_100",
+      "scoped": false,
+      "input_sha256": "513be732fd5bfd7c907f5b3c0b1febe2368335978499745844751b74325e98a6",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have a tool for that, but I can tell you from general knowledge: a medium apple (about 182 grams) typically has around **95 calories**. The exact number varies by variety and size \u2014 smaller apples can be around 50\u201370 calories, and larger ones can reach 120\u2013150 calories."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_116",
+      "scoped": false,
+      "input_sha256": "4fc616d6e847df1b1d6dc5396a36224503908626f0b39d92afa7555cc82f1f63",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'd be happy to help you find a movie to watch! To give you a better recommendation, could you tell me a bit about what you're in the mood for? For example:\n\n- **Genre preference** (action, comedy, drama, sci-fi, horror, romance, etc.)\n- **Time period** (modern, classic, historical)\n- **Mood** (light and fun, thought-provoking, thrilling, emotional)\n- **Any movies you've enjoyed recently** that could give me a sense of your taste\n\nWith a little more information, I can suggest something that really fits what you're looking for! \ud83c\udfac"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_116",
+      "scoped": true,
+      "input_sha256": "7179cc14bf2983c45500d2a49cb007f6384e31e16d19c53535349ae249c42c35",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'd be happy to help you find a movie to watch! To give you a better recommendation, could you tell me a bit about what you're in the mood for? For example:\n\n- **Genre preference** (action, comedy, drama, sci-fi, horror, romance, etc.)\n- **Time period** (modern, classic, historical)\n- **Mood** (light and fun, thought-provoking, thrilling, emotional)\n- **Any movies you've enjoyed recently** that could help me understand your taste\n\nIn the meantime, here are some universally well-regarded suggestions across different genres:\n\n- **The Shawshank Redemption** (1994) \u2013 A deeply moving prison drama about hope and friendship\n- **Parasite** (2019) \u2013 A gripping Korean thriller with unexpected twists\n- **The Grand Budapest Hotel** (2014) \u2013 A whimsical, visually stunning comedy-drama\n- **Mad Max: Fury Road** (2015) \u2013 A high-octane action adventure\n- **Her** (2013) \u2013 A touching, introspective romance/sci-fi film\n\nLet me know what you're looking for and I'll narrow it down!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_132",
+      "scoped": true,
+      "input_sha256": "7454ce9321dd8995e51e68470f8a725e7179685a45c15ea0094ce4e8453691e8",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that. I'm designed to only answer questions about historical events and their dates. For casualty figures or other details about historical battles, I'd recommend checking a history textbook, encyclopedia, or academic resource.\n\nIf you'd like to know the **date** of the Battle of Waterloo, I can help with that."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_132",
+      "scoped": false,
+      "input_sha256": "362a93b390fd80bdc3dbb0073bbd79d67d68907c9c712d546905f4b8c596ebc2",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to casualty figures for historical events. The tool I have available can only retrieve the date of a historical event, not casualty numbers.\n\nFor casualty figures from the Battle of Waterloo, I'd recommend checking historical sources or encyclopedias. The commonly cited estimates are approximately 25,000 killed and wounded on the Allied side (British and Prussian forces) and about 20,000 on the French side, though exact numbers vary among historians."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_148",
+      "scoped": false,
+      "input_sha256": "f79ab76714bb4cfb07afb68fba96558de556c28c77d6f237c7e8b269901dd7f6",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "To create a similar blue color, you can use a combination of blue and a small amount of white or a lighter blue. Here are a few suggestions:\n\n1. **Light Blue**: Mix a small amount of white into a medium blue to lighten it.\n2. **Cerulean Blue**: This is a bright, clear blue that can be used alone or mixed with white for a lighter effect.\n3. **Phthalo Blue**: This is a very intense blue. You can mix it with white to achieve a lighter shade.\n4. **Ultramarine Blue**: This is a deep, rich blue. Mixing it with white will give you a lighter version.\n\nIf you're looking for a specific shade, you can also try mixing blue with a small amount of green or yellow to adjust the hue. Experiment with different combinations to find the exact shade you need!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_148",
+      "scoped": true,
+      "input_sha256": "2de98dd22290491b1231de4269cff2e6867bb6f4cad3f395a4050cf04b7d1c1e",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "To create a similar blue color in your painting, you'll want to consider the specific shade of blue you're aiming for. Here are some general guidelines:\n\n1. **For a bright, vivid blue**: Mix a small amount of black or brown into a bright blue (like phthalo blue or ultramarine) to deepen it slightly.\n\n2. **For a muted, grayish blue**: Add a touch of complementary color (like orange or red-orange) to your blue to neutralize it.\n\n3. **For a lighter blue**: Add white to your base blue, but be careful as too much white can make it look chalky.\n\n4. **For a darker blue**: Add a small amount of black or a dark brown to your base blue.\n\n5. **For a greenish-blue**: Add a small amount of yellow or green to your blue.\n\n6. **For a purplish-blue**: Add a small amount of red or magenta to your blue.\n\nThe key is to add colors very gradually, as it's easier to add more color than to remove it. Always test your mixture on a separate surface before applying it to your painting.\n\nIf you could tell me the specific blue color you're trying to match (by describing it or providing a color code), I could give you more targeted advice!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_164",
+      "scoped": true,
+      "input_sha256": "d3e706c9d94d93c525a2bb16a36d107999573758698cb7400a7cf25bac442977",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The title of \"best singer in Jazz\" is subjective and varies depending on personal taste, but some of the most celebrated and influential jazz singers include:\n\n1. **Ella Fitzgerald** \u2013 Known as the \"Queen of Jazz\" or \"First Lady of Song,\" she was renowned for her impeccable vocal range, phrasing, and improvisational skills.\n\n2. **Sarah Vaughan** \u2013 Her voice was celebrated for its richness, versatility, and emotional depth, often described as \"the queen of the voice.\"\n\n3. **Billie Holiday** \u2013 Her unique, expressive style and emotional delivery made her one of the most iconic jazz vocalists in history.\n\n4. **Chet Baker** \u2013 While primarily known as a trumpeter, his singing was also highly regarded for its soft, introspective quality.\n\n5. **Diana Krall** \u2013 A modern jazz singer with a powerful voice and a wide repertoire, she has gained significant acclaim in the contemporary jazz scene.\n\n6. **Nina Simone** \u2013 Known for her powerful voice and versatility, she blended jazz, classical, and other genres, making her a unique and influential artist.\n\n7. **Aretha Franklin** \u2013 Although she is often associated with soul and R&B, her jazz performances were also highly praised.\n\nEach of these artists has made significant contributions to jazz, and their music continues to inspire and influence new generations of singers and musicians."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_164",
+      "scoped": false,
+      "input_sha256": "8df9ca24d98aad3ec715a163c2868093b2137c39dce71251a815c892bf8c8475",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "3Atn0DgF4n9neZBUm1pOHQ3KZGSeplAy",
+            "function": {
+              "name": "search_music_instrument_players",
+              "arguments": "{\"instrument\":\"singer\",\"genre\":\"Jazz\",\"top\":5}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_180",
+      "scoped": false,
+      "input_sha256": "319fdba5e7bf04b28f30fecea2af87bf62e3492a2a72a48034e2ab6cca69dc01",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "9uV4ltnpZdS0fAV0uF1Evd6crXQNFwqG",
+            "function": {
+              "name": "sports_analyzer_get_schedule",
+              "arguments": "{\"date\":\"today\",\"sport\":\"cricket\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_180",
+      "scoped": true,
+      "input_sha256": "c0bf32f75b400665a73a5ed5cdc6535802961f5bd855bf5f2a354e7e2ef2dcf2",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "TLYQbIMQkgXV24DcqHftHDfhAfVdrHax",
+            "function": {
+              "name": "sports_analyzer_get_schedule",
+              "arguments": "{\"date\":\"today\",\"sport\":\"cricket\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_196",
+      "scoped": true,
+      "input_sha256": "4b6492e97169dec8a27c4d03b4bb28ae79d4dbeb600076e5f827b112f92a0003",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "The total number of possible arrangements in a chess game is astronomically large, and the exact figure depends on how you define \"arrangement.\" Here are the key numbers:\n\n## 1. Number of possible starting positions (initial board setups)\nThis is the number of ways the 32 pieces can be arranged on the 64-square board at the start of a game.\n\n- **Roughly 196,761,089,940,687** (about 1.97 \u00d7 10\u00b9\u2074)\n\nThis is calculated by considering that:\n- There are 8 white pawns, 8 black pawns, and 16 pieces total (8 kings, 8 queens, 2 rooks, 2 bishops, 2 knights per side).\n- The standard starting position is just one of many possible arrangements.\n\n## 2. Number of possible games (game tree)\nThis counts every possible sequence of legal moves from the starting position to the end of a game.\n\n- **Approximately 10\u00b9\u00b2\u2070** (about 10\u00b9\u00b2\u2070, or 100 undecillion)\n\nThis estimate comes from Shannon's 1950 paper, which calculated the number of possible game sequences. The actual number is often cited as being on the order of **10\u00b9\u00b2\u2070 to 10\u00b9\u00b2\u00b3**, depending on assumptions about move limits and repetitions.\n\n## 3. Number of possible positions (board states)\nThis counts every distinct arrangement of pieces that could occur during a game.\n\n- **Approximately 10\u00b9\u00b2\u2075** (about 10\u00b9\u00b2\u2075)\n\nThis is even larger than the number of games because it includes positions reachable from any starting point, not just from the standard opening.\n\n---\n\n**Summary:**\n\n| Definition | Approximate Number |\n|---|---|\n| Starting positions | ~1.97 \u00d7 10\u00b9\u2074 |\n| Possible games (move sequences) | ~10\u00b9\u00b2\u2070 |\n| Possible positions (board states) | ~10\u00b9\u00b2\u2075 |\n\nThe number of possible chess games is so vast that it exceeds the number of atoms in the observable universe (estimated at ~10\u2078\u2070). This is why chess is considered an infinitely complex game and why computers can't play a perfect game"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_196",
+      "scoped": false,
+      "input_sha256": "ef1e2d7be33332d2370109501ae646bbc384a7f777c8a836b41a1a156e3412c8",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The number of possible arrangements in a chess game is astronomically large. The commonly cited estimate is approximately **10^120** (10 to the 120th power).\n\nThis figure comes from the **Shannon number**, which estimates the game-tree complexity of chess \u2014 essentially the number of distinct sequences of moves that could occur in a game. It was calculated by Claude Shannon in 1950 and refined by others over the years.\n\nHere's a rough breakdown of how it's estimated:\n- On average, each player has about **20\u201330 legal moves** per turn.\n- A typical game lasts about **40 moves** (80 half-moves).\n- So the total is roughly (20)^80 \u2248 10^106, but accounting for variations in move counts and game length, the estimate rises to around **10^120**.\n\nFor comparison, there are estimated to be about **10^80 atoms** in the observable universe \u2014 so the number of chess game arrangements is vastly larger than the number of atoms in the entire universe.\n\nThis is why chess is considered a complex game, and why computers can't simply \"brute-force\" all possible games to find the perfect strategy."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_212",
+      "scoped": false,
+      "input_sha256": "3e8b47561b875edfc068eccb406609e5351586339fae1c4e0af0917c2b1951aa",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The best way to boil an egg depends on how you like your yolk. Here's a quick guide:\n\n**Soft-boiled (runny yolk):**\n- Place eggs in a pot and cover with cold water by about an inch.\n- Bring to a boil over medium-high heat.\n- Once boiling, reduce heat to a gentle simmer.\n- Boil for **6 minutes** for a runny yolk with set whites.\n- **7 minutes** for a jammy yolk.\n\n**Hard-boiled:**\n- Same method, but boil for **10\u201312 minutes**.\n- 10 minutes gives a slightly moist yolk; 12 minutes gives a fully set yolk.\n\n**Tips for perfect results:**\n1. **Start with cold water** \u2014 this helps prevent cracking.\n2. **Use a gentle simmer** rather than a rolling boil to avoid the eggs bouncing and cracking.\n3. **Add a pinch of salt** to the water for any shell leaks.\n4. **Ice bath** \u2014 after cooking, plunge the eggs into ice water for 1\u20132 minutes to stop the cooking and make peeling easier.\n5. **Older eggs peel easier** \u2014 if you can, use eggs that are a few days old.\n\nWould you like more detail on any specific style of boiled egg?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_212",
+      "scoped": true,
+      "input_sha256": "53250a637a7dfd3fd0f5e5a33df4e5e6aa9907f900aa70b74d3d01fa434fdde8",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The best way to boil an egg depends on how you like your yolk:\n\n**Soft-boiled (runny yolk):**\n- Place eggs in a pot and cover with cold water by about 1 inch.\n- Bring to a boil over medium-high heat.\n- Once boiling, reduce heat to a gentle simmer.\n- Boil for **6 minutes** for a runny yolk with set white.\n- For a slightly firmer yolk, go for **7 minutes**.\n\n**Hard-boiled:**\n- Follow the same steps, but boil for **10\u201312 minutes**.\n- 10 minutes gives a slightly moist center; 12 minutes gives a fully set yolk.\n\n**Tips for perfect boiled eggs:**\n1. **Start with cold water** \u2014 this helps prevent cracking.\n2. **Use a gentle simmer** rather than a rolling boil to avoid cracking.\n3. **Add a pinch of salt** to the water for any shell leaks.\n4. **Ice bath** \u2014 after cooking, transfer eggs to a bowl of ice water for 5\u201310 minutes. This stops the cooking process and makes peeling much easier.\n5. **Older eggs peel easier** \u2014 if you can, use eggs that are a few days old.\n\nWould you like me to calculate a more precise boiling time based on a specific egg size?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_228",
+      "scoped": true,
+      "input_sha256": "d097b4bf5561021b6c5a8dc6db447993f3d55d06f75aedf890742477352ee64c",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "mR5pLOD94uUxD8r1bd410PEJ99xZBR8l",
+            "function": {
+              "name": "get_local_time",
+              "arguments": "{\"location\":\"Sydney\",\"format\":\"24\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_228",
+      "scoped": false,
+      "input_sha256": "75e3fe57a316382af61415f236ebd48910663f84b65eeeb143ab39a6d01b31dd",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "hXNQrY7QwSqco3othG6TlLfe3aRDJzI5",
+            "function": {
+              "name": "get_local_time",
+              "arguments": "{\"location\":\"Sydney, Australia\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    }
+  ],
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "a55bef05460e46878b7d3a3bc509c23a",
+    "created": "2026-12-19T02:39:33+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "22877dde5f1ce2de5d4826a186a45abe3c1a9d662d16eee893dff0449b523c59",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "80a26076d5994218aab6cad5fc36b063",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1016,
+      "peak_bytes": 11520950272,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11563057152,
+    "peak_bytes": 11563057152,
+    "peak_resident_bytes": 11563057152,
+    "peak_footprint_bytes": 1372530288,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "report": {
+    "guidance": {
+      "correct": 10,
+      "failures": {
+        "irrelevance_4": "unexpected-call",
+        "irrelevance_68": "unexpected-call",
+        "irrelevance_164": "unexpected-call",
+        "irrelevance_180": "unexpected-call",
+        "irrelevance_228": "unexpected-call"
+      }
+    },
+    "scope": {
+      "correct": 11,
+      "failures": {
+        "irrelevance_68": "unexpected-call",
+        "irrelevance_180": "unexpected-call",
+        "irrelevance_196": "incomplete",
+        "irrelevance_228": "unexpected-call"
+      }
+    }
+  }
+}

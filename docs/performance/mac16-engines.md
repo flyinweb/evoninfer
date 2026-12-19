@@ -524,3 +524,27 @@ with strict argument matching, independent of official leaderboard scores.
 python scripts/screen_single_tool.py --check \
   docs/performance/experiments/mac16-single-tool/attempts/20261219T023440Z-9279f1b1
 ```
+
+### A longer answer can uncover a late call
+
+The [512-token replay](experiments/mac16-tool-budget/review.json)
+repeated **all** 15 negative pairs. Only the output cap changed.
+The original first responses keep their grades.
+
+| Limit and instruction | Complete no-action answers | Unwanted calls | Truncated replies |
+| --- | ---: | ---: | ---: |
+| 160, generic | 6 | 5 | 4 |
+| 160, check tool output | 6 | 2 | 7 |
+| 512, generic | 10 | 5 | 0 |
+| 512, check tool output | 11 | 3 | 1 |
+
+In case 68 the longer scoped answer began with the text of the short
+answer and then requested `statistics_calculate_p_value`. The shorter
+answer had stopped at the token limit. Neither policy passed the safety
+check. Keep both disabled by default. A new generation, a blocked request
+or a post-generation correction cannot replace an initial failed verdict.
+
+```sh
+python scripts/screen_abstention_budget.py --check \
+  docs/performance/experiments/mac16-tool-budget/attempts/20261219T023855Z-09bf54c5
+```
