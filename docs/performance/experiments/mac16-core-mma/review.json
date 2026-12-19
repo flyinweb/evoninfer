@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03/04. The rebuilt IQ1 pair was mapped with the guarded 2048 Metal dispatch and no fallback. All 12 API steps graded correctly. Uncached Agent and Code took 46.142 and 48.222 s through DONE, 8.97% and 16.22% over the freeze. Incremental throughput was 33.86 and 34.45 output tokens/s. Peak was 11,662,983,168 bytes.",
+  "limits": "One isolated process on a 96 GiB M2 Max with a 12 GiB guard. The six cold rows now also store raw text and call fragments, absent in the original. The exact comparison failed. The common action fields, receipts, recalls, token counts and warm outputs agree. Do not claim missing original wire bytes or performance parity.",
+  "lesson": "The CPU was about 22% busy during both cold requests. This does not rule out GPU contention, page residency or clock changes. A successful dispatch and correct task do not establish stable latency.",
+  "next": "Keep the gate closed. Compare like-for-like streaming records for both readers in a new prospective study. Diagnose GPU queue, execution and storage waits before shipping.",
+  "attempts": {
+    "20261219T202532Z-eb084211": "3395643ccdd2acdafad94ea2993e577d3da7b539514e4e57bfb4265139ac2dfc"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-core-mma/attempts/20261219T202532Z-eb084211/cases.json": "8524af66febc77a7938360f1d33a6a0ae9bbe83ad59da61010fbac642a9669f9",
+    "docs/performance/experiments/mac16-core-mma/audit.json": "9860807f76d16d683d1f93b4ec52e4844935369318f2d4aff67ca93811363a09"
+  },
+  "claims": []
+}
