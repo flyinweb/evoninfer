@@ -133,3 +133,25 @@ def test_serial_profile_respects_caller_and_disabled_tools(trial):
         ),
     ):
         assert serial_request(explicit) is explicit
+
+
+def test_reader_intercepts_do_not_turn_into_negative_passes(trial):
+    import check_compiled_fields as check
+
+    fixtures = [(str(i), request(str(i))) for i in range(30)]
+    rows = [
+        dict(
+            id=k,
+            input_sha256=trial.fingerprint(body),
+            reason="abstained",
+            finish="stop",
+            message=dict(role="assistant", content="No match."),
+        )
+        for k, body in fixtures
+    ]
+    rows[0].update(
+        error='502 {"error":{"code":"truncated_tool_call"}}',
+        reason="request-error",
+    )
+    assert check.blocked(rows) == {"0": "truncated_tool_call"}
+    assert not check.negatives(rows, fixtures)["eligible"]

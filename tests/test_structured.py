@@ -427,3 +427,69 @@ def test_reader_cannot_discard_refusal_before_valid_json():
         collect([*lines, b"data: [DONE]"], None, constrained=True)
     assert error.value.code == "structured_output_refused"
     structured.verify(dict(content=GOOD, refusal=None), "stop", ROOT)
+
+
+@pytest.mark.parametrize("parallel", [False, True, None])
+def test_gguf_passes_explicit_call_limit_through_template_and_reader(parallel):
+    backend = object.__new__(GgufBackend)
+    backend.maximum = 4096
+    backend.context = 32768
+    backend.effort = "off"
+    backend.reader = None
+    backend.worker = Mock()
+    backend.worker.return_value.json.side_effect = [
+        dict(prompt="abc"),
+        dict(tokens=[1]),
+    ]
+    body = dict(
+        input="Read one file",
+        tools=[
+            dict(type="function", name="read", parameters=dict(type="object"))
+        ],
+    )
+    if parallel is not None:
+        body["parallel_tool_calls"] = parallel
+    request, _, _ = backend.prepare(responses.chat_payload(body))
+    template = backend.worker.return_value.json.call_args_list[0].args[1]
+    for wire in (template, request):
+        assert wire.get("parallel_tool_calls") is parallel
+        assert ("parallel_tool_calls" in wire) is (parallel is not None)
+
+
+def test_single_reader_reassembles_one_call_without_dropping_others():
+    from evoninfer.engine.gguf import collect
+
+    def event(parts, finish=None):
+        choice = dict(
+            index=0, delta=dict(tool_calls=parts), finish_reason=finish
+        )
+        return (
+            b"data: "
+            + json.dumps(dict(id="id", created=1, choices=[choice])).encode()
+        )
+
+    begin = dict(index=0, id="a", function=dict(name="read", arguments='{"k":'))
+    end = dict(index=0, function=dict(arguments="1}"))
+    done = b"data: [DONE]"
+    ok = [event([begin]), event([end], "tool_calls"), done]
+    (call,) = collect(ok, None, single=True)["choices"][0]["message"][
+        "tool_calls"
+    ]
+    assert call["function"]["arguments"] == '{"k":1}'
+    for more in (
+        [dict(begin, index=1, id="b")],
+        [dict(begin, id="b")],
+        [dict(end, index=False)],
+        [end, end],
+    ):
+        with pytest.raises(RequestError):
+            collect(
+                [event([begin]), event(more, "tool_calls"), done],
+                None,
+                single=True,
+            )
+    for reason in ("length", "stop", "function_call"):
+        with pytest.raises(RequestError):
+            collect([event([begin], reason), done], None, single=True)
+    with pytest.raises(RequestError):
+        collect([event([], "tool_calls"), done], None, single=True)

@@ -14,6 +14,20 @@ from check_agent_32k import require, validate_case
 from perf_journal import ROOT, load, read_plan, sha
 
 
+def blocked(rows):
+    """Report rejected reader frames separately. Keep all original error grades."""
+    return {
+        r["id"]: code
+        for r in rows
+        for code in (
+            "truncated_tool_call",
+            "unexpected_tool_call",
+            "invalid_tool_call",
+        )
+        if code in r.get("error", "")
+    }
+
+
 def negatives(rows, fixtures):
     """Dispatch is disabled outside the model. All raw proposals still count."""
     counts = Counter()
@@ -196,6 +210,12 @@ def audit(path):
     neg = negatives(data["negatives"], trial.holdout())
     score = policy.verify(data["tools"], expected, data["score"], inputs)
     truncations = sum(r.get("finish") == "length" for r in data["tools"])
+    if serial:
+        comparison["blocked_positive"] = blocked(data["tools"])
+        comparison["blocked_negative"] = blocked(data["negatives"])
+        comparison["reader_errors"] = sum(
+            "error" in r for r in (*data["tools"], *data["negatives"])
+        )
     return dict(
         score=score,
         paired=paired.compare(before, after),
@@ -212,7 +232,10 @@ def audit(path):
         ),
         long=tasks,
         peak_bytes=data["guard"]["peak_bytes"],
-        cohort_pass=score["eligible"] and neg["eligible"] and not truncations,
+        cohort_pass=score["eligible"]
+        and neg["eligible"]
+        and not truncations
+        and not comparison.get("reader_errors", 0),
         diagnostic_only=True,
         **comparison,
     )

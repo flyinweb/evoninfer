@@ -545,6 +545,8 @@ class GgufBackend:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")
             )
+            if "parallel_tool_calls" in payload:
+                request["parallel_tool_calls"] = payload["parallel_tool_calls"]
         constrained = payload.get("response_format", {}).get("type") in (
             "json_schema",
             "json_object",
@@ -711,6 +713,8 @@ class GgufBackend:
                     structured.verify_result(answer, structured.schema(request))
                 elif request.get("tool_choice") == "none":
                     answer = collect(response, emit, disabled=True)
+                elif request.get("parallel_tool_calls") is False:
+                    answer = collect(response, emit, single=True)
                 else:
                     answer = collect(response, emit)
                 worker.prefix_scope = scope
@@ -752,7 +756,39 @@ class GgufBackend:
     close = abort
 
 
-def collect(response, emit, *, constrained=False, disabled=False):
+def check_single_delta(choice, delta, calls):
+    """Refuse extra actions before any tool proposal reaches the caller."""
+    parts = delta.get("tool_calls")
+    if parts is None:
+        parts = []
+    if (
+        type(choice.get("index", 0)) is not int
+        or choice.get("index", 0) != 0
+        or choice.get("finish_reason") == "function_call"
+        or delta.get("function_call") is not None
+        or not isinstance(parts, list)
+        or len(parts) > 1
+    ):
+        raise RequestError(
+            "Unexpected tool envelope.", 502, "invalid_tool_call"
+        )
+    if not parts:
+        return
+    part = parts[0]
+    if (
+        not isinstance(part, dict)
+        or type(part.get("index")) is not int
+        or part["index"] != 0
+        or (part.get("id") and calls and calls[0]["id"])
+    ):
+        raise RequestError(
+            "The reader exceeded the single tool call limit.",
+            502,
+            "unexpected_tool_call",
+        )
+
+
+def collect(response, emit, *, constrained=False, disabled=False, single=False):
     """Deliver committed text and reconstruct OpenAI's indexed tool calls."""
     message = {"role": "assistant", "content": ""}
     calls = {}
@@ -776,6 +812,18 @@ def collect(response, emit, *, constrained=False, disabled=False):
                         reused_prefix_tokens=cached,
                         new_prefill_tokens=prompt - cached,
                     )
+            if single and calls and finished == "length":
+                raise RequestError(
+                    "The reader truncated a tool proposal.",
+                    502,
+                    "truncated_tool_call",
+                )
+            if single and (bool(calls) != (finished == "tool_calls")):
+                raise RequestError(
+                    "The reader did not complete a single tool call.",
+                    502,
+                    "invalid_tool_call",
+                )
             if calls:
                 message["tool_calls"] = [calls[k] for k in sorted(calls)]
             return dict(
@@ -808,8 +856,25 @@ def collect(response, emit, *, constrained=False, disabled=False):
         choices = chunk.get("choices", [])
         if constrained:
             structured.verify_chunk(choices, finished)
+        if single and (
+            not isinstance(choices, list)
+            or len(choices) > 1
+            or (
+                choices
+                and (
+                    finished is not None
+                    or not isinstance(choices[0], dict)
+                    or not isinstance(choices[0].get("delta", {}), dict)
+                )
+            )
+        ):
+            raise RequestError(
+                "Unexpected reader choice.", 502, "invalid_tool_call"
+            )
         for choice in choices:
             delta = choice.get("delta", {})
+            if single:
+                check_single_delta(choice, delta, calls)
             if disabled and (
                 delta.get("tool_calls") not in (None, [])
                 or delta.get("function_call") is not None
