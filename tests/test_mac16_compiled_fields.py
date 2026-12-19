@@ -223,3 +223,69 @@ def test_scope_cannot_hide_lost_calls_or_wrong_order(trial, monkeypatch):
     rows[0].update(reason="request-error", error="offline")
     report = scope.compare(rows)
     assert not report["advance"] and report["lost_positive"] == ["0"]
+
+
+def test_crossover_does_not_pool_away_a_failed_order(
+    trial, tmp_path, monkeypatch
+):
+    import check_wide_crossover as check
+    from perf_journal import save, sha
+
+    first = tmp_path / "first/attempts/one"
+    second = tmp_path / "second/attempts/two"
+    first.mkdir(parents=True)
+    second.mkdir(parents=True)
+    monkeypatch.setattr(check, "ROOT", tmp_path)
+    hashes = dict(module="a", base="b")
+    receipt = dict(
+        inputs_sha256=hashes,
+        hardware={"chip": "Apple M2 Max"},
+        os_build="same",
+        command=["wide", "ba"],
+        ended_at="2026-12-19T12:00:00Z",
+    )
+    save(first / "receipt.json", receipt)
+    save(first / "cases.json", {})
+    save(tmp_path / "checker.json", {})
+    files = dict(
+        prior="first/attempts/one/cases.json",
+        prior_receipt="first/attempts/one/receipt.json",
+        crossover="checker.json",
+    )
+    save(second.parent.parent / "plan.json", dict(inputs=files))
+    after = dict(
+        receipt,
+        command=["wide", "ab"],
+        started_at="2026-12-19T13:00:00Z",
+        inputs_sha256=dict(
+            hashes, **{k: sha(tmp_path / v) for k, v in files.items()}
+        ),
+    )
+    save(second / "receipt.json", after)
+
+    def run(ratio, passed):
+        def job(seconds):
+            return dict(
+                prompt=27703, tokens=64, cold_s=seconds, wall_s=seconds + 2
+            )
+
+        return dict(
+            journal_eligible=True,
+            advance_to_reverse_order=passed,
+            arms={
+                name: dict(jobs={k: job(s) for k in ("agent", "code")})
+                for name, s in (("base", 50), ("wide", 50 * ratio))
+            },
+        )
+
+    results = {first: run(0.90, True), second: run(1.01, False)}
+    monkeypatch.setattr(check, "audit", results.__getitem__)
+    report = check.check(second)
+    assert report["pooled_reduction_by_job"]["agent"]["cold_s"] > 0.03
+    assert not report["passes_both_orders"]
+    results[second] = run(0.95, True)
+    assert check.check(second)["passes_both_orders"]
+    after["inputs_sha256"]["module"] = "changed"
+    save(second / "receipt.json", after)
+    with pytest.raises(ValueError, match="Mismatched hardware"):
+        check.check(second)
