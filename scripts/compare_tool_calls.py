@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 import tool_accuracy as gate
+import tool_qualification as policy
 from agent_32k_cases import fingerprint
 from check_agent_32k import require
 from perf_journal import ROOT, load, read_plan, read_receipt, sha
@@ -26,7 +27,7 @@ def regrade(attempt, expected):
     data = load(attempt / "cases.json")
     rows = data["tools"]
     require(len(rows) == gate.COUNT, "Incomplete cohort")
-    require(gate.score(rows, expected) == data["score"], "Invalid score")
+    policy.verify(rows, expected, data["score"], receipt["inputs_sha256"])
     result = {}
     for row, (key, body, answer) in zip(rows, expected, strict=True):
         reason = gate.verdict(row, answer)

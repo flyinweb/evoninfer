@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 import tool_accuracy as gate
+import tool_qualification as policy
 from check_agent_32k import require
 from compare_tool_calls import regrade
 from perf_journal import load, sha
@@ -67,7 +68,7 @@ def reviewed(paths):
         arms[label] = regrade(path, expected)
     report = coverage(arms)
     report["minimum_more_cases_needed"] = max(
-        0, gate.MINIMUM - report["hindsight_upper_bound"]
+        0, policy.MINIMUM - report["hindsight_upper_bound"]
     )
     return report
 

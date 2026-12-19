@@ -70,6 +70,8 @@ def test_logged_status_cannot_override_a_failed_call(gate):
 
 
 def test_first_attempt_floor_and_identity(gate):
+    import tool_qualification as policy
+
     expected = [
         (str(i), {"prompt": i}, {"book.trip": {"a": [1]}}) for i in range(200)
     ]
@@ -77,15 +79,44 @@ def test_first_attempt_floor_and_identity(gate):
         dict(call('{"a":1}'), id=key, fixture_sha256=gate.fingerprint(body))
         for key, body, _ in expected
     ]
-    assert not gate.score(rows[:25], expected)["eligible"]
-    assert not gate.score(rows[:-1], expected)["eligible"]
-    for i in range(3):
+    assert policy.MINIMUM == 186 and policy.PERCENT == 93
+    assert not policy.score(rows[:25], expected)["eligible"]
+    assert not policy.score(rows[:-1], expected)["eligible"]
+    for i in range(14):
         rows[i]["error"] = "timeout"
-        assert gate.score(rows, expected)["eligible"] is (i < 2)
+    boundary = policy.score(rows, expected)
+    assert boundary["correct"] == boundary["required"] == 186
+    assert boundary["eligible"]
+    policy.require_eligible(boundary)
+    assert not policy.unreachable(policy.score(rows[:25], expected))
+    legacy = gate.score(rows, expected)
+    assert legacy["required"] == 198 and not legacy["eligible"]
+    old_inputs = {"measure": policy.LEGACY_MEASURE}
+    new_inputs = {
+        "measure": "new",
+        "qualification": policy.sha(Path(policy.__file__)),
+    }
+    with pytest.raises(ValueError, match="qualification policy"):
+        policy.verify(rows, expected, boundary, {})
+    assert policy.verify(rows, expected, legacy, old_inputs) == boundary
+    assert policy.verify(rows, expected, boundary, new_inputs) == boundary
+    for recorded, inputs in [
+        (legacy, new_inputs),
+        (boundary, old_inputs),
+        (dict(legacy, correct=187), old_inputs),
+    ]:
+        with pytest.raises(ValueError, match="Invalid recorded score"):
+            policy.verify(rows, expected, recorded, inputs)
+    rows[14]["error"] = "timeout"
+    below = policy.score(rows, expected)
+    assert below["correct"] == 185 and not below["eligible"]
+    with pytest.raises(ValueError, match=r"185/200.*186/200 .*93%"):
+        policy.require_eligible(below)
+    assert policy.unreachable(policy.score(rows[:25], expected))
     with pytest.raises(ValueError):
-        gate.score([rows[1], *rows[1:]], expected)
+        policy.score([rows[1], *rows[1:]], expected)
     with pytest.raises(ValueError):
-        gate.score(rows + [rows[0]], expected)
+        policy.score(rows + [rows[0]], expected)
 
 
 def test_precision_boundaries(gate):

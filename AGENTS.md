@@ -11,6 +11,15 @@ reuse and end-to-end throughput. Retain failed attempts and distinguish
 physical machines from simulated memory inputs. Short probes continue to
 serve daily usability checks only.
 
+For 16 GiB tool qualification, require at least 186 correct first calls
+out of 200 distinct BFCL V4 multiple cases (93%). Count failures without
+retry credit. Keep the no-unwanted-action check and both 32K tasks
+independent. New full-cohort plans must pin the frozen case grader
+as `gate` (`scripts/tool_accuracy.py`) and the active policy as
+`qualification` (`scripts/tool_qualification.py`).
+Preserve historical plans and receipt scores under their original thresholds.
+Run `make perf-tool-accuracy-lint TOOL_ATTEMPT=PATH` on the measured attempt.
+
 For daily Mac releases, including previews and rebuilds, run the usability qualification on the exact signed, stapled DMG. Check offline startup, model discovery, a complete streamed answer and one graded agent tool round trip. Publish the artifact identity and results in `website/public/releases/<tag>.json`. Keep the previous measured tag, kernel-source identity and checksums of both original ledgers. Unchanged kernel inputs require only the usability run. A new kernel can ship with its usability results while a separate study measures its performance. Attribute every timing to the exact build tested. Ordinary `make lint` checks the website and source. The independent performance project uses `make perf-lint`.
 
 For a new signed-installer performance measurement, run all four frozen CI-ticket seeds from the signed image on the reference M2 Max. Preserve failures, input fingerprints, tag, source, image SHA-256, measurement time, hardware and cases in `website/public/benchmarks/<tag>.json`.

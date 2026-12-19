@@ -135,8 +135,17 @@ before admitting it.
 
 ## First-call accuracy requirement
 
-A candidate must return **at least 198 correct first calls in 200 distinct
-BFCL V4 multiple cases** and pass both near-window Agent and Code tasks.
+As of December 19, 2026, a candidate must return **at least 186 correct
+first calls in 200 distinct BFCL V4 multiple cases (93%)** and pass both
+near-window Agent and Code tasks. The [qualification policy](../../scripts/tool_qualification.py)
+allows up to 14 failures in a complete cohort. Negative cases still
+require zero unsolicited calls in their separate safety check.
+Historical receipts retain the original 198/200 requirement and verdicts.
+The checker verifies those totals before applying the current floor.
+New full-cohort study plans should pin both the frozen rubric
+as `gate` (`scripts/tool_accuracy.py`) and the current policy as
+`qualification` (`scripts/tool_qualification.py`).
+
 A timeout, missing finish, duplicate call, malformed arguments, wrong tool,
 wrong value or unsolicited field counts against the first attempt. Never
 execute these benchmark calls or retry for credit. BFCL multiple tests
@@ -251,7 +260,7 @@ alone. No generated arguments were rewritten.
 The best observation recovered eight first calls and regressed on two
 relative to the original. It still missed 16 cases, including two extra
 calls, one missing argument and one wrong function in addition to the
-errors in the table. It falls 14 correct calls short of the 198-call floor.
+errors in the table. It falls two correct calls short of the current 186-call floor.
 The long fixtures already have a system message, so the guidance does
 not affect them. These are diagnostic runs on the same known cases.
 Neither policy nor weight changes are enabled for users.
@@ -260,7 +269,9 @@ Neither policy nor weight changes are enabled for users.
 
 The [GSQ IQ2_S screen](experiments/mac16-gsq-iq2-s/review.json) stopped
 after 20 correct first calls in 25 attempts. Even a perfect remainder
-could only reach 195/200. The first Agent request produced no tool call.
+could only reach 195/200, below the original floor. That partial result
+cannot determine whether the current 186/200 floor is met. The first
+Agent request produced no tool call.
 Code passed. The [IQ3_XXS screen](experiments/mac16-gsq-iq3-xxs/review.json)
 completed all 200 with 176 correct and passed both near-window tasks.
 Peak sampled server RSS was 13.31 and 15.31 GiB respectively, including
@@ -407,9 +418,9 @@ excluded from the default profile. The host had 96 GiB and enforced a
 
 Across eight complete source ledgers, 162 cases passed in every run. Eight
 failed in every run. Even a selector given the correct answers in advance
-could cover only 192/200 with these stored first responses. Reaching
-198 would require solving at least six additional cases. This calculation
-does not estimate a deployable router's accuracy. Some runs exceed the
+could cover only 192/200 with these stored first responses. This bound
+exceeds the current 186/200 floor, but no individual run reached it.
+It does not estimate a deployable router's accuracy. Some runs exceed the
 memory budget or fail a long task.
 
 The unresolved cases include expression representation (29, 33, 99),

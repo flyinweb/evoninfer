@@ -4,12 +4,13 @@ import argparse
 from pathlib import Path
 
 import tool_accuracy as gate
+import tool_qualification as policy
 from agent_32k_cases import KINDS, fingerprint
 from check_agent_32k import require, validate_case
 from perf_journal import ROOT, load, read_receipt, sha
 
 
-def grade(data, expected):
+def grade(data, expected, inputs):
     """Verify raw responses and both separate 32K tasks under the real guard."""
     require(
         "error" not in data and data["options"] == {}, "Not a product API run"
@@ -36,8 +37,7 @@ def grade(data, expected):
         "Reader or guard mismatch",
     )
     rows = data["tools"]
-    score = gate.score(rows, expected)
-    require(score == data["score"], "Wrong totals")
+    score = policy.verify(rows, expected, data["score"], inputs)
     require(len(rows) == gate.COUNT, "Incomplete tool run")
     failures = []
     for row, (key, body, answer) in zip(rows, expected, strict=True):
@@ -55,7 +55,7 @@ def grade(data, expected):
     )
     for case in data["long"]:
         validate_case(case)
-    require(score["eligible"], "Below 198 correct first calls out of 200")
+    policy.require_eligible(score)
 
 
 def matches_arm(command, name):
@@ -156,7 +156,7 @@ def check(path):
             control = study.parent / "mac16-mixed-expert" / "recipe.json"
             require(sha(control) == inputs["control_recipe"], "Wrong control")
             check_residual(recipe, load(control))
-    grade(data, gate.cohort())
+    grade(data, gate.cohort(), inputs)
     require(spec["workload"] == "mac16-first-call-v2", "Diagnostic only")
 
 

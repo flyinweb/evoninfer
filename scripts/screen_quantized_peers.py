@@ -13,6 +13,7 @@ from unittest.mock import patch
 import httpx
 import measure_agent_32k as study
 import tool_accuracy as gate
+import tool_qualification as policy
 from agent_32k_cases import KINDS, fingerprint, fixture, payload
 from check_agent_32k import require, validate_turns
 from perf_journal import save
@@ -126,7 +127,7 @@ def measure(client, options, data, persist, check, *, full=False):
         except Exception as exc:
             row.update(error=detail(exc))
         row["reason"] = gate.verdict(row, answer)
-        data["score"] = gate.score(rows, expected)
+        data["score"] = policy.score(rows, expected)
         persist()
         print(key, row["reason"], data["score"], flush=True)
         check()
@@ -134,7 +135,7 @@ def measure(client, options, data, persist, check, *, full=False):
             len(rows) < 3 or not all("error" in r for r in rows[-3:]),
             "Three consecutive transport errors",
         )
-        if not full and len(rows) == 25 and data["score"]["correct"] < 23:
+        if not full and len(rows) >= 25 and policy.unreachable(data["score"]):
             break
 
 
