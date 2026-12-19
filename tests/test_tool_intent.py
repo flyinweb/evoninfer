@@ -86,3 +86,68 @@ def test_no_credit_for_truncation_or_unwanted_call(study):
     first["reason"] = "abstained"
     with pytest.raises(ValueError, match="verdict"):
         study.compare(rows)
+
+
+def test_translation_design_is_matched_and_balanced(study):
+    import screen_intent_transfer as transfer
+
+    items = list(transfer.fixtures())
+    assert (
+        len(items) == len({study.fingerprint(b) for _, _, _, b in items}) == 96
+    )
+    original = {
+        study.fingerprint(b)
+        for _, _, contract, b in study.fixtures()
+        if contract
+    }
+    assert original <= {
+        study.fingerprint(b) for _, _, example, b in items if not example
+    }
+    for lang in ("en/", "zh/"):
+        for use in (True, False):
+            orders = [
+                a
+                for k, e, a, _ in items[::2]
+                if k.startswith(lang) and bool(e) == use
+            ]
+            assert len(orders) == 12 and sum(orders) == 6
+    for i in range(0, 96, 4):
+        quartet = items[i : i + 4]
+        assert (
+            len({study.fingerprint(b["tools"]) for _, _, _, b in quartet}) == 1
+        )
+        assert len({study.fingerprint(e) for _, e, _, _ in quartet}) == 1
+        assert (
+            len({b["messages"][-1]["content"] for _, _, _, b in quartet}) == 2
+        )
+        for key, _, example, b in quartet:
+            assert (
+                b["messages"][0]["content"].endswith(transfer.EXAMPLE)
+                is example
+            )
+            assert any(
+                "\u4e00" <= c <= "\u9fff" for c in b["messages"][-1]["content"]
+            ) == key.startswith("zh/")
+
+
+def test_translation_report_rejects_changed_arms_and_missing_rows(study):
+    import screen_intent_transfer as transfer
+
+    rows = perfect(transfer)
+    assert all(r["pairs"] == 12 for r in transfer.compare(rows).values())
+    neg = next(
+        r
+        for r in rows
+        if r["id"].startswith("zh/")
+        and r["scoped"]
+        and r["reason"] == "abstained"
+    )
+    neg.update(finish="length", reason="incomplete")
+    group = transfer.compare(rows)["zh/example"]
+    assert group["pairs"] == group["abstained"] == 11
+    assert group["truncated"] == 1 and group["unsolicited"] == 0
+    with pytest.raises(ValueError):
+        transfer.compare(rows[:-1])
+    neg["scoped"] = False
+    with pytest.raises(ValueError, match="policy"):
+        transfer.compare(rows)
