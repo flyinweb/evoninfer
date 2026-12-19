@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-01/05. Direct auto got 2/4 first actions and 2/4 complete jobs. Both Code requests chose read_ci_run with CI-6496 absent from the snapshot. Separate constrained selection and typed arguments got 4/4 operations, exact arguments, strict nested receipts and recalls. Each arm answered 2/2 negative questions exactly, with zero unwanted selections, raw negative calls, intercepted negatives, false blocks, false abstentions, disabled dispatches, retries or truncations. Maximum guard or sampled usage was 10.57 GiB direct and 10.52 GiB split.",
+  "limits": "Isolated source IQ1_S on a 96 GiB M2 Max simulating 16 GiB with a 12 GiB limit. Only two operation types and four positive jobs with two distinct read-only tasks. Direct then split, no order crossover. The split driver simulates the tool envelope from two model outputs. This does not qualify a first API call, a physical 16 GB Mac, a signed build, a warmed session or the 200-case floor.",
+  "lesson": "Advance the split design for quality screening only. Agent took 112.12 s for 230 tokens direct versus 112.47 s for 172 tokens split, including every request. Fewer output tokens explain the lower 1.53 versus 2.05 tok/s with similar elapsed time. Do not claim paired Code throughput. The selector and arguments diverged from the next prompt just after a long common prefix, forcing 470 and 469 eligible tokens to be recomputed per positive job.",
+  "next": "AX-01/05. All 200 BFCL input catalogs admit the selection enum offline. 170 contain optional fields. Compile exact omission semantics and retain the existing first-proposal grader without filling defaults or rewriting values. Require independent negatives before promotion. AX-02. Place a checkpoint at the immutable task boundary and measure replay, memory, answers and wall time independently.",
+  "attempts": {
+    "20261219T113231Z-3d20c1c3": "a9c9313150b96f488df5922062f63123da6a47ab7e8699afc5f611ff9a0dd71a"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-split/attempts/20261219T113231Z-3d20c1c3/cases.json": "e23be72cffb97ab458033a938fae6f7ee5775ac419d0969a195ce615d9233a22",
+    "docs/performance/experiments/mac16-split/catalogs.json": "5fffb28f6dd8f5159ae84128f8ceb9ad097f0f3fd2bf9e29e4944422b5060af3"
+  },
+  "claims": []
+}

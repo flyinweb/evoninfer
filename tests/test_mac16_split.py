@@ -122,3 +122,158 @@ def test_forbidden_selection_never_reaches_argument_generation(split, kind):
         split.advance(kind, "negative", body, expected, req, partial)[2]
         == "truncated"
     )
+
+
+@pytest.mark.parametrize(
+    "text,grade",
+    [
+        ('{"operation":"read_ci_run","operation":"none"}', "invalid_select"),
+        ('{"operation":"undeclared"}', "invalid_select"),
+        ('{"operation":"none","args":{}}', "invalid_select"),
+        ("<tool_call>read_ci_run</tool_call>", "unwanted_call"),
+    ],
+)
+def test_selector_never_repairs_or_promotes_untrusted_text(split, text, grade):
+    original, expected = split.fixture("agent", "negative")
+    assert split.advance(
+        "agent",
+        "negative",
+        original,
+        expected,
+        split.select(original),
+        frame("select", text),
+    ) == (None, None, grade)
+
+
+def test_identical_tasks_are_cold_and_receipt_schema_contains_no_values(split):
+    keys = set()
+    for kind in split.OPERATIONS:
+        for phase in ("seed", "repeat", "negative"):
+            direct, expected = split.fixture(kind, phase)
+            _, original = split.start(direct, expected, False)
+            _, candidate = split.start(direct, expected, True)
+            assert original == direct and "tool_choice" not in direct
+            assert candidate["messages"][-1]["content"].startswith(
+                direct["messages"][-1]["content"]
+            )
+            assert candidate["tools"] == direct["tools"]
+            assert all(
+                req["max_tokens"] == 4096 for req in (original, candidate)
+            )
+            keys.add(original["prompt_cache_key"])
+    assert len(keys) == 6
+
+
+def test_literal_presence_does_not_qualify_a_distractor(split):
+    import check_mac16_split as check
+
+    body, _ = split.fixture("agent", "seed")
+
+    def locate(ticket):
+        return check.evidence(
+            body,
+            "read_ci_run",
+            [
+                frame("select", '{"operation":"read_ci_run"}'),
+                frame("arguments", json.dumps(dict(ticket=ticket))),
+            ],
+        )
+
+    assert locate("CI-36859") == dict(
+        ticket_in_snapshot=True, authoritative=True
+    )
+    assert locate("CI-6495") == dict(
+        ticket_in_snapshot=True, authoritative=False
+    )
+    assert locate("CI-6496") == dict(
+        ticket_in_snapshot=False, authoritative=False
+    )
+    assert locate("CI-3685") == dict(
+        ticket_in_snapshot=False, authoritative=False
+    )
+
+
+def frozen_rows():
+    import check_mac16_split as gate
+
+    attempt = gate.STUDY / "attempts/20261219T113231Z-3d20c1c3"
+    return gate, attempt, gate.load(attempt / "cases.json")["arms"]
+
+
+def test_replay_rejects_swapped_selection_retries_and_missing_clock(split):
+    import copy
+
+    gate, _, arms = frozen_rows()
+    job = arms[1]["cases"][0]
+    assert gate.replay(job, True)["verdict"] == "pass"
+    changed = copy.deepcopy(job)
+    changed["calls"][1]["selected"] = "replace_line"
+    with pytest.raises(ValueError, match="substituted"):
+        gate.replay(changed, True)
+    changed = copy.deepcopy(job)
+    changed["calls"] += changed["calls"][-1:]
+    changed["trace"] += changed["trace"][-1:]
+    with pytest.raises(ValueError, match="Unexpected stage"):
+        gate.replay(changed, True)
+    changed = copy.deepcopy(job)
+    changed["calls"][1]["wall_s"] = 0
+    with pytest.raises(ValueError, match="Unexpected stage"):
+        gate.replay(changed, True)
+
+
+def test_cold_split_cannot_reuse_the_selector_for_free(split):
+    gate, _, arms = frozen_rows()
+    job = gate.replay(arms[1]["cases"][0], True)
+    stages = job["stages"]
+    assert not stages["select"]["cached"]
+    assert stages["arguments"]["cached"] >= 27000
+    assert stages["arguments"]["replayed_prefix"] == 470
+    assert stages["receipt"]["replayed_prefix"] == 469
+    assert (
+        job["first_s"]
+        == stages["select"]["seconds"] + stages["arguments"]["seconds"]
+    )
+    assert job["wall_s"] == pytest.approx(job["first_s"] + job["follow_s"])
+    assert job["tokens"] == sum(s["output"] for s in stages.values())
+
+
+def test_closed_selection_rejects_ambiguous_or_oversized_catalogs(split):
+    from inspect_split_catalogs import selection
+
+    for names in (
+        [],
+        ["none"],
+        ["read", "read"],
+        ["op" + str(i) for i in range(128)],
+    ):
+        with pytest.raises(ValueError):
+            selection(names)
+    assert selection(["read", "edit"])["properties"]["operation"]["enum"] == [
+        "read",
+        "edit",
+        "none",
+    ]
+
+
+def test_sealed_split_gates_action_receipt_and_negatives_separately(split):
+    gate, attempt, _ = frozen_rows()
+    report = gate.audit(attempt)
+    direct, candidate = report["arms"].values()
+    assert report["advance"]
+    assert direct["counts"]["wrong_operation"] == 2
+    assert direct["counts"]["completed"] == 2
+    for job in direct["jobs"]:
+        if job["verdict"] == "wrong_tool":
+            assert not job["input_literals"]["ticket_in_snapshot"]
+            assert "receipt" not in job["stages"]
+    counts = candidate["counts"]
+    assert counts["selections"] == counts["exact_arguments"] == 4
+    assert counts["exact_receipts"] == counts["completed"] == 4
+    assert counts["exact_negatives"] == 2
+    assert (
+        not counts["unwanted_selections"] and not counts["raw_negative_calls"]
+    )
+    assert report["paired_cold_tok_s"]["agent"]["split"] == pytest.approx(
+        1.52925
+    )
+    assert report["paired_cold_tok_s"]["code"] is None

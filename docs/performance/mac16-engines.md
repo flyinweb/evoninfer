@@ -1538,3 +1538,76 @@ matching local reader and shards. It only renders and tokenizes prompts.
     attempt=docs/performance/experiments/mac16-catalog/attempts/20261219T110305Z-ce0c9acd
     uv run --locked python scripts/check_mac16_catalog.py "$attempt"
     uv run --locked python scripts/inspect_mac16_catalog.py "$attempt"
+
+### AX-01/05 · Separating operation selection from argument generation · 2026-12-19
+
+**Advance to a broader quality screen.** Both Code jobs failed with direct
+automatic dispatch. Both succeeded when the model first chose the operation
+and then populated typed fields. The [plan](experiments/mac16-split/plan.json)
+at `e4d00fe` used fresh operands and positions. Both arms saw each tool
+first once per positive workload. Named requests put the read tool first
+and paraphrases put the edit first, so order and wording remain confounded.
+
+The [driver](../../scripts/measure_mac16_split.py) asked for one of the two
+operation names or `none`. For a correct choice, a second request generated
+argument strings. The schema contained field names and types only. The
+unchanged grader required the authoritative ID or exact path, old line,
+new line and resulting diff. A wrong operation ended that job. The driver
+constructed only a local call envelope from the selected name and raw
+argument text. No external operation ran. Both arms required the same
+strict nested receipt and exact recall. A negative needed the exact
+read-only answer as well as abstention. The split arm generated its answer
+in a string field. The inherited ledger flag `strict` identifies this arm.
+
+| Stage | Direct auto | Split |
+| --- | ---: | ---: |
+| Correct operation | 2/4 | 4/4 |
+| Exact first action including arguments | 2/4 | 4/4 |
+| Exact nested receipts reached | 2/2 | 4/4 |
+| Exact recall reached | 2/2 | 4/4 |
+| Complete positive jobs | 2/4 | 4/4 |
+| Correct independent negatives | 2/2 | 2/2 |
+| Peak guard or combined sample | 10.57 GiB | 10.52 GiB |
+
+In the [raw ledger](experiments/mac16-split/attempts/20261219T113231Z-3d20c1c3/cases.json),
+the direct Code proposals both requested `read_ci_run` with `CI-6496`.
+The input ends with the path for rule 0496, but contains no such ticket.
+The split arm changed only the comparison operator for limits 6859 and
+3917, then returned and recalled the fresh receipt. Each arm recorded
+zero prohibited selections, raw negative calls, negative interceptions,
+false policy blocks, false abstentions, disabled dispatches, invalid
+receipts, stale values, retries or truncations. No policy router intervened.
+
+| Cold job | Direct first + follow-ups (s) | Split selection + arguments (s) | Split receipt + recall (s) |
+| --- | ---: | ---: | ---: |
+| Agent named | 51.50 + 2.21 | 51.41 + 1.37 | 2.32 + 0.48 |
+| Agent paraphrase | 55.66 + 2.76 | 52.27 + 1.06 | 3.15 + 0.40 |
+| Code named | 55.21 failed | 52.84 + 1.58 | 2.27 + 0.40 |
+| Code paraphrase | 59.11 failed | 52.39 + 1.71 | 3.65 + 0.40 |
+
+Every job started under a new cache key with zero reuse. Each API call
+reserved 4,096 tokens after 27,500–28,672 measured input tokens in a
+32,768-token window. The Agent pair took 112.12 s direct and 112.47 s
+split. The output counts were 230 and 172 tokens respectively, yielding
+**2.05 and 1.53 output tok/s** including cold prefill. Lower output volume
+accounts for most of the rate difference. These clocks sum API calls
+through stream termination. Neither Code comparison nor continuous
+throughput qualifies. The split runner reused 27,380–27,416 tokens on
+positive argument and receipt turns. It still reprocessed 470 eligible
+tokens before arguments and 469 before receipts on each job. Test a
+checkpoint at the immutable task boundary separately.
+
+The [review](experiments/mac16-split/review.json) applies to two private
+IQ1_S source processes run sequentially on a 96 GiB M2 Max simulating
+16 GiB under a 12 GiB guard. The diagnostic uses multiple model requests
+for one proposed action. It does not qualify the production API, a physical
+16 GB Mac, a signed release or the 93% target. An [offline input inventory](experiments/mac16-split/catalogs.json)
+validated 200 BFCL selection schemas without inference. Of 200 catalogs,
+170 include optional arguments, 68 include defaults and 74 include
+containers. These sets overlap. Preserve omission and distinguish it from
+an explicit null or default before scaling this design beyond two tools.
+
+Regrade offline. The second command requires the pinned BFCL question file.
+
+    uv run --locked python scripts/check_mac16_split.py docs/performance/experiments/mac16-split/attempts/20261219T113231Z-3d20c1c3
+    uv run --locked python scripts/inspect_split_catalogs.py

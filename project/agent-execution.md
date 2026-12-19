@@ -97,10 +97,14 @@ selected the wrong operation before reaching the schema. The
 [stable catalog study](../docs/performance/experiments/mac16-catalog/review.json)
 matched both Agent prefixes but still missed both Code operations, even
 with a named request and both descriptions in the native template.
-Keep plain catalog retention experimental. Compare a constrained operation
-enum with explicit abstention against direct selection, then independently
-grade grounded arguments and nested receipts. Count the full cost of
-each stage. Record explicit provider refusals separately from malformed
+Keep plain catalog retention experimental. The
+[split operation study](../docs/performance/experiments/mac16-split/review.json)
+completed 4/4 positive jobs and 2/2 independent negatives versus 2/4 and
+2/2 direct. Two model stages produced the first proposed action. This
+small diagnostic does not qualify the product. Next preserve optional
+argument omission without inserting defaults, compile the wider catalogs
+and verify the entire first proposal against the frozen rubric. Measure
+checkpoint replay at the task boundary and count the cost of every stage. Record explicit provider refusals separately from malformed
 JSON, wrong values and truncation. Both API routes must withhold a refused
 answer even when it also contains schema-valid JSON. Require actual Metal
 generation separately from offline validator tests.
