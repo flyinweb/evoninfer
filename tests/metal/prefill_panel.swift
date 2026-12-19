@@ -1,4 +1,4 @@
-// Charge both panel creation dispatches to every measured projection.
+// Charge every dispatch, including transient panel creation when enabled.
 import Foundation
 import Metal
 
@@ -6,6 +6,11 @@ let device = MTLCreateSystemDefaultDevice()!
 let queue = device.makeCommandQueue()!
 let source = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)
 let library = try device.makeLibrary(source: source, options: nil)
+let direct = CommandLine.arguments[3] == "--direct"
+let variants = try direct ? ["scheduled", "direct"].map {
+  let text = try String(contentsOfFile: CommandLine.arguments[1] + "." + $0, encoding: .utf8)
+  return try device.makeLibrary(source: text, options: nil)
+} : []
 let pack = try FileHandle(forReadingFrom: URL(fileURLWithPath: CommandLine.arguments[2]))
 
 func buffer<T>(_ values: [T]) -> MTLBuffer {
@@ -45,11 +50,15 @@ func probe(_ format: String, _ k: Int, _ channels: Int, _ offset: UInt64, _ rows
   for index in 700...701 { values.setConstantValue(&no, type: .bool, index: index) }
   for index in 702...705 { values.setConstantValue(&one, type: .short, index: index) }
   let baseline = try pipeline("kernel_mul_mm_" + format + "_f32", values)
-  let expand = try pipeline("evon_expand_" + format)
-  let input = try pipeline("evon_input")
-  let project = try [16, 32].map { try pipeline("evon_project_" + String($0)) }
-  let a = device.makeBuffer(length: k * channels * 2, options: .storageModePrivate)!
-  let b = device.makeBuffer(length: k * rows * 2, options: .storageModePrivate)!
+  let dense = try [baseline] + variants.map {
+    let fn = try $0.makeFunction(name: "kernel_mul_mm_" + format + "_f32", constantValues: values)
+    return try device.makeComputePipelineState(function: fn)
+  }
+  let expand = direct ? nil : try pipeline("evon_expand_" + format)
+  let input = direct ? nil : try pipeline("evon_input")
+  let project = direct ? [] : try [16, 32].map { try pipeline("evon_project_" + String($0)) }
+  let a = direct ? nil : device.makeBuffer(length: k * channels * 2, options: .storageModePrivate)!
+  let b = direct ? nil : device.makeBuffer(length: k * rows * 2, options: .storageModePrivate)!
   let n = rows * channels
   let ref = buffer([UInt32](repeating: 0x7fc00000, count: n + 128))
   let out = buffer([UInt32](repeating: 0x7fc00000, count: n + 128))
@@ -57,12 +66,13 @@ func probe(_ format: String, _ k: Int, _ channels: Int, _ offset: UInt64, _ rows
     let dst = index == 0 ? ref : out
     if index != 0 { memset(dst.contents(), 0xff, n*4) }
     let cb = queue.makeCommandBuffer()!
-    if arm == 0 {
-      dispatch(cb, baseline, [params, w, x, dst], rows/32, channels/64, scratch: 6144)
+    if direct || arm == 0 {
+      dispatch(cb, dense[arm], [params, w, x, dst], rows/32, channels/64,
+               scratch: arm == 2 ? 4096 : 6144)
     } else {
-      dispatch(cb, expand, [shape,w,a], k*channels/16/128)
-      dispatch(cb, input, [shape,x,b], k*rows/4/128)
-      dispatch(cb, project[arm-1], [shape,a,b,dst], channels/64, rows/(32*arm))
+      dispatch(cb, expand!, [shape,w,a!], k*channels/16/128)
+      dispatch(cb, input!, [shape,x,b!], k*rows/4/128)
+      dispatch(cb, project[arm-1], [shape,a!,b!,dst], channels/64, rows/(32*arm))
     }
     cb.commit()
     cb.waitUntilCompleted()
@@ -72,12 +82,12 @@ func probe(_ format: String, _ k: Int, _ channels: Int, _ offset: UInt64, _ rows
       : memcmp(ref.contents(), ptr, n*4) == 0
     let guardOK = (n..<(n+128)).allSatisfy { ptr[$0] == 0x7fc00000 }
     let ms = (cb.gpuEndTime - cb.gpuStartTime)*1000
-    print(format, k, channels, rows, index, arm, ms, valid, guardOK, a.length + b.length)
+    print(format, k, channels, rows, index, arm, ms, valid, guardOK, (a?.length ?? 0) + (b?.length ?? 0))
     fflush(stdout)
     precondition(valid && guardOK && ms > 0)
   }
 }
-for args in CommandLine.arguments.dropFirst(3) {
+for args in CommandLine.arguments.dropFirst(direct ? 4 : 3) {
   let parts = args.split(separator: ",")
   try autoreleasepool {
     try probe(String(parts[0]), Int(parts[1])!, Int(parts[2])!, UInt64(parts[3])!, Int(parts[4])!)

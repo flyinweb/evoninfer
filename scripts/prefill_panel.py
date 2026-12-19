@@ -31,7 +31,7 @@ ORDER = [0, 1, 2] + [0, 1, 2, 2, 1, 0] * 3
 ROWS = (2048, 1024)
 
 
-def grade(lines):
+def grade(lines, *, direct=False):
     """Require every dispatch, exact parity, bounds and a per-shape repeat."""
     rows = iter(lines)
     report = {}
@@ -47,7 +47,9 @@ def grade(lines):
                     == list(map(str, (fmt, k, channels, tokens, index, arm)))
                     and 0 < float(item[6]) < 10000
                     and item[7:9] == ["true", "true"]
-                    and int(item[9]) == k * (channels + tokens) * 2 <= 56 << 20,
+                    and int(item[9])
+                    == (0 if direct else k * (channels + tokens) * 2)
+                    <= 56 << 20,
                     "Incomplete, mismatched or invalid GPU dispatch",
                 )
                 if index >= 3:
@@ -65,7 +67,7 @@ def grade(lines):
     return report
 
 
-def run(path):
+def run(path, *, direct=False):
     """Preserve raw intervals even if compilation or the first comparison fails."""
     host = hardware.identity()
     archive = ROOT / f".build/reader/llama-{UPSTREAM}.tar.gz"
@@ -92,11 +94,21 @@ def run(path):
                 ):
                     bundle.extract(item, tmp, filter="data")
         src = tmp / "panels.metal"
-        src.write_text(
-            render(tmp / f"llama.cpp-{UPSTREAM}/ggml/src")
-            + "\n"
-            + (ROOT / "native/evon-ple/prefill_panel.metal").read_text()
-        )
+        base = render(tmp / f"llama.cpp-{UPSTREAM}/ggml/src")
+        if direct:
+            from prefill_direct import variants
+
+            src.write_text(base)
+            for suffix, text in zip(
+                ("scheduled", "direct"), variants(base), strict=True
+            ):
+                Path(f"{src}.{suffix}").write_text(text)
+        else:
+            src.write_text(
+                base
+                + "\n"
+                + (ROOT / "native/evon-ple/prefill_panel.metal").read_text()
+            )
         exe = tmp / "probe"
         subprocess.run(
             [
@@ -114,6 +126,8 @@ def run(path):
             for r in ROWS
             for fmt, k, n, offset, _ in SHAPES
         ]
+        if direct:
+            args.insert(0, "--direct")
         proc = subprocess.run(
             [exe, src, PACK, *args], capture_output=True, text=True
         )
@@ -123,10 +137,10 @@ def run(path):
             print(proc.stderr[:1600])
             proc.check_returncode()
         require(memory.pressure() == 1, "Pressure during trial")
-        data["summary"] = grade(data["lines"])
+        data["summary"] = grade(data["lines"], direct=direct)
         save(path, data)
         print(json.dumps(data["summary"], indent=2))
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), direct=sys.argv[2:] == ["--direct"])

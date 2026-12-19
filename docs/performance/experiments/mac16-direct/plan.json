@@ -1,0 +1,26 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-direct-input-v1",
+  "baseline": "Pinned GGML Metal half operands and FP32 accumulation with on-demand dequantization per 64x32 tile. Use exact byte slices from the refitted IQ1 pack and deterministic FP32 activations.",
+  "change": "Arm 1 removes the three SIMD scheduling fences inside the dense loop while preserving threadgroup synchronization. Arm 2 additionally loads contiguous FP32 input fragments directly to SIMD registers, converts to FP16 in the same lanes and reduces threadgroup scratch from 6144 to 4096 bytes. Only aligned single-matrix shapes are eligible.",
+  "hypothesis": "Eliminating shared activation writes and redundant SIMD scheduling fences may reduce stalls without materializing a transient matrix.",
+  "metric": "GPU milliseconds for all dispatches per projection in one command buffer, 3 warmups and 3 mirrored triples (6 measurements per arm). Require every FP32 result to equal baseline bitwise and the guard region to remain intact. Log transient workspace bytes. No end-to-end claim.",
+  "controls": "Reference 96 GiB M2 Max, no inference worker, full K and output widths for 7 generation projection shapes at both 2048 and 1024 input rows. One locked refit, no disk or CPU time charged, no model activation and no routed tensors. Never persist expanded weights.",
+  "decision_rule": "For each shape independently require the same candidate to lower median GPU time by at least 10 percent and win at least 5 of 6 pairs at both sizes with zero additional device workspace. Reject any parity failure or memory pressure. Require a separate integrated cold and warm comparison before changing routing.",
+  "inputs": {
+    "runner": "scripts/prefill_panel.py",
+    "render": "scripts/check_thin_metal.py",
+    "source": "scripts/prefill_direct.py",
+    "probe": "tests/metal/prefill_panel.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "pack": ".build/mixed/expert/evon-00001-of-00002.gguf",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/prefill_panel.py",
+    "{output}",
+    "--direct"
+  ]
+}
