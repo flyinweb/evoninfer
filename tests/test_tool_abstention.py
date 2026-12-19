@@ -97,3 +97,37 @@ def test_same_call_uses_separate_positive_and_negative_rubrics(screen):
     assert grade(row, None) == "unexpected-call"
     assert grade(answer(), None) == "abstained"
     assert grade(answer(), {"lookup": {"id": [3]}}) == "no-tool-finish"
+
+
+def test_budget_replay_cannot_credit_positives_or_drop_negative_pairs(
+    screen, monkeypatch
+):
+    import screen_abstention_budget as study
+
+    def original():
+        yield "positive", {"lookup": {}}, False, {"max_tokens": 160}
+        for i in range(15):
+            for arm in (False, True):
+                yield f"irrelevance_{i}", None, arm, {"max_tokens": 160, "i": i}
+
+    monkeypatch.setattr(study, "ORIGINAL", original)
+    rows = []
+    for key, expected, arm, body in study.fixtures():
+        assert expected is None and body["max_tokens"] == 512
+        rows.append(
+            dict(
+                answer(),
+                id=key,
+                scoped=arm,
+                reason="abstained",
+                input_sha256=screen.fingerprint(body),
+            )
+        )
+    report = study.compare(rows)
+    assert report == {
+        arm: dict(correct=15, failures={}) for arm in ("guidance", "scope")
+    }
+    with pytest.raises(ValueError):
+        study.compare(rows[:-1])
+    with pytest.raises(ValueError):
+        study.compare([dict(rows[0], reason="pass"), *rows[1:]])
