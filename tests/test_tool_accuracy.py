@@ -124,3 +124,22 @@ def test_policy_keeps_user_messages_and_never_forces_tool_use(gate):
         ),
     ):
         assert guide(other) is other
+
+
+def test_pair_audit_exposes_churn_at_unchanged_accuracy(gate):
+    from compare_tool_calls import compare
+
+    before = {
+        "a": "pass",
+        "b": "function",
+        "c": "missing-argument",
+        "d": "pass",
+    }
+    after = {"b": "pass", "a": "argument-value", "c": "function", "d": "pass"}
+    result = compare(before, after)
+    assert result["net_correct"] == 0
+    assert result["recovered"] == ["b"]
+    assert result["regressed"] == ["a"]
+    assert result["both_failed"] == ["c"]
+    with pytest.raises(ValueError, match="Mismatched cases"):
+        compare(before, {"a": "pass"})
