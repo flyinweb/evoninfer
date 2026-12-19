@@ -187,3 +187,25 @@ def test_residual_changes_exactly_the_declared_projections(gate):
     ):
         with pytest.raises(ValueError, match="Unplanned"):
             check_residual(bad, control)
+
+
+def test_hindsight_bound_never_selects_or_rescores_answers(gate):
+    from tool_coverage import coverage
+
+    a = {"x": "pass", "y": "function", "z": "argument-value"}
+    b = {"z": "argument-value", "x": "function", "y": "pass"}
+    c = {"x": "pass", "y": "function", "z": "no-tool-finish"}
+    report = coverage({"a": a, "b": b, "c": c})
+    assert report["hindsight_upper_bound"] == 2
+    assert report["passed_by_n_arms"] == {0: 1, 1: 1, 2: 1}
+    assert report["passed_by_only_one"] == {"a": [], "b": ["y"], "c": []}
+    assert report["never_passed"] == {
+        "z": {"argument-value": 2, "no-tool-finish": 1}
+    }
+    for invalid in (
+        {"a": a},
+        {"a": a, "b": dict(b, extra="pass")},
+        {"a": {}, "b": {}},
+    ):
+        with pytest.raises(ValueError):
+            coverage(invalid)
