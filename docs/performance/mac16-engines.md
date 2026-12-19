@@ -1223,3 +1223,55 @@ user message while holding the state count at four. Keep the disk boundary
 unchanged. Regrade offline with the following command.
 
     uv run --locked python scripts/check_mac16_checkpoints.py docs/performance/experiments/mac16-checkpoint-trace/attempts/20261219T084822Z-6279d3f7
+
+### AX-02 and AX-11 · One interior checkpoint within four states · 2026-12-19
+
+[Retain for a broader trial](experiments/mac16-interior-checkpoint/review.json).
+The [private source candidate](experiments/mac16-interior-checkpoint/plan.json)
+saved one recurrent state at the existing batch start at or immediately
+before three quarters of a long final user message. When four states were
+full and the latest snapshot advanced by at most one checkpoint step, it
+replaced the recent tail while protecting the first user boundary. The
+placement rule received no edit offset. Normal exact token comparison,
+invalidation and the pre-user-only disk policy remained in effect.
+
+The [control](experiments/mac16-checkpoint-trace/attempts/20261219T084822Z-6279d3f7/cases.json)
+and [candidate](experiments/mac16-interior-checkpoint/attempts/20261219T085729Z-bacfdb14/cases.json)
+used identical first requests and weights. Both passed **10/10** three-turn
+jobs. Only the server implementation library changed among the original
+measured inputs. This was one sequential source pair on the 96 GiB M2 Max
+simulating 16 GiB. The 12 GiB guard recorded peaks of 10.56 and 10.55 GiB.
+
+| Late edit | Reused tokens, control → candidate | Recomputed common tokens | First prefill (s) | Three API requests (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Agent | 10,661 → 22,949 | 15,072 → 2,784 | 32.955 → 9.019 | 34.780 → 10.533 |
+| Code | 10,726 → 23,526 | 15,087 → 2,287 | 32.599 → 8.452 | 35.116 → 11.068 |
+
+| Candidate stage | Agent first + follow-ups (s) | Code first + follow-ups (s) |
+| --- | ---: | ---: |
+| Seed | 49.475 + 1.094 | 53.791 + 0.963 |
+| Repeat | 1.726 + 1.217 | 2.303 + 1.048 |
+| Fork | 9.639 + 0.894 | 9.941 + 1.127 |
+| Restart | 33.092 + 1.168 | 34.745 + 1.071 |
+| New application key | 52.694 + 1.067 | 53.179 + 1.187 |
+
+| Output tokens / summed API seconds | Control tok/s | Candidate numerator / seconds | Candidate tok/s |
+| --- | ---: | ---: | ---: |
+| Agent repeat + fork | 3.49 | 132 / 13.475 | 9.80 |
+| Agent including seed | 2.23 | 200 / 64.043 | 3.12 |
+| Code repeat + fork | 5.34 | 206 / 14.419 | 14.29 |
+| Code including seed | 3.30 | 309 / 69.174 | 4.47 |
+
+No segment reached 30 tok/s. Unchanged repeats retained exactly the same
+hit counts. Repeat prefill rose from 0.925 to 0.986 s for Agent and from
+0.923 to 0.982 s for Code. The new-key Code job rose from 53.935 to
+54.366 s. The two private restarts restored only the original pre-user
+lengths and byte counts. Both revoked keys received HTTP 401 before native
+admission, and both replacements began with zero hits.
+
+A single late edit location favors an interior state. Test unseen early,
+middle and late edits, varying tool sizes, sustained memory pressure and
+both run orders before enabling any default. The study does not qualify
+a physical 16 GiB Mac, an installer or broad tool accuracy. Regrade offline.
+
+    uv run --locked python scripts/check_mac16_interior.py docs/performance/experiments/mac16-interior-checkpoint/attempts/20261219T085729Z-bacfdb14

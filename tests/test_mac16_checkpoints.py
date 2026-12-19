@@ -65,3 +65,31 @@ def test_replay_and_isolation_evidence(probe):
     rows[2]["calls"][0]["cached"] += 1
     with pytest.raises(ValueError, match="Native and API"):
         audit.summarize(rows)
+
+
+def test_candidate_has_to_preserve_reuse_and_isolation(probe):
+    import check_mac16_interior as trial
+
+    path = trial.STUDY / "attempts/20261219T085729Z-bacfdb14"
+    result = trial.check(path)
+    decision = result["decision"]
+    assert decision["broader_trial"]
+    assert [r["recovered_tokens"] for r in decision["workloads"].values()] == [
+        12288,
+        12800,
+    ]
+    control = trial.audit(trial.CONTROL)
+    candidate = result["candidate"]
+    jobs = candidate["workloads"]["agent"]["jobs"]
+    for phase in ("restart", "repeat"):
+        event = jobs[phase]["admission"]
+        event["past"] -= 1
+        assert not trial.compare(control, candidate)["broader_trial"]
+        event["past"] += 1
+    candidate["complete_grades"] = False
+    assert not trial.compare(control, candidate)["broader_trial"]
+    candidate["complete_grades"] = True
+    jobs["fork"]["wall_s"] = control["workloads"]["agent"]["jobs"]["fork"][
+        "wall_s"
+    ]
+    assert not trial.compare(control, candidate)["broader_trial"]
