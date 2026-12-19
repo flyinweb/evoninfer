@@ -163,3 +163,65 @@ def test_bound_replay_uses_frozen_calls(study):
     rows[0]["raw"] = control[0]["raw"]
     with pytest.raises(ValueError, match="pair"):
         bound.compare(rows, control)
+
+
+def test_direction_holdout_is_disjoint_and_balanced(study):
+    import screen_direction_holdout as trial
+
+    operations = trial.load(trial.CASES)
+    old = trial.load(study.CASES)
+    items = list(trial.fixtures())
+    assert len(items) == 40
+    for lang in ("en", "zh"):
+        for kind in ("use", "skip"):
+            orders = [
+                order[0]
+                for key, _, _, order in items
+                if key.startswith(lang) and key.endswith(kind)
+            ]
+            assert orders.count("generic") == orders.count("bound") == 5
+    for field in ("name", "id", "output"):
+        overlapping = [
+            dict(operations[0], **{field: old[0][field]}),
+            *operations[1:],
+        ]
+        with pytest.raises(ValueError, match="Reused"):
+            trial.disjoint(overlapping, old)
+
+
+def test_both_classifiers_share_one_first_response(study, monkeypatch):
+    import screen_direction_holdout as trial
+
+    with monkeypatch.context() as context:
+        context.setattr(study, "CASES", trial.CASES)
+        raw = synthetic(study)
+    rows = []
+    for item, (key, expected, body, order) in zip(
+        raw, trial.fixtures(), strict=True
+    ):
+        rows.append(
+            dict(
+                id=key,
+                order=[*order, "raw"],
+                generic=item["selector"],
+                bound=response(
+                    study,
+                    trial.bound.selection(body),
+                    "YES" if expected else "NO",
+                ),
+                raw=item["raw"],
+                reason=item["reason"],
+            )
+        )
+    report = trial.compare(rows)
+    assert len(report["recovered"]) == 20 and report["regressed"] == []
+    assert report["raw_s"]["total"] == 10
+    for arm in report["arms"].values():
+        assert arm["groups"]["zh"]["skip"] == {"unexpected-call": 10}
+    rows[0]["order"].reverse()
+    with pytest.raises(ValueError, match="order"):
+        trial.compare(rows)
+    rows[0]["order"].reverse()
+    rows[0]["bound"] = rows[0]["generic"]
+    with pytest.raises(ValueError, match="input"):
+        trial.compare(rows)
