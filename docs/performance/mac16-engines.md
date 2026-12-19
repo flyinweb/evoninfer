@@ -1776,3 +1776,14 @@ The [crossover audit](experiments/mac16-wide-tiles-reverse/audit.json) checks bo
 ```sh
 uv run --locked python scripts/check_wide_crossover.py docs/performance/experiments/mac16-wide-tiles-reverse/attempts/*
 ```
+
+The [alternating-panel trial](experiments/mac16-alternate-tiles/audit.json)
+kept the original 64 by 32 tile and traded 6 KiB of additional threadgroup
+memory for one fewer barrier per K step. All 24 synthetic GPU comparisons
+were bit identical. Four real tasks passed. Agent prefill fell from
+47.35 to 44.48 s, but Code rose from 46.67 to 48.53 s. Combined prefill
+fell only 1.08% and total API time fell 1.09%. Reject this variant.
+The original Agent controls ranged from 43.25 to 47.35 s across these
+experiments. Measure which shapes dispatch and how much GPU time they
+consume before tuning another tile. Keep OS file-cache state distinct
+from the verified zero prompt-cache hits.
