@@ -1421,3 +1421,65 @@ do not qualify either 30 tok/s target, a physical 16 GB machine, a
 signed build or the independent tool selection gate. Regrade offline with
 
     uv run --locked python scripts/check_mac16_families.py docs/performance/experiments/mac16-metal-families/attempts/20261219T100435Z-e7fdbedb
+
+### AX-01 and AX-05 · Two tools and nested receipts at 32K
+
+**Reject promotion.** In the [paired study](experiments/mac16-nested/plan.json),
+the model had to choose between reading a CI ticket and editing one line.
+Each workload changed the target value and reversed the tool order on
+its second job. The tool returned both a current and an obsolete snapshot.
+The second job also included 24 log lines. We graded the status, receipt,
+version, boolean and ordered list against the local operation. The schema
+contained no expected values. The [original responses and checkpoint traces](experiments/mac16-nested/attempts/20261219T103229Z-14ced134/cases.json)
+include failed jobs and preserve whitespace.
+
+| Per arm | Validate after generation | Native strict schema |
+| --- | ---: | ---: |
+| Exact first tool and arguments | 2/4 | 2/4 |
+| Exact nested receipts among jobs reaching that step | 0/2 | 2/2 |
+| Correct recall among jobs reaching recall | 0 attempts | 2/2 |
+| Completed Agent jobs | 0/2 | 2/2 |
+| Completed Code jobs | 0/2 | 0/2 |
+| Exact independent read-only answers without calls | 2/2 | 2/2 |
+| Peak observed across guard and samples | 10.49 GiB | 10.57 GiB |
+
+Both Code requests explicitly named `replace_line`. In each arm the
+model proposed `read_ci_run` twice, first with the release name and
+then with an unrelated ticket. Both proposals failed before a tool
+result existed. There is no Code receipt score. Each arm had zero raw
+calls on negatives, missing positive actions, policy interceptions,
+false blocks, retries or truncations. The fixture stopped on a wrong
+operation and never executed a real effect. Neither successful Agent
+receipt used a stale value. Both control receipts contained Markdown
+fences and failed without repair.
+
+| Positive job | Control action / receipt / recall (s) | Strict action / receipt / recall (s) |
+| --- | ---: | ---: |
+| Agent seed | 52.29 / 55.68 failed / — | 52.43 / 1.24 / 0.40 |
+| Agent edit | 55.80 / 56.13 failed / — | 52.28 / 1.79 / 0.38 |
+| Code seed | 53.55 failed / — / — | 52.86 failed / — / — |
+| Code edit | 52.90 failed / — / — | 52.47 failed / — / — |
+
+**Why the receipt latency diverged.** Both public receipt requests
+disabled dispatch and carried both definitions. Replaying request
+preparation with the recorded Agent actions showed that the GGUF
+adapter omitted both definitions in the plain control and retained
+both for strict output. Only 11 tokens matched the previous prompt
+in the control and no checkpoint could be reused. The strict reader
+reused 27,888 tokens for each receipt and 28,057 and 28,317 for recall.
+Tool reordering also left the edited strict action with only 63 common
+tokens and no checkpoint. The clocks include the cost of rebuilding
+the prefix. This comparison cannot isolate grammar overhead. No paired
+segment qualified for a throughput comparison.
+
+The IQ1_S source reader ran in two private processes on a 96 GiB M2 Max
+simulating 16 GiB with a 12 GiB guard. The validation-only arm used the
+same GGUF model. The Metal validator was tested separately offline,
+without generating on Metal. The sample covers four distinct positive
+jobs and two negatives shared across arms. It does not qualify the
+200-case gate, either 30 tok/s target, physical 16 GB hardware or a
+signed build. Next isolate operation selection from argument generation
+with new read, edit and abstain tasks. Hold tool order and the rendered
+definitions constant when comparing receipt decoders. Regrade offline with
+
+    uv run --locked python scripts/check_mac16_nested.py docs/performance/experiments/mac16-nested/attempts/20261219T103229Z-14ced134

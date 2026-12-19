@@ -90,9 +90,13 @@ validating only the first choice could admit an unverified second answer.
 Legacy function calls could also pass alongside valid text or a truncated
 answer. Check the complete envelope on both API routes and validate
 constrained reader frames before merging them. Keep usage-only trailers.
-Run `make structured-lint` on every source change. Next test unseen nested
-receipts with plausible stale values on both providers. Score structural
-validity and agreement with the actual tool result independently.
+Run `make structured-lint` on every source change. The
+[two-tool study](../docs/performance/experiments/mac16-nested/review.json)
+then passed both nested Agent receipts on IQ1_S, but both Code jobs
+selected the wrong operation before reaching the schema. Next isolate
+selection on new named and paraphrased requests with independent
+abstentions. Keep the tool catalog stable across turns. Require actual
+Metal generation separately from offline validator tests.
 
 On 2026-12-19 the [expert refit](../docs/performance/experiments/mac16-mixed-expert/review.json) scored 180/200 on the unmodified API path. [Guidance plus refit](../docs/performance/experiments/mac16-expert-guidance/review.json) reached 184/200 in a diagnostic. Neither clears the [93% floor](../scripts/tool_qualification.py). A [separate narrow holdout](../docs/performance/experiments/mac16-direction-holdout/review.json) had 17 unwanted calls on 20 negatives. Its shadow selector flagged 16 of those 17. Keep it out of production. A blocked proposal still counts in the raw model report.
 
