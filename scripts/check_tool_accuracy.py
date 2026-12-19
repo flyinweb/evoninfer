@@ -112,6 +112,11 @@ def check(path):
         report = check_fields(path)
         data = load(path / "cases.json")
         print("Negative cohort", report["negatives"])
+        if "raw_negative" in report:
+            print(
+                "Raw negatives including reader rejections",
+                report["raw_negative"],
+            )
         grade(data, gate.cohort(), load(path / "receipt.json")["inputs_sha256"])
         require(report["cohort_pass"], "Abstention or truncation gate failed")
         raise ValueError(
