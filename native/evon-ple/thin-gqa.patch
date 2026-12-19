@@ -1,0 +1,38 @@
+--- a/ggml/src/ggml-metal/kernels/fa_vec_common.metal
++++ b/ggml/src/ggml-metal/kernels/fa_vec_common.metal
+@@ -83,6 +83,11 @@
+ 
+     const ushort iq3 = tgpig[2]/NWG;
+-    const ushort iq2 = tgpig[1];
+-    const ushort iq1 = tgpig[0];
++    // Group the eight queries for a KV head next to each other in the grid.
++    // This is a permutation only. Keep the full sparse list and reduction order.
++    const bool grouped = FC_flash_attn_ext_vec_has_sparse && NWG == 1 &&
++        DK == 256 && DV == 256 && Q == 1 && args.ne02 == 16 && args.ne_12_2 == 2 &&
++        args.ne01 >= 1024 && args.ne01 <= 32768 && (args.ne01 & 7) == 0;
++    const ushort iq2 = grouped ? (tgpig[1] & 8) + (tgpig[0] & 7) : tgpig[1];
++    const ushort iq1 = grouped ? (tgpig[0] >> 3) + (tgpig[1] & 7)*(args.ne01 >> 3) : tgpig[0];
+ 
+     constexpr short DK4 = DK/4;
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -4477,4 +4477,19 @@
+ 
+         if (nwg == 1) {
++            // Record the first eligible full dispatch in the private study only.
++            if (use_sparse && ne00 == 256 && ne20 == 256 && nqptg == 1 && ne02 == 16 &&
++                    ne12 == 2 && ne01 >= 1024 && ne01 <= 32768 && (ne01 & 7) == 0) {
++                static const bool recorded = [&]() {
++                    if (const char * path = getenv("AX03_SHAPE")) {
++                        if (FILE * f = fopen(path, "wx")) {
++                            fprintf(f, "%lld %d %d\n", (long long) ne01, n_kv_max_sparse, (int) nsg);
++                            fclose(f);
++                            return true;
++                        }
++                    }
++                    return false;
++                }();
++                (void) recorded;
++            }
+             // using 1 workgroup -> write the result directly into dst
+             ggml_metal_encoder_set_buffer(enc, bid_pad, 6);

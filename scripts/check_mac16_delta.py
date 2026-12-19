@@ -155,6 +155,12 @@ def audit(path):
         and hashes["ngram"] == hashes["base2"],
         "Model or workload mismatch",
     )
+    return grade_execution(data, receipt)
+
+
+def grade_execution(data, receipt):
+    """Recompute cold and warm metrics after the caller verifies provenance."""
+    width = data["width"]
     host = data["host"]
     active = data["startup"]["active"]
     guard = data["guard"]

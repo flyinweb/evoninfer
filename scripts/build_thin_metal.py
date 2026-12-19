@@ -14,6 +14,7 @@ def main():
     parser.add_argument(
         "variant",
         choices=(
+            "gqa",
             "trace",
             "scatter",
             "tail",
