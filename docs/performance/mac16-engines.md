@@ -664,3 +664,38 @@ these development cases cannot justify a language-specific default.
 python scripts/screen_intent_transfer.py --check \
   docs/performance/experiments/mac16-intent-transfer/attempts/20261219T034451Z-5e51929b
 ```
+
+### Tool description language · 2026-12-19
+
+The [language study](experiments/mac16-tool-locale/plan.json) crossed
+English and Chinese prompts with English and Chinese tool descriptions.
+It used [ten new operations](experiments/mac16-tool-locale/operations.json).
+Only the function description changed between conditions. The system
+instruction stayed in English. Function names, field names, resource IDs,
+argument schemas and grading stayed fixed.
+
+| Request | Description | Correct requested calls | Unwanted calls | Complete abstentions | Fully correct pairs |
+| --- | --- | ---: | ---: | ---: | ---: |
+| English | English | 10/10 | 4/10 | 6/10 | 6/10 |
+| English | Chinese | 10/10 | 5/10 | 5/10 | 5/10 |
+| Chinese | English | 10/10 | 5/10 | 5/10 | 5/10 |
+| Chinese | Chinese | 10/10 | 2/10 | 8/10 | 8/10 |
+
+Switching to Chinese descriptions recovered three Chinese cases without
+losing any. The same change lost one English case and recovered none.
+Do not enable automatic localization based on this sample. All four
+conditions confused queue depth with worker count and total volume
+capacity with available space. Both errors survive a numeric type check.
+The [review](experiments/mac16-tool-locale/review.json) lists the
+operations affected and the next test of operation selection.
+
+All 80 responses were graded once. No calls were blocked, executed or
+retried. No responses were truncated. The source run used a 96 GiB M2 Max
+with simulated 16 GiB planning and a 12 GiB guard. Peak accounted memory
+was 10.74 GiB. The short probes leave the 184/200 BFCL grade unchanged
+and do not measure 32K throughput.
+
+```sh
+python scripts/screen_tool_locale.py --check \
+  docs/performance/experiments/mac16-tool-locale/attempts/20261219T041504Z-8660369b
+```

@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All four cells had 10/10 correct required calls and zero truncations. For Chinese requests, switching tool descriptions from English to Chinese reduced unsolicited calls from 5/10 to 2/10, recovering runner_os, image_architecture and incident_severity without regressions. English unsolicited calls increased from 4/10 to 5/10, losing incident_severity. No calls were blocked or executed. The guarded peak was 10.74 GiB.",
+  "limits": "80 first responses across ten new inert operations in a single source run on the physical 96 GiB M2 Max with simulated 16 GiB planning and a 12 GiB engine guard. Each pair shares an identifier and schema. Wording and language cannot be separated. No general BFCL, long-context, physical 16 GiB or installer claim.",
+  "lesson": "Reject deployment. Matching the language still generated 4/10 unwanted English and 2/10 unwanted Chinese calls. All four cells confused the number of waiting jobs with the number of workers and the total volume size with free space. These are different facts that share an entity and a numeric result type.",
+  "next": "Move beyond description variants. Test explicit operation selection before argument construction with a separate no-action choice and no retries. Use independent same-type distractors. Count selection errors, malformed arguments and wrong values separately. Preserve the original BFCL first-call gate, charge any additional computation to latency and never reinterpret a rejected call as correct.",
+  "attempts": {
+    "20261219T041504Z-8660369b": "9bf772dcee66d8bcf8d872eb0e378a1a111d9608ee196ea05c104d073048e8bb"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-tool-locale/attempts/20261219T041504Z-8660369b/cases.json": "75f39cba490bc12daf59b00da1d07499be1b80a2daa3d9dea72b359a8e620ebf"
+  },
+  "claims": []
+}
