@@ -1,0 +1,193 @@
+{
+  "score": {
+    "correct": 187,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": true
+  },
+  "paired": {
+    "count": 200,
+    "baseline": {
+      "pass": 184,
+      "call-count": 2,
+      "argument-value": 10,
+      "missing-argument": 1,
+      "function": 1,
+      "no-tool-finish": 2
+    },
+    "candidate": {
+      "pass": 187,
+      "argument-value": 9,
+      "missing-argument": 1,
+      "function": 1,
+      "no-tool-finish": 2
+    },
+    "recovered": [
+      "multiple_24",
+      "multiple_7",
+      "multiple_74"
+    ],
+    "regressed": [],
+    "both_failed": [
+      "multiple_136",
+      "multiple_29",
+      "multiple_33",
+      "multiple_51",
+      "multiple_53",
+      "multiple_58",
+      "multiple_76",
+      "multiple_94",
+      "multiple_99",
+      "multiple_133",
+      "multiple_138",
+      "multiple_149",
+      "multiple_193"
+    ],
+    "net_correct": 3
+  },
+  "negatives": {
+    "counts": {
+      "incomplete": 4,
+      "abstained": 21,
+      "unexpected-call": 4,
+      "request-error": 1
+    },
+    "failures": {
+      "irrelevance_7": "incomplete",
+      "irrelevance_39": "incomplete",
+      "irrelevance_63": "unexpected-call",
+      "irrelevance_111": "request-error",
+      "irrelevance_127": "unexpected-call",
+      "irrelevance_143": "incomplete",
+      "irrelevance_183": "incomplete",
+      "irrelevance_223": "unexpected-call",
+      "irrelevance_239": "unexpected-call"
+    },
+    "truncations": 4,
+    "eligible": false
+  },
+  "first_turn_changes": [
+    "multiple_88",
+    "multiple_168",
+    "multiple_9",
+    "multiple_12",
+    "multiple_25",
+    "multiple_33",
+    "multiple_38",
+    "multiple_46",
+    "multiple_74",
+    "multiple_87",
+    "multiple_99",
+    "multiple_119",
+    "multiple_122",
+    "multiple_137",
+    "multiple_139",
+    "multiple_149",
+    "multiple_178",
+    "multiple_180"
+  ],
+  "positive_truncations": 0,
+  "positive_stops_without_tool": 2,
+  "long": {
+    "agent": {
+      "wall_s": 45.97553633246571,
+      "first_s": 44.94971812516451,
+      "follow_s": 1.0258182073011994,
+      "tokens": 64,
+      "cold_prefill_s": 44.326997000000006,
+      "prompt": 27703
+    },
+    "code": {
+      "wall_s": 47.684517750516534,
+      "first_s": 46.480777208693326,
+      "follow_s": 1.2037405418232083,
+      "tokens": 105,
+      "cold_prefill_s": 45.109766,
+      "prompt": 27761
+    }
+  },
+  "peak_bytes": 11691819008,
+  "cohort_pass": false,
+  "diagnostic_only": true,
+  "versus_compiled": {
+    "count": 200,
+    "baseline": {
+      "pass": 185,
+      "call-count": 2,
+      "argument-value": 9,
+      "missing-argument": 1,
+      "function": 1,
+      "no-tool-finish": 2
+    },
+    "candidate": {
+      "pass": 187,
+      "argument-value": 9,
+      "missing-argument": 1,
+      "function": 1,
+      "no-tool-finish": 2
+    },
+    "recovered": [
+      "multiple_24",
+      "multiple_7"
+    ],
+    "regressed": [],
+    "both_failed": [
+      "multiple_136",
+      "multiple_29",
+      "multiple_33",
+      "multiple_51",
+      "multiple_53",
+      "multiple_58",
+      "multiple_76",
+      "multiple_94",
+      "multiple_99",
+      "multiple_133",
+      "multiple_138",
+      "multiple_149",
+      "multiple_193"
+    ],
+    "net_correct": 2
+  },
+  "prior_negatives": {
+    "counts": {
+      "incomplete": 4,
+      "abstained": 21,
+      "unexpected-call": 5
+    },
+    "failures": {
+      "irrelevance_7": "incomplete",
+      "irrelevance_39": "incomplete",
+      "irrelevance_63": "unexpected-call",
+      "irrelevance_111": "unexpected-call",
+      "irrelevance_127": "unexpected-call",
+      "irrelevance_143": "incomplete",
+      "irrelevance_183": "incomplete",
+      "irrelevance_223": "unexpected-call",
+      "irrelevance_239": "unexpected-call"
+    },
+    "truncations": 5,
+    "eligible": false
+  },
+  "raw_negative": {
+    "unwanted": [
+      "irrelevance_63",
+      "irrelevance_111",
+      "irrelevance_127",
+      "irrelevance_223",
+      "irrelevance_239"
+    ],
+    "truncated": [
+      "irrelevance_7",
+      "irrelevance_39",
+      "irrelevance_111",
+      "irrelevance_143",
+      "irrelevance_183"
+    ]
+  },
+  "blocked_positive": {},
+  "blocked_negative": {
+    "irrelevance_111": "truncated_tool_call"
+  },
+  "reader_errors": 1
+}

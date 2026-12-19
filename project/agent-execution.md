@@ -125,3 +125,10 @@ In the [same diagnostic ledger](../docs/performance/experiments/mac16-expert-gui
 4. **Expand only with evidence (AX-06–07, AX-13–17).** Repeat per hardware cell and compare one user with multiple keys. Promote only reviewed plans through self-check and a reversible rollout. Preserve the prior default on failure.
 
 Use the [32K protocol](../docs/performance/agent-code-32k.md) with 27,500–28,672 actual input tokens and 4,096 reserved output tokens on every turn. Report action, tool receipt and follow-up separately. Cold means zero reused prompt tokens. Record OS page-cache and service startup conditions separately. Keep the frozen API clock for the 30 tok/s challenge and the complete user clock for verified jobs. Keep [100 tok/s and throughput uplift studies](../docs/performance-acceptance.md) independent. Follow the [journal](../docs/performance/README.md) for each experiment and the [signed release checklist](release.md) for any delivery claim.
+
+The [single-action experiment](../docs/performance/experiments/mac16-serial-actions/review.json)
+passed the AX-01 positive floor on 2026-12-19 with 187/200 exact first
+calls. Automatic selection remains blocked by five raw unwanted calls
+and five truncations across 30 independent negatives, with one overlap.
+Recheck both error classes whenever reader behavior changes. A rejected
+frame never earns an abstention pass.

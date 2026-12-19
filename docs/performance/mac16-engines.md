@@ -1712,3 +1712,42 @@ uv run --locked python scripts/check_compiled_fields.py "$d"/attempts/* | diff -
 uv run --offline --with gguf python scripts/estimate_qwen4_prefill.py "$d"/attempts/* \
   .build/mixed/expert/evon-00001-of-00002.gguf | diff - "$d/projection-work.json"
 ```
+
+### AX-01 · Single-action generation, 2026-12-19
+
+The [first-response audit](experiments/mac16-serial-actions/audit.json)
+regraded every original proposal with exact argument types. On the same
+expert-refit IQ1 pack, explicitly requesting one native action recovered
+both extra-call failures with no regressions. Caller-provided
+`parallel_tool_calls: false` now reaches the GGUF reader. The automatic
+policy and the refit remain research options.
+
+| Diagnostic | Exact BFCL Multiple | Complete negative abstentions | Unwanted proposals | Truncations on negatives |
+| --- | ---: | ---: | ---: | ---: |
+| [Compiled fields](experiments/mac16-compiled-fields/audit.json) | 185/200 | 21/30 | 5 | 5 |
+| [Single action](experiments/mac16-serial-actions/review.json) | 187/200 | 21/30 | 5 | 5 |
+
+One unwanted proposal was truncated. The reader rejected it before
+dispatch. This counts in both columns. The **93.5%** positive result
+passes the 93% development floor. The independent abstention gate fails.
+Nine wrong values, one missing parameter, one wrong operation and two
+stops without a call remain. No second attempts or argument edits count.
+
+The physical test host was a 96 GiB M2 Max with a simulated 16 GiB
+selector, 12 GiB engine limit and nominal 4 GiB system reserve. Peak
+accounting reached 10.89 GiB. Both tasks used one 32,768-token slot with
+4,096 reserved and zero initial prefix hits. Agent prefilled 27,703 tokens
+in 44.33 s and returned 64 tokens across three requests in 45.98 s
+(1.39 output tok/s). Code prefilled 27,761 in 45.11 s and returned 105
+in 47.68 s (2.20 output tok/s). The long tasks already provide explicit
+instructions. They check for regressions outside the new policy.
+Physical 16 GB and signed-build qualification remain open.
+
+With pinned BFCL inputs present, replay the audit. The second command
+must fail on the independent abstention gate.
+
+```sh
+d=docs/performance/experiments/mac16-serial-actions
+uv run --locked python scripts/check_compiled_fields.py "$d"/attempts/* | diff - "$d/audit.json"
+make perf-tool-accuracy-lint TOOL_ATTEMPT="$(echo "$d"/attempts/*)"
+```
