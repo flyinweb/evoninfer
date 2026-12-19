@@ -58,6 +58,41 @@ def grade(data, expected):
     require(score["eligible"], "Below 198 correct first calls out of 200")
 
 
+def matches_arm(command, name):
+    """Match each frozen runner's actual argument order, including its default."""
+    if name not in ("control", "layer", "expert", "residual"):
+        return False
+    prefix = [".venv/bin/python", "-u"]
+    if command == prefix + ["scripts/screen_tool_policy.py", "{output}"]:
+        return name == "control"
+    if command == prefix + ["scripts/screen_tool_policy.py", "{output}", name]:
+        return True
+    return any(
+        command == prefix + [f"scripts/{runner}.py", name, "{output}"]
+        for runner in ("screen_mixed_tools", "screen_grounding")
+    )
+
+
+def check_residual(recipe, control):
+    """Require exactly the 40 planned promotions over the expert control."""
+    expected = {
+        f"blk.{i}.ffn_down_exps.weight": (
+            "IQ2_XS" if i < 24 else "IQ2_S" if i < 32 else "IQ3_XXS"
+        )
+        for i in range(40)
+    }
+    require(
+        control["arm"] == "expert"
+        and recipe["arm"] == "residual"
+        and recipe["bytes"] - control["bytes"] == 512 << 20
+        and recipe["sources"] == control["sources"]
+        and recipe["refits"] == control["refits"]
+        and not (control["promoted"].keys() & expected.keys())
+        and recipe["promoted"] == {**control["promoted"], **expected},
+        "Unplanned projection changes",
+    )
+
+
 def check(path):
     """Require an intact journal attempt and a matching pack identity."""
     path = path.resolve()
@@ -71,7 +106,8 @@ def check(path):
     require(
         status == "complete"
         and digest
-        and spec["workload"] == "mac16-first-call-v2",
+        and spec["workload"]
+        in {"mac16-first-call-v2", "mac16-tool-guidance-v1"},
         "Unqualified journal attempt",
     )
     receipt = load(path / "receipt.json")
@@ -79,8 +115,7 @@ def check(path):
     inputs = receipt["inputs_sha256"]
     require(
         data["host"] == receipt["hardware"]
-        and spec["command"][-2] == data["name"]
-        and data["name"] in {"control", "layer", "expert"},
+        and matches_arm(spec["command"], data["name"]),
         "Wrong arm",
     )
     for key in (
@@ -117,7 +152,12 @@ def check(path):
             and inputs["ngram"] == inputs["base2"],
             "Pack or PLE mismatch",
         )
+        if data["name"] == "residual":
+            control = study.parent / "mac16-mixed-expert" / "recipe.json"
+            require(sha(control) == inputs["control_recipe"], "Wrong control")
+            check_residual(recipe, load(control))
     grade(data, gate.cohort())
+    require(spec["workload"] == "mac16-first-call-v2", "Diagnostic only")
 
 
 if __name__ == "__main__":

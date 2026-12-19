@@ -15,11 +15,15 @@ from evoninfer import config, model_files, paged_model
 
 DEST = ROOT / ".build/mixed"
 GATE = re.compile(r"blk\.(\d+)\.ffn_(gate|up)_exps\.weight")
+DOWN = re.compile(r"blk\.(\d+)\.ffn_down_exps\.weight")
 SHARED = re.compile(r"blk\.(\d+)\.ffn_(gate|up|down)_shexp\.weight")
 
 
-def policy(name, expert):
+def policy(name, expert, *, residual=False):
     """Keep the FP32 router, attention, later routed layers and MTP unchanged."""
+    down = DOWN.fullmatch(name)
+    if residual and down and (layer := int(down[1])) < 40:
+        return "IQ2_XS" if layer < 24 else "IQ2_S" if layer < 32 else "IQ3_XXS"
     if name == "output.weight":
         return "Q5_K"
     shared = SHARED.fullmatch(name)
@@ -118,7 +122,9 @@ def build(name):
     """Write a fresh shard and manifest without editing any installed snapshot."""
     from gguf import GGUFReader
 
-    expert = name == "expert"
+    require(name in ("layer", "expert", "residual"), "Unknown pack")
+    residual = name == "residual"
+    expert = name in ("expert", "residual")
     root = config.state_dir() / "models/snapshots/unsloth/Qwen4-35B-A3B-GGUF"
     sources = {}
     for variant in (paged_model.VARIANT, paged_model.BALANCED):
@@ -157,7 +163,7 @@ def build(name):
         with pack.open("xb") as out:
             out.write(header)
             for t in base.tensors:
-                mode = policy(t.name, expert)
+                mode = policy(t.name, expert, residual=residual)
                 source = t
                 if mode == "refit":
                     ref = reference[t.name]
@@ -200,7 +206,7 @@ def build(name):
             out.seek(0)
             out.write(header)
         require(
-            len(recipe["promoted"]) == 137
+            len(recipe["promoted"]) == (177 if residual else 137)
             and len(recipe["refits"]) == (32 if expert else 0),
             "Incomplete mixed pack",
         )
@@ -227,5 +233,5 @@ def build(name):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("arm", choices=("layer", "expert"))
+    parser.add_argument("arm", choices=("layer", "expert", "residual"))
     build(parser.parse_args().arm)

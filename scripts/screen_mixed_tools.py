@@ -19,7 +19,7 @@ def worker():
     name = os.environ["WEIGHT_ARM"]
     if name == "control":
         return screen_mac16.worker()
-    require(name in {"layer", "expert"}, "Unknown pack")
+    require(name in {"layer", "expert", "residual"}, "Unknown pack")
     pack = ROOT / ".build/mixed" / name / "evon-00001-of-00002.gguf"
     command = gguf.worker_command
 

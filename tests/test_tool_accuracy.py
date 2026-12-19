@@ -94,6 +94,19 @@ def test_precision_boundaries(gate):
     for i in range(41):
         assert policy(f"blk.{i}.ffn_gate_inp.weight", True) is None
         assert policy(f"blk.{i}.ffn_down_exps.weight", True) is None
+        expected = (
+            "IQ2_XS"
+            if i < 24
+            else "IQ2_S"
+            if i < 32
+            else "IQ3_XXS"
+            if i < 40
+            else None
+        )
+        assert (
+            policy(f"blk.{i}.ffn_down_exps.weight", True, residual=True)
+            == expected
+        )
         assert policy(f"blk.{i}.ffn_gate_shexp.weight", True) == (
             "Q8_0" if i < 40 else None
         )
@@ -143,3 +156,34 @@ def test_pair_audit_exposes_churn_at_unchanged_accuracy(gate):
     assert result["both_failed"] == ["c"]
     with pytest.raises(ValueError, match="Mismatched cases"):
         compare(before, {"a": "pass"})
+
+
+def test_arm_binding_respects_frozen_argument_order(gate):
+    from check_tool_accuracy import matches_arm
+
+    start = [".venv/bin/python", "-u"]
+    policy = start + ["scripts/screen_tool_policy.py", "{output}"]
+    mixed = start + ["scripts/screen_mixed_tools.py"]
+    assert matches_arm(policy, "control")
+    assert not matches_arm(policy, "expert")
+    assert matches_arm(policy + ["expert"], "expert")
+    assert not matches_arm(policy + ["expert"], "residual")
+    assert matches_arm(mixed + ["residual", "{output}"], "residual")
+    assert not matches_arm(mixed + ["{output}", "residual"], "residual")
+    assert not matches_arm(policy + ["other"], "other")
+
+
+def test_residual_changes_exactly_the_declared_projections(gate):
+    from check_tool_accuracy import check_residual
+
+    root = Path(__file__).resolve().parents[1] / "docs/performance/experiments"
+    control = json.loads((root / "mac16-mixed-expert/recipe.json").read_text())
+    changed = json.loads((root / "mac16-residual/recipe.json").read_text())
+    check_residual(changed, control)
+    for bad in (
+        dict(changed, bytes=changed["bytes"] + 1),
+        dict(changed, refits={}),
+        dict(changed, promoted=control["promoted"]),
+    ):
+        with pytest.raises(ValueError, match="Unplanned"):
+            check_residual(bad, control)
