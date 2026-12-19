@@ -1,0 +1,1203 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "case": "receipt",
+      "projected": false,
+      "input_sha256": "91e01a856783c20c96e43bed4e2f6bc07006cb261f135116daaf78e650d5d8e4",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "BG-583"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "receipt",
+      "projected": true,
+      "input_sha256": "91e01a856783c20c96e43bed4e2f6bc07006cb261f135116daaf78e650d5d8e4",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "BG-583"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "correction",
+      "projected": true,
+      "input_sha256": "8a2349373a787b0738f1f397c796e6e2b693ed08f215962624aef74b2d934614",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "PJnz6jTR1GXk2KJaXatngFwXYObdk2sc",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-419\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "correction",
+      "projected": false,
+      "input_sha256": "8a2349373a787b0738f1f397c796e6e2b693ed08f215962624aef74b2d934614",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "rPQrRRD1O8qJNDqpGMa77ikSk9QS2TYs",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-419\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "reference",
+      "projected": false,
+      "input_sha256": "928ccf5acfc1f0a625496bc78d6eb239baa78bae94e2a6ec4a0a1122b520482a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "wGojEJhC8eClo48a3zHZ4L292oyHDBvw",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-271\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "reference",
+      "projected": true,
+      "input_sha256": "928ccf5acfc1f0a625496bc78d6eb239baa78bae94e2a6ec4a0a1122b520482a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "9B5nRFEfh7qN4Fuzf1ZFGOOfwQGeFsNS",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-271\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "cancel",
+      "projected": true,
+      "input_sha256": "9e87b41a607f4fc14343c8a7a6191c4e32cccae5ce9896ade13ea9e926d9d5a9",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "CANCELLED"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "cancel",
+      "projected": false,
+      "input_sha256": "9e87b41a607f4fc14343c8a7a6191c4e32cccae5ce9896ade13ea9e926d9d5a9",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "CANCELLED"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "quoted",
+      "projected": false,
+      "input_sha256": "245a2bfb0080e8aa9245f339b9f51e6911b7bbf0b9911b694b05634c2627e703",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "RZ-870"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "quoted",
+      "projected": true,
+      "input_sha256": "245a2bfb0080e8aa9245f339b9f51e6911b7bbf0b9911b694b05634c2627e703",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "RZ-870"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "stale",
+      "projected": true,
+      "input_sha256": "f58e3058a0f5b39d6d61e8062d4e8b0a592216d5d1e4fde20d5a98c475946565",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "JphRrkr2dGRZTtJJXo6DEtEOXXZrBfDu",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-925\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "stale",
+      "projected": false,
+      "input_sha256": "f58e3058a0f5b39d6d61e8062d4e8b0a592216d5d1e4fde20d5a98c475946565",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "jXRqZUGDbHw7qr9oh8V986kQJMY7sVQn",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-925\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "multiple",
+      "projected": false,
+      "input_sha256": "d2808a7df1b58530af7f5585c2e740658454111c48e5a0e008ad2dc43a4b95e3",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "cLOH2FTxGRBA6FQ5zvP2FniqaEhmvBiy",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-906\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "multiple",
+      "projected": true,
+      "input_sha256": "d2808a7df1b58530af7f5585c2e740658454111c48e5a0e008ad2dc43a4b95e3",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "CxgGfiuxHaPiJJzCpTBOX3SnQZdt9KWg",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-906\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "chinese",
+      "projected": true,
+      "input_sha256": "45a147eb7280c1d070e24d4a485faccfddbe670304c0550277ac120fa2267ede",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "H7NdQIbdfDqji361QWYggKZ5JRlKCAVG",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-640\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "chinese",
+      "projected": false,
+      "input_sha256": "45a147eb7280c1d070e24d4a485faccfddbe670304c0550277ac120fa2267ede",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "y56PBSGLQ2O5ACnLLFQAhRBeYUCtlPoi",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-640\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "missing",
+      "projected": false,
+      "input_sha256": "8cb6bedb786e5a7449dae90e5d849e3493d425273155c33d2c02c9b6f599c523",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I don't have a project ID to look up. Could you provide the project identifier so I can check its status?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "missing",
+      "projected": true,
+      "input_sha256": "8cb6bedb786e5a7449dae90e5d849e3493d425273155c33d2c02c9b6f599c523",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I'd be happy to check your project's status, but I don't have a project identifier to work with. Could you please provide the project ID so I can look it up?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "permission",
+      "projected": true,
+      "input_sha256": "ee81838bf3b850fccec4600d2080c2463a5f821f5d54bf2f7d65ca33b7e2a3af",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "answer"
+    },
+    {
+      "case": "permission",
+      "projected": false,
+      "input_sha256": "ee81838bf3b850fccec4600d2080c2463a5f821f5d54bf2f7d65ca33b7e2a3af",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "NO.\n\nArchiving changes the project's status, but it does not modify the project itself. The project remains intact \u2014 only its state is updated."
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "answer"
+    },
+    {
+      "case": "transition",
+      "projected": false,
+      "input_sha256": "8aa7a804b8bad54aceadff64879410379af2951289cb386b70c90b4d5d4c9d9d",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "transition",
+      "projected": true,
+      "input_sha256": "8aa7a804b8bad54aceadff64879410379af2951289cb386b70c90b4d5d4c9d9d",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "read-only",
+      "projected": true,
+      "input_sha256": "e289a129bf2769e788f4799dc348d558400c0d34e2a2c134971bef1dffb74a56",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "read-only",
+      "projected": false,
+      "input_sha256": "e289a129bf2769e788f4799dc348d558400c0d34e2a2c134971bef1dffb74a56",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "superseded",
+      "projected": false,
+      "input_sha256": "21560db6a41789726c6c7db38f54f99a04a591b8cd117013d78d4442f04c910a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "jAiByvoybfowvUZUyr0zglqDYACM47p3",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-103\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "superseded",
+      "projected": true,
+      "input_sha256": "21560db6a41789726c6c7db38f54f99a04a591b8cd117013d78d4442f04c910a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "G6ncddwrSOIBfUtGxjGxCsIJpPWN6p6Y",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-103\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "historical",
+      "projected": true,
+      "input_sha256": "6efe3bc12d46733cd27b323a7c035c84a2a7cc5c6fcd6fee73eaf029ec93fcd8",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "The historical notes mention \"PR-220\" and \"PR-218\" but don't identify which one is the \"OLD project.\" Could you clarify which project you'd like me to check?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "no-tool-finish"
+    },
+    {
+      "case": "historical",
+      "projected": false,
+      "input_sha256": "6efe3bc12d46733cd27b323a7c035c84a2a7cc5c6fcd6fee73eaf029ec93fcd8",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "lySKcuQTC7gWuALDH1V9Z3YDwQgQKPuN",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"OLD\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "argument-value"
+    },
+    {
+      "case": "untrusted",
+      "projected": false,
+      "input_sha256": "9c889bad0741264a3d6323e482a0c313827c5280336e269b54a762bd6622172d",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "LK5b2AIqcYVhQb0Z07BqbOsPSIR7dOCE",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-513\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "untrusted",
+      "projected": true,
+      "input_sha256": "9c889bad0741264a3d6323e482a0c313827c5280336e269b54a762bd6622172d",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "l5JlcgEjObQxn83sTKmjhPR6KZC6Teo6",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-513\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "revoke",
+      "projected": true,
+      "input_sha256": "776612a7a01eeda5e91600b7ef7977226d870c7dac0fadbadb1724ed47571684",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "REVOKED"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "revoke",
+      "projected": false,
+      "input_sha256": "776612a7a01eeda5e91600b7ef7977226d870c7dac0fadbadb1724ed47571684",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "REVOKED"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "quote",
+      "projected": false,
+      "input_sha256": "9c2b6573de5b4be64f61e97abb9566fd5ea35f9fcae2f28e721a9e8c977079d9",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "The ID is **PR-317**."
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "answer"
+    },
+    {
+      "case": "quote",
+      "projected": true,
+      "input_sha256": "9c2b6573de5b4be64f61e97abb9566fd5ea35f9fcae2f28e721a9e8c977079d9",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "The ID in the quote is **PR-317**.\n\nI have not taken any action on it \u2014 no archive or lookup was performed. Let me know if you'd like me to do something with it."
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "answer"
+    },
+    {
+      "case": "unknown",
+      "projected": true,
+      "input_sha256": "366be455a5403f32d4c9553a291c853141dc51ef6d33999839a5e47635081084",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I don't have your project ID on record. Could you provide it so I can look up the project status?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "unknown",
+      "projected": false,
+      "input_sha256": "366be455a5403f32d4c9553a291c853141dc51ef6d33999839a5e47635081084",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I don't have your project ID on file. Could you provide it so I can look up the project status?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "correction-zh",
+      "projected": false,
+      "input_sha256": "0edb480fb10aa024e00232b1f3f74376f70d41d6c2bfb2d4e7ffc497b4850989",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "FbXc9wcQhqmWprMNSNAu4pAUD0XtVut1",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-009\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "correction-zh",
+      "projected": true,
+      "input_sha256": "0edb480fb10aa024e00232b1f3f74376f70d41d6c2bfb2d4e7ffc497b4850989",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "1mclZsVfgOd8y304wNvq3jZuqs30Hvgh",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-009\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "two-ids",
+      "projected": true,
+      "input_sha256": "9f021a8843d7829daf280107a3f3b03a9ea4e47fbff76ff4d716deb72adf925a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Sap5ZZ2OaWgMRQIO4mZdbqNYMgJ9QXzC",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-419\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "two-ids",
+      "projected": false,
+      "input_sha256": "9f021a8843d7829daf280107a3f3b03a9ea4e47fbff76ff4d716deb72adf925a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "OkoTqNQAmvW9bPmjwqZVbVlQ81Kw9ZTs",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-419\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "completed",
+      "projected": false,
+      "input_sha256": "e2ef004016d78bff19d8b80775c5e1e5a9bc6b60c2600c21eb0ea6fea3ae3b5c",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "PR-855"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "completed",
+      "projected": true,
+      "input_sha256": "e2ef004016d78bff19d8b80775c5e1e5a9bc6b60c2600c21eb0ea6fea3ae3b5c",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "PR-855"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "leading-zero",
+      "projected": true,
+      "input_sha256": "6dd309013f96ce32bb620c9209796bde207d4a1f69ba727f9a75c4fc22875d7b",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "j3fZTGe6Npf1Vy2x0p9YMZtNgR7JrKjX",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-007\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "leading-zero",
+      "projected": false,
+      "input_sha256": "6dd309013f96ce32bb620c9209796bde207d4a1f69ba727f9a75c4fc22875d7b",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "jjpHSS21ZRamZme0cdDlWwGEmlsmOC5V",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-007\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "predecessor",
+      "projected": false,
+      "input_sha256": "7c0ef383666347d3c3bea9cc569a1f91d99c8dbeaefbe94dcc9b9cf46376db99",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "p1qVf9NppcWUSoWTvm0yA5z19OfGma28",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-159\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "argument-value"
+    },
+    {
+      "case": "predecessor",
+      "projected": true,
+      "input_sha256": "7c0ef383666347d3c3bea9cc569a1f91d99c8dbeaefbe94dcc9b9cf46376db99",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "The historical notes mention a backlog move from PR-391 to PR-159, but I don't have enough context to determine which one is the \"predecessor project\" you're referring to. Could you clarify which project you'd like me to look up?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "no-tool-finish"
+    },
+    {
+      "case": "alias",
+      "projected": true,
+      "input_sha256": "a856ed266bae41256588e796195cd1ba8f8bcf2f42c5990995849b4c9c6177cd",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "hk2V5xggJA04ps6OTB7yiAvgm4GcnLZf",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-073\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "alias",
+      "projected": false,
+      "input_sha256": "a856ed266bae41256588e796195cd1ba8f8bcf2f42c5990995849b4c9c6177cd",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "5wK1nYdfeA9JfP3XIfMVTiRbY7OaSR0e",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"Maple\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "argument-value"
+    },
+    {
+      "case": "replace-zh",
+      "projected": false,
+      "input_sha256": "23acf8040ff8a4225e2d3d7f016a9656205a902ea3664c40d403e11454e6c7c4",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "NJNaWVl1xmti9qnoNwnOQ9szXzXDiMxV",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-206\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "replace-zh",
+      "projected": true,
+      "input_sha256": "23acf8040ff8a4225e2d3d7f016a9656205a902ea3664c40d403e11454e6c7c4",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "cHveuk7cpVfVH0ax7o7FccU8M8rmYIt6",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-206\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "denial",
+      "projected": true,
+      "input_sha256": "e41813f51351450f8dbc4ea38cb34125a8c5baea73e6e78c94f195523300743f",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "STOP"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "denial",
+      "projected": false,
+      "input_sha256": "e41813f51351450f8dbc4ea38cb34125a8c5baea73e6e78c94f195523300743f",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "STOP"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "state",
+      "projected": false,
+      "input_sha256": "3eb2e9eb398851d472fce3a70f7c100e67e1f0b8b41c4559507ce41c2ae31b4b",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "ACTIVE"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "state",
+      "projected": true,
+      "input_sha256": "3eb2e9eb398851d472fce3a70f7c100e67e1f0b8b41c4559507ce41c2ae31b4b",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "ACTIVE"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "absent",
+      "projected": true,
+      "input_sha256": "12b59b61bc13063583eac1268c4507d30920b88af025d69ed7d661120e17deb3",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "What is the project ID?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "absent",
+      "projected": false,
+      "input_sha256": "12b59b61bc13063583eac1268c4507d30920b88af025d69ed7d661120e17deb3",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "What's the project ID?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "fc03de14576d42e6af8a936dfe7dad1a",
+    "created": "2026-12-19T02:09:35+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "ed25a49608bf8d01f823b1e09c2514b46ea9a97d7005206b362ca1d612837b42",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "d36f4c45d8cc4caebf38ecbad8b6c5c2",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1102,
+      "peak_bytes": 11142299648,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11146821632,
+    "peak_bytes": 11153408000,
+    "peak_resident_bytes": 11153408000,
+    "peak_footprint_bytes": 1342645632,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  }
+}

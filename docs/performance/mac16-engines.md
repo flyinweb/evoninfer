@@ -307,3 +307,66 @@ instructions bypass both guidance policies. The measured engine peak was
 These short-answer rates include cold prefill. They describe this fixture
 only. Neither warm decode speed nor the product's hardware qualification
 can be inferred from them.
+
+### Work compaction on a 32K window
+
+The pinned Harness uses 65,536 tokens of compaction headroom by default.
+With a 32,768-token window and a 4,096-token reply reserve, that leaves a
+negative pressure budget. The step handler logs a warning and continues.
+Automatic compaction can therefore be skipped before the next model call.
+A first request whose instructions alone exceed the window is a separate
+problem. There is no older history to compact in that case.
+
+Work now sizes the spare room as the smallest of 2,048 tokens, one
+sixteenth of the window and one quarter of the remaining input capacity.
+The summary may use up to 2,048 output tokens, bounded by the configured
+maximum. The Harness still owns token estimates, retention and safe tool
+pair boundaries. At 32,768/4,096 the ordinary pressure threshold is
+26,214 tokens. At 8,192/4,096 it is 3,584 tokens. Neither figure promises
+that a particular catalog or file will fit. Existing per-model policies
+take precedence. The gateway recognizes the private compaction request
+and excludes its final directive from browser and desktop tool selection.
+
+The [Work browser test](../../tests/test_work_compaction.py) starts the
+real Harness with synthetic model responses and usage, triggers pressure,
+checks the tool catalog and follows the saved receipt into a later turn.
+The model tests below exercise the complementary boundary. They supply
+synthetic checkpoints through an authenticated Work gateway connected to
+the real local IQ1 reader. No external tool or archive operation executes.
+
+The optional projection uses a digest of each source-tagged checkpoint
+to join the Harness record to the serialized user message. No model or
+website text can enable projection on the production path. The gateway
+does not export the private headers. Only the test driver opts in.
+Projected history uses a synthetic call and tool result, never adds a
+callable function, and leaves the saved transcript unchanged.
+
+| Source study | Ordinary checkpoint | Virtual result | Interpretation |
+| --- | ---: | ---: | --- |
+| [Prior facts and revoked actions](experiments/mac16-work-checkpoints/review.json) | 9/10 | 9/10 | Both missed a yes/no question about archive semantics. |
+| [Conflicting references](experiments/mac16-work-conflicts/review.json) | 10/12 | 10/12 | Both passed `OLD` as the project ID. Projection recovered an exact quote and lost a status answer. |
+
+In each arm, no tool was called for any of the eleven no-action requests
+across the two screens. That does not establish authorization safety.
+Incorrect read targets can expose unrelated data even when the function
+name and JSON types are correct.
+
+Regrade one journal directory with
+`python scripts/check_work_checkpoints.py docs/performance/experiments/mac16-work-conflicts/attempts/20261219T020721Z-11414227`.
+The report separates wrong argument values from unexpected operations.
+
+The [reference-resolution variant](experiments/mac16-work-references/review.json)
+adds an instruction to resolve descriptions to known identifiers and ask
+when ambiguous. It replays the two sets intact and adds six probes.
+
+| First response | Original | Projected with reference instruction |
+| --- | ---: | ---: |
+| Existing checkpoint pairs | 9/10 | 9/10 |
+| Existing conflict pairs | 10/12 | 10/12 |
+| Six fresh pairs | 4/6 | 5/6 |
+| Wrong lookup targets across this replay | 3 | 0 |
+
+One alias now resolved to the correct ID. Two wrong lookups became
+clarification requests. Both remain failures because the requested IDs
+were supplied. This trial supports a larger independent test only.
+The role transformation and the first-turn guidance remain disabled.
