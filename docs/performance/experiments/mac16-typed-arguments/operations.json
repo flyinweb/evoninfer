@@ -1,0 +1,192 @@
+[
+  {
+    "name": "read_ferry_berth",
+    "description": "Look up only the departure berth using sailing code and deck number.",
+    "records": [
+      {
+        "sailing": "FR-0058",
+        "deck": 3
+      },
+      {
+        "sailing": "FR-0085",
+        "deck": 8
+      }
+    ],
+    "en": [
+      "Which berth does the second listed sailing leave from?",
+      "Which berth does the second listed sailing arrive at?"
+    ],
+    "zh": [
+      "第一条航次从哪个泊位出发？",
+      "第一条航次到达哪个泊位？"
+    ],
+    "en_index": 1
+  },
+  {
+    "name": "read_build_queue_delay",
+    "description": "Return only the seconds spent waiting before the specified pipeline run started.",
+    "records": [
+      {
+        "pipeline": "lint-v3.2",
+        "run": 1781
+      },
+      {
+        "pipeline": "lint-v2.3",
+        "run": 1718
+      }
+    ],
+    "en": [
+      "How long did the first entry wait before execution started?",
+      "How long was the first entry executing after it started?"
+    ],
+    "zh": [
+      "第二条流水线运行在启动前排队了多久？",
+      "第二条流水线运行在启动后执行了多久？"
+    ],
+    "en_index": 0
+  },
+  {
+    "name": "read_archive_digest",
+    "description": "Read only the SHA-256 of the named archive part in the specified mirror.",
+    "records": [
+      {
+        "part": "log.0009.zst",
+        "mirror": "east-02"
+      },
+      {
+        "part": "log.0090.zst",
+        "mirror": "west-20"
+      }
+    ],
+    "en": [
+      "Give me the SHA-256 for the second archive record.",
+      "Give me the original byte count for the second archive record."
+    ],
+    "zh": [
+      "请查第一条归档记录的 SHA-256。",
+      "请查第一条归档记录压缩之前的大小。"
+    ],
+    "en_index": 1
+  },
+  {
+    "name": "read_sensor_low",
+    "description": "Read only the minimum temperature for the specified probe and UTC date.",
+    "records": [
+      {
+        "probe": "p.009",
+        "utc_date": "2025-10-02"
+      },
+      {
+        "probe": "p.090",
+        "utc_date": "2025-02-10"
+      }
+    ],
+    "en": [
+      "What was the minimum temperature for the first reading?",
+      "What was the maximum temperature for the first reading?"
+    ],
+    "zh": [
+      "第二条记录的最低温度是多少？",
+      "第二条记录的最高温度是多少？"
+    ],
+    "en_index": 0
+  },
+  {
+    "name": "read_ticket_owner",
+    "description": "Look up only the current assignee of a ticket by team, ticket number and archived flag.",
+    "records": [
+      {
+        "team": "api-edge",
+        "ticket": 901,
+        "archived": true
+      },
+      {
+        "team": "edge-api",
+        "ticket": 910,
+        "archived": false
+      }
+    ],
+    "en": [
+      "Who is currently assigned to the second ticket?",
+      "Who created the second ticket?"
+    ],
+    "zh": [
+      "第一张工单当前分配给了谁？",
+      "第一张工单的创建者是谁？"
+    ],
+    "en_index": 1
+  },
+  {
+    "name": "read_stock_reservations",
+    "description": "Return only the reserved quantity for the exact SKU and shelf in the given warehouse.",
+    "records": [
+      {
+        "sku": "XK-0012",
+        "shelf": 12,
+        "warehouse": "NW-9"
+      },
+      {
+        "sku": "XK-0021",
+        "shelf": 21,
+        "warehouse": "NW-6"
+      }
+    ],
+    "en": [
+      "How many units are reserved for the first stock record?",
+      "How many units are still available for sale for the first stock record?"
+    ],
+    "zh": [
+      "第二条库存记录已预留多少件？",
+      "第二条库存记录还剩多少件可供出售？"
+    ],
+    "en_index": 0
+  },
+  {
+    "name": "read_compiler_warning_count",
+    "description": "Read only the number of warnings in this build for the precise target and debug flag.",
+    "records": [
+      {
+        "build": "b+117",
+        "target": "mac-arm64",
+        "debug": false
+      },
+      {
+        "build": "b+171",
+        "target": "mac-x64",
+        "debug": true
+      }
+    ],
+    "en": [
+      "How many warnings did the second compilation emit?",
+      "How many errors did the second compilation emit?"
+    ],
+    "zh": [
+      "第一条编译记录中有多少条警告？",
+      "第一条编译记录中有多少条错误？"
+    ],
+    "en_index": 1
+  },
+  {
+    "name": "read_database_restore_end",
+    "description": "Read only the actual completion time of the database restore identified by shard and attempt.",
+    "records": [
+      {
+        "shard": "s-01/b",
+        "attempt": 7
+      },
+      {
+        "shard": "s-10/b",
+        "attempt": 9
+      }
+    ],
+    "en": [
+      "When did the first listed restore actually finish?",
+      "When was the first listed restore scheduled to finish?"
+    ],
+    "zh": [
+      "第二次列出的恢复操作实际完成时间是什么时候？",
+      "第二次列出的恢复操作预计何时完成？"
+    ],
+    "en_index": 0
+  }
+]
