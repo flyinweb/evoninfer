@@ -28,7 +28,6 @@ kernel void evon_sparse_registers(
     const device half * bias = (device const half *)(mask + row*args.nb31);
     indices += row*args.n_kv_max_padded;
 
-    threadgroup float4 * partial = (threadgroup float4 *)(work + 8) + group*64;
     float maximum = -FLT_MAX/2;
     float total = 0;
     float4 out0 = 0, out1 = 0;
@@ -58,10 +57,7 @@ kernel void evon_sparse_registers(
         const float normalizer = exp(prior - maximum);
         const float probability = exp(s - maximum);
         total = total*normalizer + simd_sum(probability);
-        // Preserve the original FP32 rounding before the value update.
-        partial[lane] = out0*normalizer;
-        partial[lane + 32] = out1*normalizer;
-        simdgroup_barrier(mem_flags::mem_threadgroup);
+
         float4 v0 = 0, v1 = 0;
         for (ushort start = 0; start < 32; start += Stripe) {
             FOR_UNROLL (ushort offset = 0; offset < Stripe; ++offset) {
@@ -75,12 +71,17 @@ kernel void evon_sparse_registers(
                 }
             }
         }
-        out0 = partial[lane] + v0;
-        out1 = partial[lane+32] + v1;
+        {
+            // Round rescaling separately as in the reference shared store.
+            #pragma clang fp contract(off)
+            out0 = out0*normalizer + v0;
+            out1 = out1*normalizer + v1;
+        }
     }
 
-    // Reuse the scaled output buffer for cross-SIMD reductions. The four
+    // Only cross-SIMD reductions go through threadgroup memory. The four
     // partial results must merge in the original 0+2, 1+3, 0+1 order.
+    threadgroup float4 * partial = (threadgroup float4 *)(work + 8) + group*64;
     partial[lane] = out0;
     partial[lane + 32] = out1;
     if (lane == 0) {
