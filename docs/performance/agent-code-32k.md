@@ -122,13 +122,14 @@ fixtures have different archive boundaries. Never time the shorter fixture
 as the original cold task. The speed score excludes input tokens and earlier
 turns. A short response may fall below 30 even with fast decode.
 
-Run `make perf-mac16-replay` with the frozen local BFCL fixtures to replay
-the two historical 2,048-token runs. These first-load runs lack an independent warmup and cannot qualify the current cold-request gate. Run `make perf-mac16-target-lint` to return a
-failure for any unmet source target. The latter is part of `make perf-lint`
-and stays outside daily release usability checks. The checker requires
-distinct case ledgers, the same active runtime and matching policy, weight,
-reader and fixture digests. It regrades the tool cohort once. Neither command
-qualifies an installer or a physical 16 GB machine.
+Run `make perf-mac16-replay` with the pinned local BFCL fixtures for the
+latest single-process study. Run `make perf-mac16-target-lint` for strict
+acceptance. The latter also requires an independent repetition. Pass both
+attempt directories in a space-separated `MAC16_PROFILE` value to regrade
+a repetition. The checker requires matching input digests and runtime,
+different service IDs, exact visible output parity and per-job thresholds
+in every run. It counts tool correctness separately for each process.
+These research checks remain outside daily release usability checks.
 
 The [steady-service driver](../../scripts/measure_stable_mac16.py) completes
 an independent long request with its own owner before starting either
@@ -137,6 +138,46 @@ the warmup fingerprint, stream completion, sequence and zero cache hits.
 Keep readiness and warmup times as diagnostics only. Neither a cached
 primer for the scored content nor a command that starts the server and
 immediately times its first inference qualifies.
+
+### Uncached requests on an established service, 2026-12-20
+
+A cold request starts when the client submits an unseen history to an
+already running service. The interval ends at the complete first tool call
+and SSE terminator. Before starting the timer the client requires a completed
+27,841-token color-list request under an unrelated owner. Both scored
+histories have zero prefix hits. The 32,768-token window holds 27,703 Agent
+or 27,761 Code input tokens with 4,096 tokens reserved for generation.
+These measurements do not establish latency for 32,768 input tokens.
+
+For the two continuation checks the client constructs separate histories,
+verifies an action and its receipt, and appends exactly 1,024 new input
+tokens. The rate counts only output tokens over the entire incremental
+request, including prefill. All timings below come from private source builds
+on a 38-core, 96 GiB M2 Max with simulated 16 GiB selection and an enforced
+12 GiB engine budget. A real 16 GiB Mac can have very different file-cache
+behavior. The signed client has not been qualified by this study.
+
+| Reader and matrix dispatch | Agent cold | Code cold | Agent 1K tok/s | Code 1K tok/s | Exact parity |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Stock 2,048](experiments/mac16-stable-stock/audit.json) | 47.62 s | 50.06 s | 37.45 | 37.35 | Yes |
+| [2,048 and 1,024](experiments/mac16-stable-mma/audit.json) | 42.34 s | 41.49 s | 36.55 | 38.18 | No |
+| [4,096 batch, long rows only](experiments/mac16-long-mma/audit.json) | 44.19 s | 46.26 s | 36.25 | 36.59 | Yes |
+| [Only full 2,048 batches](experiments/mac16-mma-profile/audit.json) | 47.43 s | 49.95 s | 34.55 | 36.13 | No |
+
+The [eight-head kernel](../../native/evon-ple/sparse_mma.metal) reuses each
+sparse key and value among sibling query heads. The [isolated probe](experiments/mac16-mma-kv/review.json)
+measured a 60% reduction for that operation alone. All selected positions
+remain visible. Different reduction orders can still change a token. The
+first 2,048 variant produced correct fields with less JSON whitespace
+(318 instead of 360 tokens), which fails exact parity. A separate
+[aligned-load experiment](experiments/mac16-mma-pairs/review.json) did
+not clear the 10% threshold. No profile is enabled by these measurements.
+
+The [same-process tool screen](experiments/mac16-mma-profile/review.json)
+scored 187/200 typed calls (93.5%). All verdicts matched the stock reader.
+The separate irrelevance cohort recorded 21/30 complete abstentions, 5 raw unwanted actions and 5 truncations, with one case in both categories. No proposed action
+was executed. The candidate fails strict acceptance. The 1K rates apply to
+these two specific continuations. No sustained minimum has been established.
 
 ### Source observations on 2026-12-19
 

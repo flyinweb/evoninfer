@@ -46,12 +46,18 @@ perf-tool-accuracy-lint:
 	uv run --locked python scripts/check_tool_accuracy.py "$(TOOL_ATTEMPT)"
 
 
-# Regrade the local BFCL fixtures once and both independent 2048-token runs.
+# Each combined source record includes preconditioning, latency and both BFCL cohorts.
 MAC16_STUDIES = docs/performance/experiments
+MAC16_PROFILE ?= $(MAC16_STUDIES)/mac16-mma-profile/attempts/20261219T183729Z-99737f60
+MAC16_ARGS = --combined $(foreach attempt,$(MAC16_PROFILE),"$(attempt)")
+# Preserve explicit overrides for replaying historical split ledgers.
+ifneq ($(strip $(MAC16_QUALITY) $(MAC16_FIRST) $(MAC16_REPEAT)),)
 MAC16_QUALITY ?= $(MAC16_STUDIES)/mac16-serial-actions/attempts/20261219T124949Z-368d2a5a
 MAC16_FIRST ?= $(MAC16_STUDIES)/mac16-delta-2048/attempts/20261219T132725Z-b339982d
 MAC16_REPEAT ?= $(MAC16_STUDIES)/mac16-delta-paired/attempts/20261219T133946Z-6dbf3e1d
-MAC16_CHECK = uv run --locked python scripts/check_mac16_targets.py "$(MAC16_QUALITY)" "$(MAC16_FIRST)" "$(MAC16_REPEAT)"
+MAC16_ARGS = "$(MAC16_QUALITY)" "$(MAC16_FIRST)" "$(MAC16_REPEAT)"
+endif
+MAC16_CHECK = uv run --locked python scripts/check_mac16_targets.py $(MAC16_ARGS)
 .PHONY: perf-mac16-replay perf-mac16-target-lint
 perf-mac16-replay:
 	$(MAC16_CHECK)

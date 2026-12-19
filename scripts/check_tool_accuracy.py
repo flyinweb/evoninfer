@@ -103,6 +103,21 @@ def check(path):
     plan = study / "plan.json"
     spec = load(plan)
     status, digest = read_receipt(path, spec, sha(plan))
+    if spec["workload"] == "mac16-mma-profile-v1":
+        from check_mma_profile import audit as audit_profile
+
+        report = audit_profile(path)
+        score = report["score"]
+        print(f"Expert first calls {score['correct']}/{score['attempted']}")
+        print("Negative cohort", report["negatives"])
+        print(
+            "Raw negatives including reader rejections", report["raw_negative"]
+        )
+        policy.require_eligible(score)
+        require(report["cohort_pass"], "Abstention or truncation gate failed")
+        raise ValueError(
+            "Source diagnostic only. Qualify the integrated product separately."
+        )
     if spec["workload"] in (
         "mac16-compiled-fields-v1",
         "mac16-serial-actions-v1",
