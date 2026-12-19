@@ -1759,3 +1759,20 @@ With one native action allowed, the control passed 15 useful calls and
 and direction reduced these to 14 and 8. Both arms proposed the same
 three unwanted calls. Negative truncations rose from two to four.
 Reject the wording change. Keep these samples separate from BFCL Multiple.
+
+### AX-03 · Dense prefill at the 32K boundary, 2026-12-19
+
+All runs below used the original IQ1_S weights and 2,048-token microbatches. The accurate first-call study used a different weight pack. Each first request had zero prefix hits. The 96 GiB M2 Max used a 12 GiB engine guard. The OS file cache was uncontrolled.
+
+| Order | Agent cold s, base → wide | Code cold s, base → wide | Pooled prefill change | API wall change |
+| --- | ---: | ---: | ---: | ---: |
+| Wide first | 44.98 → 43.75 | 47.38 → 45.08 | -3.82% | -3.70% |
+| Base first | 45.82 → 46.36 | 47.38 → 49.05 | +2.37% | +2.02% |
+
+The first-order gain did not meet the same threshold in reverse. Never pool across a failed order. Keep the module out of the product.
+
+The [crossover audit](experiments/mac16-wide-tiles-reverse/audit.json) checks both orders and every common input digest. Each order needs faster Agent and Code prefill, at least 3% lower pooled prefill and lower total API time. The [earlier transpose diagnostic](experiments/mac16-dense-tiles/review.json) slowed pooled prefill by 6.47% and also had an untracked source at recording time. It cannot qualify a performance claim.
+
+```sh
+uv run --locked python scripts/check_wide_crossover.py docs/performance/experiments/mac16-wide-tiles-reverse/attempts/*
+```

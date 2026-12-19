@@ -1,0 +1,469 @@
+{
+  "schema": "evoninfer.thin.v1",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "arms": [
+    {
+      "tier": 16,
+      "control": true,
+      "width": 2048,
+      "variant": "base",
+      "simulated_ram": true,
+      "experimental_window": true,
+      "cases": [
+        {
+          "kind": "agent",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+              "reserve": 4096,
+              "first_visible_s": 46.51353683322668,
+              "finish": "tool_calls",
+              "wall_s": 46.513667666353285,
+              "done": true,
+              "prompt": 27703,
+              "output": 33,
+              "cached": 0,
+              "prefill_s": 45.81886,
+              "decode_s": 0.675471,
+              "proposed": null,
+              "accepted": null,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-94217"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "dbaaa3f4d922807791db6e8942f24d4320076a03d8c20e6abfcb9c4bea35f70a",
+              "reserve": 4096,
+              "first_visible_s": 0.20650862529873848,
+              "finish": "stop",
+              "wall_s": 0.5761073753237724,
+              "done": true,
+              "prompt": 27768,
+              "output": 21,
+              "cached": 27735,
+              "prefill_s": 0.1906,
+              "decode_s": 0.369149,
+              "proposed": null,
+              "accepted": null,
+              "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "07140d1105d2111cabdb8cf85c62491a1936720b4c7c90bb283342d6c6f7fbae",
+              "reserve": 4096,
+              "first_visible_s": 0.2245062505826354,
+              "finish": "stop",
+              "wall_s": 0.40231787506490946,
+              "done": true,
+              "prompt": 27822,
+              "output": 10,
+              "cached": 27788,
+              "prefill_s": 0.20899700000000002,
+              "decode_s": 0.17736000000000002,
+              "proposed": null,
+              "accepted": null,
+              "answer": "fdffaa4d888e"
+            }
+          ]
+        },
+        {
+          "kind": "code",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+              "reserve": 4096,
+              "first_visible_s": 48.85323995910585,
+              "finish": "tool_calls",
+              "wall_s": 48.8533241674304,
+              "done": true,
+              "prompt": 27761,
+              "output": 68,
+              "cached": 0,
+              "prefill_s": 47.37532,
+              "decode_s": 1.462886,
+              "proposed": null,
+              "accepted": null,
+              "tool": "replace_line",
+              "arguments": {
+                "path": "services/billing/enforce.py",
+                "old": "return amount > 8371",
+                "new": "return amount >= 8371"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "8d0dd6d66d6e25ddbd753ca4589b4c1b869865d0193fc89189e4b3885cbe1cc0",
+              "reserve": 4096,
+              "first_visible_s": 0.21270920801907778,
+              "finish": "stop",
+              "wall_s": 0.6543780835345387,
+              "done": true,
+              "prompt": 27864,
+              "output": 24,
+              "cached": 27828,
+              "prefill_s": 0.197035,
+              "decode_s": 0.441091,
+              "proposed": null,
+              "accepted": null,
+              "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "70f904882bfb746b3029cbab05424dc98e84bf1c18fa42dce81dec6714520cda",
+              "reserve": 4096,
+              "first_visible_s": 0.21937020868062973,
+              "finish": "stop",
+              "wall_s": 0.5052188746631145,
+              "done": true,
+              "prompt": 27921,
+              "output": 13,
+              "cached": 27887,
+              "prefill_s": 0.203278,
+              "decode_s": 0.28503500000000004,
+              "proposed": null,
+              "accepted": null,
+              "answer": "c170969b0b48"
+            }
+          ]
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "86328e8f9d244df4aec5e9b4519c6e49",
+        "created": "2026-12-19T13:08:40+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "c29bf20e26a5e804f6a393ac1a3b84f650a1b9df4ece039176e9e09cf57fbb0f",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 17179869184,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "GGUF UD-IQ1_S",
+            "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+          }
+        ],
+        "runtime_id": "8b116f1b6d4746dcbfafb68109765f25",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 1164,
+          "peak_bytes": 11139645440,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "dflash": false,
+          "engine_limit_bytes": 12884901888,
+          "ple_cache_mib": 64,
+          "prompt_microbatch": 2048,
+          "recirculation": false,
+          "compact_prefill": true,
+          "recurrent_checkpoints": 2,
+          "experimental_window": true,
+          "joined_tail": true,
+          "persistent_prefix": true,
+          "engine_provider": "llama-cpp",
+          "weights": "GGUF UD-IQ1_S",
+          "kernel": "llama.cpp b13104 \u00b7 Metal"
+        }
+      },
+      "module_sha256": "20092800c5a9baf3b537107935a0a9a79b63dea2994edf2af470e8df2d11af2c",
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 11275173888,
+        "peak_bytes": 11275173888,
+        "peak_resident_bytes": 11275173888,
+        "last_budget_check": {
+          "phase": "resident",
+          "measured_bytes": 11275157504,
+          "startup_bytes": 0
+        },
+        "peak_footprint_bytes": 1463182744,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    },
+    {
+      "tier": 16,
+      "control": false,
+      "width": 2048,
+      "variant": "wide",
+      "simulated_ram": true,
+      "experimental_window": true,
+      "cases": [
+        {
+          "kind": "agent",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+              "reserve": 4096,
+              "first_visible_s": 46.96944708377123,
+              "finish": "tool_calls",
+              "wall_s": 46.96955133322626,
+              "done": true,
+              "prompt": 27703,
+              "output": 33,
+              "cached": 0,
+              "prefill_s": 46.355598,
+              "decode_s": 0.596645,
+              "proposed": null,
+              "accepted": null,
+              "tool": "read_ci_run",
+              "arguments": {
+                "ticket": "CI-94217"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "f08b1d197d40e5e05364dd457f6616eb7c750052b02b4975998becd2fd6a329e",
+              "reserve": 4096,
+              "first_visible_s": 0.20856116712093353,
+              "finish": "stop",
+              "wall_s": 0.5991372922435403,
+              "done": true,
+              "prompt": 27768,
+              "output": 21,
+              "cached": 27735,
+              "prefill_s": 0.192876,
+              "decode_s": 0.39033300000000004,
+              "proposed": null,
+              "accepted": null,
+              "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "8309e3cc56bc82dba903d04a010a7250390a206fd99313b3340232e7104d60e8",
+              "reserve": 4096,
+              "first_visible_s": 0.23650150001049042,
+              "finish": "stop",
+              "wall_s": 0.4133932078257203,
+              "done": true,
+              "prompt": 27822,
+              "output": 10,
+              "cached": 27788,
+              "prefill_s": 0.22101400000000002,
+              "decode_s": 0.176514,
+              "proposed": null,
+              "accepted": null,
+              "answer": "fdffaa4d888e"
+            }
+          ]
+        },
+        {
+          "kind": "code",
+          "passed": true,
+          "calls": [
+            {
+              "step": "action",
+              "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+              "reserve": 4096,
+              "first_visible_s": 50.377350999973714,
+              "finish": "tool_calls",
+              "wall_s": 50.377435208298266,
+              "done": true,
+              "prompt": 27761,
+              "output": 68,
+              "cached": 0,
+              "prefill_s": 49.051192,
+              "decode_s": 1.310738,
+              "proposed": null,
+              "accepted": null,
+              "tool": "replace_line",
+              "arguments": {
+                "path": "services/billing/enforce.py",
+                "old": "return amount > 8371",
+                "new": "return amount >= 8371"
+              }
+            },
+            {
+              "step": "receipt",
+              "input_sha256": "70e89944cf8c073b7322e87a6c11f505ffac383270159f4c9c997dce1261b2c8",
+              "reserve": 4096,
+              "first_visible_s": 0.20675874967128038,
+              "finish": "stop",
+              "wall_s": 0.6551828747615218,
+              "done": true,
+              "prompt": 27864,
+              "output": 24,
+              "cached": 27828,
+              "prefill_s": 0.190928,
+              "decode_s": 0.44793299999999997,
+              "proposed": null,
+              "accepted": null,
+              "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+            },
+            {
+              "step": "recall",
+              "input_sha256": "0b35560a28f9ceed207a91891e7f63228e757c436d706844815eb8b68958ae1a",
+              "reserve": 4096,
+              "first_visible_s": 0.22252725064754486,
+              "finish": "stop",
+              "wall_s": 0.4640839174389839,
+              "done": true,
+              "prompt": 27921,
+              "output": 13,
+              "cached": 27887,
+              "prefill_s": 0.20685599999999998,
+              "decode_s": 0.24094300000000002,
+              "proposed": null,
+              "accepted": null,
+              "answer": "c170969b0b48"
+            }
+          ]
+        }
+      ],
+      "startup": {
+        "schema": "evoninfer.selfcheck.v1",
+        "id": "f3547fe47e744d8c93b4e8a2f7157613",
+        "created": "2026-12-19T13:10:37+00:00",
+        "mode": "startup",
+        "status": "pass",
+        "model": "qwen4-35b-a3b",
+        "client_build": "0ab7fa962954884d646fa185ff302c8b37760febff69d1ef228db77699b493ed",
+        "hardware": {
+          "chip": "Apple M2 Max",
+          "arch": "arm64",
+          "os": "macOS 26.6.2",
+          "ram_bytes": 17179869184,
+          "gpu_cores": 38,
+          "cpu_cores": 12
+        },
+        "checks": [
+          {
+            "name": "Hardware",
+            "status": "pass",
+            "message": "Memory detected."
+          },
+          {
+            "name": "Memory pressure",
+            "status": "pass",
+            "message": "Normal"
+          },
+          {
+            "name": "Runtime and memory limits",
+            "status": "pass",
+            "message": "The worker started with a configured engine limit."
+          },
+          {
+            "name": "Model integrity",
+            "status": "pass",
+            "message": "Pinned local snapshots verified against the model catalog."
+          },
+          {
+            "name": "Streaming answer",
+            "status": "pass",
+            "message": "Received 42 and the end of stream."
+          },
+          {
+            "name": "Agent tools",
+            "status": "pass",
+            "message": "Verified a fresh tool receipt on the same engine."
+          }
+        ],
+        "snapshots": [
+          {
+            "name": "GGUF UD-IQ1_S",
+            "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+          }
+        ],
+        "runtime_id": "49929638a44e4a4e8ea448f32363f8a6",
+        "decision": "Startup checks passed. The engine qualified for local requests.",
+        "measurements": {
+          "ttft_ms": 5873,
+          "peak_bytes": 11145756672,
+          "tool_requests": 2
+        },
+        "active": {
+          "context": 32768,
+          "max_tokens": 4096,
+          "slots": 1,
+          "dflash": false,
+          "engine_limit_bytes": 12884901888,
+          "ple_cache_mib": 64,
+          "prompt_microbatch": 2048,
+          "recirculation": false,
+          "compact_prefill": true,
+          "recurrent_checkpoints": 2,
+          "experimental_window": true,
+          "joined_tail": true,
+          "persistent_prefix": true,
+          "engine_provider": "llama-cpp",
+          "weights": "GGUF UD-IQ1_S",
+          "kernel": "llama.cpp b13104 \u00b7 Metal"
+        }
+      },
+      "module_sha256": "2c1b1ddd3e7cf227b6db43b654fde421f6c573ff296b960e5bb721bd5af4bff9",
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 11278581760,
+        "peak_bytes": 11282759680,
+        "peak_resident_bytes": 11282759680,
+        "last_budget_check": {
+          "phase": "resident",
+          "measured_bytes": 11278614528,
+          "startup_bytes": 0
+        },
+        "peak_footprint_bytes": 1470489888,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 900
+      }
+    }
+  ]
+}
