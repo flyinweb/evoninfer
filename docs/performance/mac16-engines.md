@@ -1070,3 +1070,55 @@ signed-build qualification. Next, AX-02 and AX-09 should replay a session
 with a retained prefix, a fork, a changed dependency and a forced eviction.
 Compare each result with clean replay and measure the memory needed to
 restore a checkpoint before admitting that restore.
+
+### AX-02 and AX-09 · Replaying a fork after scope changes · 2026-12-19
+
+[Reject promotion](experiments/mac16-session-handoff/review.json). The
+[preregistered session](experiments/mac16-session-handoff/plan.json) passed
+six of six Agent tasks and only one of six Code tasks. The
+[per-call ledger](experiments/mac16-session-handoff/attempts/20261219T074845Z-21691f97/cases.json)
+uses one IQ1_S Metal source worker on a 96 GiB M2 Max simulating the 16 GiB
+profile, a 12 GiB engine guard and the experimental four-checkpoint 32K
+reader. Only synthetic fixtures were used. No client or signed build changed.
+
+For each workload the first 192 synthetic modules formed a reusable
+reference. A fork changed the actual ticket or edit operand near module
+462. An unrelated change to the first reference module displaced the live
+scope. Returning to the original fork then exercised disk restore. Finally
+the test trimmed the isolated store and cleared the reuse hint to force
+a zero-hit control with the exact same fork input. This kept the process
+and OS caches warm. No model restart occurred.
+
+| Stage | Agent cached / 27,709 | Agent first + follow-ups (s) | Code cached / 27,767 | Code first + follow-ups (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Initial task | 0 | 50.42 + 0.98 | 0 | 53.61 + failed action |
+| Unchanged | 27,197 | 1.52 + 0.99 | 27,255 | 2.46 + failed action |
+| Changed target | 10,661 | 33.91 + 0.94 | 10,684 | 33.57 + failed action |
+| Changed reference | 0 | 54.50 + 0.89 | 0 | 52.82 + 1.01 |
+| Restore fork | 10,661 | 35.33 + 0.95 | 10,684 | 33.71 + failed action |
+| Evicted fork | 0 | 54.01 + 1.01 | 0 | 52.56 + failed action |
+
+For Agent, repeat and fork delivered 132 output tokens in 37.369 API
+seconds (**3.53 tok/s**). Including initial prefill gave 200 in 88.770 s
+(**2.25 tok/s**). All six jobs delivered 392 in 235.464 s (**1.66 tok/s**).
+Both 30 tok/s targets remain open. Each successful job required the
+exact call, tool receipt and follow-up. The five failed Code calls copied
+four leading spaces into both arguments despite an explicit request for
+no indentation. The same defect appeared after clean eviction. Only the
+changed-reference task passed. One observation cannot explain why. No
+failed edit was applied, trimmed or retried. Code has no qualifying rate.
+
+The restore lookups included integrity checks and the private slot load.
+Agent read 339,635,748 bytes in 0.204 s and Code read 340,225,744 bytes
+in 0.203 s. Remaining first-call prefill took 34.49 and 32.18 seconds.
+Peak combined accounting reached 10.55 GiB. During lookup, the largest
+sample exceeded the starting observation by just 64 KiB and 32 KiB,
+respectively. Sampling at the endpoints and every 5 ms can miss allocations.
+Retain the existing guard and avoid deriving a reservation from these deltas.
+
+The next AX-01/05 test should constrain string generation only when the
+contract requires it, with independent verbatim and abstention controls.
+For AX-02, measure the common token count and available checkpoint positions
+before changing placement. Include restart and revocation in a separate
+trial. Run `uv run --locked pytest -q tests/test_mac16_session.py` to
+verify fixture isolation, strict rejection and the recorded failure pattern.

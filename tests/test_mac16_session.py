@@ -115,3 +115,48 @@ def test_replay_requires_real_disk_hit_and_matching_operation(session):
         with pytest.raises(ValueError):
             session.compare(rows)
         record[key] = old
+
+
+def test_original_session_is_rejected_even_with_successful_restores(session):
+    """Pin the failed source trial without granting credit for a warm wrong edit."""
+    path = session.STUDY / "attempts/20261219T074845Z-21691f97"
+    with pytest.raises(ValueError, match="code failed.*Wrong original edit"):
+        session.audit(path)
+    data = session.load(path / "cases.json")
+    for row in data["cases"]:
+        kind, phase = row["kind"], row["phase"]
+        first = row["calls"][0]
+        request = session.payload(kind, *session.fixture(kind, phase))
+        assert first["input_sha256"] == session.cases.fingerprint(request)
+        assert first["finish"] == "tool_calls"
+        assert first["done"] and first["reserve"] == 4096
+        assert 27500 <= first["prompt"] <= 28672
+        assert row["disk"]["failures"] == 0
+        assert row["disk"]["reads"] == int(phase == "restore")
+        assert row["disk"]["writes"] == int(
+            phase in ("seed", "changed", "evicted")
+        )
+        assert (first["cached"] > 0) == (phase in ("repeat", "fork", "restore"))
+        if phase == "evicted":
+            assert row["evicted"]["entries"] > 0
+        if phase == "restore":
+            sample = row["stage"]
+            assert sample["samples"] > 2
+            assert 0 < sample["before"] <= sample["peak"] < 12 << 30
+            assert 0 < sample["after"] <= sample["peak"]
+        if kind == "agent" or phase == "changed":
+            with session.patch.object(
+                session.grade, "apply", session.grader(phase)
+            ):
+                session.grade.validate_turns(row, first["input_sha256"])
+            continue
+        assert not row["passed"] and len(row["calls"]) == 1
+        assert first["tool"] == "replace_line"
+        value = "9184" if phase in ("seed", "repeat") else "8371"
+        assert first["arguments"] == dict(
+            path="services/billing/enforce.py",
+            old="    return amount > " + value,
+            new="    return amount >= " + value,
+        )
+        with pytest.raises(ValueError, match="edit"):
+            session.grader(phase)(kind, first["tool"], first["arguments"])
