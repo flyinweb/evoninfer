@@ -103,6 +103,20 @@ def check(path):
     plan = study / "plan.json"
     spec = load(plan)
     status, digest = read_receipt(path, spec, sha(plan))
+    if spec["workload"] in (
+        "mac16-compiled-fields-v1",
+        "mac16-serial-actions-v1",
+    ):
+        from check_compiled_fields import audit as check_fields
+
+        report = check_fields(path)
+        data = load(path / "cases.json")
+        print("Negative cohort", report["negatives"])
+        grade(data, gate.cohort(), load(path / "receipt.json")["inputs_sha256"])
+        require(report["cohort_pass"], "Abstention or truncation gate failed")
+        raise ValueError(
+            "Diagnostic only. Qualify the integrated product separately."
+        )
     if spec["workload"] == "mac16-bfcl-split-v1":
         from check_split_catalogs import audit
 
