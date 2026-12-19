@@ -218,6 +218,11 @@ def test_gateway_retries_only_a_reply_budget_rejected_before_generation(
             assert client.post(url, json=body).status_code == 200
             assert sent == [1024, 256, 64] and system.backend.entered.is_set()
             sent.clear()
+            result = client.post(
+                url, json=body, headers={"X-EvonWork-Compaction": "1"}
+            )
+            assert result.status_code == 200 and sent == [17]
+            sent.clear()
             system.backend.entered.clear()
             budget_error = "invalid template"
             assert client.post(url, json=body).status_code == 400

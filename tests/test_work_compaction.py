@@ -98,6 +98,14 @@ def test_work_checkpoint_round_trip(system, tmp_path, monkeypatch, project):
             agent.locator(
                 f'[data-turn-tail="{number + 1}"][data-actions-reveal]'
             ).last.wait_for()
+        page.get_by_role("button", name="Model activity").click()
+        page.locator(".bot-calls b").filter(
+            has_text="History summary · Completed"
+        ).first.wait_for()
+        calls = system.studio.bot.status()["calls"]
+        summaries = [c for c in calls if c.get("purpose") == "compaction"]
+        assert summaries and any("purpose" not in c for c in calls)
+        assert "ZQ-482" not in str(calls)
         browser.close()
     summaries = [
         body

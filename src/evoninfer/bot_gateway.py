@@ -325,7 +325,7 @@ def repeated_browser_read(payload):
     return bool(observations[0]) and observations[0] == observations[1]
 
 
-def reply_budget(payload, maximum):
+def reply_budget(payload, maximum, *, compacting=False):
     """Keep both OpenAI token-limit spellings consistent across legacy retries."""
     fields = [
         k for k in ("max_completion_tokens", "max_tokens") if k in payload
@@ -343,7 +343,9 @@ def reply_budget(payload, maximum):
     budget = min(budget, maximum)
     # Pi estimates the tool catalog before applying the local chat template.
     # Its small positive estimates can leave a tool call without its arguments.
-    if payload.get("tools") and budget < min(maximum, 1024):
+    # A compactor retains the catalog for prefix reuse, but only writes text.
+    # Preserve its configured limit even when it is smaller than a tool call.
+    if not compacting and payload.get("tools") and budget < min(maximum, 1024):
         budget = maximum
     payload.update(dict.fromkeys(fields, budget))
     return fields, budget
@@ -596,6 +598,7 @@ class BotGateway:
             self.endpoint
         ).hostname in {"localhost", "127.0.0.1", "::1"}
         fitted = None
+        compacting = False
         if path == "/v1/chat/completions":
             try:
                 payload = json.loads(body)
@@ -621,7 +624,9 @@ class BotGateway:
                     )
                     if projected is not history:
                         payload["messages"] = projected
-                fitted = reply_budget(payload, self.maximum)
+                fitted = reply_budget(
+                    payload, self.maximum, compacting=compacting
+                )
                 if payload.get("tools") and repeated_browser_read(payload):
                     payload.pop("tools")
                     payload.pop("tool_choice", None)
@@ -712,6 +717,11 @@ class BotGateway:
                         self.calls.appendleft(
                             {
                                 "route": path,
+                                **(
+                                    {"purpose": "compaction"}
+                                    if compacting
+                                    else {}
+                                ),
                                 "status": remote.status,
                                 "outcome": outcome,
                                 "request_id": remote.headers.get(
