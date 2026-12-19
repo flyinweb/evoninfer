@@ -1789,3 +1789,84 @@ The original Agent controls ranged from 43.25 to 47.35 s across these
 experiments. Measure which shapes dispatch and how much GPU time they
 consume before tuning another tile. Keep OS file-cache state distinct
 from the verified zero prompt-cache hits.
+
+### AX-01 · Separate capability review, 2026-12-19
+
+Both screens alternated the serial control and the candidate on each input.
+Each used a fresh 15 positive and 15 negative BFCL cohort. Both stages
+shared 160 generation tokens. No tool was executed. A capability review
+had no tools attached. Only an explicit, complete CALL decision could
+request arguments. ABSTAIN exposed the model's own explanation.
+
+| Paired sample | Exact positive calls | Complete abstentions | Unwanted calls | API seconds for 30 cases |
+| --- | ---: | ---: | ---: | ---: |
+| [Explanation first](experiments/mac16-relevance/audit.json), serial → candidate | 15 → 11 | 8 → 15 | 2 → 0 | 80.41 → 101.72 |
+| [Decision first](experiments/mac16-compact-relevance/audit.json), serial → candidate | 15 → 15 | 7 → 12 | 4 → 2 | 67.73 → 80.09 |
+
+Two first-screen positives lost their argument budget and two were refused.
+The compact screen capped review at 64 tokens. One negative review hit
+that limit before completing its explanation. It counts as a failure.
+The remaining two negative failures, irrelevance_165 and irrelevance_213,
+describe functions that appear to serve the request. Keep the original
+labels and record the ambiguity for an independent annotation review.
+Never use their identifiers to change routing. Neither screen passed.
+Compare within rows only. These single-function cases cannot replace the
+200-case BFCL Multiple qualification.
+
+Replay the raw messages and budget accounting with pinned BFCL files.
+
+```sh
+for policy in relevance compact_relevance; do
+  d="docs/performance/experiments/mac16-${policy//_/-}"
+  uv run --locked python "scripts/screen_$policy.py" --check "$d"/attempts/* | diff - "$d/audit.json"
+done
+```
+
+### AX-03 · Dense operand traffic, 2026-12-19
+
+Two isolated Metal studies used seven real quantized matrix slices from
+the expert refit and deterministic FP32 input at 2,048 and 1,024 rows.
+Each completed 294 command buffers with bitwise parity and intact output
+guards. Each also retains a failed compiler warmup. The largest projection
+had 2,048 input and 12,288 output channels. At 2,048 rows its median was
+10.796 ms with the original kernel and 13.076 ms with the faster of two
+[expanded panels](experiments/mac16-panel/review.json). Expansion included
+both conversions and needed up to 56 MiB extra device storage.
+
+[Direct SIMD input loads](experiments/mac16-direct/review.json) eliminated
+2 KiB of threadgroup storage and slowed that projection by 13.1% at 2,048
+rows and 13.0% at 1,024. Removing only the inner scheduling fences did
+not meet the 10% threshold either. Retain shared activation staging.
+GPU intervals exclude allocation, CPU submission and the rest of the
+model. No serving default changed.
+
+### AX-03 · Adjacent query heads, 2026-12-19
+
+The [sparse grid study](experiments/mac16-gqa/audit.json) changed which
+query and head each threadgroup owns. It preserved the selected rows and
+arithmetic order. The private reader loaded the measured Metal library.
+The dispatch marker observed 2,048 queries, a 2,051-position upper bound
+and four SIMD groups. Scheduling adjacent heads does not guarantee cache
+reuse.
+
+On the 96 GiB M2 Max with simulated 16 GiB selection and a 12 GiB guard,
+all four cases passed at 10.88 GiB peak charge. Service readiness took
+24.49 s and the first complete Agent action took 84.78 s from launch.
+A separate CPU workload was active. The earlier reader was measured
+at a different time. These observations cannot isolate a kernel effect.
+
+| Job | Cold tokens, zero hits | Cold prefill | First action after request | Reused + new input | Output / API time | Output tok/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Agent | 27,703 | 59.57 s | 60.29 s | 27,587 + 1,024 | 360 / 10.85 s | 33.17 |
+| Code | 27,761 | 59.84 s | 61.48 s | 27,628 + 1,024 | 341 / 10.97 s | 31.09 |
+
+Each warm turn came after a separate cold history and a verified receipt.
+The 32,768-token window reserves 4,096 output tokens. Both cold actions
+missed 40 s and both warm turns cleared 30 output tok/s through stream
+completion. Code had only 0.40 s of headroom. Neither the earlier 187/200
+tool score nor a general speed guarantee transfers to this module.
+
+```sh
+d=docs/performance/experiments/mac16-gqa
+uv run --locked python scripts/check_mac16_gqa.py "$d"/attempts/* | diff - "$d/audit.json"
+```

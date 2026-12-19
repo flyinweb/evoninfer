@@ -18,6 +18,16 @@ def probe(monkeypatch):
     return compact
 
 
+def example():
+    return dict(
+        model="local",
+        user="demo",
+        max_tokens=160,
+        messages=[dict(role="user", content="Read the ticket.")],
+        tools=[dict(type="function", function=dict(name="read_ticket"))],
+    )
+
+
 def review(text='{"decision":"CALL","explanation":"match"}'):
     return dict(
         message=dict(role="assistant", content=text),
@@ -28,7 +38,7 @@ def review(text='{"decision":"CALL","explanation":"match"}'):
 
 
 def test_capability_probe_is_inert_and_charged(probe):
-    body = next(probe.fixtures())[-1]
+    body = example()
     stage = probe.decision(body)
     assert not {"tools", "tool_choice", "functions"}.intersection(stage)
     assert stage["max_tokens"] == 64
@@ -63,11 +73,11 @@ def test_capability_probe_is_inert_and_charged(probe):
 )
 def test_no_dispatch_after_invalid_review(probe, bad):
     with pytest.raises(ValueError):
-        probe.base.next_step(next(probe.fixtures())[-1], dict(review(), **bad))
+        probe.base.next_step(example(), dict(review(), **bad))
 
 
 def test_review_replay_binds_time_arguments_and_attempts(probe):
-    body = next(probe.fixtures())[-1]
+    body = example()
     response = review('{"decision":"ABSTAIN","explanation":"Unavailable."}')
     response["input_sha256"] = probe.base.fingerprint(probe.decision(body))
     row = dict(scoped=True, calls=[response])
@@ -87,6 +97,10 @@ def test_review_replay_binds_time_arguments_and_attempts(probe):
 
 def test_replay_both_paired_studies(probe, monkeypatch):
     base = probe.base
+    if not all(
+        (probe.paired.bfcl.ROOT / key).is_file() for key in probe.paired.SOURCES
+    ):
+        pytest.skip("Full replay requires the locked BFCL files")
     past = set()
     for name, runner in [
         ("mac16-relevance", base),

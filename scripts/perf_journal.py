@@ -341,6 +341,8 @@ def default_store():
 
 def run(root, study):
     """Create a fresh receipt before starting a process. Keep partial files on failure."""
+    import perf_host
+
     from evoninfer import hardware
 
     plan = read_plan(study)
@@ -447,7 +449,14 @@ def run(root, study):
             else Template(arg).substitute(os.environ)
             for arg in plan["command"]
         ]
-        code = subprocess.run(command, cwd=root, check=False).returncode
+        # Exclude the journal's input hashing from command-level contention data.
+        before = perf_host.sample()
+        try:
+            code = subprocess.run(command, cwd=root, check=False).returncode
+        finally:
+            usage = perf_host.interval(before, perf_host.sample())
+            if usage is not None:
+                record["command_cpu"] = usage
         if code == 0:
             load(report)
             if (

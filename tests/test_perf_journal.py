@@ -171,3 +171,52 @@ def test_retained_binary_survives_mutable_build_input(lab):
     (root / "driver.py").write_bytes(b"rebuild")
     assert artifact.read_bytes() == original
     assert journal.sha(artifact) == keep["driver"]
+
+
+def test_host_counters_wrap_and_unavailable_samples():
+    import perf_host as host
+
+    start = host.Reading(100, (2**32 - 2, 10, 6, 2), 2)
+    finish = host.Reading(110, (1, 12, 11, 2), 17)
+    assert host.interval(start, finish) == dict(
+        wall_s=10, host_busy_fraction=0.5, child_cpu_s=15
+    )
+    assert host.interval(None, finish) is None
+    assert host.interval(start, None) is None
+    assert host.interval(start, start) is None
+    assert host.interval(start, start._replace(at=101)) is None
+    assert host.interval(start, finish._replace(children=0)) is None
+
+
+def test_optional_host_sampling(monkeypatch):
+    import perf_host as host
+
+    monkeypatch.setattr(host.sys, "platform", "darwin")
+
+    def missing_library(*args):
+        raise OSError("no system counters")
+
+    monkeypatch.setattr(host.ctypes, "CDLL", missing_library)
+    assert host.sample() is None
+
+
+@pytest.mark.parametrize("exit_code", [0, 7])
+def test_only_command_interval_in_receipt(lab, monkeypatch, exit_code):
+    import perf_host as host
+
+    root, study = lab
+    plan = journal.load(study / "plan.json")
+    plan["command"][2] = str(exit_code)
+    journal.save(study / "plan.json", plan)
+    readings = iter(
+        [
+            host.Reading(10, (5, 4, 3, 2), 10),
+            host.Reading(15, (6, 5, 5, 2), 12),
+        ]
+    )
+    monkeypatch.setattr(host, "sample", lambda: next(readings))
+    assert journal.run(root, study) == exit_code
+    (receipt,) = study.glob("attempts/*/receipt.json")
+    assert journal.load(receipt)["command_cpu"] == dict(
+        wall_s=5, host_busy_fraction=0.5, child_cpu_s=2
+    )

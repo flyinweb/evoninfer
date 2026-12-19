@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "Loaded the private image and observed 2048 query rows, 2051 maximum selected positions and four SIMD groups. All four jobs passed. Uncached first actions took 60.29 and 61.48 seconds, including 59.57 and 59.84 seconds of prefill. Launch through the Agent action took 84.78 seconds. The two exact 1024-token increments delivered 33.17 and 31.09 output tokens per second through DONE. Peak accounted memory was 10.88 GiB.",
+  "limits": "One source worker on a 96 GiB M2 Max simulating 16 GiB with a real 12 GiB guard. Unrelated CPU tests consumed up to roughly nine cores in spot checks. The comparator is historical, so no causal regression or acceleration inference. One dispatch marker establishes eligibility, not cache hit rate. No fresh 200-case or signed qualification.",
+  "lesson": "A grid permutation preserves requested outputs but does not force shared KV residency. Neither cold observation nor the predeclared repeat condition passed. Keep the original mapping.",
+  "next": "Measure actual sparse KV traffic and test explicit reuse across heads inside one threadgroup. Keep reductions in the original order. Compare under matched host utilization before attributing a difference.",
+  "attempts": {
+    "20261219T143305Z-54b7c0a7": "57de822d4fcdf7bf2edfeb686ac80a5552a0730e81e554e498e555f62f14e356"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-gqa/attempts/20261219T143305Z-54b7c0a7/cases.json": "25664cd3b3790e62f036bbb434019c42b22d8c95e3adb6166052dfa6b7986cb9",
+    "docs/performance/experiments/mac16-gqa/audit.json": "dd7684b1e0b80ef927a86286507c70c8735be3eebda084c5b1d43adf73342778"
+  },
+  "claims": []
+}
