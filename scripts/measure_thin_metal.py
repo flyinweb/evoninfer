@@ -23,7 +23,10 @@ RECORD = struct.Struct("<260I")
 
 def directory(variant):
     """Resolve a private reader with the same libraries except for Metal."""
-    require(variant in ("base", "trace", "scatter", "tail"), "Unknown module")
+    require(
+        variant in ("base", "trace", "scatter", "tail", "dense"),
+        "Unknown module",
+    )
     return (
         BASE if variant == "base" else ROOT / ".build/thin" / variant / "llama"
     )
@@ -160,10 +163,13 @@ def main(output, variant, order):
 
     reverse = (variant, order) == ("base", "reverse")
     require(
-        reverse or variant in ("trace", "scatter", "tail"), "Unknown experiment"
+        reverse or variant in ("trace", "scatter", "tail", "dense"),
+        "Unknown experiment",
     )
     require(reverse or order in ("ab", "ba", "wide"), "Unknown order")
     profiles = ((16, 512), (32, 256), (16, 2048))
+    if variant == "dense":
+        profiles = ((16, 2048),)
     if order == "wide":
         require(variant == "tail", "Only the tail study screens wider IQ2")
         profiles = (*profiles, (32, 2048))

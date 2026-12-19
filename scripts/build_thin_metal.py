@@ -13,7 +13,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "variant",
-        choices=("trace", "scatter", "tail", "spans", "routed", "families"),
+        choices=(
+            "trace",
+            "scatter",
+            "tail",
+            "spans",
+            "routed",
+            "families",
+            "dense",
+        ),
     )
     variant = parser.parse_args().variant
     build = ROOT / ".build"
