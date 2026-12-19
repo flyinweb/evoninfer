@@ -379,3 +379,54 @@ Neither arm called tools on the eight no-action prompts. Exact replies
 improved from seven to eight, including the two manually verified
 clarifications. Reject the projection and keep the original history roles.
 These are simulated histories on a 96 GiB host. No real action executed.
+
+### Routed down projections
+
+The [residual experiment](experiments/mac16-residual/review.json) changed
+only the 40 routed down projections on top of the expert pack. The pinned
+IQ2 donor uses IQ2_XS for layers 0–23, IQ2_S for 24–31 and IQ3_XXS for
+32–39. The [recipe](experiments/mac16-residual/recipe.json) adds exactly
+512 MiB to shard one. The n-gram file, shared experts, router and fitted
+block scales are unchanged.
+
+| Fixed first responses | Expert with guidance | Higher precision down projections |
+| --- | ---: | ---: |
+| Correct calls | 184/200 | 183/200 |
+| Wrong argument values | 10 | 9 |
+| Missing tool finishes | 2 | 5 |
+| Guard peak | 10.89 GiB | 11.38 GiB |
+| 32K Agent / Code | Pass / pass | Fail / fail |
+
+The extra precision recovered five cases and lost six. The Agent returned
+the correct receipt inside Markdown fences. Code kept indentation despite
+an explicit instruction to omit it. Both failures stand. This arm is
+excluded from the default profile. The host had 96 GiB and enforced a
+12 GiB engine limit. Neither timing qualifies as a successful task rate.
+
+### Limits of selecting among previous outputs
+
+Across eight complete source ledgers, 162 cases passed in every run. Eight
+failed in every run. Even a selector given the correct answers in advance
+could cover only 192/200 with these stored first responses. Reaching
+198 would require solving at least six additional cases. This calculation
+does not estimate a deployable router's accuracy. Some runs exceed the
+memory budget or fail a long task.
+
+The unresolved cases include expression representation (29, 33, 99),
+a category or language label (136, 149), choice of regression method (53)
+and two missing calls (76, 138). Case 76 asks about material options while
+the reference expects an order tool. Never authorize an order solely to
+match a reference. Keep the original score and evaluate abstention separately.
+
+Reproduce the bound after provisioning the two pinned positive fixtures.
+The script regrades each recorded response and rejects unreviewed or
+duplicated ledgers. It never passes an alternative response to the caller.
+
+```sh
+d=docs/performance/experiments
+python scripts/tool_coverage.py \
+  "$d"/mac16-mixed-control/attempts/* "$d"/mac16-mixed-layer/attempts/* \
+  "$d"/mac16-mixed-expert/attempts/* "$d"/mac16-tool-guidance/attempts/* \
+  "$d"/mac16-expert-guidance/attempts/* "$d"/mac16-grounding/attempts/* \
+  "$d"/mac16-gsq-iq3-xxs/attempts/* "$d"/mac16-residual/attempts/*
+```
