@@ -1,0 +1,17 @@
+{
+  "decision": "reject",
+  "observation": "The first Swift compile failed on library type inference. With the explicit type all 294 dispatches passed bitwise parity and output guards. At 2048 rows removing inner fences changed medians by -1.3% to +0.5%. Direct loads slowed the largest Q4 projection 13.1% at 2048 and 13.0% at 1024. No shape qualified.",
+  "limits": "Isolated M2 Max diagnostic, no actual 16 GiB or end-to-end claim. Noisy 1024-row short-K intervals. Six timings per arm and shape. The direct variant is only defined for the aligned contiguous FP32 probes.",
+  "lesson": "Keep threadgroup reuse. Saving 2 KiB of scratch does not compensate for redundant device loads by multiple SIMD groups here.",
+  "next": "Check how the sparse index selection and attention route share KV rows across query heads before changing dense dispatch geometry.",
+  "attempts": {
+    "20261219T142747Z-46dee127": "5813befd4f713e129ff6994cbf2200e310dcd1e74f472404e2f8addb7a9b4b2b",
+    "20261219T142809Z-4c1ab583": "160c4336e9e97bdd7b45830270cc36cad1a1b9ff1dcd2500c6f1d895e88df7f1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-direct/attempts/20261219T142747Z-46dee127/cases.json": "832368fe117b7bf6b42ee290e3fc39354ba13ee5e2e629f7682495cb2c101ffa",
+    "docs/performance/experiments/mac16-direct/attempts/20261219T142809Z-4c1ab583/cases.json": "49a71e47528e2ed1b0daf1d70566765ab9f112b2dc46313328d2dc2733ee22ab",
+    "docs/performance/experiments/mac16-direct/compile-failure.txt": "3b045f78fb0f2487fc8fe0535d433a0df91a9df0bd2ef950c4e90d68dd34814d"
+  },
+  "claims": []
+}
