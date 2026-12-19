@@ -114,3 +114,28 @@ momentum supplied neither component needed to calculate a vector angle. The
 next policy must establish where required arguments come from before allowing
 a call. Selection alone does not qualify generated arguments or authorize
 execution. Both selectors remain outside the product.
+
+### Follow-up diagnostics
+
+The [literal argument audit](experiments/mac16-literal-shadow/review.json)
+replayed the frozen proposals offline. Requiring a literal match for every
+required value would discard 60 correct calls, leaving 127 of 200, and would
+miss two complete unwanted actions. For example, a tool that returns the
+wrong quantity can still copy two city names correctly. Keep this veto out
+of the shipping path. Validate the requested result independently of each
+input and preserve legitimate format conversions.
+
+The [first timeline attempt](experiments/mac16-mma-timeline/review.json)
+stopped before launch. A [second attempt](experiments/mac16-ready-timeline/review.json)
+passed preflight but exceeded the host load limit during the first action.
+Both remain rejected. The latter captured one partial diagnostic with no
+reader-charged disk reads. The 315 bulk buffers contained mixed operations.
+Metal start and end times include possible stalls. Do not infer an individual
+kernel bottleneck or a physical 16 GB SSD result from that trace.
+
+The private timeline build lives under `.build/release08/timeline`. Keep
+it separate from the guarded module and every installer. Its replay merges
+overlapping GPU intervals and counts only the extra time between host callback
+registration and GPU start outside that union. This includes host preparation
+after registration. It cannot isolate driver queue time. The next complete
+attempt needs all four zero-hit histories under sustained headroom.
