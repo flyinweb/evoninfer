@@ -1,5 +1,9 @@
 # Product requirements
 
+## Current engineering direction
+
+The [agent execution roadmap](agent-execution.md) sets the current system goals, hardware priorities and acceptance criteria. The original release scope below remains the foundation.
+
 ## Scope and priorities
 
 Release 0.1 targets a trusted single operator using a local Apple silicon server, an independently installed Pi or SDK client, and a desktop or browser EvonWork. A connected server must identify the served model and its hardware. A disconnected client must retain access to its built-in and custom library.

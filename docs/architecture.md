@@ -1,5 +1,7 @@
 # Architecture
 
+The [agent execution design](../project/agent-execution.md) describes proposed task, provider and recovery contracts. The system boundary below describes the existing implementation.
+
 ## System boundary
 
 EvonWork is a client of a selected inference server. Apple silicon inference, filesystem data ownership and remote credentials each have an explicit owner.

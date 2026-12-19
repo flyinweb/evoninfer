@@ -69,6 +69,10 @@ choose **MLX Q4**, check **Include DFlash2 draft weights**, then select
 With recording on, inspect recent token sources in **Request traces → Live**.
 Verifying an existing engine does not change how it was launched.
 
+## Apple silicon agent execution
+
+The [execution backlog](agent-execution.md#delivery-order) tracks AX-01 through AX-17. Start with cold-path attribution, first-call correctness and resumable execution on the 16 GB profile. The [decision sequence](agent-execution.md#evidence-and-next-decisions) separates source experiments from hardware and release qualification.
+
 ## Next work
 
 1. Runtime owner reproduces the remaining native reference differences on a second Apple GPU and validates production dispatch selections.

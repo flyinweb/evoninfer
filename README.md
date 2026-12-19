@@ -4,6 +4,8 @@
 
 EvonWork is an open-source client for Apple silicon. **Work** runs EvonBot for conversations, tools and files. **Server** runs EvonInfer for local Qwen inference, shared API access, evaluations and request traces. Both workspaces are also available in the browser.
 
+[EvonInfer engineering roadmap](project/agent-execution.md) · Designing an agent inference and execution system for Apple silicon, from the first tool decision to a verified result.
+
 <!-- current Mac release -->
 ## EvonWork 0.7.0 for Mac
 
