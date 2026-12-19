@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All 75 GPU dispatches preserved every output and state bit plus the guard row. Baseline, x2 and x4 median milliseconds at 1024 were 2.351, 2.350 and 2.371. At 2048 they were 4.743, 4.769 and 4.793. At 4096 they were 9.774, 9.459 and 9.533.",
+  "limits": "Synthetic single-sequence FP32 state on M2 Max. No history replay or model inference. GPU intervals exclude allocation and command submission.",
+  "lesson": "Neither factor reduced all three prefill medians by five percent. Do not change the serving kernel.",
+  "next": "Investigate attention and routed dequantization work. Recurrent loop expansion alone is insufficient.",
+  "attempts": {
+    "20261219T133921Z-8e5e279a": "ba696b86071ec8053098f32f757be08b9801dd772ff92b28f0bfab4cc045fd37"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-gdn-loop/attempts/20261219T133921Z-8e5e279a/cases.json": "21f1aa2e85f4203ba47090457710ab6ff25de90417b8952f86f0dceaa4b4fe46"
+  },
+  "claims": []
+}

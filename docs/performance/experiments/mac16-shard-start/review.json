@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "Offline IQ1_S SHA-256 verification fell from 11.025 to 5.961 seconds in forward order and from 11.037 to 6.152 seconds in reverse. All four subsequent receipt hits took 1.04\u20131.16 milliseconds with identical full metadata. Corrupt files, mutation across the barrier and changed receipts passed regression checks.",
+  "limits": "Only the verification stage on a 96 GiB M2 Max. Journal fingerprinting can prime the filesystem. This experiment verifies the pinned stock IQ1_S pair, not the experimental expert replacement or a signed bundle.",
+  "lesson": "Keep the two-reader path on a first check of this pair only. Never skip a digest, update partial receipts or change the one-file invalidation path. Typical post-setup receipt hits will not see this gain.",
+  "next": "Repeat the complete API workload in a fresh process, measuring launch and model computation separately.",
+  "attempts": {
+    "20261219T133822Z-1f408040": "23bb3deafe0866ff2b887835f3b6c76616f1010b2330b07c622fb15f28bc190b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-shard-start/attempts/20261219T133822Z-1f408040/cases.json": "3f70bce8b3a14882e08e7c7cc126c605149c8d7d0272c3b5e8d87588f095b4b5"
+  },
+  "claims": []
+}

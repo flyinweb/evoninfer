@@ -1,0 +1,60 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-19T13:39:21.227668+00:00",
+  "plan_sha256": "1d351adb35098121dabdb5126907d25a881b125afb95a6c88bade2badf45f4a3",
+  "commit": "e7b159f318db0ea0853fae308541e2f5cb22eea1",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/gdn_probe.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "runner": "4df6fe5dbd6d71af2c0960af45d17663a0a5ccedddacb0ece61df8afae570c0c",
+    "probe": "f071b4edd34c8d70281538889f5257a7b6cf8b5b500ff1faa964c57ca770ccf8",
+    "reader": "e40a7560840fcfe0e6fefc23def5b338e27c0c8640d4dc0c0f3d5b15a2a63a1b",
+    "archive": "91c53f969cbfde1e5348151f476cd7d961183f735e9cd36289fb41b9456c4a06"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1797687561871,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 232538112,
+    "swap_used_bytes": 3618436546,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-19T13:39:25.918311+00:00",
+  "case_sha256": "21f1aa2e85f4203ba47090457710ab6ff25de90417b8952f86f0dceaa4b4fe46",
+  "conditions_after": {
+    "sampled_at": 1797687565918,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 232243200,
+    "swap_used_bytes": 3618436546,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

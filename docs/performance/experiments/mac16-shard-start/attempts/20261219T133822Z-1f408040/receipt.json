@@ -1,0 +1,62 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-19T13:38:22.500198+00:00",
+  "plan_sha256": "ddbd2f230ec59545a120e1f6a776751ab7bc2d25c915bf07310a1b16fe12fbff",
+  "commit": "0fef1ddecc27a3bdd2dbe5b95ca5fcbc926ca691",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_snapshot_start.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "runner": "1bf88d5a8696c94e41db2964dbca1419dd5512725bde57dd711e9524c4f60811",
+    "snapshot": "37c5378707d5fd5d0d54a2c3e3e5e750a93d9b22d4553d00f04784db88b89e99",
+    "store": "aeb09609fb4417b6eb2359ae9c6722720828e43a300e9516de941d95c4b68528",
+    "catalog": "1c1d5a40e6a8d75b5c2a422b4ddf3c9d7da2fd0ec7d5ce9caa146f6ad2eb8a75",
+    "base1": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee",
+    "base2": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1797687514011,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 254885888,
+    "swap_used_bytes": 3618436546,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-19T13:39:19.457549+00:00",
+  "case_sha256": "3f70bce8b3a14882e08e7c7cc126c605149c8d7d0272c3b5e8d87588f095b4b5",
+  "conditions_after": {
+    "sampled_at": 1797687559457,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 270286848,
+    "swap_used_bytes": 3618436546,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}
