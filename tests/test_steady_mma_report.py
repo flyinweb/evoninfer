@@ -54,3 +54,13 @@ def test_invalid_windows(report, issue):
         row["batch_gpu_s"][1] = float("nan") if issue == "nan" else -1
     with pytest.raises(ValueError):
         report.summarize(rows)
+
+
+def test_reviewed_timeline_replays_without_model_or_gpu(report):
+    study = report.CONTROL.parents[2] / "mac16-steady-timeline"
+    data = report.decide(study / "attempts/20261219T210628Z-7d9345c3")
+    assert data == report.load(study / "audit.json")
+    assert data["accepted_diagnostic"] and not data["product_qualified"]
+    assert data["prioritize_device_profiling"]
+    assert data["detail"]["warm_pass"] and not data["detail"]["cold_pass"]
+    assert all(s["late_over_early"] > 1 for s in data["histories"].values())

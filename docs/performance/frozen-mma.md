@@ -137,5 +137,43 @@ The private timeline build lives under `.build/release08/timeline`. Keep
 it separate from the guarded module and every installer. Its replay merges
 overlapping GPU intervals and counts only the extra time between host callback
 registration and GPU start outside that union. This includes host preparation
-after registration. It cannot isolate driver queue time. The next complete
-attempt needs all four zero-hit histories under sustained headroom.
+after registration. It cannot isolate driver queue time. The two failed attempts retain their original decisions.
+
+### Completed timeline and numerical checks
+
+A [separate diagnostic process](experiments/mac16-steady-timeline/audit.json)
+completed all four uncached histories and the two increments. It used the
+instrumented module on the 96 GiB M2 Max under a 12 GiB guard. The captured
+responses and token counts matched the non-instrumented guarded reader across
+all 12 steps. Agent took 43.06 s and Code took 44.63 s from request to the
+completed proposal. The 1K increments yielded 35.01 and 36.01 output tokens/s
+for 318 and 341 generated tokens. These observations cannot qualify stability
+or the installer.
+
+The following times compare the first four and last four complete 2,048-row
+batches within each history. Each row had 12 such batches. The last two
+histories start with independent, uncached inputs before their 1K updates.
+
+| History | First four median | Last four median | Increase | Bulk GPU intervals / prefill |
+| --- | ---: | ---: | ---: | ---: |
+| Agent | 2.687 s | 3.413 s | 27.0% | 99.70% |
+| Code | 3.016 s | 3.314 s | 9.9% | 99.74% |
+| Agent before update | 2.752 s | 3.145 s | 14.3% | 99.64% |
+| Code before update | 2.896 s | 3.488 s | 20.4% | 99.75% |
+
+None of the four requests incurred reader-charged disk reads or page-ins.
+Under these conditions, optimizing only the time outside Metal intervals
+cannot recover the full gap to 40 s. GPU intervals include memory stalls.
+The next experiment should compare growing and fixed KV lengths at matched
+batch positions, with reversed order to separate context growth from drift.
+
+A [separate scalar reference](experiments/mac16-mma-oracle/audit.json)
+checked six combinations of query count and padded width with independent
+query, key and value strides. All 37,748,736 output values were finite.
+For 319,488 sampled values the maximum absolute difference from a Double
+softmax over half-rounded operands was below 1.07e-7. Empty and single-key
+samples matched exactly. Both output guards remained intact.
+
+Run `make perf-frozen-diagnostics-lint` to replay these checks from the saved
+records. This target cannot approve a release. Run `make perf-frozen-mma-lint`
+separately for the non-instrumented qualification decision.

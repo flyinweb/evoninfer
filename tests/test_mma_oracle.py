@@ -61,3 +61,10 @@ def test_missing_duplicate_or_reordered(oracle):
     for candidate in (raw[:-1], raw + raw[:1], raw[::-1]):
         with pytest.raises(ValueError):
             oracle.grade(candidate)
+
+
+def test_reviewed_oracle_replays_without_compiler_or_weights(oracle):
+    study = oracle.ROOT / "docs/performance/experiments/mac16-mma-oracle"
+    assert oracle.audit(
+        study / "attempts/20261219T211216Z-d3a0f823"
+    ) == oracle.load(study / "audit.json")
