@@ -10,8 +10,10 @@ from perf_journal import load, read_plan, read_receipt, sha
 from screen_work_checkpoints import CASES, body, grade
 from screen_work_conflicts import CASES as CONFLICTS
 from screen_work_references import ALL_CASES
+from screen_work_transfer import CASES as TRANSFER
 
 SUITES = {
+    "mac16-work-transfer-v1": TRANSFER,
     "mac16-work-references-v1": ALL_CASES,
     "mac16-work-checkpoint-correctness-v1": CASES,
     "mac16-work-conflicts-v1": CONFLICTS,
