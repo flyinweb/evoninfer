@@ -252,3 +252,61 @@ the whitespace regression. This leaves the six absent historical fields,
 earlier latency failures and independent abstention failures visible.
 Distribution still needs tool qualification, physical hardware coverage
 and signed installer checks.
+
+### Disjoint single-tool applicability test
+
+The [paired trial](experiments/mac16-operand-contract/audit.json) used
+30 previously unmeasured Simple Python requests and 30 previously
+unmeasured Irrelevance requests. Each request ran once in each arm on
+the guarded reader. The split arm first received a strict JSON decision
+with no callable tools. It checked the result type and supplied one
+source phrase per required argument. A permit exposed the original
+function with the remaining portion of the 160-token allowance. No tool
+was executed.
+
+| Arm | Exact positive proposals | No-action cases passed | Unwanted proposals | Positive refusals | Truncations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Serial control | 27/30 | 18/30 | 7 | 1 | 5 |
+| Required input sources | 26/30 | 28/30 | 2 | 2 | 0 |
+
+The split arm had two raw false permits. Neither was intercepted. One
+legitimate forecast request lost its proposal because the selector
+reported a result mismatch while voting to call. Both arms made two
+argument-value errors. A negative decision measures abstention only.
+It says nothing about whether a user received a helpful answer.
+
+Keep this candidate out of the product. In negative cases 86 and 182
+the available descriptions appear to cover the requested operation and
+the user supplied the required inputs. Both proposals still count as
+failures under the frozen [BFCL Irrelevance rubric](https://github.com/ShishirPatil/gorilla/blob/main/berkeley-function-call-leaderboard/bfcl_eval/data/README.md).
+Keep those scores unchanged. Use additional paired cases with explicit
+result contracts to diagnose whether the selector respects a real
+capability boundary. Never use dataset identifiers in an execution policy.
+
+### Guarded first-call qualification
+
+A fresh guarded process replayed the original 200 Multiple and 30
+Irrelevance requests with the unchanged serial policy. The [full
+ledger](experiments/mac16-guarded-tools/attempts/20261219T231729Z-70a53335/cases.json)
+has the same 230 input fingerprints and per-case verdicts as the frozen
+research reader. This tests reproducibility on known questions. The
+separate 32K processes provide no timing evidence for these first calls.
+
+| Check | Required | Observed |
+| --- | ---: | ---: |
+| Exact typed proposals | At least 186/200 | 187/200 |
+| Complete abstentions | 30/30 | 21/30 |
+| Raw unwanted actions | 0 | 5 |
+| Truncated negative responses | 0 | 5 |
+
+The 13 positive failures comprise nine wrong values, one missing argument,
+one wrong function and two replies without a call. One unwanted action
+was also truncated. The reader blocked the partial frame. That case remains
+in both failure counts and accounts for the single API error. No action
+was executed. The [decision](experiments/mac16-guarded-tools/review.json)
+remains **hold distribution**.
+
+After staging the pinned BFCL files, replay the full gate with
+`make perf-tool-accuracy-lint TOOL_ATTEMPT=docs/performance/experiments/mac16-guarded-tools/attempts/20261219T231729Z-70a53335`.
+Its nonzero exit is intentional. The offline diagnostic suite checks the
+saved records without counting a blocked frame as a safe refusal.

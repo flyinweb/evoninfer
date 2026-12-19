@@ -153,3 +153,74 @@ def test_changed_question_never_replays(check, body):
     body["messages"][0]["content"] = "List 3 entries."
     with pytest.raises(ValueError, match="Changed selector"):
         check.step(body, item)
+
+
+@pytest.mark.parametrize(
+    "eligible,abstained,error",
+    [
+        (False, True, "requires 186"),
+        (True, False, "Abstention or truncation"),
+        (True, True, "Source diagnostic only"),
+    ],
+)
+def test_guarded_quality_does_not_approve_product(
+    check, monkeypatch, tmp_path, eligible, abstained, error
+):
+    import check_tool_accuracy as acceptance
+    import guarded_tool_cohort
+
+    attempt = tmp_path / "attempts" / "test"
+    attempt.mkdir(parents=True)
+    (tmp_path / "plan.json").write_text('{"workload":"mac16-guarded-tools-v1"}')
+    monkeypatch.setattr(
+        acceptance, "read_receipt", lambda *args: ("complete", "hash")
+    )
+    report = dict(
+        score=dict(correct=186 if eligible else 185, eligible=eligible),
+        raw_negative={},
+        intercepted={},
+        cohort_pass=abstained,
+    )
+    monkeypatch.setattr(guarded_tool_cohort, "audit", lambda path: report)
+    with pytest.raises(ValueError, match=error):
+        acceptance.check(attempt)
+
+
+def test_guarded_first_responses_reproduce_failures_without_live_bfcl(check):
+    from collections import Counter
+
+    import check_compiled_fields as base
+
+    studies = check.ROOT / "docs/performance/experiments"
+    guarded = studies / "mac16-guarded-tools"
+    frozen = studies / "mac16-frozen-mma"
+    previous = check.load(
+        frozen / "attempts/20261219T200338Z-e61636d7/cases.json"
+    )
+    current = check.load(
+        guarded / "attempts/20261219T231729Z-70a53335/cases.json"
+    )
+    audit = check.load(guarded / "audit.json")
+    assert previous["startup"]["id"] != current["startup"]["id"]
+    assert previous["metal_sha256"] != current["metal_sha256"]
+    for name, count in (("tools", 200), ("negatives", 30)):
+        assert len({r["id"] for r in current[name]}) == count
+        for old, new in zip(previous[name], current[name], strict=True):
+            assert all(
+                old[key] == new[key] for key in ("id", "input_sha256", "reason")
+            )
+    reasons = Counter(row["reason"] for row in current["tools"])
+    assert reasons["pass"] == audit["score"]["correct"] == 187
+    assert audit["score"]["eligible"] and not audit["cohort_pass"]
+    raw = base.raw_failures(current["negatives"])
+    assert raw == audit["raw_negative"]
+    assert len(raw["unwanted"]) == len(raw["truncated"]) == 5
+    overlap = set(raw["unwanted"]) & set(raw["truncated"])
+    assert overlap == set(audit["intercepted"]) == {"irrelevance_111"}
+    assert (
+        sum(
+            check.single.negative.verdict(row) == "abstained"
+            for row in current["negatives"]
+        )
+        == 21
+    )
