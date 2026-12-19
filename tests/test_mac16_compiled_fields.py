@@ -155,3 +155,71 @@ def test_reader_intercepts_do_not_turn_into_negative_passes(trial):
     )
     assert check.blocked(rows) == {"0": "truncated_tool_call"}
     assert not check.negatives(rows, fixtures)["eligible"]
+    assert check.raw_failures(rows) == {"unwanted": ["0"], "truncated": ["0"]}
+    rows[1].update(reason="unexpected-call", finish="length")
+    rows[2].update(reason="incomplete", finish="length")
+    rows[3].update(reason="request-error", error="disconnected")
+    assert check.raw_failures(rows) == {
+        "unwanted": ["0", "1"],
+        "truncated": ["0", "1", "2"],
+    }
+
+
+def test_scope_is_a_paired_single_function_screen(trial):
+    import screen_action_scope as scope
+    from screen_serial_actions import serial_request
+
+    original = request("Evaluate y^2")
+    result = scope.scoped_request(original)
+    assert result["messages"][0]["content"] == scope.SCOPE
+    assert result["parallel_tool_calls"] is False
+    assert (
+        result["tools"] == original["tools"] and len(original["messages"]) == 1
+    )
+    for body in (
+        dict(original, tools=original["tools"] * 2),
+        dict(original, parallel_tool_calls=True),
+        dict(original, response_format={"type": "json_object"}),
+        dict(original, tool_choice="none"),
+    ):
+        assert scope.scoped_request(body) == serial_request(body)
+
+
+def test_scope_cannot_hide_lost_calls_or_wrong_order(trial, monkeypatch):
+    import screen_action_scope as scope
+
+    fixtures, rows = [], []
+    for i in range(30):
+        for arm in (True, False):
+            key = str(i)
+            expected = {"evaluate": {"expr": ["x"]}} if i < 15 else None
+            body = request(key)
+            fixtures.append((key, expected, arm, body))
+            message = dict(role="assistant", content="No match.")
+            if expected:
+                message["tool_calls"] = [
+                    dict(
+                        type="function",
+                        id="one",
+                        function=dict(
+                            name="evaluate", arguments='{"expr":"x"}'
+                        ),
+                    )
+                ]
+            rows.append(
+                dict(
+                    id=key,
+                    scoped=arm,
+                    input_sha256=trial.fingerprint(body),
+                    finish="tool_calls" if expected else "stop",
+                    message=message,
+                    reason="pass" if expected else "abstained",
+                )
+            )
+    monkeypatch.setattr(scope, "fixtures", lambda: fixtures)
+    assert scope.compare(rows)["advance"]
+    with pytest.raises(ValueError):
+        scope.compare(rows[::-1])
+    rows[0].update(reason="request-error", error="offline")
+    report = scope.compare(rows)
+    assert not report["advance"] and report["lost_positive"] == ["0"]

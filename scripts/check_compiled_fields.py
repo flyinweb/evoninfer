@@ -28,6 +28,23 @@ def blocked(rows):
     }
 
 
+def raw_failures(rows):
+    """Count attempted actions even when the reader rejects a partial frame."""
+    intercepted = blocked(rows)
+    truncated, actions = [], []
+    for row in rows:
+        key = row["id"]
+        code = intercepted.get(key)
+        if row.get("finish") == "length" or code == "truncated_tool_call":
+            truncated.append(key)
+        if row["reason"] == "unexpected-call" or code in (
+            "truncated_tool_call",
+            "unexpected_tool_call",
+        ):
+            actions.append(key)
+    return dict(unwanted=actions, truncated=truncated)
+
+
 def negatives(rows, fixtures):
     """Dispatch is disabled outside the model. All raw proposals still count."""
     counts = Counter()
@@ -211,7 +228,13 @@ def audit(path):
     score = policy.verify(data["tools"], expected, data["score"], inputs)
     truncations = sum(r.get("finish") == "length" for r in data["tools"])
     if serial:
+        comparison["raw_negative"] = raw_failures(data["negatives"])
         comparison["blocked_positive"] = blocked(data["tools"])
+        truncations += sum(
+            code == "truncated_tool_call" and row.get("finish") != "length"
+            for row in data["tools"]
+            if (code := comparison["blocked_positive"].get(row["id"]))
+        )
         comparison["blocked_negative"] = blocked(data["negatives"])
         comparison["reader_errors"] = sum(
             "error" in r for r in (*data["tools"], *data["negatives"])
