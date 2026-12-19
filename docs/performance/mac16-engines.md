@@ -1667,3 +1667,48 @@ Regrade offline. The second command requires the pinned BFCL question file.
 
     uv run --locked python scripts/check_mac16_split.py docs/performance/experiments/mac16-split/attempts/20261219T113231Z-3d20c1c3
     uv run --locked python scripts/inspect_split_catalogs.py
+
+### AX-01 and AX-05 · Compiled field guidance · 2026-12-19
+
+The [plan](experiments/mac16-compiled-fields/plan.json) varied first-turn
+instructions for quoted literals and mathematical string parameters on
+the same expert IQ1 pack. All 200 original requests had a single attempt.
+The [paired regrade](experiments/mac16-compiled-fields/audit.json) found
+one recovery and no regressions against 184/200. Preserving an artist's
+name helped. Both power expressions still used the original caret syntax.
+At **185/200 (92.5%)** the candidate misses the 186-call floor.
+
+Of 30 independent irrelevance cases, 21 answered without a call, five
+proposed unwanted calls and four stopped incomplete. Five responses hit
+the token cap, including one unwanted proposal. No tool was executed or
+filtered. The [ledger](experiments/mac16-compiled-fields/attempts/20261219T123405Z-9c0afe1f/cases.json)
+retains each negative reply and every positive call. Peak guarded usage
+was 10.88 GiB on a 96 GiB M2 Max simulating 16 GiB. Both three-turn jobs
+passed with zero initial reuse. They carried explicit instructions and
+bypassed this policy. See the [rejection](experiments/mac16-compiled-fields/review.json).
+
+| 32K job | Input | First prefill | Three API calls | Output | Including cold prefill |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Agent | 27,703 | 44.59 s | 46.26 s | 64 | 1.38 tok/s |
+| Code | 27,761 | 48.79 s | 51.59 s | 105 | 2.04 tok/s |
+
+[Projection accounting](experiments/mac16-compiled-fields/projection-work.json)
+uses only blocks 0 through 38 to avoid counting final-layer rows removed
+by output selection. Count eight active experts per token, shared
+projections, hyper-connections and attention projections. Exclude
+attention scores, state updates, PLE, routing, the last layer and the
+output head. At two operations per multiply-add, the selected Agent
+projections alone represent 148.81 trillion nominal operations. Even
+granting all 2.13 seconds to prefill for a 64-token answer at 30 tok/s
+requires 20.9 times the observed prompt rate. These are algorithmic
+counts, not device counters or a claim about hardware limits.
+
+With the original pack, pinned BFCL files and the optional gguf Python
+package already available locally, replay the checks without inference.
+
+```sh
+d=docs/performance/experiments/mac16-compiled-fields
+uv run --locked python scripts/check_compiled_fields.py "$d"/attempts/* | diff - "$d/audit.json"
+uv run --offline --with gguf python scripts/estimate_qwen4_prefill.py "$d"/attempts/* \
+  .build/mixed/expert/evon-00001-of-00002.gguf | diff - "$d/projection-work.json"
+```

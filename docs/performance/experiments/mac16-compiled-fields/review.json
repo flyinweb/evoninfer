@@ -1,0 +1,16 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/05. Expert IQ1 with input-dependent formatting recovered one first response, multiple_74, and lost none against 184/200. Total 185/200 (92.5%). Two extra call batches, nine incorrect values, one omission, one wrong operation and two stops without a call. Zero positive truncations. Of 30 independent negatives, 21 abstained completely, five proposed unwanted calls and four ended incomplete. Five truncations include one unwanted call. No intervention, retries or dispatch. Both 32K jobs passed. Guard peak 10.8845 GiB.",
+  "limits": "One isolated 96 GiB M2 Max under a real 12 GiB guard simulating a 16 GiB profile. Development failures informed the policy. The two 32K cases had explicit instructions and bypassed the first-turn policy. The negative check measures abstention rather than answer quality. No production, physical 16 GB or signed artifact result.",
+  "lesson": "Of 18 first-turn instruction changes, only the quoted artwork query recovered. Neither arithmetic power was converted by the model. The positive gap is one but the independent negative gate also fails. A syntax hint cannot enforce a one-action protocol. AX-03 counts nominal projection work from the same pinned pack separately from API timings. Even a zero-cost decode needs about 20.9 times the observed cold Agent input rate.",
+  "next": "Forward the explicit parallel_tool_calls flag to the private GGUF reader and test native single-action generation. Reject excess calls rather than discarding them. Regrade both full cohorts independently. Benchmark dense Metal staging separately.",
+  "attempts": {
+    "20261219T123405Z-9c0afe1f": "dc7e553b437835fab6e31c714c18790dfda472d0c7b11267b8dd09b315229a78"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-compiled-fields/attempts/20261219T123405Z-9c0afe1f/cases.json": "7f21101a2564f07baf9a061b8fc4cf637752dc28eb5b3e112902403ac669f4bd",
+    "docs/performance/experiments/mac16-compiled-fields/audit.json": "4dc238718152323a97eca5c9c235dccac480a5655a9c98c97bde5236470aa131",
+    "docs/performance/experiments/mac16-compiled-fields/projection-work.json": "612e0245bd914035d06374042b90e2f5a795aea1dee82afb318f11d3dfc2d833"
+  },
+  "claims": []
+}
