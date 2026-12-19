@@ -113,3 +113,53 @@ def test_invalid_negative_is_unresolved(study):
     row["raw"]["wall_s"] = float("nan")
     with pytest.raises(ValueError, match="time"):
         study.compare(rows)
+
+
+def test_resource_binding_uses_question_only(study):
+    import screen_bound_operation as bound
+
+    seen = set()
+    for _key, _, body in study.fixtures():
+        before = study.fingerprint(body)
+        proposal = bound.selection(body)
+        assert study.fingerprint(body) == before
+        assert study.selection(body)["messages"][0] == proposal["messages"][0]
+        assert "tools" not in proposal
+        info = json.loads(proposal["messages"][-1]["content"])
+        resource = info["output"]["resource_id"]
+        assert resource in info["request"] == body["messages"][-1]["content"]
+        assert (
+            info["output"]["returned_field"]
+            in body["tools"][0]["function"]["description"]
+        )
+        seen.add(study.fingerprint(proposal))
+    assert len(seen) == 40
+    for question in ("No resource", "job-20 and job-21"):
+        body["messages"][-1]["content"] = question
+        with pytest.raises(ValueError, match="Ambiguous"):
+            bound.selection(body)
+
+
+def test_bound_replay_uses_frozen_calls(study):
+    import screen_bound_operation as bound
+
+    control = synthetic(study)
+    rows = []
+    for key, _, body in study.fixtures():
+        rows.append(
+            dict(
+                id=key,
+                selector=response(study, bound.selection(body), "YES"),
+                choice="YES",
+            )
+        )
+    report = bound.compare(rows, control)
+    assert len(report["recovered"]) == len(report["regressed"]) == 20
+    assert report["groups"]["en"]["routing"]["would_pass_unwanted"] == 10
+    assert report["groups"]["zh"]["skip"] == {"unexpected-call": 10}
+    assert "raw" not in rows[0]
+    with pytest.raises(ValueError):
+        bound.compare(rows[:-1], control)
+    rows[0]["raw"] = control[0]["raw"]
+    with pytest.raises(ValueError, match="pair"):
+        bound.compare(rows, control)
