@@ -1,0 +1,43 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-steady-budget-v1",
+  "baseline": "AX-02/03/12. Four reviewed running-service ledgers, stock then three SIMD variants. Freeze every cold and 1K task including both whitespace drifts.",
+  "change": "Reconcile first request against a strict 40 s deadline and quantify incremental rate sensitivity to output length without a new model trial.",
+  "hypothesis": "Even with instantaneous generation some ordinary short actions cannot achieve 30 output tok/s at the observed 1024-token prefill duration. Cold prefill itself may already exceed 40 s.",
+  "metric": "Every task separately. Compute the exclusive cold prefill budget and necessary input rate at unchanged other costs. Derive the minimum integer output strictly above 30 tok/s under free decode using prefill alone. Separately estimate the crossover using observed fixed time plus constant per-token decode.",
+  "controls": "Regrade eight first requests and eight continuations with the original protocol, prior primer, same first-request hashes, action lengths, host, pack, cache boundaries, 12 GiB guard. Never pool, truncate, or rewrite a response. No measured speed claim for hypothetical lengths.",
+  "decision_rule": "If prefill itself exceeds 40 s on every job, prioritize prefill work. If any first-action length cannot pass 30 at its paired incremental prefill even with free decode, require a separate short-output 1K measurement before making any universal guarantee. Preserve the existing long-output gate. No release or BFCL claim.",
+  "inputs": {
+    "analyze_mac16_steady": "scripts/analyze_mac16_steady.py",
+    "analyze_mac16_phases": "scripts/analyze_mac16_phases.py",
+    "check_mac16_delta": "scripts/check_mac16_delta.py",
+    "check_mac16_stripe": "scripts/check_mac16_stripe.py",
+    "check_stable_mac16": "scripts/check_stable_mac16.py",
+    "check_agent_32k": "scripts/check_agent_32k.py",
+    "agent_32k_cases": "scripts/agent_32k_cases.py",
+    "mac16_delta_cases": "scripts/mac16_delta_cases.py",
+    "measure_stable_mac16": "scripts/measure_stable_mac16.py",
+    "perf_journal": "scripts/perf_journal.py",
+    "stable-stock": "docs/performance/experiments/mac16-stable-stock/attempts/20261219T182605Z-6b5e48ce/cases.json",
+    "stable-stock-receipt": "docs/performance/experiments/mac16-stable-stock/attempts/20261219T182605Z-6b5e48ce/receipt.json",
+    "stable-stock-plan": "docs/performance/experiments/mac16-stable-stock/plan.json",
+    "stable-stock-review": "docs/performance/experiments/mac16-stable-stock/review.json",
+    "stable-mma": "docs/performance/experiments/mac16-stable-mma/attempts/20261219T182054Z-37c0412b/cases.json",
+    "stable-mma-receipt": "docs/performance/experiments/mac16-stable-mma/attempts/20261219T182054Z-37c0412b/receipt.json",
+    "stable-mma-plan": "docs/performance/experiments/mac16-stable-mma/plan.json",
+    "stable-mma-review": "docs/performance/experiments/mac16-stable-mma/review.json",
+    "long-mma": "docs/performance/experiments/mac16-long-mma/attempts/20261219T183144Z-3080b10f/cases.json",
+    "long-mma-receipt": "docs/performance/experiments/mac16-long-mma/attempts/20261219T183144Z-3080b10f/receipt.json",
+    "long-mma-plan": "docs/performance/experiments/mac16-long-mma/plan.json",
+    "long-mma-review": "docs/performance/experiments/mac16-long-mma/review.json",
+    "mma-profile": "docs/performance/experiments/mac16-mma-profile/attempts/20261219T183729Z-99737f60/cases.json",
+    "mma-profile-receipt": "docs/performance/experiments/mac16-mma-profile/attempts/20261219T183729Z-99737f60/receipt.json",
+    "mma-profile-plan": "docs/performance/experiments/mac16-mma-profile/plan.json",
+    "mma-profile-review": "docs/performance/experiments/mac16-mma-profile/review.json"
+  },
+  "command": [
+    ".venv/bin/python",
+    "scripts/analyze_mac16_steady.py",
+    "{output}"
+  ]
+}
