@@ -72,3 +72,31 @@ def test_wrong_types_and_wrong_binding(screen):
     assert (
         grade(dict(record, archived=not record["archived"])) == "wrong-record"
     )
+
+
+def test_replay_detects_changed_constraints_and_grades(screen):
+    """Recompute every comparison without looking at the reported totals."""
+    rows = []
+    for key, expected, fn, bodies in screen.fixtures():
+        row = dict(id=key, order=list(bodies))
+        for arm, body in bodies.items():
+            result = dict(
+                input_sha256=screen.fingerprint(body),
+                message=dict(role="assistant", content='{"action":"skip"}'),
+                finish="stop",
+                wall_s=1,
+            )
+            if arm != "native":
+                result["grammar_sha256"] = screen.fingerprint(
+                    screen.grammar(body)
+                )
+            result["grade"] = screen.grade(result, arm, fn, expected)
+            row[arm] = result
+        rows.append(row)
+    assert screen.compare(rows)["bound"]["use"] == {"false-refusal": 16}
+    rows[0]["bound"]["grammar_sha256"] = rows[0]["typed"]["grammar_sha256"]
+    with pytest.raises(ValueError, match="Changed grammar"):
+        screen.compare(rows)
+    rows[0]["typed"]["grade"] = "correct"
+    with pytest.raises(ValueError, match="Changed grade"):
+        screen.compare(rows)

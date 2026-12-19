@@ -977,3 +977,44 @@ Recheck the existing data without a GPU or model weights with the command below.
 python scripts/check_mac16_routed.py \
   docs/performance/experiments/mac16-metal-routed/attempts/20261219T063750Z-2a1f4124
 ```
+
+### AX-01 · Binding a tool proposal to one complete record · 2026-12-19
+
+The [frozen trial](experiments/mac16-typed-arguments/plan.json) used eight
+new read-only operations. Each question referred to one of two similar
+records. An English and a Chinese pair changed only the requested fact,
+such as departure versus arrival berth. Every request got one first reply
+per arm. The [96 replies](experiments/mac16-typed-arguments/attempts/20261219T064952Z-0d0d9c7a/cases.json)
+include the original messages, request fingerprints and private grammar
+digests. No operation ran.
+
+| First response | Exact positives | False refusals | Unwanted on negatives | Valid abstentions | Median HTTP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Guided native tool call | 16/16 | 0 | 14/16 | 2/16 | 1.791 s |
+| Typed JSON proposal | 14/16 | 2 | 1/16 | 15/16 | 0.941 s |
+| Whole-record JSON proposal | 14/16 | 2 | 1/16 | 15/16 | 0.645 s |
+
+Both private grammars permitted an explicit skip. One required the declared
+argument types. The other also required all fields to come from one intact
+input record. Both rows were always eligible, independent of the label.
+Their output strings were identical on all 32 pairs. Both rejected a valid
+temperature minimum and a ticket assignee lookup. Both proposed a departure
+lookup for an arrival question. There were zero blocks, retries, invalid
+responses, transport errors or truncations.
+
+[Reject automatic use](experiments/mac16-typed-arguments/review.json).
+Field binding added no correct decisions. The native arm also used a
+different prompt and interface. Even with identical proposal text, order
+matters. The bound arm was faster in 22 of 22 pairs when it followed typed
+and only 5 of 10 when it ran first. These medians cannot establish a speedup.
+
+This isolated source run simulated the 16 GiB profile on a 96 GiB M2 Max.
+Peak accounted memory was 10.77 GiB under the 12 GiB guard. The prompts
+were short. The 184/200 BFCL diagnostic and 32K task results are unchanged.
+The next AX-09 check targets concurrent reservations under memory pressure.
+Replay this comparison offline without weights using the following command.
+
+```sh
+python scripts/screen_typed_arguments.py --check \
+  docs/performance/experiments/mac16-typed-arguments/attempts/20261219T064952Z-0d0d9c7a
+```
