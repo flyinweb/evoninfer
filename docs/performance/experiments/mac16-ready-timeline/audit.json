@@ -1,0 +1,73 @@
+{
+  "accepted": false,
+  "partial": true,
+  "scope": "Rejected Agent action only. No task, stability or distribution qualification.",
+  "preflight_busy": [
+    0.17081260364842454,
+    0.1330845771144279,
+    0.19608659450457955
+  ],
+  "host": {
+    "wall_s": 53.1062145838514,
+    "host_busy_fraction": 0.6224718039190977,
+    "child_cpu_s": 0.03,
+    "pressure": 1
+  },
+  "prefill_s": 52.187872999999996,
+  "trace": {
+    "graphs": 48,
+    "batches": [
+      191,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      2048,
+      888,
+      2044
+    ],
+    "bulk_tokens": 27699,
+    "tail_tokens": 4,
+    "tail_union_s": 0.039738292,
+    "decode_graphs": 32,
+    "buffers": 315,
+    "mixed_buffers": 315,
+    "mixed_union_s": 51.971351991,
+    "gpu_union_s": 51.971351991,
+    "overlap_s": 0.0,
+    "gpu_share": 0.9958511240916066,
+    "outside_union_s": 0.21652100899999738,
+    "gpu_s": 51.971351991,
+    "exposed_ready_s": 0.018353146999999126,
+    "remaining_s": 0.19816786199999825,
+    "request_io": {
+      "read_bytes": 0,
+      "written_bytes": 0,
+      "pageins": 0
+    },
+    "batch_gpu_s": [
+      0.268295665,
+      1.997568829,
+      3.27895404,
+      3.513317331,
+      3.226261625,
+      3.314683833,
+      3.92420225,
+      3.963820208,
+      4.253101794,
+      4.098200499,
+      4.343724292,
+      4.174344502,
+      4.325508751,
+      2.315565665,
+      4.973802707
+    ]
+  }
+}

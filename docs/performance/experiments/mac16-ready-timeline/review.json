@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03. The extra host preflight passed, as did launch, the independent primer and admission to the first zero-hit Agent request. During it host CPU busy rose to 62.25%, above 60%. The driver rejected the run and sent no further requests. On that rejected action only, 315 mixed bulk buffers covered 51.971 of 52.188 prefill seconds, with another 0.018 s between registration and GPU start outside those intervals. Reader-accounted bytes read and page-ins were both zero.",
+  "limits": "Incomplete diagnostic, no paired inference or speed credit. The action ran, but no receipt or recall followed. Neither longer 1K continuation was measured. No inference about storage on a physical 16 GB Mac or GPU saturation is possible. Time inside a Metal envelope may include resource contention and memory stalls.",
+  "lesson": "Retain the original resource ceiling. Preflight alone cannot prevent mid-request contention. A single rejected observation is insufficient to select the GPU path over prefetch. Keep the diagnostic-only module out of distribution.",
+  "next": "Wait for the independent host workload to finish. Use a new isolated process to complete all four graph traces and retain failures separately. Compare mixed buffer slopes with GPU frequency and thermal conditions, without attributing whole buffers to an individual kernel.",
+  "attempts": {
+    "20261219T204029Z-357b0b1a": "d7e977356ae0ffe23f29845ef4412446bdf4e26fcb9bc52ada8c95a682f5482b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-ready-timeline/attempts/20261219T204029Z-357b0b1a/cases.json": "af8bde2632c248cff72207666c791e81432c4e18bf18e8f6b94c05d68cec54c8",
+    "docs/performance/experiments/mac16-ready-timeline/audit.json": "3f13cbfe7afd52244d70a23be46c11323f209344b006036bfee1a42c96275acb"
+  },
+  "claims": []
+}
