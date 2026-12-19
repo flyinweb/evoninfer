@@ -103,6 +103,15 @@ def check(path):
     plan = study / "plan.json"
     spec = load(plan)
     status, digest = read_receipt(path, spec, sha(plan))
+    if spec["workload"] == "mac16-bfcl-split-v1":
+        from check_split_catalogs import audit
+
+        report = audit(path)
+        raise ValueError(
+            f"Split diagnostic only. {report['score']['correct']}/{gate.COUNT} exact proposals, "
+            f"{report['negative']['proposed']}/{report['negative']['count']} unwanted selections. "
+            "Qualification requires a first product API call and separate 32K tasks."
+        )
     require(
         status == "complete"
         and digest

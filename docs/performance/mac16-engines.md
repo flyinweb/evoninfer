@@ -817,6 +817,62 @@ python scripts/screen_direction_holdout.py --check \
   docs/performance/experiments/mac16-direction-holdout/attempts/20261219T054514Z-a3d6def8
 ```
 
+### AX-01 and AX-05 · Full split-proposal screen · 2026-12-19
+
+**Reject the candidate.** The [frozen protocol](experiments/mac16-bfcl-split/plan.json)
+got 170/200 first proposals correct (85%, minimum 186). It recovered nine
+cases and lost 17 against the 178/200 direct IQ1_S control. The earlier
+4/4 result on two tasks did not generalize. The [case ledger](experiments/mac16-bfcl-split/attempts/20261219T120429Z-333338fb/cases.json)
+preserves every stage, including the 30 independent irrelevance questions.
+
+| Decision | Positive cases | Negative cases |
+| --- | ---: | ---: |
+| Proposed an operation | 192/200, all names correct | 2/30 unwanted |
+| Chose no operation | 8 false abstentions | 28 correct abstentions |
+| Rejected before arguments | 5 invalid optional keys, 1 duplicate | 0 |
+| Produced a typed argument object | 186 | 2 |
+| Correct complete action or abstention | 170 | 28 |
+
+Six more field lists omitted a necessary argument. Only 180 could pass
+even with perfect subsequent values, and ten of those failed on values.
+The [paired audit](experiments/mac16-bfcl-split/audit.json) preserves both
+this attribution and the original grader's first error. One omission
+also had an earlier wrong value. No matching raw argument was blocked.
+The two unwanted operations were `calculate_heat` and `evolve_creatures`.
+All proposals were inert. No disabled tool call, refusal, API error,
+truncation, retry or answer rewrite occurred.
+
+The 200 selection and 186 argument requests took 297.56 and 288.01
+seconds in total, respectively. The 30 negative selections and two
+argument requests took 27.42 and 2.41 seconds. Of the 418 requests, 416
+used strict JSON Schema. Two variable-map arguments used JSON-object
+grammar and separate validation. Successful parsing does not establish
+correct values. The stages shared a 160-token output limit per question.
+The client assembled proposals from raw, unedited arguments with tool
+dispatch disabled. Abstention alone does not test a complete text answer.
+
+This [source diagnostic](experiments/mac16-bfcl-split/review.json) used
+short inputs on a 96 GiB M2 Max simulating 16 GiB. Peak usage was 10.45 GiB
+under the 12 GiB guard. The historical comparison shares weights, reader
+and rubric, with different prompts and wrapper revisions. It establishes
+no latency improvement, physical 16 GiB result, 32K workload result or
+signed-build qualification.
+
+A [post-run inventory](experiments/mac16-bfcl-split/offline-choices.json)
+compiled one enum entry per legal operation and optional-key combination,
+plus abstention. It covered 944 positive and 50 negative argument shapes
+with at most 13 choices per catalog. The encoding excludes duplicate and
+foreign keys. A model can still select an incomplete shape or invent a
+value. The inventory used no generation and earns no accuracy credit.
+Replay both checks offline with the pinned BFCL files present.
+
+```sh
+study=docs/performance/experiments/mac16-bfcl-split
+uv run --locked python scripts/check_split_catalogs.py \
+  "$study/attempts/20261219T120429Z-333338fb" | diff - "$study/audit.json"
+uv run --locked python scripts/compile_tool_choices.py | diff - "$study/offline-choices.json"
+```
+
 ## AX-12 and AX-03 · Cold prefill time budget
 
 [Offline analysis](experiments/mac16-phase-budget/review.json) on December 19,

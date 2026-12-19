@@ -101,10 +101,16 @@ Keep plain catalog retention experimental. The
 [split operation study](../docs/performance/experiments/mac16-split/review.json)
 completed 4/4 positive jobs and 2/2 independent negatives versus 2/4 and
 2/2 direct. Two model stages produced the first proposed action. This
-small diagnostic does not qualify the product. Next preserve optional
-argument omission without inserting defaults, compile the wider catalogs
-and verify the entire first proposal against the frozen rubric. Measure
-checkpoint replay at the task boundary and count the cost of every stage. Record explicit provider refusals separately from malformed
+small diagnostic does not qualify the product. The [full catalog screen](../docs/performance/experiments/mac16-bfcl-split/review.json)
+then got 192/200 operation names right but only 170/200 exact proposals,
+with two unwanted proposals on 30 negatives. Reject this split protocol.
+Only 180 field decisions could admit correct values. Require a grounded
+choice of fields and an independent abstention check before repeating
+the cohort. The [bounded vocabulary](../scripts/compile_tool_choices.py)
+has offline shape coverage only. Next measure checkpoint replay at the
+task boundary and count the cost of every stage.
+
+Record explicit provider refusals separately from malformed
 JSON, wrong values and truncation. Both API routes must withhold a refused
 answer even when it also contains schema-valid JSON. Require actual Metal
 generation separately from offline validator tests.
