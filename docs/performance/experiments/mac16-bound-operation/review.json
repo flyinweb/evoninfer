@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "39/40 correct relevance decisions, up from 31/40 on the frozen development cases. All nine earlier false rejections recovered. The Chinese request_bytes negative regressed. The classifier accepted all 20 valid calls and identified 13 of 14 unwanted calls in the original ledger. No invalid decisions, truncations, executions or real blocks. Forty new selector requests took 15.881 s total and 0.387 s median. Peak accounted memory 10.73 GiB.",
+  "limits": "One shadow run on the original 40 classification examples, covering ten resource types in two languages. The single-ID syntax and fixed field declaration are narrower than general tool capabilities. The original raw responses were regraded, not regenerated. No new BFCL score, no end-to-end latency comparison, no physical 16 GiB or signed artifact evidence. The 96 GiB M2 Max simulated 16 GiB planning with a 12 GiB engine guard.",
+  "lesson": "Reject default use. Explicit resource and output binding recovered the positive decisions, but the selector still confused a response byte count with the size of the request body. One missed unwanted action violates the decision rule. A relevance decision conveys no permission to execute.",
+  "next": "Preserve binding as an experimental input representation. Evaluate generalization on a separately frozen test with source versus destination, inbound versus outbound and requested versus observed states, without fitting the failed case. Evaluate a decision-specific calibration set separately from acceptance. Keep the raw tool rubric unchanged.",
+  "attempts": {
+    "20261219T051505Z-dc1fc3ad": "f16e664a9f9cf32d0bfd7f656ea1b29f22c0a8bbf63e5e5d8dad669e4a4d2cc4"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-bound-operation/attempts/20261219T051505Z-dc1fc3ad/cases.json": "94ab1e0b78a4a9abfe471327868a4d55e2b7fbd4dcf963e5818d6c381b32bf8f"
+  },
+  "claims": []
+}

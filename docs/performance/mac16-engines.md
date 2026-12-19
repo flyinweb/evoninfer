@@ -735,3 +735,37 @@ This short source study does not measure cold 32K performance.
 python scripts/screen_operation_choice.py --check \
   docs/performance/experiments/mac16-operation-choice/attempts/20261219T044526Z-29f8b2a2
 ```
+
+### Binding the resource and output field · 2026-12-19
+
+The [binding study](experiments/mac16-bound-operation/plan.json) retained
+the classifier instruction and all 40 development questions. It replaced
+the generic output description with a resource ID extracted from the
+question and a field extracted from the tool description. Neither the
+expected arguments nor the earlier model responses entered the classifier.
+The audit regraded the original tool responses and checked the new
+decisions against them. Only the 40 classifier requests ran again.
+
+| Selector input | Valid calls accepted | Negatives rejected | Unwanted raw calls flagged | Correct raw calls flagged |
+| --- | ---: | ---: | ---: | ---: |
+| Generic description | 11/20 | 20/20 | 14/14 | 9/20 |
+| Resource and field | 20/20 | 19/20 | 13/14 | 0/20 |
+
+The decision score rose from 31/40 to 39/40. The new classifier lost
+one Chinese case asking for response bytes when only request bytes were
+available. Reject automatic use. The input format also requires exactly
+one identifiable resource and a fixed output declaration. Neither
+classification nor a hypothetical block establishes authorization or
+a successful answer. No real actions were taken or blocked. The raw
+first-call grades and the separate 184/200 BFCL result remain unchanged.
+
+The new classifier requests took 15.881 s total with a 0.387 s median.
+None were invalid or truncated. Different cache histories preclude a speed
+comparison. This source run peaked at 10.73 GiB under a 12 GiB guard on a
+96 GiB M2 Max simulating 16 GiB. The [review](experiments/mac16-bound-operation/review.json)
+records the remaining error and limits of this paired replay.
+
+```sh
+python scripts/screen_bound_operation.py --check \
+  docs/performance/experiments/mac16-bound-operation/attempts/20261219T051505Z-dc1fc3ad
+```
