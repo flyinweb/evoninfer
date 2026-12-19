@@ -493,3 +493,34 @@ stream latency, accuracy across sessions or performance on a 16 GiB Mac.
 ```sh
 make perf-work-history-lint
 ```
+
+### Does the offered tool return what the user needs?
+
+The [single-tool study](experiments/mac16-single-tool/review.json)
+kept the expert pack and compared generic guidance against a rule to
+check whether the tool returns the requested result. It used 15 cases
+from [simple Python](https://github.com/ShishirPatil/gorilla/blob/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json)
+and 15 different irrelevance cases. Case IDs were disjoint from the
+earlier screens. All 60 requests had a 160-token output limit.
+
+| First response | Generic guidance | Check tool output |
+| --- | ---: | ---: |
+| Exact useful calls | 13/15 | 13/15 |
+| Complete no-action replies | 6/15 | 6/15 |
+| Unwanted calls | 5/15 | 2/15 |
+| Truncated no-action replies | 4/15 | 7/15 |
+
+Both policies missed the same two positive cases. In the negative set,
+two unwanted calls became truncated text. Case 4 improved and case 116
+regressed. A lower call count alone would conceal this tradeoff.
+
+To replay, provision the linked Python file and its matching
+[answers](https://github.com/ShishirPatil/gorilla/blob/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_simple_python.json)
+at the same relative paths under `.build/matrix-bfcl/`. Keep the
+irrelevance file from the preceding screen. These are local diagnostics
+with strict argument matching, independent of official leaderboard scores.
+
+```sh
+python scripts/screen_single_tool.py --check \
+  docs/performance/experiments/mac16-single-tool/attempts/20261219T023440Z-9279f1b1
+```
