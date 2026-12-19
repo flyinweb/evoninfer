@@ -86,6 +86,22 @@ def grade_capture(data):
         )
 
 
+def wire(data):
+    """Retain all whitespace, including leading and trailing content deltas."""
+    result = {}
+    for mode in ("cold", "warm"):
+        for case in data[mode]:
+            for row in case["calls"]:
+                raw = row["wire_text"]
+                require(
+                    isinstance(raw, str) and raw.strip() == row["text"],
+                    "Inconsistent stream",
+                )
+                result["/".join((mode, case["kind"], row["step"]))] = raw
+    require(len(result) == 12, "Incomplete wire capture")
+    return result
+
+
 def read_arm(path, is_control):
     """Bind the runtime, capture code, hardware, dispatch and weight provenance."""
     study = path.parents[1]
@@ -126,24 +142,43 @@ def read_arm(path, is_control):
         == load(REFERENCE / "cases.json")["startup"]["active"],
         "Changed active settings or missing shards",
     )
+    arm = "reference" if is_control else "guarded"
+    require(
+        plan["workload"] == "mac16-stream-" + arm + "-v1"
+        and plan["command"]
+        == [
+            ".venv/bin/python",
+            "-u",
+            "scripts/measure_mma_stream.py",
+            "{output}",
+            arm,
+        ]
+        and data["metal_sha256"] == hashes["libggml-metal.so"]
+        and data["pack_sha256"] == hashes["pack"]
+        and hashes["stream"] == sha(ROOT / "scripts/measure_mma_stream.py")
+        and hashes["match_grade"] == sha(Path(__file__))
+        and data["primer"]["wire_text"].strip() == data["primer"]["text"],
+        "Unexpected reader or capture",
+    )
     if is_control:
         require(
-            plan["workload"] == "mac16-match-reference-v1"
-            and plan["command"]
-            == [
-                ".venv/bin/python",
-                "-u",
-                "scripts/measure_mma_reference.py",
-                "{output}",
-            ]
-            and data["variant"] == "mma"
-            and data["metal_sha256"] == hashes["libggml-metal.so"]
-            and data["pack_sha256"] == hashes["pack"]
+            data["variant"] == "mma"
             and data["sparse_dispatch"] == [2048, 2051, 1],
-            "Unexpected reference dispatch",
+            "Missing frozen dispatch",
         )
     else:
-        guarded.audit(path)
+        prior = load(ROOT / plan["inputs"]["guard_receipt"])
+        require(
+            data["variant"] == "guarded"
+            and all(hashes[k] == v for k, v in prior["inputs_sha256"].items())
+            and "EvonInfer IQ1 Metal matrix rows=2048" in data["dispatch"]
+            and set(data["dispatch"])
+            <= {
+                "EvonInfer IQ1 Metal matrix rows=2048",
+                "EvonInfer IQ1 Metal matrix rows=1024",
+            },
+            "Changed guarded module, weights or fallback",
+        )
     validate_primer(data)
     guarded.environment(data)
     speed = grade_execution(data, receipt)
@@ -196,6 +231,10 @@ def compare(paths):
                 )
         prior = trace_comparison(historical, data)
         paired = trace_comparison(control, data)
+        expected, actual = wire(control), wire(data)
+        paired["content_byte_mismatches"] = [
+            k for k, v in expected.items() if actual[k] != v
+        ]
         same = not (
             prior["field_mismatches"]
             or prior["stream_mismatches"]
@@ -240,7 +279,8 @@ def compare(paths):
             and r["incremental_pass"]
             for r in reports
         ),
-        untrimmed_stream_verified=False,
+        untrimmed_stream_verified=len(paths) == 3
+        and all(r["captured_outputs_match"] for r in reports),
         product_qualified=False,
     )
 

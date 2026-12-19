@@ -80,6 +80,9 @@ def test_reference_only_cannot_pass(match, data, monkeypatch):
             )
         )
     )
+    for case in data["warm"] + data["cold"]:
+        for row in case["calls"]:
+            row["wire_text"] = row["text"]
     speed = match.grade_execution(data, receipt)
     monkeypatch.setattr(
         match, "read_arm", lambda path, control: (data, receipt, speed)
@@ -92,3 +95,39 @@ def test_reference_only_cannot_pass(match, data, monkeypatch):
     assert not result["product_qualified"]
     with pytest.raises(ValueError, match="Reused"):
         match.compare([path, path])
+
+
+def test_canonical_open_paths_and_missing_shard(match, tmp_path):
+    from measure_mma_reference import mapped
+
+    first, second, link = (tmp_path / name for name in ("a", "b", "c"))
+    first.touch()
+    second.touch()
+    link.symlink_to(second)
+    rows = ["n" + str(p.resolve()) for p in (first, second)]
+    assert mapped(rows, (first, link))
+    assert not mapped(rows[:1], (first, link))
+    assert not mapped(rows, (second, link))
+    second.unlink()
+    with pytest.raises(FileNotFoundError):
+        mapped(rows, (first, link))
+
+
+def test_stream_observation_retains_whitespace_and_restores_reader(match):
+    import httpx
+    from measure_mma_stream import capture
+
+    original = httpx.Response.iter_lines
+    row = {}
+
+    def ask(client, body, row):
+        response = httpx.Response(
+            200,
+            text='data: {"choices":[{"delta":{"content":" A"}}]}\ndata: {"choices":[{"delta":{"content":"B "}}]}\ndata: [DONE]\n',
+        )
+        assert len(list(response.iter_lines())) == 3
+        return "AB", []
+
+    assert capture(ask)(None, None, row) == ("AB", [])
+    assert row["wire_text"] == " AB "
+    assert httpx.Response.iter_lines is original

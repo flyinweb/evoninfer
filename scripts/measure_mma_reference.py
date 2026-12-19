@@ -14,6 +14,14 @@ from check_agent_32k import require
 from measure_frozen_mma import verify_reference
 
 
+def mapped(opened, paths):
+    """lsof reports the resolved pathname of an open symlink target."""
+    first, second = (path.resolve(strict=True) for path in paths)
+    return first != second and all(
+        "n" + str(p) in opened for p in (first, second)
+    )
+
+
 @contextmanager
 def isolated(driver, tier, target_only, data, **kwargs):
     """Use the same disclosure and per-request load checks as the guarded arm."""
@@ -41,9 +49,7 @@ def isolated(driver, tier, target_only, data, **kwargs):
         ).splitlines()
         first = warm.study.PACK
         second = first.with_name("evon-00002-of-00002.gguf")
-        data["mapped_pack"] = all(
-            "n" + str(p) in opened for p in (first, second)
-        )
+        data["mapped_pack"] = mapped(opened, (first, second))
         require(data["mapped_pack"], "Missing reference weight mapping")
 
 
