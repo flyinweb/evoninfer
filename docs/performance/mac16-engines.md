@@ -565,3 +565,37 @@ pool cohorts, execute tools or count an intervention as a correct first
 response. Reject automatic use if any correct call is impeded or any
 unwanted call passes. This audit cannot establish real user permission
 or infer intent from numeric matches.
+
+#### Dispatch audit result · 2026-12-19
+
+Run `python scripts/tool_preflight.py` with the pinned BFCL inputs available.
+It verifies the original receipts and prints two reports. The raw Flint
+validator rejects three correct responses and one wrong function choice
+because it does not support BFCL's `optional` schema annotation. The second
+report removes that annotation only from the validator's schema copy.
+It keeps the original required lists, wire inputs, calls and grades.
+
+| Original response group | No call | Block | Review only | Unflagged |
+| --- | ---: | ---: | ---: | ---: |
+| Correct first response (184) | 0 | 0 | 26 | 158 |
+| Failed first response (16) | 2 | 0 | 2 | 12 |
+| Guided, 160 tokens (30) | 26 | 0 | 2 | 2 |
+| Generic, 512 tokens (15) | 10 | 0 | 1 | 4 |
+| Scoped, 512 tokens (15) | 12 | 0 | 0 | 3 |
+
+Each count describes responses, not individual functions within a batch.
+The 160-token negatives include five incomplete replies. The scoped
+512-token negatives include one. No-call counts include these incomplete
+replies. The two 512-token arms use the same prompts. All grant sets
+include all advertised tools, so the replay cannot measure actual revoked
+grants. Unit tests cover a missing grant and a partially invalid batch.
+
+Reject automatic intervention. Numeric review flags 26/184 correct
+responses and misses all ten argument-value errors. Neither a valid schema
+nor a matching literal establishes that the tool performs the requested
+operation. For example, case 68 asked for a standard deviation while the
+model called a p-value function. Next isolate tool selection from
+argument generation using matched prompts with the same entities but
+different requested operations. Keep the grader and holdout independent.
+The original source-build score remains 184/200. No model was run or
+action executed in this audit.
