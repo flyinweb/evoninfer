@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from evoninfer import config, paged_model
+from evoninfer import config, paged_model, structured
 from evoninfer.engine.admission import FusedGate
 from evoninfer.engine.prefix_store import PrefixStore
 from evoninfer.engine.sessions import conversation_key
@@ -494,7 +494,7 @@ class GgufBackend:
     def prepare_scoped(self, payload, application_id):
         """Scope exact state to a caller and conversation or explicit agent key."""
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
-            payload, self.maximum, self.effort
+            structured.adapter_payload(payload), self.maximum, self.effort
         )
         scope = prefix_scope(payload, application_id)
         # The public validator already checked all roles, text and tool schemas.
@@ -542,6 +542,19 @@ class GgufBackend:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")
             )
+        if payload.get("response_format", {}).get("type") in (
+            "json_schema",
+            "json_object",
+        ):
+            if tools:
+                raise RequestError(
+                    "Use tool_choice=none for JSON output after tool selection.",
+                    400,
+                    "unsupported_tool_choice",
+                )
+            if payload.get("tools"):
+                # Validation checked these definitions before disabling dispatch.
+                request.update(tools=payload["tools"], tool_choice="none")
         if payload.get("response_format"):
             request["response_format"] = payload["response_format"]
         previous = getattr(self, "native", None)
@@ -675,7 +688,17 @@ class GgufBackend:
                         )[:1000],
                         response.status,
                     )
-                answer = collect(response, emit)
+                constrained = request.get("response_format", {}).get(
+                    "type"
+                ) in ("json_schema", "json_object")
+                answer = collect(response, None if constrained else emit)
+                if constrained:
+                    choice = answer["choices"][0]
+                    structured.verify(
+                        choice["message"],
+                        choice["finish_reason"],
+                        structured.schema(request),
+                    )
                 worker.prefix_scope = scope
                 if key:
                     output = Path(worker.folder.name) / "prefix.bin"

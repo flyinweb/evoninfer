@@ -1,0 +1,167 @@
+"""Check output contracts at the chat, Responses and provider boundaries."""
+
+import json
+from unittest.mock import Mock
+
+import httpx
+import pytest
+
+from evoninfer import api, responses, structured
+from evoninfer.engine.backend import LocalBackend
+from evoninfer.engine.gguf import GgufBackend
+from evoninfer.http import RequestError
+
+ROOT = dict(
+    type="object",
+    properties={
+        "items": {"type": "array", "items": {"type": "integer"}},
+        "state": {"type": "string", "enum": ["ok", "error"]},
+    },
+    required=["items", "state"],
+    additionalProperties=False,
+)
+SPEC = dict(name="result", strict=True, schema=ROOT)
+FMT = dict(type="json_schema", json_schema=SPEC)
+BODY = dict(
+    messages=[dict(role="user", content="Return the result.")],
+    response_format=FMT,
+)
+GOOD = ' { "state": "ok", "items": [1,2] } '
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[]",
+        "~~~",
+        chr(96) * 3 + "json\n" + GOOD + "\n" + chr(96) * 3,
+        '{"state":"ok","items":[true]}',
+        '{"state":"no","items":[]}',
+        '{"state":"ok","items":[],"extra":1}',
+        '{"state":"ok","state":"error","items":[]}',
+        '{"state":"ok","items":[NaN]}',
+        '{"state":"ok","items":[1e999]}',
+        '{"state":"ok"}',
+    ],
+)
+def test_no_repair_or_coercion(text):
+    with pytest.raises(RequestError) as error:
+        structured.verify(dict(content=text), "stop", ROOT)
+    assert (error.value.status, error.value.code) == (
+        502,
+        "structured_output_invalid",
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(ROOT, required=["state"]),
+        dict(ROOT, additionalProperties=True),
+        dict(ROOT, required=["state", "items", "state"]),
+        dict(ROOT, **{"$ref": "https://example.org/foo"}),
+        dict(
+            ROOT,
+            properties={
+                "state": {"type": "string", "pattern": ".*"},
+                "items": {"type": "integer"},
+            },
+        ),
+        dict(ROOT, description="x" * 32769),
+        {"type": "array", "items": {"type": "string"}},
+    ],
+)
+def test_invalid_request_before_generation(bad):
+    with pytest.raises(RequestError) as error:
+        api._normalize(
+            dict(
+                BODY,
+                response_format=dict(FMT, json_schema=dict(SPEC, schema=bad)),
+            )
+        )
+    assert error.value.code == "invalid_json_schema"
+
+
+def test_disabled_tools_keep_definition_without_permitting_dispatch():
+    backend = object.__new__(GgufBackend)
+    backend.maximum = 4096
+    backend.context = 32768
+    backend.effort = "off"
+    backend.worker = Mock()
+    backend.worker.return_value.json.side_effect = [
+        dict(prompt="abc"),
+        dict(tokens=[1]),
+    ]
+    tool = dict(
+        type="function",
+        function=dict(name="read", parameters={"type": "object"}),
+    )
+    body = dict(BODY, tools=[tool])
+    with pytest.raises(RequestError, match="tool_choice"):
+        backend.prepare(body)
+    backend.worker.assert_not_called()
+    request, _, _ = backend.prepare(dict(body, tool_choice="none"))
+    assert request["tools"] == [tool] and request["tool_choice"] == "none"
+    assert request["response_format"] == FMT
+    with pytest.raises(RequestError):
+        structured.verify(
+            dict(content=GOOD, tool_calls=[{}]), "tool_calls", ROOT
+        )
+    assert (
+        structured.schema(
+            responses.chat_payload(
+                dict(
+                    input="ok",
+                    text=dict(format=dict(type="json_schema", **SPEC)),
+                )
+            )
+        )
+        == ROOT
+    )
+
+
+def test_metal_preserves_exact_answer_and_truncation():
+    backend = object.__new__(LocalBackend)
+    assert backend.visible_content(BODY, dict(content=GOOD), True) == GOOD
+    assert backend.visible_content(BODY, dict(content="{"), False) == "{"
+    with pytest.raises(RequestError):
+        backend.visible_content(BODY, dict(content="invalid"), True)
+
+
+@pytest.mark.parametrize("route", ["/chat/completions", "/responses"])
+@pytest.mark.parametrize("stream", [True, False])
+@pytest.mark.parametrize("answer", [GOOD, '{"private":"do not leak"}'])
+def test_contract_over_http(system, route, stream, answer):
+    execute = system.backend.execute
+
+    def generate(body):
+        assert body["response_format"] == FMT
+        result = execute(body)
+        result["choices"][0]["message"]["content"] = answer
+        return result
+
+    system.backend.execute = Mock(side_effect=generate)
+    body = (
+        BODY
+        if route == "/chat/completions"
+        else dict(
+            input="Return the result.",
+            text=dict(format=dict(type="json_schema", **SPEC)),
+        )
+    )
+    reply = httpx.post(
+        system.url + route,
+        headers={"Authorization": "Bearer " + system.key},
+        json=dict(body, stream=stream),
+        trust_env=False,
+    )
+    system.backend.execute.assert_called_once()
+    if answer != GOOD:
+        assert reply.status_code == (200 if stream else 502)
+        assert (
+            "structured_output_invalid" in reply.text
+            and "do not leak" not in reply.text
+        )
+        assert "response.completed" not in reply.text
+    else:
+        assert reply.status_code == 200 and json.dumps(GOOD) in reply.text

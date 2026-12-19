@@ -1,11 +1,12 @@
 """Native Qwen generation with verified history proposals."""
 
+import json
 import os
 import re
 import sys
 import time
 
-from evoninfer import telemetry
+from evoninfer import structured, telemetry
 from evoninfer.engine import json_output
 from evoninfer.engine.proposals import (
     edit_proposal,
@@ -115,6 +116,9 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             pool.warmed_worker = self.worker.transport
 
     def visible_content(self, payload, parsed, stopped):
+        if (root := structured.schema(payload)) is not None:
+            structured.verify(parsed, "stop" if stopped else "length", root)
+            return parsed.get("content") or ""
         return json_output.content(payload, parsed, stopped=stopped)
 
     def render_ids(self, rendered, tools, effort, splices, budget):
@@ -139,7 +143,17 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
         return candidate
 
     def prepare(self, payload):
-        if payload.get("response_format") == {"type": "json_object"}:
+        root = structured.schema(payload)
+        if root is not None:
+            instruction = {
+                "role": "system",
+                "content": "Return only a JSON object matching this schema: "
+                + json.dumps(root, separators=(",", ":")),
+            }
+            payload = dict(
+                payload, messages=[instruction, *payload["messages"]]
+            )
+        elif payload.get("response_format") == {"type": "json_object"}:
             instruction = {
                 "role": "system",
                 "content": "Return the final answer as a single valid JSON object.",
@@ -253,7 +267,9 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                             "does not exist",
                         )
                     )
-        plan = super().prepare(payload)
+        plan = super().prepare(structured.adapter_payload(payload))
+        if root is not None:
+            plan["payload"] = payload
         if not self.use_draft and any(
             plan["decode_options"].get(k)
             for k in ("verify_cap", "hint_width", "lookup_width")
@@ -326,8 +342,10 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
     def execute(self, plan):
         started = time.monotonic()
         live = None
+        strict = structured.schema(plan.get("payload", {})) is not None
         if (
             plan.get("emit_delta")
+            and not strict
             and not json_output.requested(plan["payload"])
             and not (
                 plan["tools"] and os.environ.get("NANO_RECOVER_TOOLS") == "1"
@@ -344,7 +362,8 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
             first = super().execute(plan)
         except NonFiniteGeneration:
             if (
-                not self.use_draft
+                strict
+                or not self.use_draft
                 or self.closed
                 or plan.get("decode_options", {}).get("verify_cap") == 1
                 or (live is not None and live.published)
@@ -375,6 +394,8 @@ class LocalBackend(qwen4_adapter.Qwen4Backend):
                 failed_attempt_ms=round(failed_ms, 3),
             )
         payload = plan.get("payload", {})
+        if strict:
+            return first
         history = payload.get("messages", [])
         if plan["tools"] and unfinished_browser_read(
             payload, first["choices"][0]
