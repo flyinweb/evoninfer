@@ -924,3 +924,56 @@ python scripts/check_mac16_spans.py \
 python scripts/check_mac16_spans.py \
   docs/performance/experiments/mac16-metal-spans-reverse/attempts/20261219T063333Z-f4116803
 ```
+
+### Isolating routed projections within one prompt
+
+[Protocol](experiments/mac16-metal-routed/plan.json) ·
+[Review](experiments/mac16-metal-routed/review.json) ·
+[Command spans and case grades](experiments/mac16-metal-routed/attempts/20261219T063750Z-2a1f4124/cases.json)
+
+The [second diagnostic patch](../../native/evon-ple/thin-routed.patch)
+changes command boundaries only on selected full 2,048-token graphs.
+The control uses the usual graph partition. On a split graph, active
+indexed matrix nodes occupy their own command buffers. The operation
+order stays fixed and a structural fusion group stays together. This
+measures the group including any mapping, weight unpacking, multiplication,
+stores and stalls. It cannot distinguish those costs.
+
+In each block of four full graphs, Agent splits the middle two positions
+and Code splits the outer two. This balances mean position while retaining
+the real causal history. Different positions still have different content,
+attention lengths and expert routing. The perturbation check compares the
+aggregate time between the first GPU start and final GPU end for six split
+and six original graphs per task, including gaps. The routed fraction uses
+only intervals containing exclusively active indexed matrix nodes divided
+by the complete split envelope. Partial batches and decode do not enter
+either fraction.
+
+| Task | Original envelope s | Split envelope s | Change | Routed s | Routed fraction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Agent | 19.617 | 21.592 | +10.07% | 5.646 | 26.15% |
+| Code | 21.029 | 20.932 | -0.46% | 5.544 | 26.49% |
+
+**Reject the proposed prioritization.** Both tasks passed all three turns
+under a measured 10.51 GiB peak. Both routed fractions fell below 50%.
+The Agent grouping also missed the absolute 5% check. Its first full
+graph took 2.345 s, unusually short relative to later graphs. Keep that
+observation and the original decision. Timing variation, changes in command
+granularity and position effects have not been separated. The reported
+fractions describe only these traced samples. The remaining time cannot
+be assigned to attention, dense layers, memory or another single cause.
+
+For the next AX-03 study, compare identical graph positions in opposite
+orders with a separate count for dense, attention and recurrent operations.
+Keep the first full batch and report its timing separately. The adjacent
+AX-01 priority is still tool accuracy on independent positive and negative
+cases. These long tasks exercise a single tool each and cannot change the
+BFCL or abstention result.
+
+Rebuild the private module with `python scripts/build_thin_metal.py routed`.
+Recheck the existing data without a GPU or model weights with the command below.
+
+```sh
+python scripts/check_mac16_routed.py \
+  docs/performance/experiments/mac16-metal-routed/attempts/20261219T063750Z-2a1f4124
+```

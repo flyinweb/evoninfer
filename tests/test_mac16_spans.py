@@ -90,3 +90,22 @@ def test_keep_checkpoint_tail_outside_bulk_clock(spans):
         spans.summarize(records, 2052, 30e-9, 3)
     with pytest.raises(ValueError, match="Ambiguous"):
         spans.summarize([last._replace(tokens=8), bulk], 2048, 30e-9)
+
+
+def test_recheck_both_orders_without_replacing_forward_verdict(spans):
+    """Detect drift in clock aggregation and the original strict bulk gate."""
+    root = Path(__file__).resolve().parents[1] / "docs/performance/experiments"
+    for suffix, name, accepted in (
+        ("", "20261219T062832Z-46ecef19", False),
+        ("-reverse", "20261219T063333Z-f4116803", True),
+    ):
+        attempt = root / ("mac16-metal-spans" + suffix) / "attempts" / name
+        result = spans.compare(attempt)
+        assert result["accepted"] is accepted
+        for task in result["tasks"].values():
+            trace = task["b"]["trace"]
+            assert (
+                trace["bulk_tokens"] + trace["tail_tokens"]
+                == task["a"]["prompt"]
+            )
+            assert trace["buffers"] == trace["mixed_buffers"] == 315

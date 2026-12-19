@@ -55,3 +55,12 @@ def test_balance_and_missing_batches(checker, kind):
     rows[0] = rows[0]._replace(routed=116)
     with pytest.raises(ValueError, match="Missing routed"):
         checker.batches(rows, kind)
+
+
+def test_recorded_split_does_not_qualify(checker):
+    root = Path(__file__).resolve().parents[1] / "docs/performance/experiments"
+    attempt = root / "mac16-metal-routed/attempts/20261219T063750Z-2a1f4124"
+    report = checker.check(attempt)
+    assert not report["prioritize_routed"]
+    assert report["tasks"]["agent"]["envelope_delta"] > 0.05
+    assert all(task["routed_share"] < 0.50 for task in report["tasks"].values())
