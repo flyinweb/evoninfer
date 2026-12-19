@@ -1,0 +1,28 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-mma-oracle-v1",
+  "baseline": "AX-03. The earlier mac16-mma-kv study compared the vector and eight-head kernels at a fixed 2080-slot width. A shared addressing or masking error could evade a pairwise GPU comparison.",
+  "change": "Check the exact frozen sparse_mma.metal with a separate scalar Double softmax over half-rounded queries, keys and values. Keep the original constant ABI while varying Q, K and V strides independently. Fill padding with non-finite sentinels, use two-sided output guards, and exercise masked entries, empty rows, singletons, SIMD tile boundaries and the final KV index.",
+  "hypothesis": "For eligible widths 32, 64 and 2080, both frozen dispatch heights should agree with an independent reference including tails and row-stride padding.",
+  "metric": "No timing. Check every output for finiteness and both bounds per dispatch. For each width, check each live count boundary plus the midpoint and last query across all 16 heads and 256 channels against the scalar oracle. Record maximum absolute and relative L2 errors, and exact empty and singleton results on those rows.",
+  "controls": "38-core M2 Max only. Six synthetic grids with 1024 or 2048 queries, 28672 KV entries, 2 KV heads, per-token key and value strides 544 and 576 half elements, and 32 extra Float query elements per row. No model trial, service, external tool or user data. Keep the diagnostic separate from the distribution bundle. Stop on memory pressure.",
+  "decision_rule": "Reject any compile or runtime failure, missing shape, nonfinite output, wrong empty or singleton value, modified sentinel, maximum absolute error over 2e-5 or relative L2 over 5e-5 on any grid. A pass establishes sampled numerical parity only. It cannot establish task success, speed, distribution suitability or physical 16 GB behavior.",
+  "inputs": {
+    "runner": "scripts/measure_shared_kv.py",
+    "source": "native/evon-ple/sparse_mma.metal",
+    "probe": "tests/metal/mma_kv.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "geometry": "docs/performance/experiments/mac16-gqa/audit.json",
+    "driver": "scripts/check_mma_oracle.py",
+    "candidate_abi": "scripts/build_frozen_mma.py",
+    "oracle": "tests/metal/mma_oracle.swift",
+    "frozen_reference": "docs/performance/experiments/mac16-mma-kv/review.json"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/check_mma_oracle.py",
+    "{output}"
+  ]
+}
