@@ -160,12 +160,12 @@ def counts(groups):
     )
 
 
-def audit(path):
+def audit(path, *, directory=STUDY, workload="mac16-nested-v1"):
     """Check host, guard, trace reader and immutable inputs before comparing arms."""
-    plan = read_plan(STUDY)
-    status, _ = read_receipt(path, plan, sha(STUDY / "plan.json"))
+    plan = read_plan(directory)
+    status, _ = read_receipt(path, plan, sha(directory / "plan.json"))
     require(
-        status == "complete" and plan["workload"] == "mac16-nested-v1",
+        status == "complete" and plan["workload"] == workload,
         "Unsealed nested study",
     )
     receipt = load(path / "receipt.json")

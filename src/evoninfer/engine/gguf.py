@@ -542,19 +542,26 @@ class GgufBackend:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")
             )
-        if payload.get("response_format", {}).get("type") in (
+        constrained = payload.get("response_format", {}).get("type") in (
             "json_schema",
             "json_object",
-        ):
-            if tools:
-                raise RequestError(
-                    "Use tool_choice=none for JSON output after tool selection.",
-                    400,
-                    "unsupported_tool_choice",
-                )
-            if payload.get("tools"):
-                # Validation checked these definitions before disabling dispatch.
-                request.update(tools=payload["tools"], tool_choice="none")
+        )
+        if constrained and tools:
+            raise RequestError(
+                "Use tool_choice=none for JSON output after tool selection.",
+                400,
+                "unsupported_tool_choice",
+            )
+        # The adapter validates the catalog, then removes disabled tools.
+        # Keep its original order on scoped tool returns to preserve token IDs.
+        scoped_return = (
+            payload.get("prompt_cache_key") is not None
+            and messages[-1]["role"] == "tool"
+            and payload.get("tool_choice") == "none"
+            and bool(payload.get("tools"))
+        )
+        if (constrained or scoped_return) and payload.get("tools"):
+            request.update(tools=payload["tools"], tool_choice="none")
         if payload.get("response_format"):
             request["response_format"] = payload["response_format"]
         previous = getattr(self, "native", None)
@@ -563,6 +570,10 @@ class GgufBackend:
         if worker is not previous and getattr(self, "guard", None):
             self.guard.check()
         length = prompt_length(worker, request)
+        if scoped_return and not constrained and length + budget > self.context:
+            # Never sacrifice output reserve for a plain-text cache hint.
+            del request["tools"]
+            length = prompt_length(worker, request)
         if (
             tools
             and effort == "off"
@@ -694,6 +705,8 @@ class GgufBackend:
                 if constrained:
                     answer = collect(response, None, constrained=True)
                     structured.verify_result(answer, structured.schema(request))
+                elif request.get("tool_choice") == "none":
+                    answer = collect(response, emit, disabled=True)
                 else:
                     answer = collect(response, emit)
                 worker.prefix_scope = scope
@@ -735,7 +748,7 @@ class GgufBackend:
     close = abort
 
 
-def collect(response, emit, *, constrained=False):
+def collect(response, emit, *, constrained=False, disabled=False):
     """Deliver committed text and reconstruct OpenAI's indexed tool calls."""
     message = {"role": "assistant", "content": ""}
     calls = {}
@@ -793,6 +806,17 @@ def collect(response, emit, *, constrained=False):
             structured.verify_chunk(choices, finished)
         for choice in choices:
             delta = choice.get("delta", {})
+            if disabled and (
+                delta.get("tool_calls") not in (None, [])
+                or delta.get("function_call") is not None
+                or choice.get("finish_reason")
+                in ("tool_calls", "function_call")
+            ):
+                raise RequestError(
+                    "The reader proposed a tool while dispatch was disabled.",
+                    502,
+                    "unexpected_tool_call",
+                )
             for field in ("content", "reasoning_content"):
                 if value := delta.get(field):
                     message[field] = message.get(field, "") + value
