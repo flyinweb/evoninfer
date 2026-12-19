@@ -1,0 +1,143 @@
+{
+  "arms": [
+    {
+      "attempt": "20261219T224414Z-2e2f29a6",
+      "variant": "mma",
+      "historical_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [
+          "cold/agent/action",
+          "cold/agent/receipt",
+          "cold/agent/recall",
+          "cold/code/action",
+          "cold/code/receipt",
+          "cold/code/recall"
+        ]
+      },
+      "fresh_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [],
+        "content_byte_mismatches": []
+      },
+      "captured_outputs_match": true,
+      "cold": {
+        "agent": {
+          "seconds": 40.39186433330178,
+          "prefill_s": 39.745255,
+          "versus_original": 0.9539018359584739,
+          "versus_fresh": 1.0
+        },
+        "code": {
+          "seconds": 42.14472737535834,
+          "prefill_s": 40.585588,
+          "versus_original": 1.0157150230153917,
+          "versus_fresh": 1.0
+        }
+      },
+      "within_tolerance": true,
+      "under_40s": false,
+      "incremental_pass": true,
+      "output_per_s": {
+        "agent": 34.89657475159508,
+        "code": 36.155602848566765
+      },
+      "peak_bytes": 11665686528
+    },
+    {
+      "attempt": "20261219T225009Z-2654783a",
+      "variant": "guarded",
+      "historical_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [
+          "cold/agent/action",
+          "cold/agent/receipt",
+          "cold/agent/recall",
+          "cold/code/action",
+          "cold/code/receipt",
+          "cold/code/recall"
+        ]
+      },
+      "fresh_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [],
+        "content_byte_mismatches": []
+      },
+      "captured_outputs_match": true,
+      "cold": {
+        "agent": {
+          "seconds": 39.76696112472564,
+          "prefill_s": 39.126798,
+          "versus_original": 0.9391440047022013,
+          "versus_fresh": 0.9845289832769385
+        },
+        "code": {
+          "seconds": 41.073098707944155,
+          "prefill_s": 39.539138,
+          "versus_original": 0.9898880832207123,
+          "versus_fresh": 0.9745726515711012
+        }
+      },
+      "within_tolerance": true,
+      "under_40s": false,
+      "incremental_pass": true,
+      "output_per_s": {
+        "agent": 35.94555384139657,
+        "code": 37.01371384594553
+      },
+      "peak_bytes": 11672059904
+    },
+    {
+      "attempt": "20261219T225541Z-2c333767",
+      "variant": "guarded",
+      "historical_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [
+          "cold/agent/action",
+          "cold/agent/receipt",
+          "cold/agent/recall",
+          "cold/code/action",
+          "cold/code/receipt",
+          "cold/code/recall"
+        ]
+      },
+      "fresh_comparison": {
+        "field_mismatches": [],
+        "stream_mismatches": [],
+        "stream_unavailable": [],
+        "content_byte_mismatches": []
+      },
+      "captured_outputs_match": true,
+      "cold": {
+        "agent": {
+          "seconds": 39.61134099960327,
+          "prefill_s": 38.959632,
+          "versus_original": 0.9354688506701572,
+          "versus_fresh": 0.9806762241213265
+        },
+        "code": {
+          "seconds": 41.16250200010836,
+          "prefill_s": 39.644079,
+          "versus_original": 0.9920427600359031,
+          "versus_fresh": 0.9766939914807877
+        }
+      },
+      "within_tolerance": true,
+      "under_40s": false,
+      "incremental_pass": true,
+      "output_per_s": {
+        "agent": 36.27169190869029,
+        "code": 36.88050236335303
+      },
+      "peak_bytes": 11663835136
+    }
+  ],
+  "capture_complete": true,
+  "measured_checks_pass": true,
+  "untrimmed_stream_verified": true,
+  "product_qualified": false
+}

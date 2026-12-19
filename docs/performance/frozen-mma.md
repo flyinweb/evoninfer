@@ -213,3 +213,42 @@ test also changes mask addresses and omits contention with other operators.
 Its GPU timings cannot establish a request latency or an installer speed.
 The next qualification needs identical raw capture on an independent
 reference and two guarded services. Keep the abstention gate separate.
+
+### Independent matched service captures
+
+The [first reference attempt](experiments/mac16-match-reference/review.json)
+failed after the last request. The second shard was a symbolic link and
+the open-file list contained the resolved path. Keep this failure excluded.
+The new plans require both resolved shard paths and capture text before the
+legacy caller trims surrounding whitespace. The service and scorer receive
+unchanged inputs. The comparison excludes random tool IDs and transport
+chunk boundaries. It binds each tool result to the actual call ID within
+its conversation.
+
+| Source process | Agent (s) | Code (s) | Agent +1K (tok/s) | Code +1K (tok/s) |
+| --- | ---: | ---: | ---: | ---: |
+| [Fresh frozen reader](experiments/mac16-stream-reference/audit.json) | 40.39 | 42.14 | 34.90 | 36.16 |
+| [Guarded reader 1](experiments/mac16-stream-guarded/attempts/20261219T225009Z-2654783a/cases.json) | 39.77 | 41.07 | 35.95 | 37.01 |
+| [Guarded reader 2](experiments/mac16-stream-guarded/attempts/20261219T225541Z-2c333767/cases.json) | 39.61 | 41.16 | 36.27 | 36.88 |
+
+All three processes used a 32,768-token window, 4,096 reserved output
+tokens and independent warmups. The two unseen inputs had 27,703 and
+27,761 tokens. The timer ends when the stream finishes the first action.
+For Code, prefill took 39.54 and 39.64 seconds on the guarded reader.
+Decoding the 68-token action added 1.50 and 1.49 seconds. Both Code
+requests therefore missed 40 seconds.
+
+The [comparison](experiments/mac16-stream-guarded/audit.json) found exact
+agreement with the fresh control on all 12 steps of each guarded process,
+including untrimmed text, argument strings and token counts. Both guarded
+processes passed the 5% tolerance against both references and the long 1K
+increment gate. Both used the 2,048-row matrix dispatch without fallback.
+Peak accounted memory was 10.87 GiB under the 12 GiB guard.
+
+The control ran first. Two repetitions on the 96 GiB M2 Max with simulated
+16 GiB selection do not measure tail latency or establish a speedup.
+Use `make perf-frozen-diagnostics-lint` to replay the three ledgers and
+the whitespace regression. This leaves the six absent historical fields,
+earlier latency failures and independent abstention failures visible.
+Distribution still needs tool qualification, physical hardware coverage
+and signed installer checks.

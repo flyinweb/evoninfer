@@ -131,3 +131,50 @@ def test_stream_observation_retains_whitespace_and_restores_reader(match):
     assert capture(ask)(None, None, row) == ("AB", [])
     assert row["wire_text"] == " AB "
     assert httpx.Response.iter_lines is original
+
+
+def test_replay_three_separate_service_captures(match):
+    studies = match.ROOT / "docs/performance/experiments"
+    ref = studies / "mac16-stream-reference/attempts/20261219T224414Z-2e2f29a6"
+    guarded = studies / "mac16-stream-guarded"
+    paths = [
+        ref,
+        guarded / "attempts/20261219T225009Z-2654783a",
+        guarded / "attempts/20261219T225541Z-2c333767",
+    ]
+    assert match.compare(paths[:1]) == match.load(ref.parents[1] / "audit.json")
+    report = match.compare(paths)
+    assert report == match.load(guarded / "audit.json")
+    assert report["measured_checks_pass"]
+    assert report["untrimmed_stream_verified"]
+    assert not report["product_qualified"]
+    for arm in report["arms"][1:]:
+        assert arm["cold"]["agent"]["seconds"] < 40
+        assert arm["cold"]["code"]["seconds"] > 40
+        assert not arm["under_40s"]
+    with pytest.raises(ValueError, match="Reused or overlapping"):
+        match.compare([ref, paths[2], paths[1]])
+
+
+def test_untrimmed_parity_cannot_be_recovered_by_stripping(match, monkeypatch):
+    studies = match.ROOT / "docs/performance/experiments"
+    paths = [
+        studies / "mac16-stream-reference/attempts/20261219T224414Z-2e2f29a6",
+        studies / "mac16-stream-guarded/attempts/20261219T225009Z-2654783a",
+        studies / "mac16-stream-guarded/attempts/20261219T225541Z-2c333767",
+    ]
+    read = match.read_arm
+
+    def mutated(path, control):
+        data, receipt, speed = read(path, control)
+        if path == paths[-1]:
+            data["cold"][0]["calls"][1]["wire_text"] += " "
+        return data, receipt, speed
+
+    monkeypatch.setattr(match, "read_arm", mutated)
+    report = match.compare(paths)
+    assert not report["measured_checks_pass"]
+    assert not report["untrimmed_stream_verified"]
+    assert report["arms"][-1]["fresh_comparison"][
+        "content_byte_mismatches"
+    ] == ["cold/agent/receipt"]

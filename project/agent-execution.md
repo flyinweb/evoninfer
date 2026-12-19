@@ -7,9 +7,12 @@ EvonInfer is being designed as an agent inference and execution system for Apple
 ## Current release candidate
 
 AX-01/02/03/04/05 · [Frozen IQ1 Metal qualification](../docs/performance/frozen-mma.md#qualification-record-for-2026-12-19-utc).
-Distribution is blocked on cold-request stability and tool abstention. Preserve
-the 42.34 s observation, collect comparable traces and qualify required argument
-provenance independently. Physical 16 GB and signed installer checks remain open.
+The [matched source study](../docs/performance/frozen-mma.md#independent-matched-service-captures)
+passed its repeat tolerance. Code still exceeds 40 seconds. Preserve the
+42.34 s observation and all prior failures. The next priority is AX-01/05.
+Verify that the tool supplies the requested result and that each required
+argument has a source. Require the full first-call and no-action cohorts on
+the guarded reader. Physical 16 GB and signed installer checks remain open.
 
 ## What the system optimizes
 
