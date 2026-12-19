@@ -373,3 +373,57 @@ def test_strict_reader_preserves_usage_after_stop():
     structured.verify_result(result, ROOT)
     assert result["usage"] == usage
     assert result["choices"][0]["message"]["content"] == GOOD
+
+
+@pytest.mark.parametrize("route", ["/chat/completions", "/responses"])
+@pytest.mark.parametrize("stream", [True, False])
+def test_refusal_cannot_become_a_verified_receipt(system, route, stream):
+    execute = system.backend.execute
+
+    def generate(body):
+        result = execute(body)
+        result["choices"][0]["message"].update(
+            content=GOOD, refusal="private refusal"
+        )
+        return result
+
+    system.backend.execute = Mock(side_effect=generate)
+    body = (
+        BODY
+        if route == "/chat/completions"
+        else dict(
+            input="Return the result.",
+            text=dict(format=dict(type="json_schema", **SPEC)),
+        )
+    )
+    reply = httpx.post(
+        system.url + route,
+        headers={"Authorization": "Bearer " + system.key},
+        json=dict(body, stream=stream),
+        trust_env=False,
+    )
+    system.backend.execute.assert_called_once()
+    assert reply.status_code == (200 if stream else 502)
+    assert "structured_output_refused" in reply.text
+    assert (
+        "private refusal" not in reply.text
+        and json.dumps(GOOD) not in reply.text
+    )
+    assert "response.completed" not in reply.text
+
+
+def test_reader_cannot_discard_refusal_before_valid_json():
+    from evoninfer.engine.gguf import collect
+
+    choices = [
+        dict(index=0, delta=dict(refusal="declined")),
+        dict(index=0, delta=dict(content=GOOD), finish_reason="stop"),
+    ]
+    lines = [
+        b"data: " + json.dumps(dict(id="id", created=1, choices=[c])).encode()
+        for c in choices
+    ]
+    with pytest.raises(RequestError) as error:
+        collect([*lines, b"data: [DONE]"], None, constrained=True)
+    assert error.value.code == "structured_output_refused"
+    structured.verify(dict(content=GOOD, refusal=None), "stop", ROOT)

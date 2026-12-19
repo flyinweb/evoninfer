@@ -368,11 +368,13 @@ class ApiHandler(Handler):
                         "message": "Inference interrupted",
                         "type": "server_error",
                     }
-                    if m.data["error"] == "structured_output_invalid":
-                        error.update(
-                            code="structured_output_invalid",
-                            message="Generated answer violated the requested JSON contract.",
-                        )
+                    public_errors = {
+                        "structured_output_invalid": "Generated answer violated the requested JSON contract.",
+                        "structured_output_refused": "The model declined the structured answer.",
+                    }
+                    code = m.data["error"]
+                    if code in public_errors:
+                        error.update(code=code, message=public_errors[code])
                     self.wfile.write(
                         b"event: error\ndata: "
                         + json.dumps(

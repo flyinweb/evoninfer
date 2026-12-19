@@ -1483,3 +1483,58 @@ with new read, edit and abstain tasks. Hold tool order and the rendered
 definitions constant when comparing receipt decoders. Regrade offline with
 
     uv run --locked python scripts/check_mac16_nested.py docs/performance/experiments/mac16-nested/attempts/20261219T103229Z-14ced134
+
+### AX-01/02/05 · Stable tool definitions and strict receipts · 2026-12-19
+
+The [frozen plan](experiments/mac16-catalog/plan.json) at `1efaa96` used
+fresh operands, stable operation order, an explicit seed request, a
+paraphrased edit and independent prohibitions. Both arms kept the definitions
+on scoped tool returns with dispatch disabled. The control received plain
+text graded offline. The candidate requested native schema decoding only
+for receipts. Both used the same IQ1_S GGUF reader in separate processes
+on a 96 GiB M2 Max simulating 16 GiB. The maximum sampled or guarded usage
+was 10.57 GiB under a 12 GiB ceiling. Each request reserved 4,096 tokens
+inside the 32,768-token window.
+
+| Job | Plain action / receipt / recall (s) | Strict action / receipt / recall (s) |
+| --- | ---: | ---: |
+| Agent seed | 51.52 / 1.67 failed / — | 53.12 / 1.38 / 0.38 |
+| Agent cumulative edit | 34.87 / 2.18 / 0.66 | 32.90 / 2.20 / 0.45 |
+| Code seed | 55.99 failed / — / — | 54.85 failed / — / — |
+| Code cumulative edit | 34.36 failed / — / — | 33.60 failed / — / — |
+
+The [case ledger](experiments/mac16-catalog/attempts/20261219T110305Z-ce0c9acd/cases.json)
+shows equal receipt reuse of 27,888 and 27,890 tokens in each arm.
+Edited actions restored a 10,830-token checkpoint in both workloads.
+Two earlier dependencies changed before the target, so this measures a
+cumulative edit. The first action still consumed 32.90 of 35.55 seconds
+on the passing strict Agent edit. Both arms generated 115 tokens across
+that job, yielding 3.05 tok/s plain and 3.23 tok/s strict. One edit
+cannot establish a repeatable effect or isolate grammar cost. No paired
+cold-inclusive or Code segment qualified.
+
+Each arm selected and populated the correct operation on 2/4 jobs.
+Strict Agent receipts passed both structure and value checks with correct
+recall on 2/2. Plain passed 1/2. Markdown fences invalidated the other
+answer. Both Code requests proposed `read_ci_run` with `amber-pine` as a
+ticket instead of editing a line. The grader stopped there. No Code receipt
+was generated. A separate [native template replay](experiments/mac16-catalog/code-templates.json)
+found both tool descriptions and the full user message at the recorded
+lengths, including the named edit. Order bias remains untested. Each arm
+passed 2/2 negative cases with zero raw calls, blocks, false refusals,
+missing actions, unwanted follow-ups, retries or truncations.
+
+[Decision](experiments/mac16-catalog/review.json) — keep the scoped plain
+catalog out of defaults because paired Code coverage is missing. Strict
+output remains supported. Next separate a constrained operation decision
+including abstention from argument synthesis. Balance tool order across
+fresh sessions and account for both calls. This small source study cannot
+qualify the 200-case floor, either 30 tok/s target, physical 16 GB Macs
+or signed installers.
+
+Regrade the sealed attempt offline. The optional second command needs the
+matching local reader and shards. It only renders and tokenizes prompts.
+
+    attempt=docs/performance/experiments/mac16-catalog/attempts/20261219T110305Z-ce0c9acd
+    uv run --locked python scripts/check_mac16_catalog.py "$attempt"
+    uv run --locked python scripts/inspect_mac16_catalog.py "$attempt"

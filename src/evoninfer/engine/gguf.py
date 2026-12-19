@@ -417,6 +417,9 @@ class Worker:
 class GgufBackend:
     """Run one Metal or CPU Qwen worker behind EvonInfer admission and tracing."""
 
+    # AX-02 only. The scoped plain-text study lacks paired Code receipts.
+    _preserve_plain_catalog = False
+
     def __init__(
         self, binary, model, profile, limit, reader=None, *, study=None
     ):
@@ -555,7 +558,8 @@ class GgufBackend:
         # The adapter validates the catalog, then removes disabled tools.
         # Keep its original order on scoped tool returns to preserve token IDs.
         scoped_return = (
-            payload.get("prompt_cache_key") is not None
+            self._preserve_plain_catalog
+            and payload.get("prompt_cache_key") is not None
             and messages[-1]["role"] == "tool"
             and payload.get("tool_choice") == "none"
             and bool(payload.get("tools"))

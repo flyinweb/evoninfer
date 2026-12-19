@@ -135,6 +135,10 @@ if response.status == "completed":
   fences, fills missing fields or retries.
 - A completed contract violation returns HTTP 502 with
   `structured_output_invalid`, or an SSE error after streaming starts.
+  A provider refusal in an answer or a stream delta produces
+  `structured_output_refused`, even alongside valid JSON. The server
+  withholds the refusal text and the unverified answer. Track refusals
+  separately from schema violations and token limits.
   Streaming holds the answer until verification. A token limit produces
   `length` in Chat or `incomplete` in Responses. Discard partial output,
   even when it looks like JSON. Check values against the source separately.

@@ -93,10 +93,17 @@ constrained reader frames before merging them. Keep usage-only trailers.
 Run `make structured-lint` on every source change. The
 [two-tool study](../docs/performance/experiments/mac16-nested/review.json)
 then passed both nested Agent receipts on IQ1_S, but both Code jobs
-selected the wrong operation before reaching the schema. Next isolate
-selection on new named and paraphrased requests with independent
-abstentions. Keep the tool catalog stable across turns. Require actual
-Metal generation separately from offline validator tests.
+selected the wrong operation before reaching the schema. The
+[stable catalog study](../docs/performance/experiments/mac16-catalog/review.json)
+matched both Agent prefixes but still missed both Code operations, even
+with a named request and both descriptions in the native template.
+Keep plain catalog retention experimental. Compare a constrained operation
+enum with explicit abstention against direct selection, then independently
+grade grounded arguments and nested receipts. Count the full cost of
+each stage. Record explicit provider refusals separately from malformed
+JSON, wrong values and truncation. Both API routes must withhold a refused
+answer even when it also contains schema-valid JSON. Require actual Metal
+generation separately from offline validator tests.
 
 On 2026-12-19 the [expert refit](../docs/performance/experiments/mac16-mixed-expert/review.json) scored 180/200 on the unmodified API path. [Guidance plus refit](../docs/performance/experiments/mac16-expert-guidance/review.json) reached 184/200 in a diagnostic. Neither clears the [93% floor](../scripts/tool_qualification.py). A [separate narrow holdout](../docs/performance/experiments/mac16-direction-holdout/review.json) had 17 unwanted calls on 20 negatives. Its shadow selector flagged 16 of those 17. Keep it out of production. A blocked proposal still counts in the raw model report.
 

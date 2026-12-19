@@ -138,6 +138,16 @@ def _matches(value, node):
 
 
 def _text_only(message):
+    # A reader may send its refusal separately from otherwise valid JSON.
+    if isinstance(message, dict) and message.get("refusal") is not None:
+        if not isinstance(message["refusal"], str):
+            return False
+        if message["refusal"]:
+            raise RequestError(
+                "The model declined the structured answer.",
+                502,
+                "structured_output_refused",
+            )
     return (
         isinstance(message, dict)
         and message.get("tool_calls") in (None, [])
@@ -177,9 +187,13 @@ def verify_chunk(choices, finished):
 
 def verify(message, finish, root):
     """Reject mismatches without repairing text or fabricating a complete result."""
+    if not _text_only(message):
+        raise RequestError(
+            "Expected a text-only structured answer.",
+            502,
+            "structured_output_invalid",
+        )
     try:
-        if not _text_only(message):
-            raise ValueError("Unexpected dispatch")
         text = message.get("content")
         if finish == "length":
             return
