@@ -863,3 +863,64 @@ barrier per operator.
 python scripts/analyze_mac16_phases.py --check \
   docs/performance/experiments/mac16-phase-budget/attempts/20261219T061605Z-8361487a/cases.json
 ```
+
+## AX-03 · Metal command buffer timing
+
+The [diagnostic patch](../../native/evon-ple/thin-spans.patch) registers
+completion callbacks at existing graph boundaries, including the parallel
+encoding path. It leaves command order, fusion and the model untouched.
+No per-operation wait is inserted. The [driver](../../scripts/measure_mac16_spans.py)
+uses the same private module for both arms, verifies the loaded module by
+PID and discards startup records. A temporary file receives graph metadata
+and timestamps only. The installed reader is unchanged.
+
+Each first request stores a base64-encoded zlib stream of little-endian
+records. The twelve unsigned 64-bit fields represent the graph sequence,
+node count, half-open node range, largest routed batch, indexed and dense
+matrix counts, flash attention count, recurrent count, GPU start and end
+in nanoseconds and a completion flag. Counts describe graph nodes before
+fusion. The [checker](../../scripts/check_mac16_spans.py) validates the
+task grades and reconstructs the node ranges in graph order. It sums the
+union of GPU intervals for bulk graphs, excluding decode. It reports
+buffers containing several major operation families separately. A graph
+buffer can include additional unclassified work and GPU-side stalls.
+
+The denominator is the server's initial prompt interval. An interval on the
+GPU timeline does not measure arithmetic utilization. Time outside this
+union can include other GPU work, host preparation, scheduling and waits.
+Neither number independently measures time spent reading the SSD.
+
+| Order | Task | Prefill off / on (s) | Prefill change | Three-call wall change | Bulk GPU union (s) | Tail (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Off then on | Agent | 46.161 / 50.461 | +9.32% | +9.05% | 50.352 | 37.58 |
+| Off then on | Code | 50.145 / 48.910 | -2.46% | -2.67% | 48.812 | 35.63 |
+| On then off | Agent | 45.838 / 47.210 | +2.99% | +2.99% | 47.090 | 38.73 |
+| On then off | Code | 45.275 / 45.527 | +0.56% | +0.31% | 45.434 | 35.52 |
+
+[Forward review](experiments/mac16-metal-spans/review.json) ·
+[Reverse review](experiments/mac16-metal-spans-reverse/review.json)
+
+The first trial rejected the observer. The change in Agent prefill exceeded
+the 5% absolute limit. Also, a bulk-only count omitted the last four tokens.
+The reverse plan explicitly accounts for that final graph and checks for
+one single-token graph per generated token after the first. For both tasks,
+a graph's last range can carry fewer rows than the rest. Using the maximum
+routed width per graph recovers 27,699 + 4 Agent and 27,757 + 4 Code tokens.
+The checker retains the original rejection. It never includes the small
+tail in the bulk time.
+
+Each trace has 315 bulk buffers and **every one mixes operation families**.
+The bulk intervals occupy over 99% of the instrumented prompt clock. This
+observation warrants isolating routed projections, with a separate check
+for observer effects. It cannot identify the cost of any one operation or
+establish that the observer has negligible overhead. All runs used one
+96 GiB M2 Max with simulated 16 GiB selection and a real 12 GiB limit.
+
+Recheck the stored results without starting a model.
+
+```sh
+python scripts/check_mac16_spans.py \
+  docs/performance/experiments/mac16-metal-spans/attempts/20261219T062832Z-46ecef19
+python scripts/check_mac16_spans.py \
+  docs/performance/experiments/mac16-metal-spans-reverse/attempts/20261219T063333Z-f4116803
+```

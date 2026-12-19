@@ -1,0 +1,14 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-03 reverse order. Both arms passed both tasks. Trace-on prefill and three-call wall changes relative to trace-off were +2.99% and +2.99% on Agent and +0.56% and +0.31% on Code. All 315 bulk buffers per task were mixed. The union covered 99.75% and 99.79% of the observed server prompt times. The four-token tails were measured separately.",
+  "limits": "One 96 GiB M2 Max simulated 16 GiB with a 12 GiB cap. GPU envelopes can contain memory stalls and scheduling gaps. Even a passing reverse order cannot override the failed forward observer check. No standalone kernel attribution, production speed or physical 16 GB result.",
+  "lesson": "The reverse pair met the 5% limit. Across orders, treat these traces as exploratory. Native timestamps are available per command. Every bulk command mixed multiple operation families. Further observer perturbation needs an independent check.",
+  "next": "Compare command groupings at balanced full-batch positions inside a single graded task. Measure only indexed projections with no other graph nodes in their ranges. Keep the effect of changed command boundaries separate from any kernel result.",
+  "attempts": {
+    "20261219T063333Z-f4116803": "f304b2d4aa3a2e8a2e72333be4a49f67b1d5c3fc68fdc2a4bd0851a0e4fca70a"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-metal-spans-reverse/attempts/20261219T063333Z-f4116803/cases.json": "d6673d1bbaac971abc268ee346c2a30e0d61559b007c90c5df764196cec2337e"
+  },
+  "claims": []
+}
