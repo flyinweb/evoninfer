@@ -2078,3 +2078,22 @@ with the earlier runs. Both exact actions and receipts passed.
 Run `make perf-mac16-short-lint` for the separate per-action and load
 checks. This research gate intentionally fails on the recorded attempt.
 Recheck CPU load before each history in the next isolated trial.
+
+### AX-02 and AX-12 · Load-qualified short operations, 2026-12-20
+
+The [repeat](experiments/mac16-short-admission/audit.json) used the same
+stock reader, expert pack, prompts, outputs and cache boundaries. All four
+admission checks used three consecutive two-second CPU samples. All seven
+API calls stayed below 36% host CPU use with normal memory pressure. The
+command averaged 20.07%. The earlier busy run cannot serve as a timing
+baseline. This remains a 96 GiB M2 Max simulating a 16 GiB profile.
+
+| Job | Zero-hit seed | Receipt | Reused + new | New prefill | Action wall | Output | Output tok/s | Three-call tok/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Agent | 52.01 s | 0.66 s | 27,587 + 1,024 | 2.57 s | 3.26 s | 33 | 10.11 | 1.56 |
+| Code | 52.69 s | 0.80 s | 27,628 + 1,024 | 2.49 s | 3.99 s | 68 | 17.04 | 2.78 |
+
+The two new actions and both initial receipts were correct. The prefill
+alone exceeded each complete request budget. The separate short gate now
+uses this repeat. The bulk structured-report rates cannot stand in for
+short actions.

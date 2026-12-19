@@ -65,7 +65,7 @@ perf-mac16-replay:
 perf-mac16-target-lint:
 	$(MAC16_CHECK) --strict
 
-MAC16_SHORT ?= $(MAC16_STUDIES)/mac16-short-action/attempts/20261219T192656Z-9515d3f8
+MAC16_SHORT ?= $(MAC16_STUDIES)/mac16-short-admission/attempts/20261219T195514Z-71fa3ce4
 .PHONY: perf-mac16-short-lint
 perf-mac16-short-lint:
 	uv run --locked python scripts/qualify_mac16_short.py "$(MAC16_SHORT)"

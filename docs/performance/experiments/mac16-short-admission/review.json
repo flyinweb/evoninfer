@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-02/05/12. Exact Agent and Code updates emitted 33 and 68 tokens after 1024 new tokens with 27587 and 27628 hits. They took 3.264 and 3.990 s, or 10.11 and 17.04 output tok/s. Both operations and tool receipts matched. All seven request intervals stayed under 36 percent CPU, and overall CPU was 20.07 percent.",
+  "limits": "Named operations on the stock expert reader, 96 GiB M2 Max simulating 16 GiB with a 12 GiB guard. This is one run and does not qualify a product or automatically selected tools. The prior busy timing is not a speed control.",
+  "lesson": "Reject the throughput claim even with sustained headroom. Both measured prefills alone exceed the full allowed action times.",
+  "next": "Freeze the 2048 and 1024 SIMD candidate and compare against the same exact actions. Keep short and bulk workloads separate and test failover before distribution.",
+  "attempts": {
+    "20261219T195514Z-71fa3ce4": "6407bdf88d7349c8e4398eb5dbd88e5cc06beaa1ad14dd564fa577ddb811fae8"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-short-admission/attempts/20261219T195514Z-71fa3ce4/cases.json": "762632f6888088ec793a9b6496a10a6a8cc68deb31d76bdbeaad9856536e5d7a",
+    "docs/performance/experiments/mac16-short-admission/audit.json": "bad3b9cdcade96eee350db5135fd2f7fa6bf856b6e032513ff586528a6673f06"
+  },
+  "claims": []
+}
