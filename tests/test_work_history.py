@@ -104,3 +104,82 @@ def test_first_call_guidance_is_scoped_and_immutable():
     ):
         body = payload | change
         assert grounded_request(body) is body
+
+
+@pytest.mark.parametrize("context", [8192, 16384, 32768, 65536, 131072])
+def test_compaction_has_room_after_the_reply_reserve(context, tmp_path):
+    from types import SimpleNamespace
+
+    from evoninfer.bot import configure_model
+    from evoninfer.config import MODEL
+
+    profile = configure_model(
+        SimpleNamespace(port=8888), MODEL, context, 4096, tmp_path
+    )
+    entries = {
+        item["id"]: item["config"]
+        for patch in profile
+        for item in patch.get("insert", [])
+    }
+    policy = entries["evonbot-ui"]["compaction"]
+    essentials = entries["evonbot-essentials"]["plugins"]
+    block = next(plugin for plugin in essentials if plugin.get("group"))
+    basic = next(
+        item
+        for item in block["config"]
+        if item["name"].endswith("compaction-basic")
+    )
+    assert basic["config"]["modelPolicies"] == [policy]
+    assert policy["model"] == MODEL and policy["provider"] == "evoninfer"
+    assert 0 < policy["maxTokens"] <= 4096
+    assert 0 < policy["headroomTokens"] <= 2048
+    threshold = min(0.8 * context, context - 4096 - policy["headroomTokens"])
+    assert threshold > (context - 4096) * 0.16
+
+
+@pytest.mark.parametrize(
+    "context, marked", [(8192, True), (32768, False), (32768, True)]
+)
+def test_gateway_only_projects_marked_local_work_history(
+    system, monkeypatch, context, marked
+):
+    import httpx
+
+    pytest.importorskip("aiohttp")
+    from evoninfer.bot_gateway import BotGateway
+    from evoninfer.config import MODEL
+
+    gateway = BotGateway(system.studio.connection, MODEL, context=context)
+    seen = []
+
+    def prepare(body):
+        seen.append(body)
+        return body
+
+    monkeypatch.setattr(system.backend, "prepare", prepare)
+    gateway.start()
+    try:
+        headers = {"Authorization": "Bearer " + gateway.model_token}
+        if marked:
+            headers["X-EvonWork-Checkpoints"] = MARK
+        body = dict(
+            model=MODEL,
+            messages=[SYSTEM, CHECKPOINT, TASK],
+            tools=[dict(type="function", function=dict(name="read"))],
+        )
+        response = httpx.post(
+            f"http://127.0.0.1:{gateway.port}/_model/v1/chat/completions",
+            headers=headers,
+            json=body,
+            trust_env=False,
+        )
+        assert response.status_code == 200
+        assert len(seen) == 1
+        expected = (
+            checkpoint_history(body["messages"], MARK)
+            if marked and context >= 32768
+            else body["messages"]
+        )
+        assert seen[0]["messages"] == expected
+    finally:
+        gateway.close()
