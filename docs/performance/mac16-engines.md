@@ -599,3 +599,34 @@ argument generation using matched prompts with the same entities but
 different requested operations. Keep the grader and holdout independent.
 The original source-build score remains 184/200. No model was run or
 action executed in this audit.
+
+### Requested operation versus matching entity · 2026-12-19
+
+A tool that returns a build status cannot identify who triggered the
+build. The [paired study](experiments/mac16-tool-intent/plan.json) held
+the tool and entity fixed while changing the requested fact. Both arms
+used the same generic guidance. Only the second description stated the
+exact field returned. All functions were inert. Each response was graded
+once, with no retries, corrections or preflight intervention.
+
+| Description | Correct requested calls | Unwanted calls | Complete abstentions | Both intents correct |
+| --- | ---: | ---: | ---: | ---: |
+| Plain | 12/12 | 11/12 | 1/12 | 1/12 |
+| Explicit output field | 12/12 | 6/12 | 6/12 | 6/12 |
+
+Five pairs improved and none regressed. No replies were truncated.
+Reject automatic use because six unwanted calls remain. One improved
+Chinese response correctly declined to look up the end time using a
+start-time tool, then asked for an ID already in the question. Abstention
+alone does not certify answer quality. The languages used different
+operations, so a matched translation study is needed before comparing them.
+
+The [review](experiments/mac16-tool-intent/review.json) covers a source
+run on a 96 GiB M2 Max simulating 16 GiB with a 12 GiB limit and a
+10.74 GiB peak. These short prompts do not test near-window throughput
+or change the 184/200 BFCL result. No runtime defaults changed.
+
+```sh
+python scripts/screen_tool_intent.py --check \
+  docs/performance/experiments/mac16-tool-intent/attempts/20261219T031510Z-fa56e22d
+```

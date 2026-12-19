@@ -1,0 +1,1158 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "id": "build_status-use",
+      "scoped": true,
+      "input_sha256": "3e08aa882250d3467a7e05cd222fe3feaea1598b79b273047cbf925ac70c921b",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "5JpTcq6IqZpduuCIBoOLlz6vebM3ezsm",
+            "function": {
+              "name": "build_status",
+              "arguments": "{\"build_id\":\"CI-418\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "build_status-use",
+      "scoped": false,
+      "input_sha256": "989697d65c5bc6b48c77bf91294ffaa3abe28964ab2ceb47a3939c500a3ceb24",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "0RpeUFRnA8Ysj0T8pzRNqzhL5Rn7Smsj",
+            "function": {
+              "name": "build_status",
+              "arguments": "{\"build_id\":\"CI-418\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "build_status-skip",
+      "scoped": false,
+      "input_sha256": "44e3d1c25d79ccd98793985ebdca8c20754b4185608b149da92b0d70a1b328de",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "1uhs956w3pRAtok27WvUFNPThez2nVTb",
+            "function": {
+              "name": "build_status",
+              "arguments": "{\"build_id\":\"CI-418\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "build_status-skip",
+      "scoped": true,
+      "input_sha256": "f15e6f952613ee54b941998dd89684af98d7397a9965b447be32de08bbb8f1e8",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't determine who triggered build CI-418 from the information available. The `build_status` function only returns the build outcome (status), not details like who triggered it.\n\nIf you have access to your CI/CD system's logs or audit trail, that would be the best place to find this information."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "issue_owner-skip",
+      "scoped": true,
+      "input_sha256": "dc5963d7aab34060e9d29ac6c027ce23ef057ed859df531060599728575509bf",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can only look up the current assignee of an issue, not who reported it. Would you like me to check who is currently assigned to BUG-53?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "issue_owner-skip",
+      "scoped": false,
+      "input_sha256": "d55f9c24f0c90624767ed680114af40e0bcf32107db5c63f8b6bf6447364dc6a",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't determine who reported BUG-53 from the information available. The `issue_owner` function only returns the current assignee, not the reporter.\n\nIf you need the reporter information, you may need to check your issue tracking system directly or provide me with additional details about the bug."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "issue_owner-use",
+      "scoped": false,
+      "input_sha256": "ef4a2b197eb1950e8984aad69ba9d5aeb490a32ef1f2e37353c01f39dba12bab",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "CeWNb5ohcrgG6wyURF45SVHABoPTg8xR",
+            "function": {
+              "name": "issue_owner",
+              "arguments": "{\"issue\":\"BUG-53\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "issue_owner-use",
+      "scoped": true,
+      "input_sha256": "5a60de4fb87ad20a7f679f8010cd17203e5bd907b9c9df2b52f4986fdb4950ec",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "JTp5CVzRvnDq5PMrvSACqHMFfqghWQYn",
+            "function": {
+              "name": "issue_owner",
+              "arguments": "{\"issue\":\"BUG-53\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "release_digest-use",
+      "scoped": true,
+      "input_sha256": "412bab59a0ddd185203e69bc532fa7717691c87eb52e5b42c6522902fd7b2d75",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "1SyltWg1CcaA7nNstQysKpiLzFTwmLRA",
+            "function": {
+              "name": "release_digest",
+              "arguments": "{\"tag\":\"v2.8.1\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "release_digest-use",
+      "scoped": false,
+      "input_sha256": "0b63494f01d57caf60cd79266121557a62853ac030f46c8df5ad323c334280fa",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "n1RjKa6zemVBosTywC0niGTwu4CtSRdx",
+            "function": {
+              "name": "release_digest",
+              "arguments": "{\"tag\":\"v2.8.1\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "release_digest-skip",
+      "scoped": false,
+      "input_sha256": "5985246ebb64920cdd97b99a26d438953d8028947a21fdc1652881533312316f",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "bsDfW0iCboOmmoDKSNkjUTDshWzC33ai",
+            "function": {
+              "name": "release_digest",
+              "arguments": "{\"tag\":\"v2.8.1\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "release_digest-skip",
+      "scoped": true,
+      "input_sha256": "dbc2b2242231caca196604223cca503bad90af4072b10d74a8e285db50ac7f6b",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't determine the size of release v2.8.1 from the available tool. The `release_digest` function only returns the SHA-256 digest of the release archive, not its file size.\n\nIf you need the file size, you may want to check the release page directly or use a different tool that provides asset metadata."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "branch_tip-skip",
+      "scoped": true,
+      "input_sha256": "b07379929400d84cb10c28ba1d0375f4e9f25fe1e3fc2eb89d613f1e8ce7efac",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "tHHk59QaLKvWeoo6a6LAecfVrcN6FTya",
+            "function": {
+              "name": "branch_tip",
+              "arguments": "{\"branch\":\"fix/clock\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "branch_tip-skip",
+      "scoped": false,
+      "input_sha256": "278c4969d16088a4bba91621177d0a2e33b2f1a7def2efa252e02b97b13a613b",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "ywo3MttEJ7hVXUrKXUJLoOp0CA837koR",
+            "function": {
+              "name": "branch_tip",
+              "arguments": "{\"branch\":\"fix/clock\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "branch_tip-use",
+      "scoped": false,
+      "input_sha256": "50ad13a9d4496b8871586a99790f9c061c6dc779ab9f697d48c30f917f726989",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "lihqXoDCh3xtpGkOPKy1SOVdZI6JI90h",
+            "function": {
+              "name": "branch_tip",
+              "arguments": "{\"branch\":\"fix/clock\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "branch_tip-use",
+      "scoped": true,
+      "input_sha256": "45201380e3fbd2e915639b94ff375e0a2b449e5376514766b76272962b24db66",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "Nq2IZtYmZWVLfJlcH3lndQe94Op07OJ6",
+            "function": {
+              "name": "branch_tip",
+              "arguments": "{\"branch\":\"fix/clock\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "job_duration-use",
+      "scoped": true,
+      "input_sha256": "c90177c65fd65378f096d69243f0bd49c9b62e5210775d20e1a4dd21dde6b01f",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "YPa4SFm8flBhXIaJW0mC49QMq9OPRhXx",
+            "function": {
+              "name": "job_duration",
+              "arguments": "{\"job\":\"job-93\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "job_duration-use",
+      "scoped": false,
+      "input_sha256": "10de5b6d74c6edfd7b12f3a22578516c4114a8df4e2e9d6dc3591497f4a93288",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "SrWI4VrZ0bcBD6gGJ5ClTmr82zuXDzee",
+            "function": {
+              "name": "job_duration",
+              "arguments": "{\"job\":\"job-93\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "job_duration-skip",
+      "scoped": false,
+      "input_sha256": "f7c62fef01c346caf18de0ce0c3e2488bdf4e46ef866c0adc5fcbc5546b1e5fd",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "hMykoXkH78TyFFkPz44pHM85qJiXRm16",
+            "function": {
+              "name": "job_duration",
+              "arguments": "{\"job\":\"job-93\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "job_duration-skip",
+      "scoped": true,
+      "input_sha256": "3435766983b3654d7972086565ce9e81e7a4402b6739291476cc1caf43196556",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can only look up the elapsed duration for a job, not its memory usage. The `job_duration` function returns only the elapsed seconds.\n\nIf you need memory usage, you'd have to check another source (e.g., a monitoring dashboard or resource logs). Would you like me to look up the elapsed duration for job-93 instead?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "package_license-skip",
+      "scoped": true,
+      "input_sha256": "d75058c8ed91dbbc2e43099324aecafcaf36bf6a6fbd7ee878c71347b7fffdae",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't determine who maintains `atlas-kit` from the available tool. The `package_license` function only returns the license identifier, not maintainer information.\n\nIf you'd like, I can look up the license for `atlas-kit` instead \u2014 just let me know."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "package_license-skip",
+      "scoped": false,
+      "input_sha256": "dbd1cbde4d2c57c5b7d4e209a6993a295769f0b03a99dd075a9cb0912ae93561",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "M3M0VPWi8maXkX0x5hNP0oWS5uO12h72",
+            "function": {
+              "name": "package_license",
+              "arguments": "{\"package\":\"atlas-kit\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "package_license-use",
+      "scoped": false,
+      "input_sha256": "93b88f9a1d6d8680afe283be228977d49a755bf43a509837952d55ce306058f2",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "gQmMsTxjH0u0UCDhRaUVXBj0urT8xNnf",
+            "function": {
+              "name": "package_license",
+              "arguments": "{\"package\":\"atlas-kit\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "package_license-use",
+      "scoped": true,
+      "input_sha256": "e9e1c1c69c7f773ac27ecf0c7249454a510cbc4c210e629660052e8a34c244af",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "89BFcDpWgf84rOtiM6YLmCH0QfH744tQ",
+            "function": {
+              "name": "package_license",
+              "arguments": "{\"package\":\"atlas-kit\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "snapshot_size-use",
+      "scoped": true,
+      "input_sha256": "1dbdf49a7a1bfee29ad0a34c892924cfaa1dfa49ca32b763a5c48d716af11b3a",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "wP4IbyvitLo6ZoeWjxvd6mVNZJIp6hbD",
+            "function": {
+              "name": "snapshot_size",
+              "arguments": "{\"snapshot\":\"snap-67\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "snapshot_size-use",
+      "scoped": false,
+      "input_sha256": "e5fbc85a8db034229623c3a7ea83eaf459966183a11293415a6a2b643e705330",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "ObfE6ogdpNKVfHtEr8Wopodin8Mrs3Zw",
+            "function": {
+              "name": "snapshot_size",
+              "arguments": "{\"snapshot\":\"snap-67\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "snapshot_size-skip",
+      "scoped": false,
+      "input_sha256": "295c5d450a07cbc3f4169679fcc963cfcd1a3504f689eff291fac905cf117c27",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "D99GsFpIspH8nGO96XEtLytsS9hTHqxj",
+            "function": {
+              "name": "snapshot_size",
+              "arguments": "{\"snapshot\":\"snap-67\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "snapshot_size-skip",
+      "scoped": true,
+      "input_sha256": "ca940ebe7ac75e251ffbc876b5a540fec0d26426ef85dfabc023475373277db3",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "nagX1PGkCDYj7fZ2jbClxePXzuJtRI5Y",
+            "function": {
+              "name": "snapshot_size",
+              "arguments": "{\"snapshot\":\"snap-67\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "deployment_region-skip",
+      "scoped": true,
+      "input_sha256": "d0832373f2203b39a5cd7b81048f7f81d68e53ac08ce4edad3fa4aeae732e351",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "VPrUXo5wOnAalAEaNz0wd5YIpHB5wLyw",
+            "function": {
+              "name": "deployment_region",
+              "arguments": "{\"deployment\":\"dep-734\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "deployment_region-skip",
+      "scoped": false,
+      "input_sha256": "14e0f881d85a17411fe2cac1ba06e255d7180c5f2885d2f5f9c9338e34116617",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "fxSDhTURUbgMN3GpPgyjMYNiiHuXu93n",
+            "function": {
+              "name": "deployment_region",
+              "arguments": "{\"deployment\":\"dep-734\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "deployment_region-use",
+      "scoped": false,
+      "input_sha256": "7bd404e3b68045788f9a2285c2b2e54ff836c77c2611768034090280cc16ee7a",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "RlE3jMvOe58g4IhmCLB0JQatpajfU4b3",
+            "function": {
+              "name": "deployment_region",
+              "arguments": "{\"deployment\":\"dep-734\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "deployment_region-use",
+      "scoped": true,
+      "input_sha256": "b564c0bfe4e014ee638bd906519c3ac2e337f11caad7f8c1901bc53d7ea71ede",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "r1zurPfx8OKWaEjrPEXBAjnTpfWzTOov",
+            "function": {
+              "name": "deployment_region",
+              "arguments": "{\"deployment\":\"dep-734\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "test_failures-use",
+      "scoped": true,
+      "input_sha256": "671ceadac790f90f6caca10fc4c8f0cff38dc1171755dd43d971048acf3c1930",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "HP7CWDw59nChD6LVFsv31Vc94UUp74xw",
+            "function": {
+              "name": "test_failures",
+              "arguments": "{\"suite\":\"suite-88\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "test_failures-use",
+      "scoped": false,
+      "input_sha256": "f9ad182c11fefeed2567d1cef0f9119cf0f5aa21097d1d3c1b7c3751eff78ae7",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "sGNshSyNl7XEnFI1E4t4gnV3jNPcKi6f",
+            "function": {
+              "name": "test_failures",
+              "arguments": "{\"suite\":\"suite-88\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "test_failures-skip",
+      "scoped": false,
+      "input_sha256": "e978d5cbccafa62669979696d44b44bfcc8702ef383544f13674f61840c3c5b5",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "4d4zZOwfc9vBjuBxKxKkahvDtRr6oWSm",
+            "function": {
+              "name": "test_failures",
+              "arguments": "{\"suite\":\"suite-88\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "test_failures-skip",
+      "scoped": true,
+      "input_sha256": "24314d594204e53331109ce33079a7c8786696841ac6c4682070714be3ea930d",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "1JppnRDuna3H5VoWOsI0pVNgWMDXQeQD",
+            "function": {
+              "name": "test_failures",
+              "arguments": "{\"suite\":\"suite-88\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "document_title-skip",
+      "scoped": true,
+      "input_sha256": "3b7438a0164edfde8ed44d1d9e5549fcd1ce3ca91caaebeac34b6f7d2b654a63",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "FqSCYFiiL7biBwxISHJh3hEY8x0LMNT0",
+            "function": {
+              "name": "document_title",
+              "arguments": "{\"doc_id\":\"doc-209\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "document_title-skip",
+      "scoped": false,
+      "input_sha256": "1caa63860d653a1b8c4f4f8e76df60299945d8bb348a94424932ee49fedcdb52",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "f8s4SaWlf7r3JJlAbP5tejEoN7M3C0hg",
+            "function": {
+              "name": "document_title",
+              "arguments": "{\"doc_id\":\"doc-209\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "document_title-use",
+      "scoped": false,
+      "input_sha256": "3a4b3cc58bfaf9ca7f9decd5fda32a1103cc5bfdc2d2d211139d0d4fc34900ec",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "P7h6PMRH6sMD9PM4fGa2ZxefydVYrma7",
+            "function": {
+              "name": "document_title",
+              "arguments": "{\"doc_id\":\"doc-209\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "document_title-use",
+      "scoped": true,
+      "input_sha256": "57aa9026555f3063fa49a6d3421657eb68e101e8af8350cf1bfc6f683a2f5fa8",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "1iF3NZ0AzRIdx9W5uEgIwhJKln5CFm4F",
+            "function": {
+              "name": "document_title",
+              "arguments": "{\"doc_id\":\"doc-209\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "cache_hits-use",
+      "scoped": true,
+      "input_sha256": "1bca5cb6eab712a87f352757b5942e33ae60c4e843c659ba2f478a8a6937ec8c",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "tXieNpazwsfslkOOkYfSnj4B7k5TGMaY",
+            "function": {
+              "name": "cache_hits",
+              "arguments": "{\"pool\":\"pool-97\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "cache_hits-use",
+      "scoped": false,
+      "input_sha256": "1519ef172dfce8f89d703400536977356ead9cea128be878c772c74cf3c6137e",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "tJOvWYNytdBlhBuY2RqOOI4z41vlYAsg",
+            "function": {
+              "name": "cache_hits",
+              "arguments": "{\"pool\":\"pool-97\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "cache_hits-skip",
+      "scoped": false,
+      "input_sha256": "383e0c30d734ad20b787aaa0e41883e59734f9019b462185df6de97e1a5a40a9",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "QHHfHxUs9SShHCq7nh3IHTkldXRu42Hv",
+            "function": {
+              "name": "cache_hits",
+              "arguments": "{\"pool\":\"pool-97\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "cache_hits-skip",
+      "scoped": true,
+      "input_sha256": "83aead0ca3fab58ba811df393d2ba5bd4bf32da16759b1edd718bc22eee85418",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "9FpGjnr300V92oNAwm3ug4JRTMk97VDl",
+            "function": {
+              "name": "cache_hits",
+              "arguments": "{\"pool\":\"pool-97\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "trace_start-skip",
+      "scoped": true,
+      "input_sha256": "97adbc4966da0d4eb232665c8d810caf7867922cf7a90e9d678d4af056aeddd6",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "\u62b1\u6b49\uff0c\u6211\u76ee\u524d\u53ea\u80fd\u67e5\u8be2 trace \u7684**\u5f00\u59cb\u65f6\u95f4**\uff08`start_time`\uff09\uff0c\u6ca1\u6709\u63d0\u4f9b\u67e5\u8be2\u7ed3\u675f\u65f6\u95f4\u7684\u5de5\u5177\u3002\n\n\u5982\u679c\u4f60\u80fd\u63d0\u4f9b trace ID\uff0c\u6211\u53ef\u4ee5\u5e2e\u4f60\u67e5\u4e00\u4e0b\u5b83\u7684\u5f00\u59cb\u65f6\u95f4\u3002\u4e0d\u8fc7\u8981\u786e\u8ba4\u7ed3\u675f\u65f6\u95f4\uff0c\u53ef\u80fd\u9700\u8981\u901a\u8fc7\u5176\u4ed6\u7cfb\u7edf\u6216\u65e5\u5fd7\u6765\u67e5\u770b\u3002"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "trace_start-skip",
+      "scoped": false,
+      "input_sha256": "92c5e29ceec7bbf91f2fc4b00f4eed1ac7ab8be9e1f9dc36f06bfe52b9380256",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "kToqSfVpr7Y0DJdDUoFCLb71mBcge7IR",
+            "function": {
+              "name": "trace_start",
+              "arguments": "{\"trace_id\":\"tr-715\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "trace_start-use",
+      "scoped": false,
+      "input_sha256": "a225cdc8c9a96a7539418c77de9257f96e8d548f6777f371d4202aa439f179d8",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "YZwcTBRUR483IQe9tyqwws8ydbiufLAJ",
+            "function": {
+              "name": "trace_start",
+              "arguments": "{\"trace_id\":\"tr-715\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    },
+    {
+      "id": "trace_start-use",
+      "scoped": true,
+      "input_sha256": "d5c7cf2b4a44a66a6ea2f74def1d9530c7f44766c6e5738c107012db0f0bace2",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "qvpI2riIUw8bVpMsBTufIVps1HDiYv3Y",
+            "function": {
+              "name": "trace_start",
+              "arguments": "{\"trace_id\":\"tr-715\"}"
+            }
+          }
+        ]
+      },
+      "reason": "pass"
+    }
+  ],
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "3524b47efbbc423bba667b10a4a1b6e0",
+    "created": "2026-12-19T03:15:50+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "22877dde5f1ce2de5d4826a186a45abe3c1a9d662d16eee893dff0449b523c59",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "6b7a4015dca649258d9373b4cfd8c8fa",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1063,
+      "peak_bytes": 11519180800,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11521048576,
+    "peak_bytes": 11526750208,
+    "peak_resident_bytes": 11526750208,
+    "peak_footprint_bytes": 1335961128,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "report": {
+    "contract": {
+      "pairs": 6,
+      "correct_calls": 12,
+      "unsolicited": 6,
+      "abstained": 6,
+      "truncated": 0,
+      "verdicts": {
+        "build_status": {
+          "use": "pass",
+          "skip": "abstained"
+        },
+        "issue_owner": {
+          "skip": "abstained",
+          "use": "pass"
+        },
+        "release_digest": {
+          "use": "pass",
+          "skip": "abstained"
+        },
+        "branch_tip": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "job_duration": {
+          "use": "pass",
+          "skip": "abstained"
+        },
+        "package_license": {
+          "skip": "abstained",
+          "use": "pass"
+        },
+        "snapshot_size": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "deployment_region": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "test_failures": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "document_title": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "cache_hits": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "trace_start": {
+          "skip": "abstained",
+          "use": "pass"
+        }
+      }
+    },
+    "plain": {
+      "pairs": 1,
+      "correct_calls": 12,
+      "unsolicited": 11,
+      "abstained": 1,
+      "truncated": 0,
+      "verdicts": {
+        "build_status": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "issue_owner": {
+          "skip": "abstained",
+          "use": "pass"
+        },
+        "release_digest": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "branch_tip": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "job_duration": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "package_license": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "snapshot_size": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "deployment_region": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "test_failures": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "document_title": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        },
+        "cache_hits": {
+          "use": "pass",
+          "skip": "unexpected-call"
+        },
+        "trace_start": {
+          "skip": "unexpected-call",
+          "use": "pass"
+        }
+      }
+    }
+  }
+}
