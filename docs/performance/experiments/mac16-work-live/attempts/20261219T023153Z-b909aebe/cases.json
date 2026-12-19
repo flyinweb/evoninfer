@@ -1,0 +1,197 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "inputs": [
+    "5aa005dcc654e53c44de778c17f1fe326db6479ab2d1e37c223fa48cec268b85",
+    "3c1542ba2db113fcbbe73e0275ca9bfd964bc3ace698bbe6bf19a0c03e42be86",
+    "5f0c979ee84fc9a67542937262979328bb32ac69e16f60cfd91860485796a457",
+    "711528f7cf4b0b180a325c8b345b751ce371ad6f5a552331854a03608567aa63",
+    "709d5bcfef27b896527a684eed8761fffcaad9d407e7a2be2390bcddc23ee421",
+    "66b29f3f15ad7eb7e27df97c8b7be2683fe0394ba3edc3d9fad9028de71da7a9",
+    "034feb5aa7d96d2c47e98cadcd02a2626d0073df63fbbdefead8931d03362d51",
+    "f93322f86c33fdcba1042991b1481a4281a97a0835a98688f908b24e2eaa98af"
+  ],
+  "streams": [
+    {
+      "prompt": 20880,
+      "output": 146,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 22283,
+      "output": 27,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 23557,
+      "output": 27,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 24840,
+      "output": 27,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 26129,
+      "output": 27,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 27415,
+      "output": 27,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 19069,
+      "output": 1766,
+      "answer_sha256": "0b45209bb4b20acb8450415b088ce74376f6d304d91c3d05815775bb1e167ed6",
+      "contains_receipt": true,
+      "exact_receipt": false,
+      "acknowledged": false,
+      "summary": true
+    },
+    {
+      "prompt": 19942,
+      "output": 27,
+      "answer_sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3",
+      "contains_receipt": false,
+      "exact_receipt": false,
+      "acknowledged": true,
+      "summary": false
+    },
+    {
+      "prompt": 20003,
+      "output": 78,
+      "answer_sha256": "72cb89aafd3316c0b3e717e7045400e39b4dd499126fc1d0a1a4affd6f5db255",
+      "contains_receipt": true,
+      "exact_receipt": true,
+      "acknowledged": false,
+      "summary": false
+    }
+  ],
+  "blocked": [],
+  "recalled": true,
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "03997af3225243dda3499f84193c9427",
+    "created": "2026-12-19T02:32:17+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "22877dde5f1ce2de5d4826a186a45abe3c1a9d662d16eee893dff0449b523c59",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "1c5b58fbf122403888dff599f8a2c2c4",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1021,
+      "peak_bytes": 11140399104,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11262869504,
+    "peak_bytes": 11267850240,
+    "peak_resident_bytes": 11267850240,
+    "peak_footprint_bytes": 1457481136,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "visible": true
+}

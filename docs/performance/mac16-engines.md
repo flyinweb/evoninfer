@@ -466,3 +466,31 @@ separately and displays the most recent 40 calls when recording is on.
 Compaction preserves a smaller configured summary cap even when the
 request carries a full tool catalog. The label and timing data contain
 no summary text.
+
+### Automatic summary with a live model
+
+The [eight-turn Work trial](experiments/mac16-work-live/review.json)
+used a clean Chrome profile, the pinned Harness and a real stock IQ1
+worker. There was no injected usage. A synthetic repository conversation
+gave the model a unique receipt on turn one. It never appeared in any
+later user message.
+
+| Observed event | Input tokens | Output tokens |
+| --- | ---: | ---: |
+| Initial message | 20,880 | 146 |
+| Sixth message | 27,415 | 27 |
+| Automatic history summary | 19,069 | 1,766 |
+| Seventh message | 19,942 | 27 |
+| Recall prompt | 20,003 | 78 |
+
+The summary included the original receipt. The final visible reply matched
+the exact receipt and contained nothing else. The ledger records hashes,
+counts and flags. The diagnostic buffered streams before returning them to
+Harness to block any tool requests. None occurred. This is a functional
+check on a 96 GiB M2 Max under a 12 GiB engine cap. It does not measure
+stream latency, accuracy across sessions or performance on a 16 GiB Mac.
+
+```sh
+python scripts/check_work_live.py \
+  docs/performance/experiments/mac16-work-live/attempts/20261219T023153Z-b909aebe
+```
