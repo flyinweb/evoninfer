@@ -1,0 +1,27 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-frozen-import-v1",
+  "baseline": "AX-04/08. A hard kill during the previous IQ1 pack.install can strand both a private table clone and an unfinished expert in an unnamed temporary directory. Observe one killed import under the legacy installer. Keep the 42.34 s Metal observation and the matched guarded reader unchanged.",
+  "change": "Use one private, named checkpoint per destination under an exclusive writer lock. Verify both hashes on resume, discard only corrupt private shards and atomically publish without replacing an existing directory. Recheck already published output on a repeated invocation.",
+  "hypothesis": "After a forced interruption, a valid table can be reused while a partial expert is rebuilt. A second interruption after expert verification can preserve both file identities. A third invocation should publish them once. A subsequent invocation must revalidate without rewriting.",
+  "metric": "Measure the visible and pending names, byte lengths, child exit status, stage events, exclusive lock, inode and modification time, and full digests of the resulting GGUF pair. No latency or memory qualification. Each arm uses separate disposable output on the Mac build volume.",
+  "controls": "Read-only pinned stock IQ1 shards and delta. Match both historical model receipts. Stop on elevated pressure. Kill only isolated test children after at least one MiB of expert output in each arm, then kill the candidate again at its pre-publication verification callback. No service, user setup or external traffic.",
+  "decision_rule": "Require three genuine SIGKILL exits and no visible target before commit. Both partial files must be strictly shorter than the final expert. The candidate must exclude a competing writer, retain a private table clone through all phases, revalidate both complete shards, publish exactly once and retain both file identities through the repeat. Reject any mismatch. No inference, installer, physical 16 GiB or performance claims.",
+  "inputs": {
+    "base": "${HOME}/.evoninfer/models/snapshots/unsloth/Qwen4-35B-A3B-GGUF/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+    "table": "${HOME}/.evoninfer/models/snapshots/unsloth/Qwen4-35B-A3B-GGUF/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf",
+    "delta": ".build/release08/iq1.evondelta",
+    "driver": "scripts/qualify_frozen_import.py",
+    "installer": "src/evoninfer/frozen_import.py",
+    "codec": "src/evoninfer/frozen_pack.py",
+    "recipe": "docs/performance/experiments/mac16-mixed-expert/recipe.json",
+    "frozen_receipt": "docs/performance/experiments/mac16-stable-mma/attempts/20261219T182054Z-37c0412b/receipt.json",
+    "guarded_receipt": "docs/performance/experiments/mac16-stream-guarded/attempts/20261219T225541Z-2c333767/receipt.json"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/qualify_frozen_import.py",
+    "{output}"
+  ]
+}
