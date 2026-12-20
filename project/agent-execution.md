@@ -18,9 +18,11 @@ The [registered read study](../docs/performance/frozen-mma.md#requested-result-a
 prevented unwanted proposals on its authored cases but lost three valid
 requests. The [scoped read checks](../docs/performance/frozen-mma.md#scoped-read-admission)
 now isolate the host grant and resource identity from the generated
-decision. They pass offline only. Next test a disjoint workload with
-independent permissions and the same resource in both applicable and
-irrelevant requests. Physical 16 GB and signed installer checks remain open.
+decision. The [guarded reader trial](../docs/performance/frozen-mma.md#scoped-read-model-trial)
+blocked 21 of 32 valid requests. Reject automatic use. Keep host validation
+independent of result classification. Next check cancellation and retained
+incremental state under AX-02/08. Physical 16 GB and signed installer checks
+remain open.
 
 ## What the system optimizes
 

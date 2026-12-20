@@ -480,3 +480,48 @@ same-resource distractors, and separate counts for wrong selectors, raw
 calls, false permits, false blocks, interceptions and incomplete replies.
 No new model trial, BFCL score or signed qualification is attributed to
 these tests.
+
+### Scoped read model trial
+
+AX-01/05 · 2026-12-20 UTC · **Reject automatic use.** The
+[preregistered trial](experiments/mac16-scoped-reads/plan.json) fixed one
+read permission across each group of eight requests. The same resource
+appeared in valid lookups, requests for a different fact and requests to
+explain a concept without looking it up. The two arms alternated on one
+guarded source reader. Neither arm executed any tool or retried a turn.
+
+| First-turn outcome | Direct automatic | Result selector and host check |
+| --- | ---: | ---: |
+| Exact English calls | 14/16 | 0/16 |
+| Exact Chinese calls | 16/16 | 10/16 |
+| Unwanted proposals before interception | 74/96 | 0/96 |
+| Unwanted proposals matching the grant | 37/96 | 0/96 |
+| Argument or envelope rejections across all inputs | 39 | 1 |
+| Truncations | 13 | 0 |
+| Reader interceptions or API errors | 0 | 0 |
+
+The selector called 60 of 96 registered facts `other`. It blocked 21
+valid requests before generation. Of the eleven that reached automatic
+generation, ten produced the exact call. On request 34 both arms included
+the brackets in `[VOL-7100]`. The host rejected the argument unchanged.
+Direct request 81 returned the right ID alongside prose, which violated
+the single-call contract.
+
+Of 96 negative inputs, 57 produced both the exact selected result and the
+correct host denial. No negative received permission. The direct arm
+returned nine complete nonempty abstentions. Their prose was not graded.
+The scoped arm recorded a host reason separately and returned no generated
+answer after a denial. Comparing elapsed times as equivalent jobs would
+therefore be misleading.
+
+The [case ledger](experiments/mac16-scoped-reads/attempts/20261220T020809Z-7d7a088e/cases.json)
+and [audit](experiments/mac16-scoped-reads/audit.json) retain the raw
+responses and both decisions. The 96 GiB M2 Max simulated the 16 GiB
+profile with a 12 GiB guard and 10.78 GiB peak. These 128 authored
+conditions share templates across four domains. They do not replace
+BFCL or qualify an installer. Run `make structured-lint` to replay.
+
+Keep the host veto separate. A valid resource and a matching grant would
+have allowed 37 unwanted direct proposals. Before another model trial,
+evaluate result discrimination independently of greedy enum generation,
+with separate development and unseen domains.
