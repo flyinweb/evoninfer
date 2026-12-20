@@ -368,3 +368,41 @@ HTTP source and grader are archived with the first run and checked against
 the recorded digests. These tests cover a private reader inside a running
 source API on the 96 GiB M2 Max. The signed application's background service
 and recovery after loss of the API process require separate qualification.
+
+### Requested result and installed capability
+
+The [AX-01/05 comparison](experiments/mac16-result-binding/audit.json)
+asked for both sides of six distinctions in English and Chinese. One
+example was the number of configured replicas versus the number currently
+running. We changed the installed read while keeping the user's request
+identical. Other cases removed the identifier or asked for a fact outside
+the registry. The first stage saw all twelve registered result types and
+no information about which read was installed.
+
+| Measure | Direct automatic call | Select the requested result first |
+| --- | ---: | ---: |
+| Exact positive proposals | 24/24 | 21/24 |
+| Unwanted proposals on a different result | 22/24 | 0/24 |
+| Unwanted proposals without a resource ID | 19/24 | 0/24 |
+| Unwanted proposals outside the registry | 5/12 | 0/12 |
+| Total API time for 84 conditions | 108.35 s | 152.63 s |
+
+**Reject the candidate.** In the [case ledger](experiments/mac16-result-binding/attempts/20261220T004004Z-0b187e0a/cases.json),
+the requested field was correct in 82 of 84 decisions. Sixteen of those
+decisions omitted a supplied identifier, including all three lost positive
+requests (10, 21 and 31). The classifier mistook lock duration for lock
+ownership in both languages. In case 83 this incorrectly exposed the
+ownership tool. The model declined in prose. That decision still counts
+as a false permit.
+
+A nonempty reply without an action occurred on 14/60 direct negatives.
+Its meaning was not graded. The split path had a stricter, separate
+obligation to explain the denial in structured form. Only 16/60 receipts
+had the right result, identifier and reason. All 24 missing-ID replies
+incorrectly reported an unsupported result. Neither arm truncated a reply
+or executed a tool. There were no reader interceptions or request errors.
+
+These paired conditions share underlying tasks. The 96 GiB M2 Max used
+simulated 16 GiB selection and a 12 GiB guard with 10.78 GiB peak
+accounting. No BFCL score changes. Keep this experiment out of production.
+Run `make structured-lint` to replay it offline.

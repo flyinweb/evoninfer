@@ -163,7 +163,7 @@ structured-lint:
 	uv run --locked pytest -q tests/test_structured.py tests/test_json_output.py tests/test_format_repair.py \
 		tests/test_mac16_receipts.py tests/test_mac16_nested.py tests/test_mac16_catalog.py \
 		tests/test_mac16_split.py tests/test_split_tool_protocol.py \
-		tests/test_guarded_recovery.py tests/test_guarded_exit.py
+		tests/test_guarded_recovery.py tests/test_guarded_exit.py tests/test_result_binding.py
 
 lint: site-lint structured-lint
 	uv run --locked ruff check

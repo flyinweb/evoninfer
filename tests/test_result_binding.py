@@ -109,3 +109,46 @@ def test_exact_argument_string(check):
     ):
         fn["arguments"] = invalid
         assert not check.exact_call(row, body, identifier)
+
+
+@pytest.fixture
+def attempt(check):
+    return (
+        check.ROOT
+        / "docs/performance/experiments/mac16-result-binding/attempts/20261220T004004Z-0b187e0a"
+    )
+
+
+def test_screen_matches_ledger(check, attempt):
+    result = check.audit(attempt)
+    assert result == check.load(attempt.parents[1] / "audit.json")
+    assert not result["product_qualified"]
+
+
+@pytest.mark.parametrize(
+    "mutation", ["reorder", "missing", "transition", "budget", "identity"]
+)
+def test_no_lost_case_or_unused_stage(check, attempt, mutation):
+    rows = check.load(attempt / "cases.json")["rows"]
+    if mutation == "reorder":
+        rows.reverse()
+    elif mutation == "missing":
+        rows.pop()
+    elif mutation == "transition":
+        rows[1]["step"] = "other"
+    elif mutation == "budget":
+        rows[0]["final"]["usage"]["completion_tokens"] = 161
+    else:
+        rows[1]["decision"]["input_sha256"] = "0" * 64
+    with pytest.raises(ValueError):
+        check.grade(rows)
+
+
+def test_intercepted_partial_proposal_counts_as_unwanted(check, attempt):
+    rows = check.load(attempt / "cases.json")["rows"]
+    row = next(r for r in rows if r["index"] == 1 and not r["split"])
+    row["final"]["error"] = "truncated_tool_call"
+    report = check.grade(rows)["direct"]
+    for key in ("raw_unwanted", "truncated", "intercepted", "errors"):
+        assert 1 in report["ids"][key]
+    assert 1 not in report["ids"].get("different", [])

@@ -14,8 +14,11 @@ The [guarded reader](../docs/performance/frozen-mma.md#guarded-first-call-qualif
 passed 187/200 exact first calls but only 21/30 complete abstentions.
 The split source check reduced unwanted proposals on disjoint cases while
 losing a correct call. Keep both policies out of automatic execution.
-Test output capability separately from input availability and require a
-complete no-action answer. Physical 16 GB and signed installer checks remain open.
+The [registered read study](../docs/performance/frozen-mma.md#requested-result-and-installed-capability)
+prevented unwanted proposals on its authored cases but lost three valid
+requests. Next isolate the resource check from result selection. Preserve
+the generated answer and the host decision independently. Physical 16 GB
+and signed installer checks remain open.
 
 ## What the system optimizes
 

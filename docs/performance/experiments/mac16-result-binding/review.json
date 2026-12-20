@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/05. On 84 authored conditions per arm, direct automatic generation produced 24/24 typed positives, 46 unwanted proposals and 14 complete non-call replies. The availability-blind classifier plus capability check returned 21/24 typed positives, zero raw unwanted proposals, one false permit, three false blocks and only 16/60 exact no-action receipts. No API errors, truncated replies, reader interceptions, executions or retries. Peak 10.78 GiB. Total API time rose from 108.35 to 152.63 seconds.",
+  "limits": "Six read-only synthetic domains with one installed function, a host-owned output vocabulary, explicit identifier formats and matched English and Chinese inputs. These are 84 conditions, not 84 independent semantic decisions. The direct arm graded nonempty abstentions without verifying prose. A bound refusal required an exact machine-readable receipt. The 96 GiB M2 Max simulated the 16 GiB profile under a 12 GiB guard. No BFCL, speed, signed or physical 16 GiB claim.",
+  "lesson": "The requested result matched on 82/84, but the full decision matched on 66/84. Sixteen correct result selections dropped the ID. This caused all three lost positives. Every missing-ID receipt mislabeled the cause as an unsupported result. Lock duration was confused with ownership twice. One erroneous permit led to a natural language refusal, still a policy failure. The zero raw calls cannot qualify this path.",
+  "next": "AX-01/05. Keep the selector separate from a host-owned typed resource check before generation. Test registered reads with multiple and unrelated IDs, unknown outcomes and ambiguous resources on new paired data. Record the actual host denial reason separately from generated responses. Never backfill omitted model fields or relabel a false permit as a correct abstention. Preserve both BFCL gates.",
+  "attempts": {
+    "20261220T004004Z-0b187e0a": "7318f7a9a4d6bebd9a5b6152da5113f7893502b072ddfaee34d70b3f9536c1fa"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-result-binding/attempts/20261220T004004Z-0b187e0a/cases.json": "1eb720bb27519e1d16aa111ea3151f26173615ea6a72b0cd3a13cc4d80380360",
+    "docs/performance/experiments/mac16-result-binding/audit.json": "659237ac638b86febeb0d73ad595625644ec36dd9f0dffba01b6c49749b69445"
+  },
+  "claims": []
+}
