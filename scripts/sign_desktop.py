@@ -108,6 +108,9 @@ def sign_app(app, identity, stage, run):
                 else []
             )
             run([*sign, *extra, path])
+    from stage_metal_reader import seal_reader
+
+    seal_reader(contents / "Resources/local-engine/libexec/llama")
     refresh_engine_manifest(contents / "Resources/local-engine")
     run([*sign, app])
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", app])

@@ -23,6 +23,8 @@ int main(int argc, const char **argv) {
     stateDirectory = [NSString stringWithUTF8String:argv[1]];
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+    // The installer fixture must not request real notification permissions.
+    [NSUserDefaults.standardUserDefaults setVolatileDomain:@{EvonUpdateMuted:@YES} forName:NSArgumentDomain];
     evon_start_updates();
     if (!updates.controller.updater) return 3;
     [updates.controller.updater checkForUpdatesInBackground];

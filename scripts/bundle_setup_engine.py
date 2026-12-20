@@ -8,9 +8,9 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from build_paged_reader import install_gguf
 from desktop_download import digest, verified_download
 from package_engine import ROOT, package
+from stage_metal_reader import install_gguf
 
 PYTHON_BUILD = "20260414"
 PYTHON_VERSION = "3.12.13"

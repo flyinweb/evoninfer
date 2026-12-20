@@ -156,7 +156,7 @@ release-lint: site-lint
 site-lint:
 	uv run --locked python scripts/export_mac_matrix.py
 	uv run --locked python scripts/site_evidence.py
-	uv run --locked pytest -q tests/test_site_evidence.py tests/test_site_editorial.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
+	uv run --locked pytest -q tests/test_site_evidence.py tests/test_site_editorial.py tests/test_update_highlights.py tests/test_website.py tests/test_perf_journal.py -m 'not browser'
 
 .PHONY: structured-lint
 structured-lint:
@@ -185,6 +185,8 @@ desktop-toolbar-test:
 	.build/toolbar-test
 	xcrun clang -fobjc-arc -mmacosx-version-min=13.0 -framework AppKit -framework WebKit desktop/tests/server_menu.m -o .build/server-menu-test
 	.build/server-menu-test
+	xcrun clang -fobjc-arc -mmacosx-version-min=15.0 -framework AppKit desktop/tests/update_highlights.m -o .build/update-highlights-test
+	.build/update-highlights-test
 
 engine-package: native
 	$(PYTHON) scripts/package_engine.py

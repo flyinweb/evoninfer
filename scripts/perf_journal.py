@@ -100,6 +100,28 @@ def read_plan(study, *, execution=False):
             raise ValueError("Name declared files in retain_inputs")
     else:
         raise ValueError("Choose prospective or reconstructed provenance")
+    if study.parent.resolve() == (ROOT / STUDIES).resolve() and (
+        "src/evoninfer/cli.py" in plan.get("inputs", {}).values()
+    ):
+        archive = ROOT / "docs/performance/archives/cli-070"
+        manifest = load(archive / "plans.json")
+        if study.name in manifest["plans"]:
+            source = archive / "cli.py.txt"
+            if (
+                sha(study / "plan.json") != manifest["plans"][study.name]
+                or sha(source) != manifest["sha256"]
+            ):
+                raise ValueError("Historical CLI source or plan changed")
+            for key, name in plan["inputs"].items():
+                if name != "src/evoninfer/cli.py":
+                    continue
+                if execution:
+                    if sha(ROOT / name) != manifest["sha256"]:
+                        raise ValueError(
+                            "Register a new plan for the changed CLI"
+                        )
+                else:
+                    plan["inputs"][key] = source.relative_to(ROOT).as_posix()
     # A replay must verify the API that actually ran, even after a release
     # changes the admission path. Never fingerprint archived bytes for a
     # process that will import the live implementation.

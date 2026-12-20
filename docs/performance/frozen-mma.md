@@ -1003,3 +1003,16 @@ stream parity and zero initial reuse on a 96 GiB M2 Max with simulated
 observations count. Run `make perf-adaptive-release-lint` to enforce
 the current gate. Tool safety, other machines and signed qualification
 remain separate from this latency decision.
+
+### 0.8.0 freeze decision
+
+On December 20 the release owner accepted the first Code result of
+45.99200441688299 seconds for this candidate. The original 44-second
+report stays false. [Replay the exception](../../scripts/check_080_freeze.py)
+against both runs. The exception changes no accuracy or safety requirement.
+
+The signed build stages the frozen Metal implementation, local calibration
+and vector fallback with the stock IQ1_S catalog. It does not redistribute
+the 1.61 GB model delta or enable the research first-turn tool policy.
+The timing table describes the source experiment with that delta and policy.
+Use the release receipt for evidence from the installer.

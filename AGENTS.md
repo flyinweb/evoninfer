@@ -96,3 +96,13 @@ Signed Mac distributions must compile the portable worker and inferd library
 from the release checkout and verify both staged binaries before signing.
 Run the signed first-edit checks with the optional Agent throughput profile.
 Reject unknown token sources even when the answer and acceptance count match.
+
+For v0.8.0 only, the release owner accepted the first Code observation
+of 45.99200441688299 s in mac16-adaptive-release44. Retain the failed
+44-second verdict. Run scripts/check_080_freeze.py to replay the exact
+exception. No other observation, future release or safety gate inherits it.
+Keep the refitted model and experimental tool policy out of automatic setup.
+
+From v0.8.0, include desktop/updates/<version>.txt with one short headline
+and two or three user benefits. Sign the same plain text into the app and
+feed. Exercise notice routing, controls and light/dark previews before signing.

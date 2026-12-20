@@ -158,3 +158,18 @@ For the December 14 browser-backend comparison, the control is the packaged Brow
 All six measured tasks returned the expected receipt. The pilot missed the short-lived browser child twice. The final sampler kept each process alive for 500 ms after recording the receipt, so the hold contributed only to memory observation. The lower median process-tree peak qualified Lightpanda for the Browser preset. Pages that depend on a visual canvas or an authenticated browser profile remain separate compatibility cases. [Individual runs, medians and excluded pilot](../website/public/assets/releases/v0.4.0/browser-resources.json)
 
 In the initial six-run pilot, the 50 ms sampler missed the native child in two candidate runs. Retain those observations as a pilot. In the acceptance run, hold both browsers open for 500 ms **after** recording the form time and require a sample containing the driver and a browser process.
+
+### Update previews
+
+Write a short headline and two or three concrete benefits in
+`desktop/updates/<version>.txt`. The build embeds the same plain text in
+the signed app and update feed. Open Software Updates → What’s New to read
+it offline. A new background discovery requests alert permission and can
+display one notification per build. If alerts are unavailable, the active
+window displays a clickable banner. Disable notifications separately from
+daily checks. Opening a notice never starts an installation.
+
+Run `make ui-lint` and the signed updater lifecycle test. Check that the
+preview fits both appearances and that a stale notification cannot open a
+different release. Older clients use their original Sparkle interface until
+they install a client with notification support.
