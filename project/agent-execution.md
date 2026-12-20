@@ -26,7 +26,11 @@ The [active reset study](../docs/performance/frozen-mma.md#active-structured-str
 verified clean recovery and scoped reuse on both routes. The integrated
 handler now checks silent strict streams every 100 ms. Track intentional
 reader teardown separately from crashes in the next AX-02/08 study.
-AX-01/05 still blocks automatic tool execution and promotion.
+The [catalog removal study](../docs/performance/frozen-mma.md#catalog-removal-and-tool-applicability)
+completed 460 strict judgments. Reject this veto. It would lose 12 previously
+correct calls and keep one unwanted proposal. AX-01/05 needs independent
+evidence of the result a tool returns before checking parameter support.
+Automatic tool execution and promotion remain blocked.
 Physical 16 GB and signed installer checks remain open.
 
 ## What the system optimizes

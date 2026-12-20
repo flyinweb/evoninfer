@@ -599,3 +599,52 @@ guarantee for other requests, physical 16 GB Macs or signed builds.
 The reader failure counter currently includes deliberate aborts. Keep the
 cold replacement until an independent check can prove a cancelled native
 slot is idle and its unfinished state cannot be reused.
+
+### Catalog removal and tool applicability
+
+AX-01/05 · 2026-12-20 UTC. **Reject the proposed veto.** The frozen reader
+still has 187/200 correct first proposals and 21/30 complete abstentions.
+The [new study](experiments/mac16-guarded-applicability/plan.json) measured
+two strict booleans with no callable tools. Can a catalog entry supply the
+requested result? Are its required inputs available? No new tool arguments
+were generated or dispatched.
+
+| Catalog condition | Permit | Different result | Missing input |
+| --- | ---: | ---: | ---: |
+| Original Multiple requests | 183 | 15 | 2 |
+| Same requests with the reference function removed | 5 | 195 | 0 |
+| Single-function positive controls | 28 | 2 | 0 |
+| Original negative requests | 1 | 29 | 0 |
+
+The [460 decisions](experiments/mac16-guarded-applicability/attempts/20261220T034024Z-e16fa1ed/cases.json)
+all completed within 32 tokens without prompt reuse. Of 200 pairs, 179
+passed with the original catalog and declined after removal. A remaining
+tool can sometimes substitute for a removed one. Keep that sensitivity
+check separate from the independent negative cohort.
+
+The [offline overlay](experiments/mac16-guarded-applicability/audit.json)
+would retain 175 of the original 187 correct calls. Ten were rejected for
+the wrong result and two for missing inputs. Four of five prior unwanted
+proposals would be blocked. One still passed. The user requested distance
+between two cities. The function description promised a time difference,
+but its optional unit parameter offered miles and kilometers. This example
+motivates a test separating return contracts from parameter descriptions.
+It does not establish which part of the prompt caused the error.
+
+**Why adjusting a confidence threshold cannot fix these decisions.**
+A [post-run analysis](experiments/mac16-guarded-applicability/scores.json)
+summed the reported token probabilities for each spelling of true and
+false at each decision. The lower bound counts observed true mass. The
+upper bound allows all mass outside observed false tokens to be true.
+The false permit exceeded 15 previously correct cases on both coordinates
+even across those bounds. Any rule that only increases permission with
+either score must reject those 15 to reject this negative. At most 172
+previously correct actions could remain. This bound concerns these two
+signals and fixed proposals only. It does not limit other classifiers.
+
+Replay the [score analysis](../../scripts/check_applicability_scores.py)
+with `make structured-lint`. With the pinned BFCL files available, run
+`uv run --locked python scripts/guarded_applicability.py --audit docs/performance/experiments/mac16-guarded-applicability/attempts/20261220T034024Z-e16fa1ed`
+to reconstruct each selector input. The 96 GiB M2 Max simulated the 16 GiB
+profile with peak accounting of 10.79 GiB under a real 12 GiB guard. No
+production defaults, installer measurements or public records changed.
