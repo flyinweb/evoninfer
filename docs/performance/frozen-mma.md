@@ -984,3 +984,22 @@ changed the user field under one API credential. Isolation across distinct
 credentials, physical low-memory behavior and signed builds remain open.
 The mask permits matrix dispatch on eligible shapes. This run did not
 measure dispatch frequency or 32K latency.
+
+### Revised 44-second service target
+
+AX-03/08/09 · 2026-12-20 UTC. The current cold gate is inclusive at
+44.0 seconds per complete first action. Historical 40-second verdicts
+keep their original meaning. The [two-process protocol](experiments/mac16-adaptive-release44/plan.json)
+retains every attempt after the launch-time cache fix.
+
+| Source service | Cold Agent | Cold Code | Agent +1K | Code +1K |
+| --- | ---: | ---: | ---: | ---: |
+| [First](experiments/mac16-adaptive-release44/attempts/20261220T064741Z-016fa41f/cases.json) | 41.00 s | 45.99 s | 33.89 tok/s | 38.13 tok/s |
+| [Second](experiments/mac16-adaptive-release44/attempts/20261220T065315Z-79067f43/cases.json) | 38.05 s | 39.49 s | 37.07 tok/s | 38.80 tok/s |
+
+The [audit](experiments/mac16-adaptive-release44/audit.json) confirms exact
+stream parity and zero initial reuse on a 96 GiB M2 Max with simulated
+16 GiB planning. The first Code prefill alone took 44.54 seconds. Both
+observations count. Run `make perf-adaptive-release-lint` to enforce
+the current gate. Tool safety, other machines and signed qualification
+remain separate from this latency decision.

@@ -124,3 +124,17 @@ def test_link_requires_distinct_runs_and_matching_batches(audit, monkeypatch):
     for invalid in (FIRST, WIDE):
         with pytest.raises(ValueError, match="Duplicate process or different"):
             targets.check(TOOLS, [FIRST, invalid])
+
+
+def test_current_service_limit_is_separate_from_historical_grade(audit):
+    from qualify_adaptive_service import assess
+
+    folder = FIRST.parents[2] / "mac16-adaptive-release44"
+    paths = sorted((folder / "attempts").glob("*"))
+    result = assess(paths)
+    assert result == json.loads((folder / "audit.json").read_text())
+    assert not result["source_speed_pass"] and not result["product_qualified"]
+    assert [r["cold_pass"] for r in result["observations"]] == [False, True]
+    assert not assess(paths[1:])["source_speed_pass"]
+    with pytest.raises(ValueError, match="Duplicate service"):
+        assess(paths[1:] * 2)

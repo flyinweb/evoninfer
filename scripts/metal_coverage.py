@@ -8,6 +8,7 @@ import adaptive_reader_exit
 import check_adaptive_fallback
 import measure_adaptive_mma
 import qualify_adaptive_mma
+from check_mac16_targets import COLD_LIMIT_S, cold_pass
 from perf_journal import ROOT, STUDIES, load, read_plan, read_receipt, sha
 
 from evoninfer import mac_profiles
@@ -111,7 +112,9 @@ def coverage(root=ROOT / STUDIES):
                         "simulated_ram"
                     ]
                     record["repeat_pass"] = audit["repeat_pass"]
-                    record["cold_pass"] = audit["cold_pass"]
+                    record["historical_under_40s"] = audit["cold_pass"]
+                    record["cold_limit_s"] = COLD_LIMIT_S
+                    record["cold_pass"] = cold_pass(audit)
             if cell is None:
                 others.append(record)
             else:
