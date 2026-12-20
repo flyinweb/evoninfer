@@ -495,12 +495,28 @@ def test_start_failure_is_actionable_without_sending_data(
             else:
                 locator.click(timeout=5000)
 
+        def start_for_review(code):
+            # Separate an undelivered activation from a stale response or view.
+            with page.expect_response(
+                lambda response: (
+                    response.url.endswith("/api/engine/start")
+                    and response.request.method == "POST"
+                ),
+                timeout=5000,
+            ) as pending:
+                activate(page.get_by_role("button", name="Start engine"))
+            response = pending.value
+            assert response.ok
+            payload = response.json()
+            assert payload["review_required"] is True
+            assert payload["diagnostic"]["code"] == code
+            expect(box).to_contain_text(code)
+
         try:
             page.goto(system.studio.launch_url())
             activate(page.get_by_role("button", name="Server", exact=True))
-            activate(page.get_by_role("button", name="Start engine"))
             box = page.get_by_role("region", name="Server startup")
-            expect(box).to_contain_text("EVON-SRV-001")
+            start_for_review("EVON-SRV-001")
             expect(box).to_contain_text("Prepare and start")
             activate(box.get_by_text("Report issue…"))
             expect(box.locator("a")).to_have_attribute(
@@ -519,6 +535,9 @@ def test_start_failure_is_actionable_without_sending_data(
             expect(box).to_be_hidden()
             page.reload()
             expect(box).to_contain_text("EVON-SRV-001")
+            # The persisted diagnostic paints before the async setup plan.
+            # Let setup finish replacing the toolbar before focusing Start.
+            expect(page.locator('[data-action="setup-review"]')).to_be_enabled()
             system.store.set(
                 "setup_last_ready",
                 {
@@ -527,8 +546,7 @@ def test_start_failure_is_actionable_without_sending_data(
                     )
                 },
             )
-            activate(page.get_by_role("button", name="Start engine"))
-            expect(box).to_contain_text("EVON-SRV-006")
+            start_for_review("EVON-SRV-006")
             activate(box.get_by_text("Report issue…"))
             expect(box.locator("pre")).to_contain_text("24 GiB budget")
             expect(box.locator("pre")).to_contain_text("GGUF UD-IQ2_XXS")
