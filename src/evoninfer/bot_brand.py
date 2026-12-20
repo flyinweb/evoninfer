@@ -53,6 +53,7 @@ def modules(source):
     """Adapt local connectivity, product copy and layout in the pinned UI."""
     if (
         b"DeepSeek Harness" not in source
+        and b"wsPlusRef" not in source
         and b"dsh.conversation.contentWidth" not in source
         and CONNECTION_MODULE not in source
     ):
@@ -63,7 +64,13 @@ def modules(source):
     for index, match in enumerate(matches):
         conversation = match[1] == b"@deepseek-ai/dsh-client-ui-conversation"
         connection = match[1] == CONNECTION_MODULE
-        if not (conversation or connection or match[1] in PRODUCT_MODULES):
+        workspace = match[1] == b"@deepseek-ai/dsh-client-ui-workspace"
+        if not (
+            workspace
+            or conversation
+            or connection
+            or match[1] in PRODUCT_MODULES
+        ):
             continue
         end = (
             matches[index + 1].start()
@@ -71,6 +78,17 @@ def modules(source):
             else len(source)
         )
         module = source[match.start() : end]
+        if workspace:
+            # Reuse the native workspace flow. The page never supplies a path.
+            updated = module.replace(
+                b"{ref:wsPlusRef,type:",
+                b'{"data-evon-add-folder":true,ref:wsPlusRef,type:',
+                1,
+            )
+            if updated != module:
+                parts.extend((source[offset : match.start()], updated))
+                offset = end
+            continue
         if connection:
             # A disconnected network interface still has a working loopback.
             # The Harness transport monitors its own socket and retries it.
@@ -108,6 +126,15 @@ def modules(source):
             continue
         parts.append(source[offset : match.start()])
         module = PREVIEW.sub(NOTICE, module)
+        # The upstream preview notice is informational. Show its replacement
+        # inline, without writing an acknowledgement or changing any grants.
+        if match[1] == b"@deepseek-ai/dsh-client-ui-settings-models":
+            module = module.replace(
+                b"function WelcomeNotice(props){const{complete,controller,useWelcome,t}=props;",
+                b"function WelcomeNotice(props){const{complete,controller,useWelcome,t}=props;"
+                b"(0,react.useEffect)(()=>{complete()},[complete]);return null;",
+                1,
+            )
         module = module.replace(
             b"DeepSeek Harness charges credits",
             b"The DeepSeek provider charges credits",

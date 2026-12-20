@@ -1,0 +1,49 @@
+# Work and Server interaction review
+
+Development build, 21 December 2026. The downloadable 0.9.0 installer has its own [setup instructions](model-setup.md#evonwork-090). The development screens below use a local test service. No reference speed or accuracy can be inferred from them.
+
+## First useful action
+
+A person with a working engine should be able to ask a question before learning about folders or models. A person without one needs a single path to a working engine. The owner of a running server needs to know which actions interrupt it.
+
+| Step | What the person sees and controls | Guard or recovery |
+| --- | --- | --- |
+| Open Work | A blank conversation with editable suggestions when the server is ready. With no engine, start the saved model or set up this Mac. | Suggestions never submit. Opening a private chat never asks for a project directory. A remote endpoint needs its own connection. |
+| Use files | A file-related draft highlights the folder action. Choose a trusted project to open a conversation there. | The hint can miss intent. The explicit folder control is always available on a new chat. Text alone grants no access. |
+| Manage history | Model activity → Chat storage selects another local library for the next launch. | Keeps previous sessions in place. The optional check requires FileVault or encrypted APFS and rejects unavailable, public or replaced directories. This protects stored data at the volume level. It does not encrypt each message independently or migrate previous history. |
+| Choose a scenario | Everyday work is selected. Coding, reading a repository, lightweight use and supported sharing presets have examples. | Go back without saving. Advanced exposes kernel, limits and download controls. |
+| Review the Mac | Inspect the chip, total memory, engine limit, space outside the limit and bytes to download. | Change model or weights offers MemoryLake-Agent-IQ1 directly. This expert refit is experimental. Stock IQ1 remains a separate choice. |
+| Save or prepare | Save settings without a transfer, or confirm the file operation. Reuse matching local files after verification. | An offline Mac with all files can start from review. Preparing another profile leaves the current engine alone. |
+| Wait | Active connections, file and overall progress, recent network speed, time left and verification state. Pause or resume, or leave for Work. | The queue handles one package job at a time with parallel transfers. Matching jobs share a transfer. Pausing or cancelling a shared transfer affects everyone using it. Interrupted jobs can resume. Speed excludes reused bytes. Transfer time excludes verification and startup. |
+| Files ready | An in-app notice and a macOS notification request lead back to Profiles. | System notification delivery depends on permissions. File verification never implicitly activates a profile. |
+| Switch | Review both profiles and approve interruption. Wait up to two minutes for running requests to finish. | Recheck the engine identity and pinned files. Refuse unsafe handoffs. After a failed start, attempt to restart the previous verified configuration and report the result. |
+| Verify and maintain | Streaming and a graded tool round trip produce a local report. Compare the last local checks, duplicate, edit or set a verified default. | No synthetic scores. Changing settings invalidates eligibility for default. Removing a profile leaves the current process, shared files and transfers intact. |
+
+![Two test files sharing a three-connection download](assets/profile-download-preview.png)
+
+The local test mirror sends two small files. The number of active transfers, progress for each file and estimated time update independently of the running engine.
+
+## Investigate a slow request
+
+Server opens on Overview. Returning from Work restores the last Server page in that window. Profiles manages local resources. Playground tests a real request. Evaluation is a separate task.
+
+![Server overview with the three request stages expanded and a one-minute load chart](assets/server-load-preview.png)
+
+This scripted example shows eight connections, four generating requests and three waiting requests at the last sample. The queue peaked at four. These numbers illustrate the display and do not measure throughput.
+
+| Observation | Meaning | Next action |
+| --- | --- | --- |
+| Connections exceed the number generating | A connection may be idle. | Use Usage to inspect activity for each key. |
+| Repeated waiting samples | Work was queued at multiple observations. A brief burst can occur between samples. | Check active clients and the number of conversation slots before changing memory. |
+| Critical system pressure | macOS is under pressure. The engine budget covers only part of the system. | Consider a lighter profile or close other applications. |
+| Large prefix cache | The meter shows storage consumed. Hit rate and saved time require separate evidence. | Inspect Hardware & cache and compare request traces. |
+| Short queue but long response | Waiting for a slot is only one possible delay. | Expand How requests run. Inspect input processing and generation separately in Request traces. |
+| Missing readings or a restart | A local snapshot must match the engine instance. A new instance starts a fresh timeline. | Check Connection, then run Self-check. Copy a startup diagnostic for review before opening an issue. |
+
+The minute chart retains at most twelve samples in window memory. No content, API keys or estimated intermediate values are stored in that chart. The console requests updates every five seconds while visible. Gaps are unknown. Hardware and prefix readings can have different collection times. A local chat can still use connected tools when explicitly invoked. Downloading weights, visiting a website and choosing a remote inference endpoint all cross the Mac's network boundary.
+
+## Verification and remaining release work
+
+- [Profile tests](../tests/test_profiles.py) exercise simulated 16, 32, 64 and 96 GiB recommendations, simultaneous edits, stale reviews, a real local HTTP transfer with pause and resume during a chat request, a busy response, and a simulated failed startup with restoration.
+- [UI tests](../tests/test_setup_browser.py) cover desktop and narrow layouts, assisted setup, experimental weights, deletion, file progress, completion events, missing measurements, populated capacity meters and diagnostic navigation. [Work tests](../tests/test_bot.py) use the bundled harness and a test engine to read a temporary receipt and restore a conversation.
+- For signed distribution, repeat on the final stapled image. Verify notification delivery with macOS permissions both allowed and denied, reopen from a notification, switch under sustained traffic, recover after interruption, and check a full-sized transfer and an encrypted removable volume. Keep physical low-memory performance qualification separate from these functional checks.

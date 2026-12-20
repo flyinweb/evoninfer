@@ -7,6 +7,7 @@ import { usage } from './usage.js';
 import * as reports from './reports.js';
 import { activeRequests, recentPaths } from './timeline.js';
 import * as pg from './playground.js';
+import * as profiles from './profiles.js';
 import * as onboarding from './setup.js';
 import { setTone } from './signal.js';
 import { attachLens } from './lens.js';
@@ -20,6 +21,7 @@ document.documentElement.toggleAttribute('data-native-toolbar', !!nativeMode);
 const pages = {
   playground: pg.page,
   setup: onboarding.page,
+  profiles: profiles.page,
   reports: reports.page,
   overview: v.overview,
   usage,
@@ -40,7 +42,7 @@ const s = {
   page: 'bot',
   serverPage: Object.hasOwn(pages, sessionStorage.getItem('evon-server-page'))
     ? sessionStorage.getItem('evon-server-page')
-    : 'playground',
+    : 'overview',
   botInspector: false,
   inspectorOpen: wideWorkspace.matches,
   inspectorChosen: false,
@@ -147,6 +149,8 @@ function bindLens() {
 }
 function render() {
   const inBot = s.page === 'bot';
+  document.documentElement.dataset.inference =
+    s.ws.url === s.settings?.local_endpoint ? 'local' : 'remote';
   document.body.dataset.mode = inBot ? 'bot' : 'server';
   document.querySelector('.skip').href = inBot ? '#bot-surface' : '#main';
   main.hidden = inBot;
@@ -165,7 +169,10 @@ function render() {
     document.title = 'EvonBot · EvonWork';
     return;
   }
+  const explain = document.getElementById('server-explain')?.open;
   main.innerHTML = String(pages[s.page](s));
+  const refreshed = document.getElementById('server-explain');
+  if (explain && refreshed) refreshed.open = true;
   if (s.page === 'traces' && s.traceMode === 'live') scheduleActivity();
   bindLens();
   if (s.page === 'playground') {
@@ -175,7 +182,7 @@ function render() {
   if (select) select.value = s.category;
   document.title =
     (s.page === 'overview'
-      ? 'Workspace'
+      ? 'Server overview'
       : v.groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)[1]) +
     ' · EvonWork';
 }
@@ -288,6 +295,7 @@ async function sync(foreground = true) {
       }
     }
   }
+  v.sampleLoad(s);
   if (
     foreground ||
     (s.page === 'traces' &&
@@ -300,12 +308,54 @@ async function sync(foreground = true) {
         !main.contains(document.activeElement)))
   )
     render();
-  else if (viewingActivity()) paintRecentPaths();
+  else if (s.page === 'overview') {
+    // Do not freeze telemetry while a keyboard user reads the disclosure.
+    const live = main.querySelector('.server-health');
+    if (!live) {
+      if (v.health(s) || onlineChanged || changedEngine) render();
+    } else {
+      const scratch = document.createElement('div');
+      scratch.innerHTML = String(v.health(s));
+      if (!scratch.firstElementChild || changedEngine || onlineChanged)
+        render();
+      else {
+        for (const selector of [
+          '.server-capacities',
+          '.load-history',
+          '.profile-line > div:first-child',
+          '.profile-line > .actions',
+        ]) {
+          const before = live.querySelector(selector),
+            after = scratch.querySelector(selector);
+          if (before && after && !before.contains(document.activeElement))
+            before.replaceWith(after);
+          else if (selector === '.load-history' && !before && after)
+            live.querySelector('details').before(after);
+          else if (selector === '.load-history' && before && !after)
+            before.remove();
+        }
+      }
+    }
+  } else if (viewingActivity()) paintRecentPaths();
   if (!foreground) {
     const bar = document.getElementById('server-quick');
     if (bar) {
       const label = v.quickSummary(s);
       if (bar.textContent !== label) bar.textContent = label;
+    }
+  }
+  if (
+    !foreground &&
+    s.page === 'profiles' &&
+    s.profiles?.step === 'home' &&
+    !s.profiles.pending
+  ) {
+    if (changedEngine || onlineChanged || changedConnection)
+      await profiles.open(s, { api, render, notice });
+    else {
+      const live = document.getElementById('profile-activity');
+      if (live && localSummary?.online)
+        live.innerHTML = String(profiles.activity(localSummary));
     }
   }
   if (s.page === 'usage') await refreshUsage();
@@ -354,9 +404,13 @@ async function refreshUsage() {
       ?.focus({ preventScroll: true });
 }
 function navigate(page, push = true) {
+  s.startGuide =
+    page === 'profiles' &&
+    ['bot', 'playground'].includes(s.page) &&
+    !s.d.online;
   dismissWorkspaceGuide();
   if (page !== 'bot' && !Object.hasOwn(pages, page))
-    page = s.settings?.mode === 'server' ? 'playground' : 'bot';
+    page = s.settings?.mode === 'server' ? 'overview' : 'bot';
   const mode = page === 'bot' ? 'bot' : 'server';
   if (page !== 'bot') {
     s.serverPage = page;
@@ -374,6 +428,8 @@ function navigate(page, push = true) {
     refreshUsage().catch(errors);
   }
   if (page === 'reports') reports.open(s, { api, render }, true).catch(errors);
+  if (page === 'profiles')
+    profiles.open(s, { api, render, notice }).catch(errors);
   if (page === 'setup')
     onboarding.open(s, { api, render, notice }).catch(errors);
   if (push && location.hash !== '#' + page)
@@ -504,7 +560,8 @@ async function act(action, id, el) {
         await sync();
         return;
       }
-      navigate('setup');
+      if (job.review_required) navigate('profiles');
+      else if (s.page !== 'bot') navigate('setup');
     } finally {
       s.starting = false;
       render();
@@ -558,6 +615,57 @@ async function act(action, id, el) {
     navigate(id === 'bot' ? 'bot' : s.serverPage);
     return;
   }
+  if (['chat-storage', 'chat-choose', 'chat-select'].includes(action)) {
+    const data = await api(
+      'bot/storage',
+      action === 'chat-storage' ? 'GET' : 'POST',
+      action === 'chat-storage'
+        ? undefined
+        : {
+            action: action === 'chat-choose' ? 'choose' : 'select',
+            id: id || '',
+            encrypted: !!document.getElementById('chat-encryption')?.checked,
+          },
+    );
+    dlg.show(
+      'Chat storage',
+      html`<p>
+          Conversations stay outside the app. Removing EvonWork keeps them
+          unless you also delete its data.
+        </p>
+        <p class="sub">
+          Choose where to save future chats. Switching libraries takes effect
+          next time Work starts. Existing history stays in its original library.
+        </p>
+        ${data.items.map(
+          (i) =>
+            html`<div class="profile-confirm">
+              <strong>${i.id ? 'Chat library' : 'This Mac · Default'}</strong>
+              <p class="chat-path">${i.path}</p>
+              ${i.id === data.selected ? html`<strong>${data.active === i.id ? 'Selected' : 'Selected for next start'}</strong>` : btn('Use this library', 'chat-select', null, '', i.id)}
+            </div>`,
+        )}
+        <p>
+          ${data.protected === true ? 'Selected volume · Disk encryption verified' : data.protected === false ? 'Selected volume · Disk encryption off' : 'Selected volume · Encryption unknown'}
+        </p>
+        ${
+          data.mac
+            ? html`<label class="checkbox-field"
+                  ><input type="checkbox" id="chat-encryption" checked /><span
+                    >Require an encrypted volume for the new library</span
+                  ></label
+                >
+                <p class="sub">
+                  Choose a private folder outside cloud sync. FileVault or
+                  encrypted APFS protects the disk while locked. Files remain
+                  readable to your signed-in account.
+                </p>
+                ${btn('New library…', 'chat-choose', 'plus')}`
+            : ''
+        }`,
+    );
+    return;
+  }
   if (action === 'bot-reconnect') {
     if (
       window.confirm(
@@ -569,15 +677,19 @@ async function act(action, id, el) {
       await openBot(s, api, bindLens, true);
     return;
   }
-  if (action === 'bot-folder') {
-    const result = await api('setup/folder', 'POST', {});
-    if (result.folder)
-      document.getElementById('bot-folder').value = result.folder;
-    return;
-  }
   if (action === 'bot-open') {
     dismissWorkspaceGuide();
     await openBot(s, api, bindLens);
+    return;
+  }
+  if (action.startsWith('profile-')) {
+    await profiles.action(action, id, s, {
+      api,
+      render,
+      notice,
+      navigate,
+      sync,
+    });
     return;
   }
   if (action.startsWith('setup-')) {
@@ -895,7 +1007,9 @@ document.addEventListener('change', async (e) => {
       }
       return;
     }
-    if (el.closest('#setup-options'))
+    if (el.matches('[data-profile-field]'))
+      await profiles.change(el, s, { api, render, notice });
+    if (el.form?.id === 'setup-options')
       await onboarding.update(s, { api, render }, el);
     if (el.id === 'category') {
       s.category = el.value;
@@ -1130,6 +1244,7 @@ modal.addEventListener('click', (e) => {
       dlg.close();
   }
 });
+window.addEventListener('evon-open-profiles', () => navigate('profiles'));
 window.addEventListener('evon-model-setup', () => {
   s.reviewRequested = true;
   navigate('setup');
@@ -1153,7 +1268,9 @@ async function start() {
       ? !!s.settings.workspace_guide_seen
       : localStorage.getItem(guideKey) === 'seen';
   }
+  if (s.page === 'profiles') await profiles.open(s, { api, render, notice });
   if (s.page === 'setup') await onboarding.open(s, { api, render, notice });
+  profiles.monitor(s, { api, render, notice });
   setInterval(() => {
     if (!document.hidden) sync(false).catch(() => {});
   }, 5000);

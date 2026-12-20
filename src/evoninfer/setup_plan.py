@@ -97,9 +97,8 @@ def overview(store, *, overrides=None):
         physical, memory.effective_limit(profile["total_mib"], physical)
     )
     runtime_info = runtime.installation()
-    variants = json.loads((config.DATA / "qwen4-precisions.json").read_text())[
-        "variants"
-    ]
+    catalog = json.loads((config.DATA / "qwen4-precisions.json").read_text())
+    variants = catalog["variants"]
     native = (
         host["arch"] == "arm64"
         and host["os"].startswith("macOS ")
@@ -135,6 +134,7 @@ def overview(store, *, overrides=None):
     )
     return dict(
         host=host,
+        model=catalog["model"],
         weight_updates=weight_channels.overview(store),
         workloads={
             name: (profile["context"], slots)
@@ -403,6 +403,9 @@ def review(store, conn, request, facts=None):
     )
     blocks, notes, block_reasons = [], [], []
     if release:
+        # Stock timings do not qualify an expert refit, even with the same reader.
+        for card in scenarios:
+            card["reference"] = None
         weight = sum(
             f["bytes"] for f in weight_channels.entry(release)["files"]
         )
@@ -689,6 +692,13 @@ def review(store, conn, request, facts=None):
         budget=budget,
     )
     stamp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+    # A shared download can advance while another profile is under review.
+    # Bind the file identities and destinations independently of outstanding
+    # bytes. Startup still uses the exact, byte-sensitive token.
+    profiles_key = key | {"snapshots": [row[:-1] for row in key["snapshots"]]}
+    profile_token = hashlib.sha256(
+        json.dumps(profiles_key, sort_keys=True).encode()
+    ).hexdigest()
     launch_key = {
         **binding,
         # Existing installations already bind the original reader in "kernel".
@@ -724,10 +734,25 @@ def review(store, conn, request, facts=None):
         ],
         "max_tokens": min(settings["profile"]["max_tokens"], ctx - 1),
     }
+    use_case = setup_scenarios.selected(scenarios, choice)
+    # Keep the selected use case when changing packages. Re-evaluate its
+    # kernel and limits for the destination instead of copying source settings.
+    switch_recipes = {}
+    if use_case:
+        for target in (RELEASE, *facts.get("paged_variants", [])):
+            for card in setup_scenarios.options(
+                facts, target, budget, metal_limit, profile["disk_mib"]
+            ):
+                if (
+                    not card["unavailable"]
+                    and card["recipe"]["workload"] == workload
+                ):
+                    switch_recipes[target] = card["recipe"]
     return dict(
         choice=choice,
         scenarios=scenarios,
-        use_case=setup_scenarios.selected(scenarios, choice),
+        switch_recipes=switch_recipes,
+        use_case=use_case,
         prefill=key["prefill"],
         tool_reference=mac_profiles.tool_reference(variant, draft)
         if intent == "serve"
@@ -749,6 +774,7 @@ def review(store, conn, request, facts=None):
         )
         else None,
         token=stamp,
+        profile_token=profile_token,
         settings_revision=settings["revision"],
         launch_fingerprint=hashlib.sha256(
             json.dumps(launch_key, sort_keys=True).encode()

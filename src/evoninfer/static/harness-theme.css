@@ -127,3 +127,52 @@ html[data-evoninfer-material='solid'] [data-conversation-region='chat'] {
     sans-serif;
   letter-spacing: -0.045em;
 }
+
+.evon-starters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 0 0;
+  color: var(--dsw-alias-label-primary);
+}
+.evon-starters button {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 18px;
+  padding: 7px 13px;
+  background: color-mix(in srgb, var(--evon-menu) 85%, transparent);
+}
+.evon-starters button:is(:hover, :focus-visible, .relevant) {
+  border-color: var(--evon-focus);
+  color: var(--evon-focus);
+}
+.evon-starters small {
+  text-align: center;
+  line-height: 1.5;
+  font-size: 12px;
+  flex: 1 1 100%;
+  margin-top: 5px;
+}
+html[data-inference='local'] .evon-starters small::before {
+  content: 'On this Mac  ·  ';
+  color: var(--evon-focus);
+}
+@media (max-width: 580px) {
+  .evon-starters {
+    gap: 6px;
+  }
+  .evon-starters button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}
+
+.evon-starters[hidden],
+.evon-starters button[hidden] {
+  display: none;
+}

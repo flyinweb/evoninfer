@@ -97,11 +97,7 @@ def drive(studio, data, check):
             )
             page.set_default_timeout(30000)
             page.goto(studio.launch_url())
-            page.get_by_role(
-                "button", name="Open workspace", exact=True
-            ).click()
             work = page.frame_locator("#bot-client").frame_locator("iframe")
-            work.get_by_role("button", name="Continue", exact=True).click()
             editor = work.locator("[contenteditable=true]").first
 
             def submit(number, text):

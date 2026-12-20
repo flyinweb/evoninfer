@@ -207,7 +207,7 @@ def test_single_job_pause_stale_confirmation_and_restart(library, monkeypatch):
     first, second = setup.Setup(store, conn), setup.Setup(store, conn)
     entered = threading.Event()
 
-    def held(snap, receipts, save, check, report, *, workers):
+    def held(snap, receipts, save, check, report, *, workers, observe=None):
         assert workers == 4
         entered.set()
         for _ in range(100):

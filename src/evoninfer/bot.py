@@ -25,7 +25,7 @@ from evoninfer.http import RequestError
 
 VERSION = "0.2.2rc2"
 # An older live workspace can own the same library and model credential.
-WORKSPACE_PROTOCOL = 8
+WORKSPACE_PROTOCOL = 9
 LAUNCH = re.compile(r"http://127\.0\.0\.1:(\d+)/\?token=([A-Za-z0-9_%.-]+)")
 
 
@@ -270,7 +270,8 @@ class Bot:
         self.store = store
         self.connection = connection
         self.studio_port = studio_port
-        self.root = store.path.parent / "bot"
+        self.root = store.path.parent / "work"
+        self.active_library = store.setting("work_library", "")
         self.guard = threading.RLock()
         self.lease = self.child = self.gateway = None
         self.starting = False
@@ -338,7 +339,7 @@ class Bot:
             "recording": self.store.setting("bot_record_activity", True),
             "starting": self.starting,
             "error": self.error,
-            "workspace": self.store.setting("bot_workspace", ""),
+            "workspace": self.store.setting("work_start_folder", ""),
             "model": active.get("model", ""),
             "calls": active.get("calls", []),
         }
@@ -437,7 +438,9 @@ class Bot:
             self.gateway = gateway
             gateway.recording = self.store.setting("bot_record_activity", True)
             gateway.start()
-            home = self.root / "harness"
+            from evoninfer.chat_storage import harness_home
+
+            home = harness_home(self)
             home.mkdir(mode=0o700, exist_ok=True)
             # Install the bundled client plugin into the private web profile.
             # Frozen builds extract to a fresh resource directory on each launch.
@@ -590,7 +593,7 @@ class Bot:
             ) as f:
                 json.dump({"port": gateway.port, "control": gateway.control}, f)
             record.replace(self.root / "active.json")
-            self.store.set("bot_workspace", str(work))
+            self.store.set("work_start_folder", str(work))
             self.starting = False
             while (
                 child.poll() is None
@@ -647,7 +650,7 @@ class Bot:
         limit = time.monotonic() + 8
         while (self.root / "active.json").exists() and time.monotonic() < limit:
             time.sleep(0.1)
-        return self.start(self.store.setting("bot_workspace", ""))
+        return self.start(self.store.setting("work_start_folder", ""))
 
     def record(self, enabled):
         """Apply the user's in-memory activity preference across attached clients."""

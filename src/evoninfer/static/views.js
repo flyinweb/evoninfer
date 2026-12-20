@@ -19,8 +19,9 @@ export const groups = [
   [
     'Workspace',
     [
-      ['playground', 'Playground', 'code'],
       ['overview', 'Overview', 'grid'],
+      ['profiles', 'Profiles', 'layers'],
+      ['playground', 'Playground', 'code'],
       ['usage', 'Usage', 'gauge'],
     ],
   ],
@@ -42,7 +43,7 @@ export const groups = [
   [
     '',
     [
-      ['setup', 'Model setup', 'layers'],
+      ['setup', 'Model setup', 'cpu'],
       ['settings', 'Settings', 'settings'],
       ['connection', 'Connection', 'plug'],
       ['guide', 'Quick start', 'book'],
@@ -157,7 +158,7 @@ export function navigation(s) {
     <div class="top-status">
       ${!bot && s.settings && s.ws.url === s.settings.local_endpoint && s.localSummary?.online ? html`<button class="engine-control server-quick" type="button" data-page="usage" title="Open local Server usage"><span id="server-quick">${quickSummary(s)}</span></button>` : ''}
       ${!bot && s.settings && s.ws.url === s.settings.local_endpoint && (s.localSummary?.stop_supported || s.localSummary?.policy?.loaded) ? html`<button class="engine-control server-stop" type="button" data-action="stop-local" aria-label="Stop Server" title="Stop Server">${icon('stop')}<span>Stop</span></button>` : ''}
-      ${bot ? html`<button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
+      ${bot ? html`<button type="button" class="btn workspace-help" data-action="work-permissions" title="Work permissions" aria-label="Work permissions">${icon('plug')}</button><button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
       ${
         bot
           ? html`<button
@@ -318,6 +319,173 @@ function sorted(list) {
       ['agent', 'math', 'code', 'long', 'custom'].indexOf(b.category),
   );
 }
+function capacity(title, used, limit, description, format = bytes) {
+  const known = Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
+  return html`<div class="server-capacity">
+    <div class="profile-line">
+      <strong>${title}</strong>
+      <span
+        >${known ? format(used) + ' / ' + format(limit) : limit === 0 ? 'Disabled' : 'No reading'}</span
+      >
+    </div>
+    ${known ? progress(used, limit, title) : ''}
+    <small>${description}</small>
+  </div>`;
+}
+function localTelemetry(s) {
+  const { d, localSummary: u } = s;
+  return (
+    d.online &&
+    !d.external &&
+    u?.online &&
+    s.ws.url === s.settings?.local_endpoint &&
+    d.runtime_id &&
+    u.runtime_id === d.runtime_id
+  );
+}
+
+// Keep only counts from this engine in memory. Hidden windows leave gaps.
+export function sampleLoad(s) {
+  const u = s.localSummary;
+  if (
+    !localTelemetry(s) ||
+    ![u.as_of, u.queued, u.generating].every(Number.isFinite)
+  ) {
+    s.loadSamples = [];
+    return;
+  }
+  const bucket = Math.floor(u.as_of / 5000);
+  s.loadSamples = (s.loadSamples || []).filter(
+    (row) =>
+      row.runtime === u.runtime_id &&
+      row.bucket > bucket - 12 &&
+      row.bucket < bucket,
+  );
+  s.loadSamples.push({
+    runtime: u.runtime_id,
+    bucket,
+    waiting: u.queued,
+    active: u.generating,
+  });
+}
+
+function trend(rows) {
+  if (!rows?.length) return '';
+  const last = rows.at(-1).bucket;
+  const peak = Math.max(...rows.map((r) => r.active + r.waiting));
+  const waiting = Math.max(...rows.map((r) => r.waiting));
+  const scale = 36 / Math.max(1, peak);
+  return html`<div class="load-history">
+    <div>
+      <strong>Last minute</strong>
+      <small>Peak queue · ${number(waiting)} waiting</small>
+      <small>${rows.length} of 12 samples · gaps are unobserved</small>
+    </div>
+    <svg
+      role="img"
+      aria-label="Generating and queued requests, oldest to newest. Peak combined load: ${peak}."
+      viewBox="0 0 240 42"
+      preserveAspectRatio="none"
+    >
+      ${rows.map((row) => {
+        const x = 222 - 20 * (last - row.bucket),
+          y = 40 - scale * row.active;
+        return html`<g
+          ><title>
+            ${row === rows.at(-1) ? 'Now' : (last - row.bucket) * 5 + 's ago'} ·
+            ${row.active} generating · ${row.waiting} waiting
+          </title>
+          <rect x="${x}" y="40" width="16" height="2" fill="currentColor" />
+          <rect
+            x="${x}"
+            y="${y}"
+            width="16"
+            height="${40 - y}"
+            class="load-active" />
+          <rect
+            x="${x}"
+            y="${y - scale * row.waiting}"
+            width="16"
+            height="${scale * row.waiting}"
+            class="load-waiting"
+        /></g>`;
+      })}
+    </svg>
+    <div class="load-key"><small>Generating</small><small>Waiting</small></div>
+  </div>`;
+}
+
+export function health(s) {
+  if (!localTelemetry(s)) return '';
+  const { d, localSummary: u } = s;
+  const p = d.engine_profile || {},
+    guard = d.memory_guard || {},
+    n = d.native || {};
+  const report = d.verified_report_id;
+  const trouble =
+    d.hardware?.pressure === 'Critical'
+      ? 'High memory pressure. Consider a lighter profile.'
+      : u.queued > 0
+        ? 'Requests are waiting. Check which clients are active.'
+        : !report
+          ? 'Run a self-check to verify streaming and tool calls.'
+          : u.generating
+            ? 'Generating responses'
+            : 'Ready for requests';
+  return html`<section
+    class="server-health card inset"
+    aria-label="Server health"
+  >
+    <div class="profile-line">
+      <div>
+        <h2>${u.profile_name || 'Local server'}</h2>
+        <p>${trouble}</p>
+      </div>
+      <div class="actions">
+        ${d.hardware?.pressure === 'Critical' ? btn('Change profile', 'navigate', 'layers', '', 'profiles') : u.queued > 0 ? btn('Active clients', 'navigate', 'gauge', '', 'usage') : ''}
+        ${btn('Self-check', 'navigate', 'selfcheck', '', 'reports')}
+      </div>
+    </div>
+    <div class="server-capacities">
+      ${capacity('Generating', u.generating, p.slots, number(u.queued) + ' waiting · ' + number(u.open_connections) + ' connections', number)}
+      ${capacity('Engine memory', guard.accounted_bytes, guard.limit_bytes, 'Current usage against the engine limit.')}
+      ${capacity('Prefix cache', n.prefix_storage_bytes, n.prefix_budget_bytes, 'Memory used to reuse earlier input.')}
+    </div>
+    ${trend(s.loadSamples)}
+    <details id="server-explain">
+      <summary>How requests run</summary>
+      <ol class="server-pipeline">
+        <li>
+          <strong>Queue</strong>
+          <p>
+            Requests wait for a free conversation slot. An open connection can
+            be idle.
+          </p>
+          ${btn('Usage by key', 'navigate', 'gauge', 'flat', 'usage')}
+        </li>
+        <li>
+          <strong>Read input</strong>
+          <p>
+            Matching text can reuse cached work. Cache size measures storage,
+            not the fraction of hits.
+          </p>
+          ${btn('Hardware & cache', 'navigate', 'cpu', 'flat', 'hardware')}
+        </li>
+        <li>
+          <strong>Generate</strong>
+          <p>
+            ${p.dflash === true ? 'DFlash2 proposes tokens. The main model checks them before delivery.' : 'The model sends each accepted token as the response grows.'}
+          </p>
+          ${btn('Request traces', 'navigate', 'trace', 'flat', 'traces')}
+        </li>
+      </ol>
+      <small
+        >${report ? 'Startup checks passed for this engine.' : 'No verified startup report for this engine.'}
+        · Sampled every 5 seconds while visible.</small
+      >
+    </details>
+  </section>`;
+}
 export function overview(s) {
   const { d, ws } = s,
     h = d.hardware || {},
@@ -327,16 +495,16 @@ export function overview(s) {
   const model = d.model === 'qwen4-35b-a3b' ? 'Qwen4-35B-A3B' : d.model;
   const gpu = h.gpu_system_in_use_bytes;
   const local = d.online && !d.external;
-  return html`${heading('Workspace overview', '', html`${btn('Self-check', 'navigate', 'selfcheck', '', 'reports')}${btn('New evaluation', 'new-run', 'plus', 'primary')}`)}
+  return html`${heading('Server overview', '', html`${btn('New evaluation', 'new-run', 'plus', 'flat')}${d.online ? btn('Open Playground', 'navigate', 'code', '', 'playground') : ''}${btn(d.online ? 'Manage profiles' : 'Set up this Mac', 'navigate', 'layers', 'primary', 'profiles')}`)}
     <section class="runtime-hero">
       <div class="hero-content">
         <div class="hero-label">${icon('cpu')} Inference engine</div>
         <h2>${model || 'Connect an engine'}</h2>
         <p>
-          ${local ? (h.chip || 'Local server') + ' · Metal' : d.online ? 'OpenAI-compatible endpoint' : 'Choose an inference endpoint to begin.'}
+          ${local ? [h.chip || 'Local server', d.engine_profile?.kernel].filter(Boolean).join(' · ') : d.online ? 'OpenAI-compatible endpoint' : 'Set up a local profile or connect to an existing server.'}
         </p>
         <div class="hero-foot">
-          ${local ? html`<span>DFlash2</span><i></i><span>${number(d.context)} token context</span>` : btn('Connection settings', 'navigate', 'plug', '', 'connection')}
+          ${local ? html`${d.engine_profile?.dflash === true ? html`<span>DFlash2</span><i></i>` : ''}<span>${number(d.context)} token context</span>` : btn('Connection settings', 'navigate', 'plug', '', 'connection')}
         </div>
       </div>
       <div class="silicon" aria-hidden="true">
@@ -346,6 +514,7 @@ export function overview(s) {
         <div class="silicon-layer die"><span></span></div>
       </div>
     </section>
+    ${health(s)}
     <div class="metric-grid overview-stats">
       ${metric('Unified memory', bytes(h.ram_bytes), h.pressure ? 'Pressure · ' + h.pressure : 'Inference host', 'memory')}
       ${metric('GPU in use', bytes(gpu), 'Entire inference host', 'cpu')}

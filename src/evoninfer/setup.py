@@ -15,10 +15,11 @@ from urllib.parse import urlsplit
 from evoninfer import (
     adaptive,
     config,
-    model_files,
     preferences,
+    profiles,
     selfcheck,
     setup_plan,
+    setup_transfers,
     startup,
 )
 from evoninfer import setup_runtime as runtime
@@ -60,6 +61,7 @@ def request_stop(conn, runtime_id):
         raise RequestError(
             error.get("error", {}).get("message", "Cannot stop the engine."),
             exc.code,
+            error.get("error", {}).get("code"),
         ) from exc
 
 
@@ -87,6 +89,7 @@ class Setup:
         self.lock_path = config.state_dir() / "setup.lock"
         self.background = BackgroundService(store)
         self.launch_spec = None
+        self.library = profiles.Library(self)
 
     def local(self):
         url = self.connection.credentials()[0]
@@ -328,6 +331,16 @@ class Setup:
         choice = previous.get("choice")
         if not choice or choice.get("intent") != "serve":
             return None
+        if previous.get("profile_id"):
+            return next(
+                (
+                    item["choice"]
+                    for item in self.library.read()["items"]
+                    if item["id"] == previous["profile_id"]
+                    and item["choice"] == choice
+                ),
+                None,
+            )
         profile = preferences.read(self.store)["profile"]
         return choice | {
             k: profile[k] for k in ("context", "slots", "total_mib")
@@ -337,6 +350,34 @@ class Setup:
         """Start verified local weights, or return the setup review when choices are needed."""
         if not self.local():
             raise PermissionError("Select the local engine to start it")
+        library = self.library.read()
+        default = next(
+            (
+                item
+                for item in library["items"]
+                if item["id"] == library["default"]
+            ),
+            None,
+        )
+        if default:
+            plan = setup_plan.review(
+                self.store, self.connection, default["choice"]
+            )
+            if (
+                plan["download"]
+                or plan["blocks"]
+                or default.get("verified", {}).get("fingerprint")
+                != plan["launch_fingerprint"]
+            ):
+                return self._review_required(3, plan)
+            return self.start(
+                dict(
+                    choice=plan["choice"],
+                    token=plan["token"],
+                    profile_id=default["id"],
+                    accept_trial=True,
+                )
+            )
         background = self.service_policy()
         if background.get("inspection_failed"):
             raise startup.Failure(12)
@@ -380,6 +421,12 @@ class Setup:
         if runtime.installation()["dependencies"]:
             return self._review_required(4, plan)
         request = {"choice": plan["choice"], "token": plan["token"]}
+        if previous.get("profile_id") and any(
+            item["id"] == previous["profile_id"]
+            and item["choice"] == plan["choice"]
+            for item in library["items"]
+        ):
+            request["profile_id"] = previous["profile_id"]
         if plan["experimental"]:
             request["accept_trial"] = True
         return self.start(request)
@@ -424,7 +471,53 @@ class Setup:
                 raise BlockingIOError(
                     "The files or settings changed. Review the updated totals and confirm again."
                 )
-            if plan["blocks"]:
+            profile_id = value.get("profile_id")
+            switching = value.get("switch_runtime")
+            if profile_id:
+                item = profiles._find(self.library.read()["items"], profile_id)
+                if (
+                    item["choice"] != plan["choice"]
+                    or choice.get("intent") != "serve"
+                ):
+                    raise RequestError(
+                        "Reopen the saved profile before starting.", 409
+                    )
+            if switching:
+                previous_ready = (
+                    self.store.setting("setup_last_ready", {}) or {}
+                )
+                if (
+                    not profile_id
+                    or not isinstance(switching, str)
+                    or previous_ready.get("result", {}).get("runtime_id")
+                    != switching
+                    or previous_ready.get("endpoint") != plan["endpoint"]
+                    or plan["download"]
+                    or plan["block_reasons"] != [7]
+                ):
+                    raise RequestError(
+                        "Verify the running engine and prepare the new files before switching.",
+                        409,
+                    )
+                rollback = setup_plan.review(
+                    self.store, self.connection, previous_ready["choice"]
+                )
+                if (
+                    rollback["download"]
+                    or rollback["block_reasons"] != [7]
+                    or rollback["launch_fingerprint"]
+                    != previous_ready.get("launch_fingerprint")
+                ):
+                    raise RequestError(
+                        "The previous profile cannot be restored safely. Stop it manually first.",
+                        409,
+                    )
+                # Evaluate the same trial rule as an offline start.
+                if value.get("accept_trial") is not True:
+                    raise ValueError(
+                        "Confirm the switch and local verification."
+                    )
+            elif plan["blocks"]:
                 raise startup.Failure(
                     (plan.get("block_reasons") or [3])[0], plan["blocks"][0]
                 )
@@ -435,6 +528,8 @@ class Setup:
             job = dict(
                 id=uuid.uuid4().hex,
                 confirmation=confirmation,
+                profile_id=profile_id,
+                switch_runtime=switching,
                 state="running",
                 stage="Starting",
                 detail="",
@@ -478,6 +573,84 @@ class Setup:
         return {"requested": True}
 
     def _run(self, lock, job, plan, conn):
+        with lock:
+            previous = (
+                self.store.setting("setup_last_ready", {})
+                if job.get("switch_runtime")
+                else None
+            )
+            self._execute(job, plan, conn)
+            if (
+                not job.get("displaced")
+                or job["state"] == "ready"
+                or self.closing.is_set()
+            ):
+                return
+            # Keep the lifecycle lock across recovery and never fetch new files.
+            job.update(recovery="failed")
+            try:
+                old = setup_plan.review(self.store, conn, previous["choice"])
+                if (
+                    old["blocks"]
+                    or old["download"]
+                    or old["launch_fingerprint"]
+                    != previous["launch_fingerprint"]
+                    or conn.credentials() != self.connection.credentials()
+                ):
+                    raise ValueError("Previous settings changed.")
+                rescue = dict(
+                    id=uuid.uuid4().hex,
+                    state="running",
+                    stage="Restoring previous profile",
+                    choice=old["choice"],
+                    token=old["token"],
+                    profile_id=previous.get("profile_id"),
+                    total=sum(s["bytes"] for s in old["snapshots"]),
+                    completed=0,
+                    detail="",
+                    started=int(time.time()),
+                )
+                self._execute(rescue, old, conn)
+                if rescue["state"] == "ready":
+                    job["recovery"] = "restored"
+            except (OSError, ValueError, KeyError, ConnectionError):
+                pass
+            job["detail"] += (
+                " Previous profile restored."
+                if job["recovery"] == "restored"
+                else " Could not restore the previous profile. Open Profiles to retry."
+            )
+            self.store.set("setup_job", job)
+
+    def _handoff(self, job, conn, check, report):
+        rid = job["switch_runtime"]
+        report(
+            "Waiting for idle", "Current requests can finish before switching."
+        )
+        deadline = time.monotonic() + 120
+        while True:
+            check()
+            try:
+                request_stop(conn, rid)
+                break
+            except RequestError as error:
+                if error.code != "engine_busy" or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.3)
+        job["displaced"] = True
+        if self.background.status()["installed"]:
+            self.background.stop()
+        port = urlsplit(conn.credentials()[0]).port or 80
+        deadline = time.monotonic() + 30
+        while runtime.occupied(port) or (
+            self.process and self.process.poll() is None
+        ):
+            if time.monotonic() >= deadline:
+                raise ValueError("The previous engine did not stop in time.")
+            time.sleep(0.15)
+
+    def _execute(self, job, plan, conn):
+        meter = setup_transfers.Meter(plan["snapshots"])
         last_check = last_update = 0.0
         launched = None
         previous_service = None
@@ -514,217 +687,188 @@ class Setup:
                 )
             ):
                 return
-            job.update(stage=stage, detail=detail)
+            job.update(stage=stage, detail=detail, transfer=meter.snapshot())
             if completed is not None:
                 job["completed"] = completed
             self.store.set("setup_job", job)
             last_update = now
 
         try:
-            with lock:
-                try:
-                    choice = plan["choice"]
-                    receipts = self.store.setting("setup_file_receipts", {})
-
-                    def save(digest, signature):
-                        receipts[digest] = signature
-                        self.store.set("setup_file_receipts", receipts)
-
-                    folders, base = [], 0
-                    for snapshot in plan["snapshots"]:
-
-                        def progress(
-                            stage, filename, amount, total, offset=base
-                        ):
-                            report(stage, filename, offset + amount)
-
-                        from evoninfer import weight_install
-
-                        prepare = (
-                            weight_install.prepare
-                            if snapshot.get("release")
-                            else model_files.prepare
-                        )
-                        folders.append(
-                            prepare(
-                                snapshot,
-                                receipts,
-                                save,
-                                check,
-                                progress,
-                                workers=choice["download_workers"],
-                            )
-                        )
-                        base += snapshot["bytes"]
+            choice = plan["choice"]
+            folders = setup_transfers.prepare(
+                self.store, plan, check, report, meter
+            )
+            check()
+            job["completed"] = job["total"]
+            if job.get("switch_runtime"):
+                self._handoff(job, conn, check, report)
+                check()
+            if choice["intent"] == "serve":
+                if runtime.occupied(urlsplit(plan["endpoint"]).port or 80):
+                    raise startup.Failure(
+                        7,
+                        "The API port became occupied. Select Test running engine.",
+                    )
+                report(
+                    "Starting engine",
+                    "Loading the model, testing streaming and tool calls, then saving a local report.",
+                )
+                if (
+                    self.store.setting("background_enabled", False)
+                    and self.background.config.is_file()
+                ):
+                    previous_service = json.loads(
+                        self.background.config.read_bytes()
+                    )
+                launched = self._launch(plan, folders, conn.credentials()[1])
+                deadline = time.monotonic() + startup.TIMEOUT
+                next_probe = 0
+                while time.monotonic() < deadline:
                     check()
-                    job["completed"] = base
-                    if choice["intent"] == "serve":
-                        if runtime.occupied(
-                            urlsplit(plan["endpoint"]).port or 80
-                        ):
-                            raise startup.Failure(
-                                7,
-                                "The API port became occupied. Select Test running engine.",
-                            )
-                        report(
-                            "Starting engine",
-                            "Loading the model, testing streaming and tool calls, then saving a local report.",
-                        )
-                        if (
-                            self.store.setting("background_enabled", False)
-                            and self.background.config.is_file()
-                        ):
-                            previous_service = json.loads(
-                                self.background.config.read_bytes()
-                            )
-                        launched = self._launch(
-                            plan, folders, conn.credentials()[1]
-                        )
-                        deadline = time.monotonic() + startup.TIMEOUT
-                        next_probe = 0
-                        while time.monotonic() < deadline:
-                            check()
-                            if launched is self.background:
-                                if time.monotonic() >= next_probe:
-                                    next_probe = time.monotonic() + 2
-                                    policy = self.background.status()
-                                    if startup.background_exited(policy):
-                                        raise startup.Failure(
-                                            12,
-                                            exit_code=policy.get("last_exit"),
-                                        )
-                            else:
-                                code = launched.poll()
-                                if code is not None:
-                                    raise startup.Failure(10, exit_code=code)
-                            try:
-                                conn.request("/v1/models", timeout=1)
-                                break
-                            except ConnectionError as exc:
-                                if getattr(exc.__cause__, "code", None) in (
-                                    401,
-                                    403,
-                                ):
-                                    raise startup.Failure(21) from exc
-                                time.sleep(0.25)
-                        else:
-                            raise startup.Failure(11)
-                    if choice["intent"] != "download":
-                        check()
-                        phase = "Checking engine"
-                        checked = (
-                            selfcheck.startup_result(conn, self.store)
-                            if launched
-                            else None
-                        )
-                        job["result"] = checked or runtime.verify(
-                            conn, self.store, check, report
-                        )
-                        check()
-                        if (
-                            plan.get("archive")
-                            and choice["intent"] == "serve"
-                            and not job["result"].get("archive_hits")
-                        ):
-                            raise ValueError(
-                                "The requested archive recorded no Metal hits during verification"
-                            )
-                        if launched:
-                            phase = "Saving startup report"
-                            job["selfcheck"] = selfcheck.record(
-                                self.store, plan, job=job, phase=phase
-                            )
-                            if job["selfcheck"]["status"] == "fail":
-                                raise ValueError(
-                                    "Startup checks failed. Review the local report."
+                    if launched is self.background:
+                        if time.monotonic() >= next_probe:
+                            next_probe = time.monotonic() + 2
+                            policy = self.background.status()
+                            if startup.background_exited(policy):
+                                raise startup.Failure(
+                                    12,
+                                    exit_code=policy.get("last_exit"),
                                 )
-                            check()
-                        if (
-                            launched
-                            and launched is not self.background
-                            and self.launch_spec
+                    else:
+                        code = launched.poll()
+                        if code is not None:
+                            raise startup.Failure(10, exit_code=code)
+                    try:
+                        conn.request("/v1/models", timeout=1)
+                        break
+                    except ConnectionError as exc:
+                        if getattr(exc.__cause__, "code", None) in (
+                            401,
+                            403,
                         ):
-                            self.background.remember(self.launch_spec)
-                        if choice["intent"] == "serve":
-                            self.store.set(
-                                "setup_last_ready",
-                                dict(
-                                    choice=choice,
-                                    report_id=job["selfcheck"]["id"],
-                                    endpoint=plan["endpoint"],
-                                    result=job["result"],
-                                    build_id=adaptive.safe_build_id(),
-                                    time=int(time.time()),
-                                    settings_revision=plan["settings_revision"],
-                                    launch_fingerprint=plan[
-                                        "launch_fingerprint"
-                                    ],
-                                ),
-                            )
-                    job.update(
-                        state="ready",
-                        stage="Files ready"
-                        if choice["intent"] == "download"
-                        else "Engine ready",
-                        detail="All selected files passed integrity checks."
-                        if choice["intent"] == "download"
-                        else "Streaming and agent checks passed.",
+                            raise startup.Failure(21) from exc
+                        time.sleep(0.25)
+                else:
+                    raise startup.Failure(11)
+            if choice["intent"] != "download":
+                check()
+                phase = "Checking engine"
+                checked = (
+                    selfcheck.startup_result(conn, self.store)
+                    if launched
+                    else None
+                )
+                job["result"] = checked or runtime.verify(
+                    conn, self.store, check, report
+                )
+                check()
+                if (
+                    plan.get("archive")
+                    and choice["intent"] == "serve"
+                    and not job["result"].get("archive_hits")
+                ):
+                    raise ValueError(
+                        "The requested archive recorded no Metal hits during verification"
                     )
-                except InterruptedError as exc:
-                    job.update(state="paused", stage="Paused", detail=str(exc))
-                except Exception as exc:
-                    message = (
-                        str(exc)
-                        if isinstance(
-                            exc, (ValueError, ConnectionError, OSError)
+                if launched:
+                    phase = "Saving startup report"
+                    job["selfcheck"] = selfcheck.record(
+                        self.store, plan, job=job, phase=phase
+                    )
+                    if job["selfcheck"]["status"] == "fail":
+                        raise ValueError(
+                            "Startup checks failed. Review the local report."
                         )
-                        else "Setup could not finish. Review the configuration and retry."
+                    check()
+                if (
+                    launched
+                    and launched is not self.background
+                    and self.launch_spec
+                ):
+                    self.background.remember(self.launch_spec)
+                if choice["intent"] == "serve":
+                    self.store.set(
+                        "setup_last_ready",
+                        dict(
+                            choice=choice,
+                            profile_id=job.get("profile_id"),
+                            report_id=job["selfcheck"]["id"],
+                            endpoint=plan["endpoint"],
+                            result=job["result"],
+                            build_id=adaptive.safe_build_id(),
+                            time=int(time.time()),
+                            settings_revision=plan["settings_revision"],
+                            launch_fingerprint=plan["launch_fingerprint"],
+                        ),
                     )
-                    job.update(
-                        state="failed",
-                        stage="Setup needs attention",
-                        detail=message[:450],
-                        diagnostic=startup.failure(exc, phase, plan),
-                    )
-                finally:
-                    if launched and job["state"] != "ready":
-                        try:
-                            if launched is self.background:
-                                if not self.closing.is_set():
-                                    self.background.stop()
-                                    self.background.restore_unverified(
-                                        self.launch_spec, previous_service
-                                    )
-                            else:
-                                self._stop(launched)
-                        except (
-                            OSError,
-                            ValueError,
-                            subprocess.SubprocessError,
-                        ):
-                            # A cleanup error must not strand a failed job in "Starting".
-                            job["detail"] += (
-                                " Check that the previous service stopped before retrying."
-                            )
-                    if job["state"] == "failed" or (
-                        job["state"] == "ready" and "selfcheck" not in job
-                    ):
-                        try:
-                            job["selfcheck"] = selfcheck.record(
-                                self.store, plan, job=job, phase=phase
-                            )
-                        except Exception:
-                            job["report_unavailable"] = True
-                    self.store.set("setup_job", job)
-                    if choice["intent"] == "serve":
-                        self.store.set(
-                            "server_start",
-                            dict(state="failed", diagnostic=job["diagnostic"])
-                            if job["state"] == "failed"
-                            else None,
-                        )
+            job.update(
+                state="ready",
+                stage="Files ready"
+                if choice["intent"] == "download"
+                else "Engine ready",
+                detail="All selected files passed integrity checks."
+                if choice["intent"] == "download"
+                else "Streaming and agent checks passed.",
+            )
+        except InterruptedError as exc:
+            job.update(state="paused", stage="Paused", detail=str(exc))
+        except Exception as exc:
+            message = (
+                str(exc)
+                if isinstance(exc, (ValueError, ConnectionError, OSError))
+                else "Setup could not finish. Review the configuration and retry."
+            )
+            job.update(
+                state="failed",
+                stage="Setup needs attention",
+                detail=message[:450],
+                diagnostic=startup.failure(exc, phase, plan),
+            )
         finally:
-            lock.close()
+            if launched and job["state"] != "ready":
+                try:
+                    if launched is self.background:
+                        if not self.closing.is_set():
+                            self.background.stop()
+                            self.background.restore_unverified(
+                                self.launch_spec, previous_service
+                            )
+                    else:
+                        self._stop(launched)
+                except (
+                    OSError,
+                    ValueError,
+                    subprocess.SubprocessError,
+                ):
+                    # A cleanup error must not strand a failed job in "Starting".
+                    job["detail"] += (
+                        " Check that the previous service stopped before retrying."
+                    )
+            if job["state"] == "failed" or (
+                job["state"] == "ready" and "selfcheck" not in job
+            ):
+                try:
+                    job["selfcheck"] = selfcheck.record(
+                        self.store, plan, job=job, phase=phase
+                    )
+                except Exception:
+                    job["report_unavailable"] = True
+            job["transfer"] = meter.snapshot(job["state"])
+            if job["state"] == "ready" and job.get("profile_id"):
+                self.library.verified(
+                    job["profile_id"],
+                    choice,
+                    job["result"],
+                    plan["launch_fingerprint"],
+                )
+            self.store.set("setup_job", job)
+            if choice["intent"] == "serve":
+                self.store.set(
+                    "server_start",
+                    dict(state="failed", diagnostic=job["diagnostic"])
+                    if job["state"] == "failed"
+                    else None,
+                )
 
     def _launch(self, plan, folders, key):
         info = runtime.installation()
@@ -848,6 +992,9 @@ class Setup:
     def close(self):
         """Release only the engine launched by this Studio."""
         self.closing.set()
+        worker = self.library.thread
+        if worker:
+            worker.join(timeout=2)
         with self.mutex:
             process, thread = self.process, self.thread
         if process:

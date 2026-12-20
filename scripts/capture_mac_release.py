@@ -119,14 +119,11 @@ def activate(button):
     button.press("Enter")
 
 
-def open_workspace(page, ticket, folder):
+def open_workspace(page, ticket):
     """Open the bundled Work interface through its normal first-run controls."""
     page.set_default_timeout(45000)
     page.goto(ticket)
-    page.get_by_label("Working folder", exact=True).fill(str(folder))
-    activate(page.get_by_role("button", name="Open workspace", exact=True))
     agent = page.frame_locator("#bot-client").frame_locator("iframe")
-    activate(agent.get_by_role("button", name="Continue", exact=True))
     return agent
 
 
@@ -194,6 +191,11 @@ def check_small_window(
 ):
     """Exercise ordinary Work with the 8K Metal or disk-backed local model."""
     home.mkdir()
+    state = home / ".evoninfer"
+    state.mkdir(mode=0o700)
+    private = state / "work/workspace"
+    private.mkdir(mode=0o700, parents=True)
+    (private / "release.txt").write_bytes((folder / "release.txt").read_bytes())
     context = paged_model.MAX_CONTEXT if paged_library else 8192
     options = (
         "--context",
@@ -227,7 +229,7 @@ def check_small_window(
             else pw.webkit.launch()
         )
         page = browser.new_page(locale="en-US")
-        agent = open_workspace(page, ticket, folder)
+        agent = open_workspace(page, ticket)
         expect(
             agent.get_by_title("Choose the agent preset for your new task")
         ).to_have_text("Workspace essentials")
@@ -412,8 +414,9 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
         tempfile.TemporaryDirectory() as vol,
     ):
         home = Path(tmp)
-        folder = home / "Release notes"
-        folder.mkdir()
+        folder = home / ".evoninfer/work/workspace"
+        folder.parent.parent.mkdir(mode=0o700)
+        folder.mkdir(mode=0o700, parents=True)
         receipt = "EV-" + secrets.token_hex(4).upper()
         (folder / "release.txt").write_text(
             "Verification receipt: " + receipt + "\n"
@@ -463,7 +466,7 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                         color_scheme="dark",
                         reduced_motion="reduce",
                     )
-                    agent = open_workspace(page, ticket, folder)
+                    agent = open_workspace(page, ticket)
                     check_conversation(
                         agent,
                         agent.locator("[contenteditable=true]").first,
@@ -537,7 +540,7 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                     )
                     activate(page.locator('[data-page="overview"]').first)
                     page.get_by_role(
-                        "heading", name="Workspace overview"
+                        "heading", name="Server overview"
                     ).wait_for()
                     wait_for_idle(connection)
                     before = connection.request("/nano/diagnostics")[

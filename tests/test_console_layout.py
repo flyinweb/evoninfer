@@ -415,6 +415,7 @@ def test_strict_schema_in_playground(system, engine, width, route):
         page.on("request", observe)
         page.goto(system.studio.launch_url())
         page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="Open Playground", exact=True).click()
         page.get_by_role("button", name="Agent tool", exact=True).click()
         page.locator("#pg-options summary").click()
         page.get_by_role(

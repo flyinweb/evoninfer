@@ -111,6 +111,7 @@ def test_native_guide_survives_sidecar_relaunch_and_keeps_playground_draft(
             welcome.get_by_role(
                 "button", name="Server Manage models, API keys and traces"
             ).click()
+        page.get_by_role("button", name="Open Playground", exact=True).click()
         prompt = page.locator("#pg-prompt")
         prompt.fill("Keep this unfinished draft.")
         expect(welcome).to_be_hidden()
@@ -121,6 +122,12 @@ def test_native_guide_survives_sidecar_relaunch_and_keeps_playground_draft(
         expect(prompt).to_have_value("Keep this unfinished draft.")
         with running(StudioServer(0, system.url)) as relaunched:
             page.goto(relaunched.launch_url())
+            expect(
+                page.get_by_role("heading", name="Server overview")
+            ).to_be_visible()
+            page.get_by_role(
+                "button", name="Open Playground", exact=True
+            ).click()
             expect(page.locator("#pg-prompt")).to_be_visible()
             expect(welcome).to_be_hidden()
             page.evaluate(
@@ -203,6 +210,7 @@ def test_live_conversation_survives_reload_and_inspector_eviction(
         page = browser.new_page()
         page.goto(system.studio.launch_url())
         page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="Open Playground", exact=True).click()
         page.locator("#pg-prompt").fill("First message")
         page.get_by_role("button", name="Send request").click()
         page.locator(".pg-answer").get_by_text("4", exact=True).wait_for()
@@ -285,6 +293,7 @@ def test_studio_workflow(system, viewport):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(system.studio.launch_url())
         page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="Open Playground", exact=True).click()
         page.get_by_role("heading", name="Playground", exact=True).wait_for()
         assert page.title().endswith("EvonWork")
         if viewport[0] < 760:

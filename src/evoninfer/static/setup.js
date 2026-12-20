@@ -1,16 +1,7 @@
 import { download, label } from './reports.js';
 import { html, icon, btn, number, progress } from './ui.js';
 
-const gib = (n) =>
-  Number.isFinite(n)
-    ? n === 0
-      ? '0 B'
-      : Math.abs(n) < 2 ** 20
-        ? number(n) + ' B'
-        : Math.abs(n) < 2 ** 30
-          ? number(n / 2 ** 20, 2) + ' MiB'
-          : number(n / 2 ** 30, 2) + ' GiB'
-    : 'Unknown';
+import { gib, transfer } from './transfer.js';
 const intents = {
   serve: 'Prepare and start',
   download: 'Download files only',
@@ -26,7 +17,7 @@ function metric(label, value, hint) {
 }
 function field(label, name, choices, value) {
   return html`<label class="field"
-    >${label}<select name="${name}">
+    >${label}<select name="${name}" form="setup-options">
       ${Object.entries(choices).map(([key, text]) => html`<option value="${key}" ${key === value ? 'selected' : ''}>${text}</option>`)}
     </select></label
   >`;
@@ -49,7 +40,7 @@ function canDraft(o, c) {
       !c.kernel.startsWith('iq2-'))
   );
 }
-function kernels(o, variant) {
+function kernels(o, variant, release) {
   if (isPaged(o, variant)) {
     if (!o.paged_metal) return { auto: 'Automatic · disk-backed CPU' };
     return {
@@ -79,10 +70,15 @@ function kernels(o, variant) {
             'branch-32k': '32K · repeated edits',
           }
         : {}),
-      ...(variant === lowMemory && o.sparse_rows && o.reader_features?.feedback
+      ...(!release &&
+      variant === lowMemory &&
+      o.sparse_rows &&
+      o.reader_features?.feedback
         ? { recirculation: 'Recirculation · experimental' }
         : {}),
-      ...(variant === lowMemory ? { cpu: 'CPU only · disk-backed' } : {}),
+      ...(!release && variant === lowMemory
+        ? { cpu: 'CPU only · disk-backed' }
+        : {}),
     };
   }
   if (variant !== 'MLX Q4') return { auto: 'Download only' };
@@ -160,28 +156,85 @@ function estimate(p) {
     ${p.choice.intent === 'serve' ? metric('Engine memory limit', gib(p.budget), p.paged ? 'Worker and API combined' : p.headroom < 0 ? gib(-p.headroom) + ' short for the weights alone' : gib(p.headroom) + ' after weight files') : ''}
   </div>`;
 }
-function variants(o, c) {
+// The signed catalog identifies a release independently of its reader.
+// Keep the composite menu key out of the setup API and saved choices.
+export function packages(o) {
+  return o.variants.flatMap((v) => {
+    const stock = { ...v, key: v.name, variant: v.name };
+    if (v.name !== lowMemory) return [stock];
+    return [
+      stock,
+      ...(o.weight_updates?.weights || [])
+        .filter((w) => w.compatible)
+        .map((w) => ({
+          ...stock,
+          key: 'release:' + w.id,
+          release: w.id,
+          name: w.name,
+          weight_bytes: w.files.reduce((sum, f) => sum + f.bytes, 0),
+        })),
+    ];
+  });
+}
+export function packageKey(c) {
+  return c.weight_release ? 'release:' + c.weight_release : c.variant;
+}
+function packageName(x, c) {
+  return c.weight_release ? weightName(x, c.weight_release) : c.variant;
+}
+function packageFields(x, rows) {
+  const c = x.choice;
+  const model = x.data.model;
+  const choices = Object.fromEntries(
+    rows.map((v) => [
+      v.key,
+      v.name +
+        ' · ' +
+        gib(v.weight_bytes) +
+        (v.release
+          ? ' · Experimental'
+          : v.variant === lowMemory
+            ? ' · Original'
+            : ''),
+    ]),
+  );
+  if (c.weight_release && !choices[packageKey(c)])
+    choices[packageKey(c)] = packageName(x, c) + ' · Unavailable';
+  return html`<div class="setup-grid setup-selection">
+      ${
+        c.intent === 'verify'
+          ? ''
+          : html`${field('Model', 'model', { [model]: 'Qwen4-35B-A3B' }, model)}
+            ${field('Weight package', 'variant', choices, packageKey(c))}`
+      }
+      ${field('Setup action', 'intent', intents, c.intent)}
+    </div>
+    ${x.sceneNotice ? html`<p role="status" class="setup-note">${x.sceneNotice}</p>` : ''}`;
+}
+function variants(o, c, rows) {
   return html`<details class="setup-detail">
-    <summary>Compare all ${o.variants.length} weight packages</summary>
+    <summary>Compare all ${rows.length} weight packages</summary>
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>Weight format</th>
+            <th>Package</th>
             <th>Files</th>
             <th>Reader</th>
             <th>Availability</th>
           </tr>
         </thead>
         <tbody>
-          ${o.variants.map(
+          ${rows.map(
             (v) =>
-              html`<tr class="${v.name === c.variant ? 'setup-selected' : ''}">
-                <td>${v.name}</td>
+              html`<tr
+                class="${v.key === packageKey(c) ? 'setup-selected' : ''}"
+              >
+                <td>${v.name}${v.release ? ' · Experimental' : ''}</td>
                 <td>${gib(v.weight_bytes)}</td>
                 <td>${v.reader}</td>
                 <td>
-                  ${isPaged(o, v.name) ? (o.paged_metal ? 'Local · Metal + SSD' : 'Local · disk-backed CPU') : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
+                  ${v.release ? (isPaged(o, v.variant) && o.sparse_rows && o.paged_metal ? 'Local · Metal + SSD' : 'Download only') : isPaged(o, v.variant) ? (o.paged_metal ? 'Local · Metal + SSD' : 'Local · disk-backed CPU') : v.status === 'release' && o.native ? 'Local · Q4 Metal' : 'Download only'}
                 </td>
               </tr>`,
           )}
@@ -258,6 +311,7 @@ function estimateContent(x) {
   const suggested = p?.suggested || x.data;
   const fit = suggested.hardware_profile;
   const differs =
+    Boolean(c.weight_release) ||
     c.variant !== suggested.recommended ||
     (fit &&
       (c.draft !== fit.draft ||
@@ -390,7 +444,6 @@ const sceneIcons = {
 };
 
 function scenarioPicker(x, reviewOnly = false) {
-  if (x.choice.weight_release) return html``;
   const p = x.plan,
     c = p?.choice || x.choice;
   const cards =
@@ -449,7 +502,7 @@ function scenarioPicker(x, reviewOnly = false) {
           }
         </p>
         <small
-          >${c.variant} · ${number(c.context)} tokens · ${c.slots}
+          >${packageName(x, c)} · ${number(c.context)} tokens · ${c.slots}
           ${c.slots === 1 ? 'conversation' : 'conversations'}${
             c.draft ? ' · DFlash2' : ''
           }${c.kernel?.endsWith('-32k') ? ' · Experimental' : ''}</small
@@ -492,7 +545,11 @@ function modelUpdates(x) {
   const choices = u.weights.filter((w) => w.compatible);
   const selected = choices.find((w) => w.id === c.weight_release);
   const active = x.data.last_ready?.choice?.weight_release;
-  const eligible = c.variant === lowMemory && c.intent !== 'verify';
+  const eligible =
+    c.variant === lowMemory &&
+    !c.weight_release &&
+    c.intent !== 'verify' &&
+    choices[0]?.delta;
   return html`<section class="weight-channel">
     <div>
       <h3>Model releases</h3>
@@ -501,8 +558,7 @@ function modelUpdates(x) {
         ${active ? ' · Last verified ' + weightName(x, active) : ''}
       </p>
     </div>
-    ${eligible && choices.length ? field('IQ1 weights', 'weight_release', { '': 'Original · Unsloth IQ1_S', ...Object.fromEntries(choices.map((w) => [w.id, weightName(x, w.id) + ' · Experimental'])) }, c.weight_release || '') : ''}
-    ${selected ? html`<p>IQ1_S expert refit · ${selected.id} · ${gib(selected.files.reduce((sum, f) => sum + f.bytes, 0))} on disk. Metal with SSD-backed rows. No performance guarantee. To switch back, choose Original and run setup again.</p>` : eligible ? html`<p>Original is the default. Existing IQ1_S files can reduce the refit download to ${gib(choices[0]?.delta?.bytes)}. Your original files stay in place.</p>` : ''}
+    ${selected ? html`<p>IQ1_S expert refit · ${selected.id} · ${gib(selected.files.reduce((sum, f) => sum + f.bytes, 0))} on disk. Metal with SSD-backed rows. No performance guarantee. To switch back, choose GGUF UD-IQ1_S (Original) and run setup again.</p>` : eligible ? html`<p>Original is the default. Existing IQ1_S files can reduce the refit download to ${gib(choices[0]?.delta?.bytes)}. Your original files stay in place.</p>` : ''}
     ${u.weights.some((w) => !w.compatible) ? html`<p>A newer model requires a compatible EvonWork update.</p>` : ''}
     <div class="actions">
       ${btn(x.checking ? 'Checking…' : 'Check model updates', 'setup-model-check', null, 'flat')}${btn(u.enabled ? 'Disable daily checks' : 'Enable daily checks', 'setup-model-toggle', null, 'flat')}
@@ -517,6 +573,7 @@ function modelUpdates(x) {
 }
 
 function options(x) {
+  const rows = packages(x.data);
   const o = x.data,
     c = x.choice,
     p = x.plan;
@@ -532,23 +589,19 @@ function options(x) {
         </p>
       </div>
     </div>
-    <div class="setup-scenes-host">
-      ${c.weight_release ? '' : scenarioPicker(x)}
-    </div>
+    <div class="setup-scenes-host">${scenarioPicker(x)}</div>
+    ${packageFields(x, rows)}
     <div class="setup-readiness-host">${readiness(p, o)}</div>
     ${diagnostics(x)}
     <div class="setup-columns">
       <form id="setup-options">
         <h3>Configuration</h3>
         <div class="setup-grid">
-          ${field('Setup action', 'intent', intents, c.intent)}
-          ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
-          ${c.variant === lowMemory ? modelUpdates(x) : ''}
           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
           ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${canDraft(o, c) ? '' : 'disabled'} /><span>Include DFlash2 draft weights</span></label>`}
           ${
             c.intent === 'serve'
-              ? html`${field('Inference kernel', 'kernel', kernels(o, c.variant), c.kernel || 'auto')}
+              ? html`${field('Inference kernel', 'kernel', kernels(o, c.variant, c.weight_release), c.kernel || 'auto')}
                   ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
                   ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
                   ${c.draft && c.variant === 'MLX Q4' ? field('Agent profile', 'agent_profile', { default: 'Standard', throughput: 'Agent throughput · verified proposals' }, c.agent_profile || 'default') : ''}
@@ -594,13 +647,13 @@ function options(x) {
                 </p>
               </details>`
         }
-        ${c.variant !== lowMemory ? modelUpdates(x) : ''}
+        ${modelUpdates(x)}
       </form>
       <section class="setup-summary" aria-label="Configuration estimate">
         ${estimateContent(x)}
       </section>
     </div>
-    ${variants(o, c)}
+    ${variants(o, c, rows)}
     <div class="actions">
       <button
         type="button"
@@ -627,9 +680,11 @@ function review(x) {
     o = x.data;
   return html`<section class="card inset setup-card">
     <h2>
-      ${c.intent === 'verify' ? 'Verify the running engine' : c.variant + (c.draft ? ' + DFlash2' : '')}
+      ${c.intent === 'verify' ? 'Verify the running engine' : packageName(x, c) + (c.draft ? ' + DFlash2' : '')}
     </h2>
-    <p class="sub">${intents[c.intent]}</p>
+    <p class="sub">
+      ${c.intent === 'verify' ? '' : 'Qwen4-35B-A3B · '}${intents[c.intent]}
+    </p>
     ${c.weight_release ? html`<p class="setup-note">${weightName(x, c.weight_release)} · ${c.weight_release} · ${p.snapshots[0].mode === 'delta' ? 'Incremental reconstruction from IQ1_S' : 'Verified two-file layout'} · Hugging Face (flyinweb/evoninfer-weights) with GitHub fallback (memorylake-ai/evoninfer-weights). SHA-256 checked before use.</p>` : ''}
     ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
     ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
@@ -669,6 +724,25 @@ function review(x) {
     }
     ${c.intent === 'serve' && !p.paged && !p.blocks.length ? html`<p class="setup-note">Disk prefix cache growth limit · ${gib(p.prefix_disk_bytes)}. This allowance is separate from the installation size.</p>` : ''}
     ${messages(p)}${files(p)}
+    ${
+      c.intent !== 'verify'
+        ? html`<div class="profile-save">
+            <label class="field"
+              >Profile name<input
+                id="advanced-name"
+                maxlength="64"
+                value="${x.edit?.name || p.use_case || packageName(x, c)}"
+            /></label>
+            <div class="actions">
+              ${btn('Save profile', 'profile-advanced-save', null, '')}
+              ${p.storage_ready ? btn(p.download ? 'Save & download' : 'Save & verify files', 'profile-advanced-prepare', null, '') : ''}
+            </div>
+            <small
+              >Saving or downloading keeps your current server running.</small
+            >
+          </div>`
+        : ''
+    }
     ${p.experimental && !p.blocks.length ? html`<label class="checkbox-field"><input id="setup-trial" type="checkbox" />Run this experimental local configuration with the selected budget.</label>` : ''}
     <div class="actions">
       ${btn('Back to choices', 'setup-back', null, '')}${
@@ -701,13 +775,13 @@ function jobView(x) {
         <h2>${j.stage}</h2>
         <p>
           ${intents[j.choice.intent]} ·
-          ${j.choice.intent === 'verify' ? 'Current engine' : j.choice.variant}
+          ${j.choice.intent === 'verify' ? 'Current engine' : packageName(x, j.choice)}
         </p>
       </div>
     </div>
     <div role="status">
       <p>${j.detail}</p>
-      ${j.total ? html`${progress(j.completed, j.total, 'Selected file progress')}<small>${gib(j.completed)} of ${gib(j.total)} processed</small>` : ''}
+      ${j.transfer?.files?.length && !r ? transfer(j.transfer, j.choice.download_workers, j.state) : j.total ? html`${progress(j.completed, j.total, 'Selected file progress')}<small>${gib(j.completed)} of ${gib(j.total)} processed</small>` : ''}
     </div>
     ${
       r
@@ -732,7 +806,7 @@ export function page(s) {
     step = x.step || 'choose';
   const heading = html`<div class="setup-heading">
     <h1>Model setup</h1>
-    <p class="sub">Qwen4-35B-A3B on your Mac</p>
+    <p class="sub">Choose a use case, model and weight package.</p>
   </div>`;
   if (!x.data)
     return html`${heading}
@@ -838,17 +912,21 @@ export async function open(s, ux) {
     paint(s, ux);
     return;
   }
+  const edit = s.profileEdit;
+  s.profileEdit = null;
   const review = s.reviewRequested;
   s.reviewRequested = false;
   const same = old.data?.endpoint === data.endpoint;
   const job = data.job;
-  const saved = review
-    ? data.saved_choice
-    : same && old.choice
-      ? old.choice
-      : job?.state === 'running' || job?.state === 'paused'
-        ? job.choice
-        : data.last_ready?.choice || job?.choice;
+  const saved = edit
+    ? edit.choice
+    : review
+      ? data.saved_choice
+      : same && old.choice
+        ? old.choice
+        : job?.state === 'running' || job?.state === 'paused'
+          ? job.choice
+          : data.last_ready?.choice || job?.choice;
   const selected = data.recommended;
   const choice = saved
     ? { ...saved }
@@ -872,10 +950,12 @@ export async function open(s, ux) {
   s.setup = {
     data,
     choice,
+    edit,
     job,
-    step:
-      job?.state === 'running' ||
-      (!review && job && (!same || old.step === 'progress'))
+    step: edit
+      ? 'choose'
+      : job?.state === 'running' ||
+          (!review && job && (!same || old.step === 'progress'))
         ? 'progress'
         : 'choose',
   };
@@ -894,7 +974,7 @@ export async function open(s, ux) {
         if (
           state.step === 'choose' &&
           s.page === 'setup' &&
-          !document.activeElement.closest('#setup-options')
+          document.activeElement.form?.id !== 'setup-options'
         )
           paint(s, ux);
       })
@@ -907,7 +987,15 @@ export async function update(s, ux, el) {
   const x = s.setup,
     c = x.choice,
     name = el.name;
-  if (!name) return;
+  if (!name || name === 'model') return;
+  const item =
+    name === 'variant' && packages(x.data).find((v) => v.key === el.value);
+  if (name === 'variant' && !item) return;
+  const recipe = item && x.plan?.switch_recipes?.[item.variant];
+  x.sceneNotice =
+    item && x.plan?.use_case && !recipe
+      ? 'This package does not support the selected use case on this Mac. Review the new settings below.'
+      : '';
   x.tuning = null;
   x.showReports = false;
   if (name === 'variant' || name === 'intent') delete c.prefix_first_tokens;
@@ -921,17 +1009,12 @@ export async function update(s, ux, el) {
       : el.type === 'number' || name === 'download_workers'
         ? Number(el.value)
         : el.value;
-  if (name === 'variant' || c.intent === 'verify' || !c.weight_release)
-    delete c.weight_release;
-  if (name === 'weight_release' && c.weight_release) {
-    c.draft = false;
-    c.kernel = 'auto';
-    c.agent_profile = 'default';
-    c.context = Math.min(c.context, 16384);
-    c.slots = 1;
-    delete c.prompt_batch;
-    delete c.prefix_first_tokens;
+  if (item) {
+    c.variant = item.variant;
+    if (item.release) c.weight_release = item.release;
+    else delete c.weight_release;
   }
+  if (c.intent === 'verify') delete c.weight_release;
   if (name === 'kernel') {
     const preset = x.scenarios?.find(
       (card) => card.recipe.kernel === c.kernel && c.kernel?.endsWith('-32k'),
@@ -955,6 +1038,7 @@ export async function update(s, ux, el) {
     c.slots = 1;
     c.context = Math.min(c.context, 16384);
   }
+  if (recipe) Object.assign(c, recipe);
   if (!canDraft(x.data, c)) c.draft = false;
   // Apply dependent fields immediately. A later estimate may arrive after the
   // operator has tabbed away, started typing or pressed Space on a checkbox.
@@ -1002,6 +1086,7 @@ export async function action(id, s, ux) {
     return;
   }
   if (id.startsWith('setup-scene-')) {
+    x.sceneNotice = '';
     const card = x.scenarios?.find(
       (item) => 'setup-scene-' + item.recipe.workload === id,
     );
@@ -1097,6 +1182,7 @@ export async function action(id, s, ux) {
     return;
   }
   if (id === 'setup-recommend' && x.plan) {
+    x.sceneNotice = '';
     delete x.choice.weight_release;
     const tip = x.plan.suggested;
     delete x.choice.prefix_first_tokens;
