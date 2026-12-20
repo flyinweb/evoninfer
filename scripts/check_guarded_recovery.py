@@ -155,6 +155,17 @@ def grade(row, case, expected):
         )
 
 
+def recorded_source(path, key, plan):
+    """Bind pre-fix runs to byte-exact sources preserved before the HTTP change."""
+    archive = ROOT / "docs/performance/experiments/mac16-guarded-exit/sources"
+    if path.name in {"20261219T233914Z-d3d90aba", "20261220T000745Z-dcd4d6d6"}:
+        if key == "http":
+            return archive / "http.py.txt"
+        if key == "recovery_grade":
+            return archive / "check_guarded_recovery.py.txt"
+    return ROOT / plan["inputs"][key]
+
+
 def audit(path):
     """Bind all 32 inputs and the reader to the immutable record before grading."""
     directory = path.parents[1]
@@ -177,7 +188,7 @@ def audit(path):
         and reference["case_sha256"] == hashes["matched_cases"]
         and all(hashes[k] == v for k, v in reference["inputs_sha256"].items())
         and all(
-            sha(ROOT / plan["inputs"][k]) == v
+            sha(recorded_source(path, k, plan)) == v
             for k, v in hashes.items()
             if not plan["inputs"][k].startswith(".build/")
         )

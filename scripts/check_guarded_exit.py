@@ -11,7 +11,7 @@ from check_agent_32k import require
 from perf_journal import ROOT, load, read_plan, read_receipt, sha
 
 
-def interrupted(row, route, stream):
+def interrupted(row, route, stream, error_code):
     """Reject a silent disconnect, partial output or any apparent success."""
     require("transport_error" not in row, "client did not receive a failure")
     wire = row["wire"]
@@ -24,7 +24,7 @@ def interrupted(row, route, stream):
             and error["error"]["message"]
             == "Inference or local service unavailable"
             and error["error"]["param"] is None
-            and error["error"]["code"] in ("invalid_request", "inference_error")
+            and error["error"]["code"] == error_code
             and set(error["error"]) == {"type", "message", "param", "code"},
             "unframed or unsafe HTTP error",
         )
@@ -69,7 +69,7 @@ def interrupted(row, route, stream):
         )
 
 
-def grade(data):
+def grade(data, error_code="server_error"):
     """Distinguish internal worker death from API replacement and request replay."""
     initial = data["initial"]
     require(
@@ -113,7 +113,7 @@ def grade(data):
         )
         try:
             if fault:
-                interrupted(row, route, stream)
+                interrupted(row, route, stream, error_code)
             else:
                 recovery.grade(row, (route, stream, kind, "recover"), expected)
         except (
@@ -150,7 +150,8 @@ def audit(path):
     require(
         status == "complete"
         and digest
-        and plan["workload"] == "mac16-guarded-exit-v1"
+        and plan["workload"]
+        in ("mac16-guarded-exit-v1", "mac16-guarded-exit-code-v1")
         and plan["command"]
         == [
             ".venv/bin/python",
@@ -164,7 +165,7 @@ def audit(path):
         and reference["case_sha256"] == hashes["matched_cases"]
         and all(hashes[k] == v for k, v in reference["inputs_sha256"].items())
         and all(
-            sha(ROOT / plan["inputs"][k]) == v
+            sha(recovery.recorded_source(path, k, plan)) == v
             for k, v in hashes.items()
             if not plan["inputs"][k].startswith(".build/")
         )
@@ -180,6 +181,17 @@ def audit(path):
         and data["startup"]["id"] != matched["startup"]["id"]
         and data["startup"]["active"] == matched["startup"]["active"],
         "unbound exit run",
+    )
+    if plan["workload"] == "mac16-guarded-exit-v1":
+        require(
+            path.name == "20261220T000745Z-dcd4d6d6", "unknown historical run"
+        )
+        return grade(data, "invalid_request")
+    control = load(ROOT / plan["inputs"]["exit_control"])["inputs_sha256"]
+    require(
+        {k for k, v in control.items() if hashes[k] != v}
+        == {"http", "recovery_grade"},
+        "unmatched runtime",
     )
     return grade(data)
 

@@ -12,9 +12,11 @@ MAX_BODY = 8 * 1024 * 1024
 class RequestError(ValueError):
     """A client-visible error with an explicit HTTP status."""
 
-    def __init__(self, message, status=400, code="invalid_request"):
+    def __init__(self, message, status=400, code=None):
         super().__init__(message)
         self.status = status
+        if code is None:
+            code = "server_error" if status >= 500 else "invalid_request"
         self.code = code
 
 
