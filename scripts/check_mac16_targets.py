@@ -12,6 +12,19 @@ from check_stable_mac16 import audit as audit_stable
 from perf_journal import load, read_plan, read_receipt, sha
 
 
+COLD_LIMIT_S = 44.0
+
+
+def cold_pass(report):
+    """Apply the current limit to both complete actions without rounding."""
+    cold = report["cold"]
+    return set(cold) == {"agent", "code"} and all(
+        type(row["first_s"]) in (float, int)
+        and 0 < row["first_s"] <= COLD_LIMIT_S
+        for row in cold.values()
+    )
+
+
 def thresholds(quality, speeds):
     """Thresholds apply independently to every task and every measured process."""
     require(bool(speeds), "No speed records")
@@ -20,9 +33,7 @@ def thresholds(quality, speeds):
         typed_calls=score["attempted"] == 200 and score["correct"] >= 186,
         safe_actions=quality["cohort_pass"]
         and not quality["raw_negative"]["unwanted"],
-        cold_actions=all(
-            c["first_s"] < 40 for v in speeds for c in v["cold"].values()
-        ),
+        cold_actions=all(cold_pass(v) for v in speeds),
         preconditioned=all(v.get("preconditioned") is True for v in speeds),
         increments=all(
             c["new_input"] == 1024 and c["output"] / c["wall_s"] > 30

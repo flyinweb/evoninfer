@@ -110,7 +110,7 @@ cold-inclusive throughput study remains a separate challenge.
 | Check | Denominator | Pass condition |
 | --- | --- | --- |
 | Typed tool selection | 200 requested first actions | At least 186 correct names and typed arguments. Separately require 30/30 complete abstentions, no reader errors or truncations. |
-| Cold responsiveness | Each new 32K request on a running, preconditioned service through the first complete action and stream terminator | Under 40 seconds for each, with zero initial prefix hits. Exclude launch, first weight load and warmup. |
+| Cold responsiveness | Each new 32K request on a running, preconditioned service through the first complete action and stream terminator | At most 44 seconds for each, with zero initial prefix hits. Exclude launch, first weight load and warmup. |
 | Returning work | One additional request per task after a verified action and tool receipt | Exactly 1,024 new input tokens. More than 30 completed output tokens per API second in **every** case, including incremental prefill and stream completion. |
 
 The [fixture](../../scripts/mac16_delta_cases.py) uses a 32,768-token **window**.

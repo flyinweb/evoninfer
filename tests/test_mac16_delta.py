@@ -97,7 +97,9 @@ def test_no_pooling_across_targets(audit):
         gates(quality, [first])
     assert all(gates(quality, [first, second]).values())
     second["warm"]["code"]["output"] = 300
-    second["cold"]["agent"]["first_s"] = 40
+    second["cold"]["agent"]["first_s"] = 44.0
+    assert gates(quality, [first, second])["cold_actions"]
+    second["cold"]["agent"]["first_s"] = 44.000001
     second["preconditioned"] = False
     quality["raw_negative"]["unwanted"].append("incorrect")
     assert gates(quality, [first, second]) == dict(

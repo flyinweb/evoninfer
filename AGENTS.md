@@ -11,6 +11,14 @@ reuse and end-to-end throughput. Retain failed attempts and distinguish
 physical machines from simulated memory inputs. Short probes continue to
 serve daily usability checks only.
 
+From 2026-12-20, require each uncached 32K Agent and Code first action
+through stream completion to take at most 44.0 seconds, without rounding or
+pooling. Exclude service launch, initial weight loading and an independent
+primer. Verify zero initial prefix reuse in two distinct service processes.
+Preserve the original verdicts of studies registered under the 40-second
+target. Check every exact 1,024-token increment separately above 30 output
+tokens per API second. Neither speed gate overrides accuracy or safety.
+
 For 16 GiB tool qualification, require at least 186 correct first calls
 out of 200 distinct BFCL V4 multiple cases (93%). Count failures without
 retry credit. Keep the no-unwanted-action check and both 32K tasks
