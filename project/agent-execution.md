@@ -42,8 +42,10 @@ before admission. Rollback succeeded. Verify supervised restart next.
 The [chip routing matrix](../docs/performance/frozen-mma.md#m-series-dispatch-and-qualification)
 limits the frozen reader to M2 Max. A [separate device-calibrated reader](../docs/performance/frozen-mma.md#device-calibrated-metal-candidate)
 checks the local GPU at each launch and admits each IQ1 width independently.
-Sustained operation, physical 16 GB,
-other device families and signed installer checks remain open.
+The [first mixed endurance screen](../docs/performance/frozen-mma.md#calibrated-reader-endurance-screen)
+completed 259 serial requests with one worker. Longer shared-user operation,
+recovery during active generation on this reader, physical 16 GB, other
+device families and signed installer checks remain open.
 
 ## What the system optimizes
 

@@ -2,6 +2,7 @@
 
 import json
 
+import adaptive_endurance
 import check_adaptive_fallback
 import measure_adaptive_mma
 import qualify_adaptive_mma
@@ -19,6 +20,7 @@ def coverage(root=ROOT / STUDIES):
             "default_profile": p["profile"],
             "probes": [],
             "fault_checks": [],
+            "endurance": [],
             "service_attempts": [],
         }
         for p in mac_profiles.profiles()
@@ -26,13 +28,17 @@ def coverage(root=ROOT / STUDIES):
     others = []
     for file in sorted(root.glob("mac*-adaptive-*/plan.json")):
         plan = read_plan(file.parent)
+        endurance = plan["workload"] == "adaptive-iq1-endurance-v1"
         probe = plan["workload"] == "mac-adaptive-mma-v1"
         fault = plan["workload"] in (
             "iq1-missing-probe-v1",
             "iq1-missing-probe-v2",
         )
         if not (
-            probe or fault or plan["workload"].startswith("mac16-adaptive-")
+            probe
+            or fault
+            or endurance
+            or plan["workload"].startswith("mac16-adaptive-")
         ):
             continue
         for path in sorted((file.parent / "attempts").glob("*")):
@@ -50,7 +56,18 @@ def coverage(root=ROOT / STUDIES):
                 module=receipt["inputs_sha256"].get("libggml-metal.so"),
             )
             if status == "complete":
-                if fault:
+                if endurance:
+                    result = adaptive_endurance.audit(path)
+                    record.update(
+                        simulated_ram=load(path / "cases.json")[
+                            "simulated_ram"
+                        ],
+                        screen_pass=result["screen_pass"],
+                        passed=result["passed"],
+                        peak_bytes=result["peak_bytes"],
+                        elapsed_s=result["elapsed_s"],
+                    )
+                elif fault:
                     if plan["workload"] == "iq1-missing-probe-v1":
                         record["audit"] = "rejected"
                     else:
@@ -70,14 +87,14 @@ def coverage(root=ROOT / STUDIES):
             if cell is None:
                 others.append(record)
             else:
-                category = (
-                    "probes"
-                    if probe
-                    else "fault_checks"
-                    if fault
-                    else "service_attempts"
-                )
-                cell[category].append(record)
+                if endurance:
+                    cell["endurance"].append(record)
+                elif probe:
+                    cell["probes"].append(record)
+                elif fault:
+                    cell["fault_checks"].append(record)
+                else:
+                    cell["service_attempts"].append(record)
     return dict(
         catalog=list(table.values()),
         outside_catalog=others,

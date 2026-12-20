@@ -877,3 +877,35 @@ The [raw cases](experiments/mac16-adaptive-recovery/attempts/20261220T052833Z-36
 contain the inventories, HTTP and SSE results, and guard counters.
 This tests loss of the helper before startup, not GPU failure during
 generation. Peak accounted memory was 10.89 GiB on the same reference host.
+
+#### Calibrated reader endurance screen
+
+AX-05/08/09/15 · 2026-12-20 UTC. One private service used the calibrated
+module from the 32K stability study. It selected both widths and recorded
+2,048-row matrix dispatch. The [predeclared protocol](experiments/mac16-adaptive-endurance/plan.json)
+alternated eight rounds of structured API requests with three long
+requests. Each round rotated the endpoint order and changed all operands.
+The long requests used the same content under three distinct owners.
+
+| Check | Result |
+| --- | ---: |
+| Complete zero-hit responses to 27,841 input tokens | 3/3 |
+| Invalid schemas refused | 64/64 |
+| Three-token limits signaled correctly | 64/64 |
+| Subsequent typed responses with exact values | 128/128 |
+| Worker starts across 259 serial requests | 1 |
+| Accounted memory at the three long boundaries | 11,137.02 / 11,160.92 / 11,163.89 MiB |
+| Peak accounting under the 12 GiB guard | 10.90 GiB |
+
+The [audit](experiments/mac16-adaptive-endurance/audit.json) covers
+559.78 seconds from the initial worker inspection through the final
+response, including headroom sampling. The final long checkpoint was
+26.875 MiB above the first, within the 256 MiB screen allowance. The
+[case ledger](experiments/mac16-adaptive-endurance/attempts/20261220T053729Z-27c57f96/cases.json)
+preserves each response and guard sample. Replay the diagnostic and
+mutation tests with `make perf-frozen-diagnostics-lint`.
+
+This is a short single-worker observation on the 96 GiB M2 Max with
+simulated 16 GiB selection. The structured cases disabled further tool
+calls. They do not grade tool selection or demonstrate day-long stability,
+simultaneous users, other chips or a signed installer.
