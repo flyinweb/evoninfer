@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-03/09. Three independent helper launches on the 38-core M2 Max passed 18 scalar grids and all 36 timed pairs. Every vote selected both widths. Per-launch vector and matrix medians range from 69.48 to 69.94 and 28.10 to 28.75 ms at 2048 rows, 35.21 to 35.88 and 14.45 to 14.49 ms at 1024 rows.",
+  "limits": "Single GPU and OS build, real 96 GiB RAM. This study exercises the compiled companion with local synthetic grids. No other GPU, full inference, product or installer qualification.",
+  "lesson": "Two independently gated width decisions match the previous M2 Max policy without selecting by name. A second chip may select either width or neither.",
+  "next": "Exercise a real 32K service against the guarded stream, then qualify on distinct physical devices.",
+  "attempts": {
+    "20261220T050912Z-018a71fe": "614b578af1a5a755afc25dd5ddf7d71906484013115a433d575c9697aa6acf51"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac-adaptive-mma/attempts/20261220T050912Z-018a71fe/cases.json": "35742ed8f8d5265e271f21ab35a0f756e2a8f29a167702bb0789860833d26193",
+    "docs/performance/experiments/mac-adaptive-mma/audit.json": "42b0c29891aa93765a8de3137f01aef2b886f538b2209bc1e3cb30aa8f38584c"
+  },
+  "claims": []
+}
