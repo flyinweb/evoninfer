@@ -958,7 +958,7 @@ Normal expiry handles old files without clearing unrelated caches.
 The [regression](../../tests/test_prefix_store.py) uses real temporary
 checkpoint files and injected launch conditions. It covers three approved
 masks and four adverse telemetry values, then reopens both states. The
-[archive manifest](../archives/adaptive-v1/manifest.json) binds earlier
+[archive manifest](archives/adaptive-v1/manifest.json) binds earlier
 plans to the exact reader and driver bytes used for each observation.
 These checks do not require a GPU or establish physical memory pressure.
 

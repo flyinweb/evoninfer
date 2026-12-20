@@ -68,7 +68,7 @@ def test_combined(targets, monkeypatch, tmp_path):
     for c in first["warm"].values():
         c.update(output=301, wall_s=10)
     second = deepcopy(first)
-    second["cold"]["code"]["first_s"] = 40
+    second["cold"]["code"]["first_s"] = targets.COLD_LIMIT_S + 0.001
     second["warm"]["agent"]["output"] = 300
     second["score"]["correct"] = 185
     second["raw_negative"]["unwanted"] = ["unwanted"]

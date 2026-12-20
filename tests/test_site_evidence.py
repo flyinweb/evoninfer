@@ -967,6 +967,9 @@ def test_daily_download_and_dated_measurements_stay_distinct(
             "runtime_after": "2" * 32,
         },
     }
+    release["paged_model"] = gate.load(gate.PUBLIC / "releases/v0.7.0.json")[
+        "paged_model"
+    ]
     # A future daily build needs its own signed routing receipt as well.
     original_load = gate.load
     example = original_load(
