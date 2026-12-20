@@ -153,6 +153,11 @@ def entry(name):
     )
 
 
+def display_name(release):
+    """Keep presentation independent of pinned file paths and catalog IDs."""
+    return "MemoryLake-Agent-IQ1" if release == "iq1-research-v1" else release
+
+
 def overview(store):
     """Describe model updates without initiating network access."""
     status = dict(
@@ -166,7 +171,8 @@ def overview(store):
             status,
             serial=catalog["serial"],
             weights=[
-                dict(w, compatible=compatible(w)) for w in catalog["weights"]
+                dict(w, name=display_name(w["id"]), compatible=compatible(w))
+                for w in catalog["weights"]
             ],
         )
     except (OSError, ValueError):

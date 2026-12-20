@@ -407,7 +407,7 @@ def review(store, conn, request, facts=None):
             f["bytes"] for f in weight_channels.entry(release)["files"]
         )
         notes.append(
-            "Experimental IQ1 expert refit. Original weights are retained. Switch back by choosing Original in Model setup."
+            f"{weight_channels.display_name(release)} is experimental. Original weights are retained. Switch back by choosing Original in Model setup."
         )
 
     def block(message, reason=3):

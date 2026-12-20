@@ -481,6 +481,10 @@ function scenarioPicker(x, reviewOnly = false) {
   </section>`;
 }
 
+function weightName(x, id) {
+  return x.data.weight_updates?.weights.find((w) => w.id === id)?.name || id;
+}
+
 function modelUpdates(x) {
   const u = x.data.weight_updates;
   if (!u) return '';
@@ -494,11 +498,11 @@ function modelUpdates(x) {
       <h3>Model releases</h3>
       <p class="sub">
         ${u.error || 'Signed index ' + u.serial + ' · ' + u.reader}
-        ${active ? ' · Last verified ' + active : ''}
+        ${active ? ' · Last verified ' + weightName(x, active) : ''}
       </p>
     </div>
-    ${eligible && choices.length ? field('IQ1 weights', 'weight_release', { '': 'Original · Unsloth IQ1_S', ...Object.fromEntries(choices.map((w) => [w.id, w.id + ' · Experimental'])) }, c.weight_release || '') : ''}
-    ${selected ? html`<p>IQ1_S expert refit · ${gib(selected.files.reduce((sum, f) => sum + f.bytes, 0))} on disk. Metal with SSD-backed rows. No performance guarantee. To switch back, choose Original and run setup again.</p>` : eligible ? html`<p>Original is the default. Existing IQ1_S files can reduce the refit download to ${gib(choices[0]?.delta?.bytes)}. Your original files stay in place.</p>` : ''}
+    ${eligible && choices.length ? field('IQ1 weights', 'weight_release', { '': 'Original · Unsloth IQ1_S', ...Object.fromEntries(choices.map((w) => [w.id, weightName(x, w.id) + ' · Experimental'])) }, c.weight_release || '') : ''}
+    ${selected ? html`<p>IQ1_S expert refit · ${selected.id} · ${gib(selected.files.reduce((sum, f) => sum + f.bytes, 0))} on disk. Metal with SSD-backed rows. No performance guarantee. To switch back, choose Original and run setup again.</p>` : eligible ? html`<p>Original is the default. Existing IQ1_S files can reduce the refit download to ${gib(choices[0]?.delta?.bytes)}. Your original files stay in place.</p>` : ''}
     ${u.weights.some((w) => !w.compatible) ? html`<p>A newer model requires a compatible EvonWork update.</p>` : ''}
     <div class="actions">
       ${btn(x.checking ? 'Checking…' : 'Check model updates', 'setup-model-check', null, 'flat')}${btn(u.enabled ? 'Disable daily checks' : 'Enable daily checks', 'setup-model-toggle', null, 'flat')}
@@ -626,7 +630,7 @@ function review(x) {
       ${c.intent === 'verify' ? 'Verify the running engine' : c.variant + (c.draft ? ' + DFlash2' : '')}
     </h2>
     <p class="sub">${intents[c.intent]}</p>
-    ${c.weight_release ? html`<p class="setup-note">${c.weight_release} · ${p.snapshots[0].mode === 'delta' ? 'Incremental reconstruction from IQ1_S' : 'Verified two-file layout'} · Hugging Face (flyinweb/evoninfer-weights) with GitHub fallback (memorylake-ai/evoninfer-weights). SHA-256 checked before use.</p>` : ''}
+    ${c.weight_release ? html`<p class="setup-note">${weightName(x, c.weight_release)} · ${c.weight_release} · ${p.snapshots[0].mode === 'delta' ? 'Incremental reconstruction from IQ1_S' : 'Verified two-file layout'} · Hugging Face (flyinweb/evoninfer-weights) with GitHub fallback (memorylake-ai/evoninfer-weights). SHA-256 checked before use.</p>` : ''}
     ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
     ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
     ${scenarioPicker(x, true)} ${readiness(p, o)} ${estimate(p)}

@@ -29,6 +29,10 @@ def local(monkeypatch, tmp_path):
 
 def test_model_index_is_pinned_and_rejects_changes(local):
     raw = (config.DATA / "weights-catalog.json").read_bytes()
+    assert (
+        channels.overview(local)["weights"][0]["name"] == "MemoryLake-Agent-IQ1"
+    )
+    assert channels.display_name("iq1-research-v2") == "iq1-research-v2"
     assert channels.contract(channels.entry("iq1-research-v1")) == (
         frozen_pack.EXPERT,
         frozen_pack.NGRAM,

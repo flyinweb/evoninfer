@@ -560,7 +560,8 @@ def test_iq1_channel_switch_is_explicit(system, width):
         page.get_by_label("Weight package").select_option("GGUF UD-IQ1_S")
         release = page.get_by_label("IQ1 weights")
         expect(release).to_have_value("")
-        release.select_option("iq1-research-v1")
+        release.select_option(label="MemoryLake-Agent-IQ1 · Experimental")
+        expect(release).to_have_value("iq1-research-v1")
         expect(
             page.get_by_text("IQ1_S expert refit", exact=False)
         ).to_be_visible()
@@ -571,7 +572,9 @@ def test_iq1_channel_switch_is_explicit(system, width):
             "(el) => el.scrollWidth <= el.clientWidth+1"
         )
         page.get_by_role("button", name="Review configuration").click()
-        expect(page.get_by_text("GitHub fallback", exact=False)).to_be_visible()
+        expect(
+            page.get_by_text("GitHub fallback", exact=False)
+        ).to_contain_text("MemoryLake-Agent-IQ1")
         page.get_by_role("button", name="Back to choices").click()
         release.select_option("")
         expect(release).to_have_value("")
