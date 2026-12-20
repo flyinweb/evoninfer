@@ -62,6 +62,24 @@ In this local test fixture, reading input took 2.8 seconds of a four-second requ
 
 The fixture reused 3,072 of 4,096 input tokens and accepted 30 of 40 draft proposals. Both fractions happen to equal 75% and have different denominators. Neither measures elapsed time saved. The first bar requires input counts that add up. The second requires at least one proposal and a valid acceptance count. Missing or inconsistent counters produce no ratio. Expand **Native counters** for the underlying readings. These examples illustrate the UI only and carry no performance claim.
 
+## Find the source of shared-server errors
+
+Open **Usage by key** from Overview. When requests are waiting, **Active clients** opens the same view. A count of today's errors opens **Today** directly. High memory pressure takes priority and links to Profiles.
+
+![Seven days of local test traffic with December 20 selected and an HTTP 429 record available for inspection](assets/server-usage-preview.png)
+
+This development example uses test credentials. On December 20 UTC the chart shows 14 completed calls. Eleven succeeded, two returned HTTP errors on authenticated requests, and one failed authorization. The Family laptop key had two errors in six requests. The recorded 429 is a server-wide event in the same period. There is no evidence linking it to that key.
+
+| Question | What to inspect |
+| --- | --- |
+| Is another user waiting now? | The top counts are live. The whole-period table shows open connections, generating requests and queues for each key. One key can serve multiple users. |
+| When did errors appear? | Choose 7 or 30 days. Select a daily bar with the pointer or keyboard. The table now covers that UTC day only. **All days** restores the period. The last request time is shown in the Mac's local time. |
+| What went wrong? | Check which key had the most errors and inspect up to three recent recorded errors from that period across all keys. Open an HTTP status for its timeline and recovery guidance. An unauthorized call has no verified key. Check the calling app's credentials. |
+| Why are some errors missing from traces? | Usage totals count completed API calls even when request recording is off. The available history can be shorter than the selected period. Traces omit credential identity. No new prompt or credential capture is required. |
+| What if the server lacks daily data? | Keep the period table. Show the graph only when the UTC buckets and per-key counts reconcile with the period. |
+
+[See the narrow layout](assets/server-usage-narrow-preview.png). The [usage tests](../tests/test_usage.py) cover the UTC boundary, empty dates, denied calls, key privacy and owner access. The [interaction tests](../tests/test_console_layout.py) check keyboard inspection, day selection, error details, a missing trace, inconsistent totals and return to the full period.
+
 ## Verification and remaining release work
 
 - [Profile tests](../tests/test_profiles.py) exercise simulated 16, 32, 64 and 96 GiB recommendations, simultaneous edits, stale reviews, a real local HTTP transfer with pause and resume during a chat request, a busy response, and a simulated failed startup with restoration.

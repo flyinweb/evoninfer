@@ -1064,6 +1064,7 @@ body[data-mode='bot'] .mobilemenu {
   font-size: 23px;
   font-variant-numeric: tabular-nums;
 }
+.usage-chart,
 .usage-breakdown {
   padding: 16px clamp(12px, 2vw, 22px);
   border: 1px solid var(--line);
@@ -1158,4 +1159,132 @@ body[data-mode='bot'] .mobilemenu {
 .runtime-hero .hero-content p,
 .runtime-hero .hero-foot {
   color: var(--muted);
+}
+
+.usage-chart {
+  margin-block: 0 20px;
+  --bar-ok: var(--accent);
+  --bar-error: var(--danger);
+  --bar-denied: var(--warn, #df9e58);
+}
+.usage-chart h2 {
+  margin: 0;
+}
+.traffic-key,
+.usage-chart small,
+.traffic-notes {
+  color: var(--muted);
+  font-size: 12px;
+}
+.traffic-key {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.traffic-key span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.traffic-key span:first-child::before {
+  background: var(--bar-ok);
+}
+.traffic-key span:nth-child(2)::before {
+  background: var(--bar-error);
+}
+.traffic-key span:last-child::before {
+  background: var(--bar-denied);
+}
+.traffic-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 14px 0 4px;
+  gap: 2px;
+}
+.traffic-days[data-days='30'] {
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+}
+.traffic-days button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 1px 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.traffic-days button:hover,
+.traffic-days button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--ink);
+}
+.traffic-days button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.traffic-days svg {
+  width: 75%;
+  max-width: 58px;
+  height: 80px;
+  border-bottom: 1px solid var(--line);
+  fill: var(--bar-ok);
+}
+.traffic-days button b {
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.traffic-days button span {
+  white-space: nowrap;
+}
+.traffic-days rect:nth-child(2) {
+  fill: var(--bar-error);
+}
+.traffic-days rect:last-child {
+  fill: var(--bar-denied);
+}
+.traffic-notes {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.traffic-notes strong {
+  color: var(--ink);
+}
+.traffic-notes div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.usage-table .usage-errors {
+  color: var(--danger);
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  .traffic-days[data-days='30'] {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  .traffic-days[data-days='30'] svg {
+    height: 42px;
+  }
+}
+@media (max-width: 500px) {
+  .traffic-days button {
+    font-size: 10px;
+  }
+  .traffic-key {
+    gap: 8px;
+    font-size: 11px;
+  }
 }

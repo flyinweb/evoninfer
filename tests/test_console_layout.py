@@ -1,6 +1,7 @@
 """User-visible layout contracts for the Server setup form and workspace chrome."""
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -575,5 +576,142 @@ def test_history_failure_does_not_block_server(system):
             expect(page.locator("#main")).not_to_contain_text(
                 "Request history unavailable"
             )
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("engine,width", [("webkit", 375), ("chromium", 1280)])
+def test_daily_traffic_drilldown(system, engine, width, monkeypatch):
+    from evoninfer import keys, usage
+
+    now = 1797811200000
+    clock = [now]
+    monkeypatch.setattr(usage, "now_ms", lambda: clock[0])
+    laptop = keys.issue(system.store, "Family laptop")
+    desktop = keys.issue(system.store, "Office Mac")
+    counter = system.api.usage
+    for age, count in enumerate([7, 13, 4, 10, 0, 6, 3]):
+        clock[0] = now - age * usage.DAY_MS
+        for i in range(count):
+            counter.record(
+                laptop["id"] if i % 2 else desktop["id"],
+                400 if age == 1 and i in (1, 3) else 200,
+                {"input_tokens": 1200, "output_tokens": 46},
+            )
+        if age == 1:
+            counter.record("denied", 401, {})
+    clock[0] = now
+    for i, status in enumerate([429, 503, 200]):
+        system.store.record(
+            "traces",
+            dict(
+                id="req_" + str(i) * 32,
+                time=now - (usage.DAY_MS if i != 1 else 0) + 1000,
+                status=status,
+                total_ms=100,
+                route="/v1/chat/completions",
+                output_tokens=0,
+            ),
+        )
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(
+            viewport={"width": width, "height": 940},
+            color_scheme="dark" if width > 760 else "light",
+        )
+        try:
+            system.store.set(
+                "workspace_tone", "light" if width < 760 else "dark"
+            )
+            open_page(page, system, "usage", width)
+            bars = page.locator(".traffic-days button")
+            expect(bars).to_have_count(7)
+            expect(bars.nth(5)).to_have_attribute(
+                "aria-label",
+                re.compile("11 successful · 2 errors · 1 unauthorized"),
+            )
+            expect(page.locator(".usage-table tbody tr")).to_have_count(3)
+            bars.nth(5).focus()
+            page.keyboard.press("Enter")
+            expect(bars.nth(5)).to_have_attribute("aria-pressed", "true")
+            expect(bars.nth(5)).to_be_focused()
+            expect(page.locator(".traffic-notes")).to_contain_text(
+                "Family laptop had 2 errors in 6 requests"
+            )
+            expect(page.locator(".usage-table tbody tr")).to_have_count(2)
+            expect(page.locator(".usage-table")).not_to_contain_text(
+                "Connected now"
+            )
+            expect(page.locator(".usage-table .usage-errors")).to_have_text("2")
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            capture(page, f"server-usage-{width}")
+            errors = page.locator('.traffic-notes [data-action="trace"]')
+            expect(errors).to_have_count(1)
+            expect(errors).to_contain_text("HTTP 429")
+            errors.click()
+            expect(page.get_by_role("dialog")).to_contain_text("429")
+            page.keyboard.press("Escape")
+            bars.nth(2).click()
+            expect(page.locator(".traffic-notes")).to_contain_text(
+                "No completed requests"
+            )
+            page.get_by_role("button", name="All days").click()
+            expect(page.locator(".usage-table tbody tr")).to_have_count(3)
+            page.get_by_role("button", name="30 days").click()
+            expect(bars).to_have_count(30)
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            assert bars.evaluate_all(
+                "rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)"
+            )
+            page.get_by_role("button", name="Today", exact=True).click()
+            expect(bars).to_have_count(0)
+            expect(page.locator(".traffic-notes")).to_contain_text(
+                f"{counter.snapshot(1)['totals']['requests']} successful"
+            )
+
+            def inconsistent(route):
+                snapshot = counter.snapshot(7)
+                snapshot["daily"][-1]["keys"][0]["requests"] += 1
+                route.fulfill(json=snapshot)
+
+            page.route("**/api/usage/7", inconsistent)
+            page.get_by_role("button", name="7 days").click()
+            expect(page.locator(".traffic-notes")).to_contain_text(
+                f"{counter.snapshot(7)['totals']['requests'] - 2} successful"
+            )
+            expect(bars).to_have_count(0)
+            page.locator(".traffic-notes").get_by_role(
+                "button", name="Request traces"
+            ).click()
+            expect(
+                page.locator('#sidebar [data-page="traces"]')
+            ).to_have_attribute("aria-current", "page")
+        finally:
+            browser.close()
+
+
+def test_overview_error_count_opens_today(system):
+    system.store.set("local_endpoint", system.url)
+    system.api.usage.record("owner", 400, {})
+    with sync_playwright() as pw:
+        browser = launch(pw, "chromium")
+        page = browser.new_page(viewport={"width": 1280, "height": 850})
+        try:
+            open_page(page, system, "overview", 1280)
+            page.get_by_role("button", name="1 error today").click()
+            expect(
+                page.get_by_role("button", name="Today", exact=True)
+            ).to_have_attribute("aria-pressed", "true")
+            expect(page.locator(".traffic-notes")).to_contain_text(
+                "Owner key had 1 error"
+            )
+            expect(page.locator(".traffic-notes")).to_contain_text(
+                "No matching errors"
+            )
+            expect(page.locator(".traffic-days")).to_have_count(0)
         finally:
             browser.close()

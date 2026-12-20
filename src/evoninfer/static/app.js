@@ -274,6 +274,7 @@ async function sync(foreground = true) {
   if (first && !s.deepLink)
     s.page = settings.mode === 'server' ? s.serverPage : 'bot';
   const onlineChanged = s.d.online !== d.online;
+  if (changedConnection) s.usageDay = null;
   if (changedConnection || onlineChanged || s.d.external !== d.external)
     s.activity = null;
   if (saved) {
@@ -366,7 +367,7 @@ async function sync(foreground = true) {
         live.innerHTML = String(profiles.activity(localSummary));
     }
   }
-  if (s.page === 'usage') await refreshUsage();
+  if (s.page === 'usage' && !modal.open) await refreshUsage();
   if (
     s.page === 'reports' &&
     (first ||
@@ -398,8 +399,16 @@ async function refreshUsage() {
     return;
   s.usage = result;
   s.usageError = error;
+  if (
+    !Array.isArray(result?.daily) ||
+    !result.daily.some((day) => day?.start_ms === s.usageDay)
+  )
+    s.usageDay = null;
+  paintUsage();
+}
+function paintUsage() {
   const focused = document.activeElement?.closest(
-    '[data-action="usage-period"],[data-action="manage-keys"]',
+    '[data-action="usage-period"],[data-action="manage-keys"],[data-action="usage-day"],.usage-breakdown [data-action]',
   );
   const action = focused?.dataset.action,
     id = focused?.dataset.id;
@@ -407,7 +416,7 @@ async function refreshUsage() {
   if (focused)
     main
       .querySelector(
-        `[data-action="${action}"]${id ? `[data-id="${id}"]` : ''}`,
+        `[data-action="${action}"]${id !== undefined ? `[data-id="${CSS.escape(id)}"]` : ''}`,
       )
       ?.focus({ preventScroll: true });
 }
@@ -432,6 +441,7 @@ function navigate(page, push = true) {
   s.page = page;
   if (page === 'usage') {
     s.usage = null;
+    s.usageDay = null;
     s.usageError = '';
     refreshUsage().catch(errors);
   }
@@ -594,7 +604,19 @@ async function act(action, id, el) {
     }
     return;
   }
+  if (action === 'usage-today') {
+    s.usageDays = 1;
+    navigate('usage');
+    return;
+  }
+  if (action === 'usage-day') {
+    if (!s.usage) return;
+    s.usageDay = id && Number(id) !== s.usageDay ? Number(id) : null;
+    paintUsage();
+    return;
+  }
   if (action === 'usage-period') {
+    s.usageDay = null;
     s.usageDays = Number(id);
     s.usage = null;
     await refreshUsage();

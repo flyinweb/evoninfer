@@ -422,6 +422,17 @@ export function health(s) {
     guard = d.memory_guard || {},
     n = d.native || {};
   const report = d.verified_report_id;
+  const errors = u.totals?.errors;
+  const usageAction =
+    u.queued > 0
+      ? btn('Active clients', 'navigate', 'gauge', '', 'usage')
+      : errors > 0
+        ? btn(
+            number(errors) + (errors === 1 ? ' error today' : ' errors today'),
+            'usage-today',
+            'trace',
+          )
+        : btn('Usage by key', 'navigate', 'gauge', '', 'usage');
   const trouble =
     d.hardware?.pressure === 'Critical'
       ? 'High memory pressure. Consider a lighter profile.'
@@ -442,7 +453,7 @@ export function health(s) {
         <p>${trouble}</p>
       </div>
       <div class="actions">
-        ${d.hardware?.pressure === 'Critical' ? btn('Change profile', 'navigate', 'layers', '', 'profiles') : u.queued > 0 ? btn('Active clients', 'navigate', 'gauge', '', 'usage') : ''}
+        ${d.hardware?.pressure === 'Critical' ? btn('Change profile', 'navigate', 'layers', '', 'profiles') : usageAction}
         ${btn('Self-check', 'navigate', 'selfcheck', '', 'reports')}
       </div>
     </div>
@@ -461,7 +472,7 @@ export function health(s) {
             Requests wait for a free conversation slot. An open connection can
             be idle.
           </p>
-          ${btn('Usage by key', 'navigate', 'gauge', 'flat', 'usage')}
+          ${btn('Connection details', 'navigate', 'gauge', 'flat', 'usage')}
         </li>
         <li>
           <strong>Read input</strong>
