@@ -729,3 +729,44 @@ details.trace-block summary {
   overflow-wrap: anywhere;
   font-size: 0.85rem;
 }
+
+.memory-map {
+  margin-bottom: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.memory-map h2,
+.memory-map p {
+  margin: 0;
+}
+.memory-map p,
+.memory-map small {
+  color: var(--muted);
+}
+.memory-map summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.memory-map details {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.memory-map .budget-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid currentColor;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.memory-map .memory-alert,
+.server-health .memory-alert {
+  color: var(--warn, #d49248);
+}
+.over-budget .meter::-webkit-progress-value {
+  background: var(--warn, #d49248);
+}
+.over-budget .meter::-moz-progress-bar {
+  background: var(--warn, #d49248);
+}

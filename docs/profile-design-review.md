@@ -86,3 +86,15 @@ This development example uses test credentials. On December 20 UTC the chart sho
 - [UI tests](../tests/test_setup_browser.py) cover desktop and narrow layouts, assisted setup, experimental weights, deletion, file progress, completion events, missing measurements, populated capacity meters and diagnostic navigation. [Work tests](../tests/test_bot.py) use the bundled harness and a test engine to read a temporary receipt and restore a conversation.
 - [Request inspection tests](../tests/test_console_layout.py) exercise a wide Chromium view and narrow WebKit view, missing readings, inconsistent counters, a context error with a link to Profiles and loss and recovery of the history endpoint.
 - For signed distribution, repeat on the final stapled image. Verify notification delivery with macOS permissions both allowed and denied, reopen from a notification, switch under sustained traffic, recover after interruption, and check a full-sized transfer and an encrypted removable volume. Keep physical low-memory performance qualification separate from these functional checks.
+
+## Explain a memory refusal
+
+The server process can answer a health check even when it refuses inference. A blocked engine now shows **Requests blocked** in the Server toolbar and Overview, ahead of a previous self-check result. **Memory details** leads to the latest readings and **Review profiles** opens the lighter options. A failed startup check on an unloaded worker and critical system pressure each have their own guidance.
+
+![Test fixture showing a 13 GiB peak above a 12 GiB limit, with just 1 GiB in use after the worker stopped](assets/server-memory-blocked-preview.png)
+
+In this simulated fault, the last startup check counted 2 GiB already in use and 11 GiB to start. The engine would exceed the limit by 1 GiB. Current use can fall after the worker stops. Session peak and the last check are independent records. The engine limit does not reserve physical memory, and the difference between usage and limit cannot predict the next request's memory needs.
+
+[View the recovered narrow layout](assets/server-memory-narrow-preview.png). Expand the reuse explanation to compare conversation state, in-memory prefixes and SSD prefixes. The counters may overlap. **Inspect requests** leads to individual traces for evidence of reuse. An empty meter with a measured zero, a disabled cache and an unavailable reading have distinct labels. Refresh keeps the explanation open.
+
+The [browser checks](../tests/test_setup_browser.py) inject diagnostics for a blocked engine, an unsuccessful startup check, recovery, critical pressure and an external connection. The example readings above are UI fixtures. No physical 16 GB qualification or installer test is implied.

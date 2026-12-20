@@ -169,9 +169,11 @@ function render() {
     document.title = 'EvonBot · EvonWork';
     return;
   }
-  const explain = document.getElementById('server-explain')?.open;
+  const explain = main.querySelector(
+    '#server-explain[open], #memory-explain[open]',
+  )?.id;
   main.innerHTML = String(pages[s.page](s));
-  const refreshed = document.getElementById('server-explain');
+  const refreshed = explain && document.getElementById(explain);
   if (explain && refreshed) refreshed.open = true;
   if (s.page === 'traces' && s.traceMode === 'live') scheduleActivity();
   bindLens();
@@ -345,8 +347,24 @@ async function sync(foreground = true) {
         }
       }
     }
+  } else if (s.page === 'hardware' && !modal.open) {
+    // Keep the expanded explanation and keyboard focus while readings change.
+    const focus = document.activeElement;
+    const key = focus.closest('summary, button');
+    const selectors = [
+      '#memory-explain summary',
+      '[data-id="profiles"]',
+      '[data-id="traces"]',
+      '[data-action="refresh"]',
+    ];
+    const target =
+      key && selectors.find((selector) => main.querySelector(selector) === key);
+    render();
+    if (target) main.querySelector(target)?.focus({ preventScroll: true });
   } else if (viewingActivity()) paintRecentPaths();
   if (!foreground) {
+    const badge = document.querySelector('#topbar .badge');
+    if (badge) badge.outerHTML = String(v.serverBadge(s.d));
     const bar = document.getElementById('server-quick');
     if (bar) {
       const label = v.quickSummary(s);

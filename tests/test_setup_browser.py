@@ -870,3 +870,124 @@ def test_download_is_visible_and_never_autoswitches(
             assert not system.store.setting("setup_last_ready", None)
         finally:
             browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("engine,width", [("chromium", 1280), ("webkit", 390)])
+def test_server_memory_explains_blocked_and_recovered(
+    system, monkeypatch, engine, width
+):
+    from test_console_layout import capture, launch, open_page
+    from test_profiles import local_mac
+
+    local_mac(system, monkeypatch, ram=16)
+    gib = 1 << 30
+    guard = dict(
+        blocked=True,
+        accounted_bytes=1 * gib,
+        limit_bytes=12 * gib,
+        peak_bytes=13 * gib,
+        last_unload="memory_budget",
+        last_budget_check=dict(
+            phase="cold", measured_bytes=2 * gib, startup_bytes=11 * gib
+        ),
+    )
+    state = dict(
+        hardware=dict(
+            ram_bytes=16 * gib, pressure="Normal", chip="Apple M2 Max"
+        ),
+        memory_guard=guard,
+        native={},
+        worker_pid=None,
+        verified_report_id="existing-report",
+    )
+
+    def diagnostics(route):
+        res = route.fetch()
+        route.fulfill(response=res, json={**res.json(), **state})
+
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(
+            viewport={"width": width, "height": 920},
+            color_scheme="dark" if width > 760 else "light",
+        )
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route("**/api/diagnostics", diagnostics)
+        try:
+            open_page(page, system, "overview", width)
+            health = page.get_by_role("region", name="Server health")
+            expect(health).to_contain_text("Requests blocked")
+            expect(health).not_to_contain_text("Ready for requests")
+            badge = page.locator("#topbar .status-label")
+            expect(badge).to_have_text("Requests blocked")
+            health.get_by_role("button", name="Memory details").click()
+            guide = page.get_by_role("region", name="Memory and cache guide")
+            expect(guide).to_contain_text("1 GiB over limit")
+            expect(guide).to_contain_text("13 GiB / 12 GiB")
+            expect(guide).to_contain_text("12 GiB / 16 GiB")
+            guide.locator("summary").click()
+            expect(guide).to_contain_text("No reading")
+            expect(guide.get_by_role("progressbar")).to_have_count(3)
+            capture(page, f"memory-blocked-{width}")
+            guard["blocked"] = False
+            refresh = page.get_by_role("button", name="Refresh", exact=True)
+            refresh.click()
+            expect(guide).to_contain_text("Model could not fit")
+            expect(badge).to_have_text("Check memory")
+            state.update(
+                worker_pid=123,
+                native=dict(
+                    prefix_disk_limit=0,
+                    kv_valid_bytes=gib,
+                    kv_allocated_bytes=4 * gib,
+                    prefix_storage_bytes=0,
+                    prefix_budget_bytes=2 * gib,
+                ),
+            )
+            guard.update(
+                blocked=False,
+                peak_bytes=10 * gib,
+                accounted_bytes=9 * gib,
+                last_budget_check=dict(
+                    phase="resident", measured_bytes=9 * gib, startup_bytes=0
+                ),
+            )
+            refresh.click()
+            expect(badge).to_have_text("Server online")
+            expect(guide).to_contain_text("3 GiB below the engine limit")
+            expect(guide).not_to_contain_text("over limit")
+            expect(guide).to_contain_text("Last running check")
+            expect(guide).to_contain_text("Disabled")
+            expect(guide.get_by_role("progressbar")).to_have_count(5)
+            expect(
+                guide.get_by_role("progressbar", name="Hot prefix cache")
+            ).to_have_attribute("value", "0")
+            expect(guide.get_by_text("Conversation state")).to_be_visible()
+            expect(page.locator("#toast")).to_be_empty(timeout=6500)
+            capture(page, f"memory-live-{width}")
+            assert page.evaluate(
+                "document.documentElement.scrollWidth<=innerWidth"
+            )
+            assert guide.evaluate(
+                "el => [el,...el.querySelectorAll('.server-capacity,.profile-line')].every(x=>x.scrollWidth<=x.clientWidth+1)"
+            )
+            guide.locator("summary").focus()
+            state["hardware"]["pressure"] = "Critical"
+            guard.update(
+                accounted_bytes=None, last_budget_check={"phase": "cold"}
+            )
+            expect(guide).to_contain_text(
+                "Critical memory pressure", timeout=9500
+            )
+            expect(guide.locator("summary")).to_be_focused()
+            expect(badge).to_have_text("Check memory")
+            expect(guide.locator(".budget-check")).to_have_count(0)
+            expect(guide).not_to_contain_text("below the engine limit")
+            state.update(external=True)
+            refresh.click()
+            expect(guide).to_have_count(0)
+            assert not errors
+        finally:
+            browser.close()

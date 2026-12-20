@@ -60,7 +60,7 @@ const types = {
 export function quickSummary(s) {
   const u = s.localSummary;
   return u?.online
-    ? `${number(u.open_connections)} connected · ${number(u.totals.requests)} requests today (UTC)`
+    ? `${number(u.open_connections)} connected · ${number(u.totals.requests)} ${u.totals.requests === 1 ? 'request' : 'requests'} today (UTC)`
     : 'Usage';
 }
 export function navigation(s) {
@@ -171,15 +171,7 @@ export function navigation(s) {
             >
               ${icon('book')}
             </button>`
-          : html`<div
-              class="badge ${s.d.online ? '' : 'off'}"
-              title="${s.d.online ? 'Server online' : 'Server offline'}"
-            >
-              <span class="dot"></span
-              ><span class="status-label"
-                >${s.d.online ? 'Server online' : 'Server offline'}</span
-              >
-            </div>`
+          : serverBadge(s.d)
       }
       ${
         !bot &&
@@ -320,8 +312,10 @@ function sorted(list) {
   );
 }
 function capacity(title, used, limit, description, format = bytes) {
-  const known = Number.isFinite(used) && Number.isFinite(limit) && limit > 0;
-  return html`<div class="server-capacity">
+  const known = measured(used) && measured(limit) && limit > 0;
+  return html`<div
+    class="server-capacity ${known && used > limit ? 'over-budget' : ''}"
+  >
     <div class="profile-line">
       <strong>${title}</strong>
       <span
@@ -415,6 +409,146 @@ function trend(rows) {
   </div>`;
 }
 
+function measured(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+export function serverBadge(d) {
+  const issue = d.online && !d.external && memoryStatus(d);
+  const label = !d.online
+    ? 'Server offline'
+    : !issue
+      ? 'Server online'
+      : d.memory_guard?.blocked === true
+        ? 'Requests blocked'
+        : 'Check memory';
+  return html`<div
+    class="badge ${!d.online || issue ? 'off' : ''}"
+    title="${issue || label}"
+  >
+    <span class="dot"></span><span class="status-label">${label}</span>
+  </div>`;
+}
+
+function budgetCheck(g) {
+  const c = g.last_budget_check;
+  if (
+    !measured(g.limit_bytes) ||
+    !g.limit_bytes ||
+    !['cold', 'resident'].includes(c?.phase) ||
+    !measured(c.measured_bytes) ||
+    !measured(c.startup_bytes) ||
+    !measured(c.measured_bytes + c.startup_bytes)
+  )
+    return null;
+  return { ...c, needed: c.measured_bytes + c.startup_bytes };
+}
+
+function memoryStatus(d) {
+  const g = d.memory_guard || {};
+  if (g.blocked === true)
+    return 'Requests blocked. Choose a lighter profile and restart the engine.';
+  if (d.hardware?.pressure === 'Critical')
+    return 'macOS is short on memory. Close other apps or switch to a lighter profile before retrying.';
+  if (
+    measured(g.accounted_bytes) &&
+    measured(g.limit_bytes) &&
+    g.limit_bytes > 0 &&
+    g.accounted_bytes > g.limit_bytes
+  )
+    return 'Engine usage is above its limit. Review the profile before retrying.';
+  const check = budgetCheck(g);
+  if (!d.worker_pid && check?.phase === 'cold' && check.needed > g.limit_bytes)
+    return 'The last startup check exceeded the engine limit. Try a lighter profile.';
+  return '';
+}
+
+function memoryMap(d) {
+  if (!d.online || d.external) return '';
+  const g = d.memory_guard || {},
+    h = d.hardware || {},
+    n = d.native || {};
+  const limit = g.limit_bytes,
+    used = g.accounted_bytes;
+  const bounded = measured(limit) && limit > 0;
+  const warning = memoryStatus(d);
+  const check = budgetCheck(g);
+  const cold = check?.phase === 'cold';
+  const needed = check?.needed;
+  const margin = bounded && measured(used) ? limit - used : null;
+  const summary =
+    margin === null
+      ? 'Waiting for an engine reading'
+      : margin < 0
+        ? bytes(-margin) + ' over the engine limit'
+        : bytes(margin) + ' below the engine limit';
+  const released = new Map([
+    ['idle_timeout', 'The model was idle. The next request can reload it.'],
+    [
+      'system_pressure',
+      'macOS needed memory. Wait for pressure to ease before retrying.',
+    ],
+    [
+      'memory_budget',
+      'The engine reached its limit. Review the profile and retry.',
+    ],
+  ]).get(g.last_unload);
+  return html`<section
+    class="card inset memory-map"
+    aria-label="Memory and cache guide"
+  >
+    <div class="profile-line">
+      <div>
+        <h2>
+          ${g.blocked === true ? 'Engine limit exceeded' : h.pressure === 'Critical' ? 'Critical memory pressure' : warning && !d.worker_pid && cold ? 'Model could not fit' : summary}
+        </h2>
+        <p class="${warning ? 'memory-alert' : ''}">
+          ${warning || (!d.worker_pid && released) || (h.pressure === 'Warning' ? 'Memory pressure is rising. Check other apps before increasing the engine limit.' : 'The engine limit caps usage. Space below it is not free memory on this Mac.')}
+        </p>
+      </div>
+      ${btn('Review profiles', 'navigate', 'layers', '', 'profiles')}
+    </div>
+    <div class="server-capacities">
+      ${capacity('Engine now', used, limit, 'Includes the server and its worker.')}
+      ${capacity('Session peak', g.peak_bytes, limit, 'Highest observed use since the server started.')}
+      ${capacity('Limit on this Mac', limit, h.ram_bytes, 'CPU and GPU share this memory. The limit is not reserved.')}
+    </div>
+    ${
+      check
+        ? html`<div
+            class="budget-check ${needed > limit ? 'memory-alert' : ''}"
+          >
+            <strong
+              >${cold ? 'Last startup check' : 'Last running check'}</strong
+            >
+            <span
+              >${bytes(check.measured_bytes)}
+              measured${cold || check.startup_bytes ? ' + ' + bytes(check.startup_bytes) + ' to start' : ''}
+              ·
+              ${needed > limit ? bytes(needed - limit) + ' over limit' : bytes(limit - needed) + ' below limit'}</span
+            >
+            ${needed > limit && cold ? html`<span>Startup includes the space needed to load the model, even when current usage is low.</span>` : ''}
+          </div>`
+        : ''
+    }
+    <details id="memory-explain">
+      <summary>How does the server reuse previous work?</summary>
+      <div class="server-capacities">
+        ${capacity('Conversation state', n.kv_valid_bytes, n.kv_allocated_bytes, 'Saved attention data lets the model continue without rereading every token.')}
+        ${capacity('Hot prefix cache', n.prefix_storage_bytes, n.prefix_budget_bytes, 'Matching input, such as repeated tool instructions, can be reused from memory.')}
+        ${capacity('Disk prefix cache', n.prefix_disk_bytes, n.prefix_disk_limit, 'Stored on the SSD. A matching prefix can be restored into memory.')}
+      </div>
+      <div class="profile-line">
+        <p>
+          These readings can overlap. Cache size alone cannot tell you how much
+          input a request reused.
+        </p>
+        ${btn('Inspect requests', 'navigate', 'trace', 'flat', 'traces')}
+      </div>
+    </details>
+  </section>`;
+}
+
 export function health(s) {
   if (!localTelemetry(s)) return '';
   const { d, localSummary: u } = s;
@@ -433,16 +567,16 @@ export function health(s) {
             'trace',
           )
         : btn('Usage by key', 'navigate', 'gauge', '', 'usage');
+  const warning = memoryStatus(d);
   const trouble =
-    d.hardware?.pressure === 'Critical'
-      ? 'High memory pressure. Consider a lighter profile.'
-      : u.queued > 0
-        ? 'Requests are waiting. Check which clients are active.'
-        : !report
-          ? 'Run a self-check to verify streaming and tool calls.'
-          : u.generating
-            ? 'Generating responses'
-            : 'Ready for requests';
+    warning ||
+    (u.queued > 0
+      ? 'Requests are waiting. Check which clients are active.'
+      : !report
+        ? 'Run a self-check to verify streaming and tool calls.'
+        : u.generating
+          ? 'Generating responses'
+          : 'Ready for requests');
   return html`<section
     class="server-health card inset"
     aria-label="Server health"
@@ -450,10 +584,10 @@ export function health(s) {
     <div class="profile-line">
       <div>
         <h2>${u.profile_name || 'Local server'}</h2>
-        <p>${trouble}</p>
+        <p class="${warning ? 'memory-alert' : ''}">${trouble}</p>
       </div>
       <div class="actions">
-        ${d.hardware?.pressure === 'Critical' ? btn('Change profile', 'navigate', 'layers', '', 'profiles') : usageAction}
+        ${warning ? btn('Memory details', 'navigate', 'memory', '', 'hardware') : usageAction}
         ${btn('Self-check', 'navigate', 'selfcheck', '', 'reports')}
       </div>
     </div>
@@ -599,6 +733,7 @@ export function hardware(s) {
     h = d.hardware || {},
     n = d.native || {};
   return html`${heading('Hardware & cache', 'Measurements from the selected inference server.', btn('Refresh', 'refresh', 'refresh'))}${d.external || !d.online ? html`<div class="note warn">${d.local_host ? 'Showing this Mac. Connect the engine for model memory and cache counters.' : 'Extended diagnostics are unavailable on this endpoint.'}</div>` : ''}
+    ${memoryMap(d)}
     <div class="grid2">
       ${factCard('Inference host', 'cpu', [
         ['Processor', h.chip],
