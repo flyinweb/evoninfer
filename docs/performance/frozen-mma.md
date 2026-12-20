@@ -42,15 +42,25 @@ candidate remains outside the signed app and the public model catalog.
    `uv run --with gguf==0.19.0 python scripts/build_frozen_pack.py BASE EXPERT OUTPUT`.
    Build dependencies can be staged before disconnecting. The output contains
    model data. Review redistribution rights before hosting it.
-3. Import locally with `evoninfer.frozen_pack.install` using four paths in
-   order, the stock first shard, stock second shard, delta and a **new**
-   destination on the same APFS volume. The delta is 1,610,067,542 bytes.
-   Reconstruction produces exactly 10,131,267,680 bytes. The second shard is
-   a private copy-on-write clone. Original files remain available for rollback.
-   The installer checks all inputs, constrains ranges and writes to staging.
-   It flushes the result and publishes the pair only after the target hash
-   matches. Damaged input, inadequate space or an interrupted write cannot
-   activate a partial model. A hard kill may leave a private staging folder.
+3. In a private model store on the same APFS volume, run
+   `uv run --locked python -m evoninfer.frozen_import BASE NGRAM DELTA DESTINATION`.
+   This is an offline maintainer operation. It does not change the active
+   model, launch a server or enable the candidate in the app. Pass the two
+   stock shards in order and a new directory name. The delta occupies
+   1,610,067,542 bytes. Allow 10,131,267,680 bytes for the expert plus a
+   256 MiB reserve. APFS clones the table into a private inode. Keep the
+   original weights for rollback. Other writes can still exhaust free space.
+
+   Repeat the same command after interruption. It locks the parent directory,
+   checks the private checkpoint manifest, and hashes each existing shard.
+   A verified shard is reused. A corrupt or partial staged shard is rebuilt
+   from its source. A completed installation is verified in place. The
+   importer refuses unknown staging contents, links, corrupt published
+   models and competing writers. Choose a new destination if an unrelated
+   folder already exists. Do not move or edit the checkpoint during import.
+   The [low-level codec](../../src/evoninfer/frozen_pack.py) remains pinned
+   for historical experiments. Use the [recoverable importer](../../src/evoninfer/frozen_import.py)
+   for the candidate.
 4. Regrade the local evidence with `make perf-frozen-mma-replay` and enforce
    it with `make perf-frozen-mma-lint`. The command rejects duplicate service
    IDs or ledgers. A fast result cannot offset a slower one. A failed attempt
@@ -648,3 +658,33 @@ with `make structured-lint`. With the pinned BFCL files available, run
 to reconstruct each selector input. The 96 GiB M2 Max simulated the 16 GiB
 profile with peak accounting of 10.79 GiB under a real 12 GiB guard. No
 production defaults, installer measurements or public records changed.
+
+### Interrupted offline import
+
+AX-04/08 · 2026-12-20 UTC. The [local import study](experiments/mac16-frozen-import/plan.json)
+used the full pinned stock files and delta on APFS. All writes went to
+private, disposable output directories. The driver killed only its own
+importer children. It never launched a reader.
+
+| Event | Observed result |
+| --- | --- |
+| Kill the previous importer during reconstruction | A temporary table and 3,276,800 bytes of an expert remained. No model was published. |
+| Kill the new importer during reconstruction | An independent writer could not obtain the lock. The checkpoint contained the private table and 66,581,856 partial expert bytes. The destination was absent. |
+| Resume, then kill after verification | The table was reused and the expert rebuilt. Both complete shards remained private. |
+| Resume again | Both files were revalidated and published together without changing their inodes or modification times. |
+| Repeat after publication | Both digests were checked again. The importer returned the existing pair without a second write. |
+
+The [observed files and exits](experiments/mac16-frozen-import/attempts/20261220T041119Z-043b831c/cases.json)
+and [audit](experiments/mac16-frozen-import/audit.json) bind the resulting
+10,131,267,680-byte expert and 11,520,258,240-byte n-gram table to both
+the frozen and the guarded model receipts. The journal also verified
+unchanged input digests. Recovery operates on complete shards. It does
+not resume a partially written expert at a byte offset.
+
+Run `make perf-frozen-diagnostics-lint` to replay the evidence without
+weights. [Fault tests](../../tests/test_frozen_import.py) also cover an empty
+target appearing during import, a same-size change, a damaged final pair,
+links, unexpected files, low space and failed synchronization. The 96 GiB
+M2 Max test covers process death on a mounted volume. Power loss, reader
+admission after file replacement, physical 16 GB hardware and the signed
+client remain separate checks. No model was added to automatic setup.

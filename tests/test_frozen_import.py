@@ -213,3 +213,70 @@ def test_intervening_change_cannot_publish_a_different_pair(files, name):
         imp.install(*files, report=tamper)
     assert not dest.exists()
     assert imp.install(*files).read_bytes() == b"GGUF!"
+
+
+@pytest.fixture
+def study(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "scripts")
+    )
+    import qualify_frozen_import as check
+
+    return (
+        check,
+        check.ROOT
+        / "docs/performance/experiments/mac16-frozen-import/attempts/20261220T041119Z-043b831c",
+    )
+
+
+def test_replay_full_import_without_local_model(study):
+    check, path = study
+    report = check.audit(path)
+    assert report == check.load(path.parents[1] / "audit.json")
+    assert report["verified_shards_reused"] == 2
+    assert report["publication_count"] == 1
+    assert not report["product_qualified"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "status",
+        "premature",
+        "lock",
+        "replaced",
+        "modified",
+        "count",
+        "stale",
+        "truncated",
+        "links",
+        "event",
+    ],
+)
+def test_reject_invalid_import_evidence(study, change):
+    check, path = study
+    rows = check.load(path / "cases.json")["rows"]
+    if change == "status":
+        rows[0]["exit"] = 0
+    elif change == "premature":
+        rows[2]["visible"] = True
+    elif change == "lock":
+        rows[1]["writer_blocked"] = False
+    elif change == "replaced":
+        rows[3]["identity"][1][0] += 1
+    elif change == "modified":
+        rows[4]["identity"][0][1] += 1
+    elif change == "count":
+        rows.pop(1)
+    elif change == "stale":
+        rows[3]["parent_entries"] = 2
+    elif change == "truncated":
+        rows[4]["expert_bytes"] -= 1
+    elif change == "links":
+        rows[0]["table_private"] = False
+    else:
+        rows[3]["events"].pop()
+    with pytest.raises(ValueError):
+        check.grade(rows)

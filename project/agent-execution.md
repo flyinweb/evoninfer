@@ -31,6 +31,10 @@ completed 460 strict judgments. Reject this veto. It would lose 12 previously
 correct calls and keep one unwanted proposal. AX-01/05 needs independent
 evidence of the result a tool returns before checking parameter support.
 Automatic tool execution and promotion remain blocked.
+The [AX-04/08 import trial](../docs/performance/frozen-mma.md#interrupted-offline-import)
+recovered the exact IQ1 pair after two candidate process kills. The importer
+is available to maintainers only. Validate the selected files again when
+opening the reader, including substitution after a successful import.
 Physical 16 GB and signed installer checks remain open.
 
 ## What the system optimizes

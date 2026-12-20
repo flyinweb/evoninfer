@@ -1,0 +1,161 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "rows": [
+    {
+      "mode": "legacy",
+      "exit": -9,
+      "events": [],
+      "visible": false,
+      "checkpoint": true,
+      "entries": [
+        "evon-00001-of-00002.gguf",
+        "evon-00002-of-00002.gguf"
+      ],
+      "parent_entries": 1,
+      "expert_bytes": 3276800,
+      "table_bytes": 11520258240,
+      "table_private": true,
+      "writer_blocked": false,
+      "identity": [
+        [
+          1402856918,
+          1796842092198554179
+        ],
+        [
+          1402856938,
+          1797739902211581890
+        ]
+      ]
+    },
+    {
+      "mode": "partial",
+      "exit": -9,
+      "events": [
+        "table_verified"
+      ],
+      "visible": false,
+      "checkpoint": true,
+      "entries": [
+        "evon-00001-of-00002.gguf",
+        "evon-00002-of-00002.gguf",
+        "evon-iq1.json"
+      ],
+      "parent_entries": 1,
+      "expert_bytes": 66581856,
+      "table_bytes": 11520258240,
+      "table_private": true,
+      "writer_blocked": true,
+      "identity": [
+        [
+          1402856942,
+          1796842092198554179
+        ],
+        [
+          1402856961,
+          1797739913100577653
+        ]
+      ]
+    },
+    {
+      "mode": "complete",
+      "exit": -9,
+      "events": [
+        "table_reused",
+        "expert_verified"
+      ],
+      "visible": false,
+      "checkpoint": true,
+      "entries": [
+        "evon-00001-of-00002.gguf",
+        "evon-00002-of-00002.gguf",
+        "evon-iq1.json"
+      ],
+      "parent_entries": 1,
+      "expert_bytes": 10131267680,
+      "table_bytes": 11520258240,
+      "table_private": true,
+      "writer_blocked": false,
+      "identity": [
+        [
+          1402856942,
+          1796842092198554179
+        ],
+        [
+          1402856967,
+          1797739929227558982
+        ]
+      ]
+    },
+    {
+      "mode": "publish",
+      "exit": 0,
+      "events": [
+        "table_reused",
+        "expert_reused",
+        "published"
+      ],
+      "visible": true,
+      "checkpoint": false,
+      "entries": [
+        "evon-00001-of-00002.gguf",
+        "evon-00002-of-00002.gguf",
+        "evon-iq1.json"
+      ],
+      "parent_entries": 1,
+      "expert_bytes": 10131267680,
+      "table_bytes": 11520258240,
+      "table_private": true,
+      "writer_blocked": false,
+      "identity": [
+        [
+          1402856942,
+          1796842092198554179
+        ],
+        [
+          1402856967,
+          1797739929227558982
+        ]
+      ]
+    },
+    {
+      "mode": "repeat",
+      "exit": 0,
+      "events": [
+        "already_verified"
+      ],
+      "visible": true,
+      "checkpoint": false,
+      "entries": [
+        "evon-00001-of-00002.gguf",
+        "evon-00002-of-00002.gguf",
+        "evon-iq1.json"
+      ],
+      "parent_entries": 1,
+      "expert_bytes": 10131267680,
+      "table_bytes": 11520258240,
+      "table_private": true,
+      "writer_blocked": false,
+      "identity": [
+        [
+          1402856942,
+          1796842092198554179
+        ],
+        [
+          1402856967,
+          1797739929227558982
+        ]
+      ]
+    }
+  ],
+  "digests": {
+    "expert": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+    "ngram": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  }
+}
