@@ -385,3 +385,36 @@ def test_service_replay_and_admission_are_independent(monkeypatch):
     rejected = STUDY.with_name("mac16-adaptive-replay")
     with pytest.raises(ValueError, match="busy admission"):
         service.audit(rejected / "attempts/20261220T051239Z-3c5506e5")
+
+
+def test_removed_helper_is_rejected_before_open(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import check_adaptive_fallback as fallback
+
+    digests = {}
+    for name in route.ASSETS:
+        asset = tmp_path / name
+        asset.write_bytes(name.encode())
+        digests[name] = fallback.sha(asset)
+    (tmp_path / route.MARKER).write_text(
+        json.dumps(dict(shader=route.SHADER, assets=digests))
+    )
+    assert route._verify(tmp_path) == digests["libggml-metal.so"]
+    with pytest.raises(ValueError, match="isolated fault"):
+        fallback.inspect_copy(tmp_path)
+    (tmp_path / "evon-metal-check").unlink()
+    assert fallback.inspect_copy(tmp_path)["evon-metal-check"] is None
+    with pytest.raises(ValueError, match="Invalid Metal calibration evidence"):
+        route._verify(tmp_path)
+    (tmp_path / "llama-server").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="isolated fault"):
+        fallback.inspect_copy(tmp_path)
+
+
+def test_missing_helper_v1_rejection_is_retained(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import check_adaptive_fallback as fallback
+
+    previous = STUDY.with_name("mac16-adaptive-fallback")
+    with pytest.raises(ValueError, match="Wrong worker, binary or fallback"):
+        fallback.audit(previous / "attempts/20261220T052527Z-c23956ed")

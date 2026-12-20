@@ -2,6 +2,7 @@
 
 import json
 
+import check_adaptive_fallback
 import measure_adaptive_mma
 import qualify_adaptive_mma
 from perf_journal import ROOT, STUDIES, load, read_plan, read_receipt, sha
@@ -17,6 +18,7 @@ def coverage(root=ROOT / STUDIES):
             "ram_gib": p["ram"],
             "default_profile": p["profile"],
             "probes": [],
+            "fault_checks": [],
             "service_attempts": [],
         }
         for p in mac_profiles.profiles()
@@ -25,7 +27,13 @@ def coverage(root=ROOT / STUDIES):
     for file in sorted(root.glob("mac*-adaptive-*/plan.json")):
         plan = read_plan(file.parent)
         probe = plan["workload"] == "mac-adaptive-mma-v1"
-        if not (probe or plan["workload"].startswith("mac16-adaptive-")):
+        fault = plan["workload"] in (
+            "iq1-missing-probe-v1",
+            "iq1-missing-probe-v2",
+        )
+        if not (
+            probe or fault or plan["workload"].startswith("mac16-adaptive-")
+        ):
             continue
         for path in sorted((file.parent / "attempts").glob("*")):
             status, _ = read_receipt(path, plan, sha(file))
@@ -42,7 +50,15 @@ def coverage(root=ROOT / STUDIES):
                 module=receipt["inputs_sha256"].get("libggml-metal.so"),
             )
             if status == "complete":
-                if probe:
+                if fault:
+                    if plan["workload"] == "iq1-missing-probe-v1":
+                        record["audit"] = "rejected"
+                    else:
+                        record["passed"] = check_adaptive_fallback.audit(path)[
+                            "passed"
+                        ]
+                    record["simulated_ram"] = True
+                elif probe:
                     record["votes"] = qualify_adaptive_mma.audit(path)["votes"]
                 else:
                     audit = measure_adaptive_mma.audit(path)
@@ -54,7 +70,14 @@ def coverage(root=ROOT / STUDIES):
             if cell is None:
                 others.append(record)
             else:
-                cell["probes" if probe else "service_attempts"].append(record)
+                category = (
+                    "probes"
+                    if probe
+                    else "fault_checks"
+                    if fault
+                    else "service_attempts"
+                )
+                cell[category].append(record)
     return dict(
         catalog=list(table.values()),
         outside_catalog=others,

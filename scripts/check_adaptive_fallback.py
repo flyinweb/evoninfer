@@ -19,6 +19,25 @@ from check_agent_32k import require
 from perf_journal import ROOT, load, read_plan, read_receipt, save, sha
 
 
+def inspect_copy(folder):
+    """Check all required files in the private reader, including the missing one."""
+    manifest = load(folder / adaptive.metal_route.MARKER)
+    require(
+        set(manifest["assets"]) == set(adaptive.metal_route.ASSETS),
+        "Missing asset declaration",
+    )
+    result = {}
+    for name, expected in manifest["assets"].items():
+        file = folder / name
+        require(not file.is_symlink(), "Invalid reader symlink")
+        result[name] = sha(file) if file.exists() else None
+        require(
+            result[name] == (None if name == "evon-metal-check" else expected),
+            "The expected isolated fault was not present",
+        )
+    return result
+
+
 def run(path):
     """Keep the real model and reader. Only the companion executable is missing."""
     stage = adaptive.DESTINATION
@@ -31,6 +50,7 @@ def run(path):
 
         @contextmanager
         def serve(driver, tier, target_only, data, **kwargs):
+            data["assets_before"] = inspect_copy(folder)
             try:
                 with original(
                     driver, tier, target_only, data, **kwargs
@@ -43,6 +63,7 @@ def run(path):
                     save(path, data)
                     yield client
             finally:
+                data["assets_after"] = inspect_copy(folder)
                 if capture.is_file():
                     data["probe"] = load(capture)
                 save(path, data)
@@ -67,9 +88,21 @@ def audit(path):
     hashes = receipt["inputs_sha256"]
     data = load(path / "cases.json")
     control = load(ROOT / plan["inputs"]["admitted_service"])
+    original = plan["workload"] == "iq1-missing-probe-v1"
+    proof = study / "driver.py.txt" if original else Path(__file__)
+    reason = "FileNotFoundError" if original else "ValueError"
+    if not original:
+        expected = {
+            name: None if name == "evon-metal-check" else hashes[name]
+            for name in adaptive.metal_route.ASSETS
+        }
+        require(
+            data["assets_before"] == data["assets_after"] == expected,
+            "Reader contents do not match isolated fault",
+        )
     require(
         status == "complete"
-        and plan["workload"] == "iq1-missing-probe-v1"
+        and plan["workload"] in ("iq1-missing-probe-v1", "iq1-missing-probe-v2")
         and plan["command"]
         == [
             ".venv/bin/python",
@@ -79,11 +112,11 @@ def audit(path):
         ]
         and not receipt.get("patch_sha256")
         and not receipt["untracked_source_sha256"]
-        and hashes["fallback"] == sha(Path(__file__))
+        and hashes["fallback"] == sha(proof)
         and all(
             sha(ROOT / plan["inputs"][k]) == digest
             for k, digest in hashes.items()
-            if not plan["inputs"][k].startswith(".build/")
+            if k != "fallback" and not plan["inputs"][k].startswith(".build/")
         )
         and data["host"] == receipt["hardware"] == control["host"]
         and data["simulated_ram"] is True
@@ -96,7 +129,7 @@ def audit(path):
         == hashes["libggml-metal.so"]
         == control["metal_sha256"]
         and data["probe"]["choice"]
-        == dict(rows=[], reason="Calibration unavailable: FileNotFoundError"),
+        == dict(rows=[], reason="Calibration unavailable: " + reason),
         "Wrong worker, binary or fallback",
     )
     row = data["long_request"]
