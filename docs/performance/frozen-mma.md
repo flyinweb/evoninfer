@@ -336,3 +336,35 @@ Peak accounted memory was 10.78 GiB on the 96 GiB M2 Max with simulated
 faults in one process. Process death, physical 16 GiB operation and signed
 delivery remain unqualified. This result leaves the independent first-call
 and abstention scores unchanged.
+
+### Native reader loss during a structured answer
+
+The [first run](experiments/mac16-guarded-exit/review.json) exposed a
+misleading code. Both buffered failures returned HTTP 502 with
+`invalid_request`. The HTTP boundary now defaults to `server_error` for
+server failures and preserves more specific codes supplied by the caller.
+
+The [matched replay](experiments/mac16-guarded-exit-code/audit.json)
+interrupted the private reader after its first nonempty content frame.
+The API remained alive. Each follow-up used different data, and the
+instrumentation counted one execution and one reader stream per request.
+
+| Client boundary | Result after reader loss | Next independent request |
+| --- | --- | --- |
+| Chat Completions, buffered | 502 · `server_error` | Exact Agent receipt |
+| Chat Completions, stream | Terminal error, no partial JSON | Exact Code receipt |
+| Responses, buffered | 502 · `server_error` | Exact Agent receipt |
+| Responses, stream | Terminal error, no partial JSON | Exact Code receipt |
+
+Each next request started one replacement reader. Its mapped Metal module
+matched the initial reader. All eight requests stayed under the 12 GiB
+guard (10.78 GiB peak). The [wire ledger](experiments/mac16-guarded-exit-code/attempts/20261220T001024Z-931c6fc4/cases.json)
+includes the failed requests. The server did not replay them. Consumers
+must treat an error event as a failure even if the transport closes with
+`[DONE]`.
+
+Run `make structured-lint` to verify both ledgers offline. The original
+HTTP source and grader are archived with the first run and checked against
+the recorded digests. These tests cover a private reader inside a running
+source API on the 96 GiB M2 Max. The signed application's background service
+and recovery after loss of the API process require separate qualification.

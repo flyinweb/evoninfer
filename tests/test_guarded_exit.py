@@ -81,3 +81,31 @@ def test_stream_error_cannot_leak_content_or_success(gate, index):
                 *row["case"][:2],
                 "server_error",
             )
+
+
+def test_repaired_reader_exit_matrix(gate):
+    directory = (
+        gate.ROOT / "docs/performance/experiments/mac16-guarded-exit-code"
+    )
+    path = directory / "attempts/20261220T001024Z-931c6fc4"
+    result = gate.audit(path)
+    assert result == gate.load(directory / "audit.json")
+    assert result["closed_errors"] == result["exact_recoveries"] == 4
+    assert result["exit_gate_pass"] and not result["product_qualified"]
+
+
+@pytest.mark.parametrize(
+    "key,value", [("live", False), ("starts", 3), ("failures", 0)]
+)
+def test_replacement_accounting_cannot_be_skipped(gate, key, value):
+    data = gate.load(control(gate) / "cases.json")
+    data["rows"][1]["after"][key] = value
+    with pytest.raises(ValueError, match="lifecycle"):
+        gate.grade(data)
+
+
+def test_replacement_preserves_memory_guard(gate):
+    data = gate.load(control(gate) / "cases.json")
+    data["rows"][3]["after"]["guard"]["peak_bytes"] = (12 << 30) + 1
+    with pytest.raises(ValueError, match="memory guard"):
+        gate.grade(data)
