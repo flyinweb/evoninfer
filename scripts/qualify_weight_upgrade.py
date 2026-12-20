@@ -49,6 +49,24 @@ def run(engine, folder, home, release, long):
             status = conn.request("/nano/diagnostics", timeout=30)
             profile = status["engine_profile"]
             guard = status["memory_guard"]
+            print(
+                json.dumps(
+                    {
+                        "release": profile.get("weight_release"),
+                        "variant": profile["gguf_variant"],
+                        "context": profile["context"],
+                        "kernel": profile["kernel"],
+                        "rows_mib": profile["ple_cache_mib"],
+                        "answer": result["text"] == "42",
+                        "agent": result["agent"],
+                        "requests": result["tool_requests"],
+                        "blocked": guard["blocked"],
+                        "peak": guard["peak_resident_bytes"],
+                        "limit": guard["limit_bytes"],
+                    }
+                ),
+                flush=True,
+            )
             if not (
                 profile.get("weight_release") == release
                 and profile["gguf_variant"] == paged_model.VARIANT

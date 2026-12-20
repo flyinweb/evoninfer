@@ -188,6 +188,57 @@ def check_selfcheck(report):
         raise ValueError("Invalid signed self-check or local export")
 
 
+def check_weights(root, record, article):
+    """Bind the opt-in IQ1 pair, memory budget and rollback to the signed image."""
+    folder = f"/assets/releases/{record['tag']}/"
+    weights, metal = [
+        json.loads((root / "website/public" / folder[1:] / file).read_bytes())
+        for file in ("weights.json", "metal-smoke.json")
+    ]
+    for item, name in ((weights, "weights.json"), (metal, "metal-smoke.json")):
+        if (
+            item["tag"] != record["tag"]
+            or item["source"] != record["source"]
+            or item["image_sha256"] != record["sha256"]
+            or folder + name not in article
+        ):
+            raise ValueError("Unbound signed Mac model check")
+    catalog = json.loads(
+        (root / "src/evoninfer/data/weights-catalog.json").read_bytes()
+    )["catalog"]
+    entry = next(w for w in catalog["weights"] if w["id"] == "iq1-research-v1")
+    if not (
+        all(weights[k] == entry[k] for k in ("revision", "files", "delta"))
+        and weights["host"]["ram_bytes"] == metal["ram_bytes"] == 96 << 30
+        and weights["host"]["chip"] == metal["gpu"] == "Apple M2 Max"
+        and metal["engine_budget"] == 12 << 30
+        and metal["agent"] == "Verified tool, status and receipt"
+        and "MemoryLake-Agent-IQ1" in article
+        and folder + "iq1.png" in article
+        and (root / "website/public" / folder[1:] / "iq1.png").is_file()
+        and weights["simulated_ram_bytes"] == 16 << 30
+        and metal["context"] == 32768
+        and metal["answer"] == "42"
+        and metal["tool_requests"] == 2
+    ):
+        raise ValueError("Incorrect signed model or Mac qualification inputs")
+    for key, context, model in (
+        ("mock", 16384, entry["id"]),
+        ("native_restart", 32768, entry["id"]),
+        ("rollback", 16384, "original"),
+    ):
+        run = weights[key]
+        if not (
+            run["context"] == context
+            and run["weights"] == model
+            and run["stream"] == "42"
+            and run["agent"] == "Verified tool, status and receipt"
+            and run["tool_requests"] == 2
+            and 0 < run["peak_resident_bytes"] <= run["limit_bytes"] == 12 << 30
+        ):
+            raise ValueError(f"Failed signed IQ1 check for {key}")
+
+
 def local(root, record, home, article):
     """Validate measured artifact identity, local bytes, and screenshots visible to readers."""
     tag = record["tag"]
@@ -208,6 +259,8 @@ def local(root, record, home, article):
             "Release screenshots belong to a different signed installer"
         )
     checks = receipt["checks"]
+    if tag == "v0.9.0":
+        check_weights(root, record, article)
     if tag == "v0.5.0":
         paged = checks.get("paged_work", {})
         check_paged_work(paged)

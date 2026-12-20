@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.9.0 · 2026-12-20
+
+- Compare the original IQ1_S weights with the optional MemoryLake-Agent-IQ1 refit.
+- Reuse local files and resume a verified download from either host.
+- Check for new weights separately from app updates.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.9.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.9.0)
+
 ## v0.8.0 · 2026-12-20
 
 - Try the 32K IQ1_S reader with a local Metal check for your GPU.

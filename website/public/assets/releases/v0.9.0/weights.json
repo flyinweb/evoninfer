@@ -1,0 +1,64 @@
+{
+  "tag": "v0.9.0",
+  "source": "d71064b35ff36bafd933d8e9f84b5272ba5a4188",
+  "image_sha256": "86702453e2867577ba960dbfab85b2af8df540fe4ea8b1f740ee470e56c6ece7",
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram_bytes": 17179869184,
+  "revision": "6b9bcef569dab934c21786cc4ac90adbb8a5062a",
+  "files": [
+    {
+      "bytes": 10131267680,
+      "file": "evon-00001-of-00002.gguf",
+      "sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934"
+    },
+    {
+      "bytes": 11520258240,
+      "file": "evon-00002-of-00002.gguf",
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  ],
+  "delta": {
+    "bytes": 1610067542,
+    "file": "iq1.evondelta",
+    "sha256": "30ee30892ed3b6f7f905b5781d8e1e34bbf2ea9d8f3e9199614ff2c0aea05d3a"
+  },
+  "scope": "The mock overrides detected RAM only. Native runs use the packaged launcher. All runs use the actual 12 GiB engine guard. No physical 16 GB or throughput claim.",
+  "mock": {
+    "weights": "iq1-research-v1",
+    "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+    "context": 16384,
+    "stream": "42",
+    "tool_requests": 2,
+    "agent": "Verified tool, status and receipt",
+    "peak_resident_bytes": 11089330176,
+    "limit_bytes": 12884901888
+  },
+  "native_restart": {
+    "weights": "iq1-research-v1",
+    "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+    "context": 32768,
+    "stream": "42",
+    "tool_requests": 2,
+    "agent": "Verified tool, status and receipt",
+    "peak_resident_bytes": 11516411904,
+    "limit_bytes": 12884901888
+  },
+  "rollback": {
+    "weights": "original",
+    "kernel": "llama.cpp b13104 \u00b7 GGUF UD-IQ1_S \u00b7 Metal \u00b7 Splash PLE 64 MiB",
+    "context": 16384,
+    "stream": "42",
+    "tool_requests": 2,
+    "agent": "Verified tool, status and receipt",
+    "peak_resident_bytes": 10712776704,
+    "limit_bytes": 12884901888
+  },
+  "checked_at": "2026-12-20T16:47:47+00:00"
+}

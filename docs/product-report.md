@@ -1,16 +1,18 @@
 # EvonWork product report
 
-## EvonWork 0.8.0 for Apple silicon
+## EvonWork 0.9.0 for Apple silicon
 
-Start in **Server → Model setup** to review the recommendation for your chip and installed memory. On a 16 GB Mac, the IQ1_S plan reserves 4 GiB for macOS and other apps, gives the engine 12 GiB and needs 19.81 GiB for the weights on disk. For the 32, 64 and 96 GB options see the [hardware matrix](performance/mac-hardware-matrix.md). The matrix identifies which combinations still need testing.
+Start in **Server → Model setup** to review the recommendation for your chip and installed memory. On a 16 GB Mac, the IQ1_S plan reserves 4 GiB for macOS and other apps, gives the engine 12 GiB and needs 19.81 GiB for the original weights on disk. For the 32, 64 and 96 GB options see the [hardware matrix](performance/mac-hardware-matrix.md). The matrix identifies which combinations still need testing.
 
 In **Server → Diagnostics → Self-check**, inspect a preflight before downloading anything, or send a short streaming and tool test to your local engine. Open a previous run to compare the recorded settings. Review the JSON before sharing it. Local history holds ten reports. [How to interpret a partial report](adaptive-inference.md)
 
-In **Work**, new browser profiles allow websites by default. To review each new site, choose **Plugins → Browser use → Work permissions → Ask first**. Disable Browser use when working offline. Mac app permissions are separate. The [signed Work checks](../website/public/assets/releases/v0.8.0/capture.json) cover permission guidance and refusal. They do not establish that the assistant can operate a Mac with permissions granted.
+In **Work**, new browser profiles allow websites by default. To review each new site, choose **Plugins → Browser use → Work permissions → Ask first**. Disable Browser use when working offline. Mac app permissions are separate. The [signed Work checks](../website/public/assets/releases/v0.9.0/capture.json) cover permission guidance and refusal. They do not establish that the assistant can operate a Mac with permissions granted.
 
 Choose a [use case](model-setup.md#pick-a-use-case) to see a sample task, context and expected trade-offs. For example, Read a codebase favors the first large prompt. Iterative coding on IQ1_S favors reuse while editing the same project. Changing cards does not start the server. Confirm the reviewed configuration to apply it. Editing the settings can remove the reference timing.
 
 The IQ1_S Read a codebase preset checks its GPU locally at 32K. If the check cannot run, the vector path stays available. Open Software Update Settings… → What’s New… to review the installed highlights offline. Future announcements have a separate switch from downloads and daily checks.
+
+The [optional MemoryLake-Agent-IQ1 weights](model-setup.md#choose-your-iq1-weights) keeps the original model available. The [installer report](../website/public/assets/releases/v0.9.0/weights.json) separates simulated 16 GB selection, a native launch and rollback. These are usability checks on a 96 GiB host with a 12 GiB engine limit. They establish neither a physical 16 GB result nor a new performance record.
 
 ## Historical measurements and design notes
 
