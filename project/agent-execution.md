@@ -46,9 +46,12 @@ The [first mixed endurance screen](../docs/performance/frozen-mma.md#calibrated-
 completed 259 serial requests with one worker. The [calibrated child
 interruption test](../docs/performance/frozen-mma.md#calibrated-reader-interruption)
 closed four partial generations and recovered four exact answers on the same
-API. Check pressure changes between calibration and restart next. Longer
-shared-user operation, physical 16 GB, other device families and signed
-installer checks remain open.
+API. The [launch mask fix](../docs/performance/frozen-mma.md#prefix-isolation-during-pressure-transitions)
+separates vector and matrix disk checkpoints. Five source service launches
+verified independent restores under injected telemetry. Next test distinct
+API keys with the same user and prompt key through contention and revocation.
+Real pressure, longer shared-user operation, physical 16 GB, other device
+families and signed installer checks remain open.
 
 ## What the system optimizes
 

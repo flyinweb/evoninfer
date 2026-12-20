@@ -3,6 +3,7 @@
 import json
 
 import adaptive_endurance
+import adaptive_prefix_transition
 import adaptive_reader_exit
 import check_adaptive_fallback
 import measure_adaptive_mma
@@ -32,9 +33,15 @@ def coverage(root=ROOT / STUDIES):
         endurance = plan["workload"] == "adaptive-iq1-endurance-v1"
         probe = plan["workload"] == "mac-adaptive-mma-v1"
         interrupted = plan["workload"] == "adaptive-iq1-interruption-v1"
-        fault = interrupted or plan["workload"] in (
-            "iq1-missing-probe-v1",
-            "iq1-missing-probe-v2",
+        transition = plan["workload"] == "adaptive-iq1-prefix-transition-v2"
+        fault = (
+            interrupted
+            or transition
+            or plan["workload"]
+            in (
+                "iq1-missing-probe-v1",
+                "iq1-missing-probe-v2",
+            )
         )
         if not (
             probe
@@ -68,6 +75,13 @@ def coverage(root=ROOT / STUDIES):
                         passed=result["passed"],
                         peak_bytes=result["peak_bytes"],
                         elapsed_s=result["elapsed_s"],
+                    )
+                elif transition:
+                    result = adaptive_prefix_transition.audit(path)
+                    record.update(
+                        workload=plan["workload"],
+                        simulated_ram=True,
+                        **result,
                     )
                 elif interrupted:
                     result = adaptive_reader_exit.audit(path)

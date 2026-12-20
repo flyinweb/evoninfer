@@ -961,3 +961,26 @@ masks and four adverse telemetry values, then reopens both states. The
 [archive manifest](../archives/adaptive-v1/manifest.json) binds earlier
 plans to the exact reader and driver bytes used for each observation.
 These checks do not require a GPU or establish physical memory pressure.
+
+A [registered service check](experiments/mac16-adaptive-prefix/plan.json)
+then exercised the actual IQ1 worker and temporary disk store on the
+96 GiB M2 Max. It used 16 GiB planning and the 12 GiB guard. Only the
+launch decision received injected telemetry. The real OS pressure stayed
+normal at the observed boundaries. Each request used a different ticket.
+Four explicit idle unloads separated the five requests.
+
+| Launch | Pressure input | Approved rows sent to child | Disk operation | Cached tokens |
+| --- | --- | --- | --- | ---: |
+| 1 | Normal | 1,024 and 2,048 | Write | 0 |
+| 2 | Warning | None | Write | 0 |
+| 3 | Normal | 1,024 and 2,048 | Restore | 2,514 |
+| 4 | Unavailable | None | Restore | 2,514 |
+| 5 | Normal, different user | 1,024 and 2,048 | Write | 0 |
+
+All five [responses](experiments/mac16-adaptive-prefix/attempts/20261220T064032Z-e0b89e9f/cases.json)
+contained the exact new ticket. The [audit](experiments/mac16-adaptive-prefix/audit.json)
+found zero disk errors and 10.85 GiB peak accounting. The final request
+changed the user field under one API credential. Isolation across distinct
+credentials, physical low-memory behavior and signed builds remain open.
+The mask permits matrix dispatch on eligible shapes. This run did not
+measure dispatch frequency or 32K latency.
