@@ -436,3 +436,47 @@ the native admission library with `make fusion`, run
 `uv run --locked pytest -q tests/test_paged_admission.py` for separate
 launch boundary tests. Those tests require critical pressure, missing
 measurements and even a one-byte excess to stop before prompt tokenization.
+
+### Scoped read admission
+
+AX-01/05 · Engineering check, 2026-12-20 UTC. The result-binding study
+lost three correct proposals when the selector dropped an identifier.
+Its generated denial also misdiagnosed all 24 missing references.
+The [host check](../../src/evoninfer/registered_read.py) separates those
+decisions. It is an opt-in library for a single registered read. It has no
+default API hook, model dispatch or authority to execute a tool.
+
+1. The tool owner binds an approved result and resource to an opaque scope
+   covering the principal, workspace, task and policy revision. A change
+   requires a fresh scope. Never derive this grant from model output, an
+   API tool description or an evaluation answer.
+2. Use `selection_format` with the full result vocabulary, independent of
+   installation. Request a strict result-only answer with tools disabled.
+   Verify the schema and finish status. Preserve the original answer.
+3. Call `prepare_read` with the original user text and original tool policy.
+   Only a `ReadProposal` exposes a tool. A `Denial` describes the host check
+   separately from the model response. Stop on errors. The accepted input
+   has one delimited ASCII ID, such as `JOB-0042`. A duplicate, an unrelated
+   second ID or a malformed numeric dash token prevents a proposal.
+4. Pass the original request and the single declared tool to automatic
+   generation within the remaining budget. The declaration supplies no
+   ID or default. Reacquire the grant and call `verify` on the original
+   completed message. Reject a revoked scope, wrong function, substituted
+   ID, duplicate key or partial answer. The owner remains responsible for
+   authorization at execution time and for the effect receipt.
+
+The [77 offline checks](../../tests/test_registered_read.py) passed under
+`make structured-lint`. They cover English and Chinese text, paired grant
+changes, lookalikes, truncation, malformed arguments and revocation. One
+test validates the original wire format of a recorded read while rejecting
+the old two-field selector. It does not convert or rescore that selection.
+
+A valid reference cannot establish what a user meant. A wrong result
+classification can still match an installed read. Conservative token
+boundaries can also refuse legitimate requests, including dates and IDs
+embedded in prose. Keep this path out of automatic execution. The next
+study needs independently assigned permissions, disjoint tasks with
+same-resource distractors, and separate counts for wrong selectors, raw
+calls, false permits, false blocks, interceptions and incomplete replies.
+No new model trial, BFCL score or signed qualification is attributed to
+these tests.
