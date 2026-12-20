@@ -12,6 +12,7 @@ import uuid
 from evoninfer import config, keys, responses, structured, telemetry
 from evoninfer.http import Handler, LoopbackServer, RequestError
 from evoninfer.peer import check_peer
+from evoninfer.stream_wait import wait_for_frame
 from evoninfer.streaming import GenerationFrames
 from evoninfer.usage import PERIODS, Usage
 from evoninfer.vendor import qwen4_adapter
@@ -550,7 +551,13 @@ class ApiHandler(Handler):
         try:
             while not finished:
                 try:
-                    kind, value = results.get(timeout=2)
+                    # Strict output stays buffered until verification. Detect
+                    # resets during that silence without sending more events.
+                    kind, value = (
+                        wait_for_frame(results, self.connection)
+                        if root is not None
+                        else results.get(timeout=2)
+                    )
                 except queue.Empty:
                     deliver([b": processing\n\n"])
                     continue

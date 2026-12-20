@@ -103,12 +103,14 @@ def read_plan(study, *, execution=False):
     # A replay must verify the API that actually ran, even after a release
     # changes the admission path. Never fingerprint archived bytes for a
     # process that will import the live implementation.
-    archive = ROOT / STUDIES / "mac16-guarded-cancel/sources"
     if study.parent.resolve() == (
         ROOT / STUDIES
     ).resolve() and study.name.startswith("mac16-"):
-        manifest = load(archive / "plans.json")
-        if study.name in manifest["plans"]:
+        for owner in ("mac16-guarded-cancel", "mac16-guarded-active"):
+            archive = ROOT / STUDIES / owner / "sources"
+            manifest = load(archive / "plans.json")
+            if study.name not in manifest["plans"]:
+                continue
             source = archive / "api.py.txt"
             if (
                 sha(study / "plan.json") != manifest["plans"][study.name]

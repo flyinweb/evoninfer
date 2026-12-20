@@ -21,8 +21,12 @@ now isolate the host grant and resource identity from the generated
 decision. The [guarded reader trial](../docs/performance/frozen-mma.md#scoped-read-model-trial)
 blocked 21 of 32 valid requests. Reject automatic use. Keep host validation
 independent of result classification. The [queued reset study](../docs/performance/frozen-mma.md#queued-client-cancellation)
-preserved all four warm scopes and prevented abandoned inference. Next
-test cancellation during active structured streaming under AX-02/08.
+preserved all four warm scopes and prevented abandoned inference.
+The [active reset study](../docs/performance/frozen-mma.md#active-structured-stream-cancellation)
+verified clean recovery and scoped reuse on both routes. The integrated
+handler now checks silent strict streams every 100 ms. Track intentional
+reader teardown separately from crashes in the next AX-02/08 study.
+AX-01/05 still blocks automatic tool execution and promotion.
 Physical 16 GB and signed installer checks remain open.
 
 ## What the system optimizes

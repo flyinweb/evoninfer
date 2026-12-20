@@ -555,11 +555,47 @@ The [source handler](../../src/evoninfer/api.py) now checks the socket
 inside the permit's cleanup block before preparing a request. It leaves
 a clean TCP half-close alone. Four separate socket tests use the integrated
 handler with a deterministic backend. No default model policy changed.
-A reset after this check and cancellation during active generation need
-separate coverage. The check does not remove a waiter before its turn.
+The check does not remove a waiter before its turn. Active structured
+streams have a separate test below.
 
 Run `make perf-frozen-diagnostics-lint` for replay. The [archived API](experiments/mac16-guarded-cancel/sources/api.py.txt)
 preserves the measured source for the [listed historical plans](experiments/mac16-guarded-cancel/sources/plans.json).
 The journal checks the plan and source digests and refuses a new run of
 those plans against a changed API. New runs must declare the live API
 and peer check. No signed or physical 16 GiB qualification is implied.
+
+### Active structured stream cancellation
+
+AX-02/05/08 · 2026-12-20 UTC. The [paired trial](experiments/mac16-guarded-active/plan.json)
+reset a loopback TCP socket after the reader emitted its first private
+content frame. The strict API was still buffering the answer for validation.
+Each route used the same operands in both arms and a separate scope per arm.
+Responses ran the candidate first. Chat ran the control first.
+
+| Time from client reset | Chat Completions | Responses |
+| --- | ---: | ---: |
+| Abort entry with the two-second heartbeat alone | 1,126.04 ms | 803.59 ms |
+| Abort entry with pending-error checks | 64.73 ms | 19.96 ms |
+| Request accounting complete with pending-error checks | 211.16 ms | 171.72 ms |
+
+The [16 requests](experiments/mac16-guarded-active/attempts/20261220T031104Z-e3fb4734/cases.json)
+include four cancellations. All four logged 499, exposed only opening
+events and keepalives, wrote no new prefix and released the permit.
+Each cancellation closed the reader. Each replacement returned the changed
+receipt with zero cached tokens, then reused 192 tokens for another changed
+receipt. All 12 intact answers matched the expected typed values. Peak
+accounting reached 10.80 GiB under the 12 GiB guard.
+
+The [audit](experiments/mac16-guarded-active/audit.json) covers one pair per
+route on the 96 GiB M2 Max with simulated selection. The experiment changed
+the result queue inside a disposable server using the [archived API](experiments/mac16-guarded-active/sources/api.py.txt).
+The integrated handler uses the [same wait function](../../src/evoninfer/stream_wait.py)
+only for strict streaming. It preserves the public heartbeat interval and
+accepts clean TCP half-closes. [Socket tests](../../tests/test_guarded_active.py)
+exercise the integrated handler with a deterministic backend. Replay with
+`make perf-frozen-diagnostics-lint`. The short trial establishes no latency
+guarantee for other requests, physical 16 GB Macs or signed builds.
+
+The reader failure counter currently includes deliberate aborts. Keep the
+cold replacement until an independent check can prove a cancelled native
+slot is idle and its unfinished state cannot be reused.
