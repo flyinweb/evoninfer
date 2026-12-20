@@ -43,9 +43,12 @@ The [chip routing matrix](../docs/performance/frozen-mma.md#m-series-dispatch-an
 limits the frozen reader to M2 Max. A [separate device-calibrated reader](../docs/performance/frozen-mma.md#device-calibrated-metal-candidate)
 checks the local GPU at each launch and admits each IQ1 width independently.
 The [first mixed endurance screen](../docs/performance/frozen-mma.md#calibrated-reader-endurance-screen)
-completed 259 serial requests with one worker. Longer shared-user operation,
-recovery during active generation on this reader, physical 16 GB, other
-device families and signed installer checks remain open.
+completed 259 serial requests with one worker. The [calibrated child
+interruption test](../docs/performance/frozen-mma.md#calibrated-reader-interruption)
+closed four partial generations and recovered four exact answers on the same
+API. Check pressure changes between calibration and restart next. Longer
+shared-user operation, physical 16 GB, other device families and signed
+installer checks remain open.
 
 ## What the system optimizes
 

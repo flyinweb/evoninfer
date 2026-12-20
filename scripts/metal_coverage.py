@@ -3,6 +3,7 @@
 import json
 
 import adaptive_endurance
+import adaptive_reader_exit
 import check_adaptive_fallback
 import measure_adaptive_mma
 import qualify_adaptive_mma
@@ -30,7 +31,8 @@ def coverage(root=ROOT / STUDIES):
         plan = read_plan(file.parent)
         endurance = plan["workload"] == "adaptive-iq1-endurance-v1"
         probe = plan["workload"] == "mac-adaptive-mma-v1"
-        fault = plan["workload"] in (
+        interrupted = plan["workload"] == "adaptive-iq1-interruption-v1"
+        fault = interrupted or plan["workload"] in (
             "iq1-missing-probe-v1",
             "iq1-missing-probe-v2",
         )
@@ -66,6 +68,18 @@ def coverage(root=ROOT / STUDIES):
                         passed=result["passed"],
                         peak_bytes=result["peak_bytes"],
                         elapsed_s=result["elapsed_s"],
+                    )
+                elif interrupted:
+                    result = adaptive_reader_exit.audit(path)
+                    record.update(
+                        workload=plan["workload"],
+                        simulated_ram=True,
+                        exit_gate_pass=result["exit_gate_pass"],
+                        closed_errors=result["closed_errors"],
+                        exact_recoveries=result["exact_recoveries"],
+                        fresh_scopes=result["fresh_scopes"],
+                        disk_profile=result["disk_profile"],
+                        peak_bytes=result["peak_bytes"],
                     )
                 elif fault:
                     if plan["workload"] == "iq1-missing-probe-v1":

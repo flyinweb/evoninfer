@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-05/08/09. All four confirmed reader exits after partial internal content returned explicit failures. Both API routes recovered exact typed answers on the next request in streaming and non-streaming modes. Eight executions, five fresh sockets and empty scopes, unchanged calibrated mask and disk profile, peak 11574099968 bytes.",
+  "limits": "One 96 GiB M2 Max with simulated 16 GiB planning, a real 12 GiB engine guard and the adaptive source reader. Short constrained requests exercise recovery, not long matrix dispatch, disk restoration, automatic tool choice, physical 16 GiB, other chips or a signed build.",
+  "lesson": "The same API discarded incomplete generation without replaying requests. Replacement children preserved the original mask under normal pressure. The profile check alone cannot establish whether a pressure-driven vector fallback uses a distinct disk key.",
+  "next": "Inject a pressure transition between calibration and replacement launch. Prove that the effective child mask partitions persistent prefix reads and writes, or bypass disk reuse on a mismatch. Keep other hardware cells unqualified until independent device checks.",
+  "attempts": {
+    "20261220T061427Z-06b782a4": "a57648f5a328140777df84406ffc531587e2240c0eead12038bf4f7685397d2e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-adaptive-exit/attempts/20261220T061427Z-06b782a4/cases.json": "1fea1856bc2a8373c6d4c6c668b1173b7c2516cf8b6490317a30e787c4a15f2a",
+    "docs/performance/experiments/mac16-adaptive-exit/audit.json": "0a6b7334b30fa77293c161b3cc652eecbf6b63ee1f4636819b0126697f826833"
+  },
+  "claims": []
+}

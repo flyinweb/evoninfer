@@ -909,3 +909,30 @@ This is a short single-worker observation on the 96 GiB M2 Max with
 simulated 16 GiB selection. The structured cases disabled further tool
 calls. They do not grade tool selection or demonstrate day-long stability,
 simultaneous users, other chips or a signed installer.
+
+### Calibrated reader interruption
+
+AX-05/08/09 · 2026-12-20 UTC. The [registered fault test](experiments/mac16-adaptive-exit/plan.json)
+waited for the first internal content frame of a strict JSON answer before
+terminating the isolated reader. The harness checked its own child handle,
+live executable, calibrated command, model and private socket. It left
+the API running. Each next request used a different input.
+
+| Transport | Chat Completions | Responses |
+| --- | --- | --- |
+| HTTP | 502, then exact answer | 502, then exact answer |
+| SSE | Terminal error, then exact answer | Terminal error, then exact answer |
+
+The [eight request records](experiments/mac16-adaptive-exit/attempts/20261220T061427Z-06b782a4/cases.json)
+show one execution per request. No partial answer reached a client.
+The initial reader and four replacements each started with a distinct
+socket, an empty in-memory prefix scope, the same 1,024 and 2,048 row
+mask and the same calibrated disk profile. Peak accounting reached
+10.78 GiB under the 12 GiB guard. Replay the [audit](experiments/mac16-adaptive-exit/audit.json)
+with `make perf-frozen-diagnostics-lint`.
+
+This source experiment used simulated 16 GiB selection on the physical
+96 GiB M2 Max. Short requests check restart behavior under normal
+pressure. They do not establish disk restoration, matrix dispatch after
+restart, behavior during pressure transitions or compatibility on another
+GPU. The frozen reference and signed release gates remain separate.

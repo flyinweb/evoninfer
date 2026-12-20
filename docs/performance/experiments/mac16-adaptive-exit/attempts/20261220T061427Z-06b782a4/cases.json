@@ -1,0 +1,565 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "case": [
+        "/v1/chat/completions",
+        false,
+        "code",
+        true
+      ],
+      "input_sha256": "0b958f50cbb1d4c1e172530cd13a1b9d65e50ab4b35b03f9f95284169472a89c",
+      "status": 502,
+      "wire": "{\"error\": {\"type\": \"server_error\", \"message\": \"Inference or local service unavailable\", \"param\": null, \"code\": \"server_error\"}}",
+      "after": {
+        "live": false,
+        "starts": 1,
+        "failures": 1,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 67289088,
+          "peak_bytes": 11536433152,
+          "peak_resident_bytes": 11536433152,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11536154624,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1346643592,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 0,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/chat/completions",
+        false,
+        "agent",
+        false
+      ],
+      "input_sha256": "475e655aede3b2f5296b5f92ba13e474a254c97916962f83a0c4b76a685d095c",
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-50kH1ZYXvS0QsPGUBflZz0AwzTwNReSC\", \"created\": 1797747319, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"operation\\\": \\\"lookup\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"CI-9502\\\",\\n      \\\"count\\\": 104,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"CI-9502-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 92, \"prompt_tokens\": 335, \"total_tokens\": 427, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 1.501778, \"prefill_seconds\": 0.558284, \"predicted_n\": 92, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 335}}",
+      "after": {
+        "live": true,
+        "starts": 2,
+        "failures": 1,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11571363840,
+          "peak_bytes": 11571363840,
+          "peak_resident_bytes": 11571363840,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11388633088,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1381328496,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 1,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "case": [
+        "/v1/chat/completions",
+        true,
+        "agent",
+        true
+      ],
+      "input_sha256": "3a4a2c073abbbe010c9ca3cd6ac9518f03ece087d5e486cec39e15b46c901edf",
+      "status": 200,
+      "wire": "data: {\"id\": \"chatcmpl-fa298dc9873446f3ad4f24a3b4c514a3\", \"created\": 1797747319, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\"}, \"finish_reason\": null}]}\n\nevent: error\ndata: {\"error\":{\"message\":\"Inference interrupted\",\"type\":\"server_error\"}}\n\ndata: [DONE]\n\n",
+      "after": {
+        "live": false,
+        "starts": 2,
+        "failures": 2,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 68108288,
+          "peak_bytes": 11572150272,
+          "peak_resident_bytes": 11572150272,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11571675136,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1381918344,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 2,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/chat/completions",
+        true,
+        "code",
+        false
+      ],
+      "input_sha256": "ddf5c1f227ad6780179eb7f86ddfd749b212fb4d564c1648a51d597f0b4dada1",
+      "status": 200,
+      "wire": "data: {\"id\": \"chatcmpl-da40ff64af344e379ec9f7bd7d924ef9\", \"created\": 1797747321, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\"}, \"finish_reason\": null}]}\n\n: processing\n\ndata: {\"id\": \"chatcmpl-da40ff64af344e379ec9f7bd7d924ef9\", \"created\": 1797747321, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9504\\\",\\n      \\\"count\\\": 106,\\n      \\\"applied\\\": true\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9504-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-da40ff64af344e379ec9f7bd7d924ef9\", \"created\": 1797747321, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}]}\n\ndata: {\"id\": \"chatcmpl-da40ff64af344e379ec9f7bd7d924ef9\", \"created\": 1797747321, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [], \"usage\": {\"completion_tokens\": 94, \"prompt_tokens\": 339, \"total_tokens\": 433, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 1.51986, \"prefill_seconds\": 0.559237, \"predicted_n\": 94, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 339}}\n\ndata: [DONE]\n\n",
+      "after": {
+        "live": true,
+        "starts": 3,
+        "failures": 2,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11569184768,
+          "peak_bytes": 11572150272,
+          "peak_resident_bytes": 11572150272,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11386519552,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1381918344,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 3,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "case": [
+        "/v1/responses",
+        false,
+        "code",
+        true
+      ],
+      "input_sha256": "10d1e9b810b3e4f46ade834b9d19f79ca6312f71f4e78f1867b29c1f6dee86bd",
+      "status": 502,
+      "wire": "{\"error\": {\"type\": \"server_error\", \"message\": \"Inference or local service unavailable\", \"param\": null, \"code\": \"server_error\"}}",
+      "after": {
+        "live": false,
+        "starts": 3,
+        "failures": 3,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11569332224,
+          "peak_bytes": 11572150272,
+          "peak_resident_bytes": 11572150272,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11569348608,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1381918344,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 4,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/responses",
+        false,
+        "agent",
+        false
+      ],
+      "input_sha256": "82b802e89ca5f5bb09757cb3cf5285ac6f24aca0a439171a759de88b46357237",
+      "status": 200,
+      "wire": "{\"id\": \"resp_bfab655432ba4fd49ed722d4e4f0147a\", \"object\": \"response\", \"created_at\": 1797747327, \"model\": \"qwen4-35b-a3b\", \"status\": \"completed\", \"output\": [{\"type\": \"message\", \"id\": \"msg_df5c4205a7cd4d28b86a0636bb84a124\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"lookup\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"CI-9506\\\",\\n      \\\"count\\\": 108,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"CI-9506-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}]}], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_ticket\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": {\"input_tokens\": 335, \"output_tokens\": 92, \"total_tokens\": 427, \"input_tokens_details\": {\"cached_tokens\": 0}, \"output_tokens_details\": null}}",
+      "after": {
+        "live": true,
+        "starts": 4,
+        "failures": 3,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11574067200,
+          "peak_bytes": 11574099968,
+          "peak_resident_bytes": 11574099968,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11391696896,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1384261280,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 5,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "case": [
+        "/v1/responses",
+        true,
+        "agent",
+        true
+      ],
+      "input_sha256": "47d8434b9c4c8457bd97b583bec4a13e2efe7b010c5596e31dc709538d772534",
+      "status": 200,
+      "wire": "event: response.created\ndata: {\"response\": {\"id\": \"resp_5616606615044ce79150758e32fab013\", \"object\": \"response\", \"created_at\": 1797747327, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_ticket\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.created\", \"sequence_number\": 0}\n\nevent: response.in_progress\ndata: {\"response\": {\"id\": \"resp_5616606615044ce79150758e32fab013\", \"object\": \"response\", \"created_at\": 1797747327, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_ticket\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.in_progress\", \"sequence_number\": 1}\n\nevent: error\ndata: {\"error\":{\"message\":\"Inference interrupted\",\"type\":\"server_error\"}}\n\ndata: [DONE]\n\n",
+      "after": {
+        "live": false,
+        "starts": 4,
+        "failures": 4,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11569807360,
+          "peak_bytes": 11574099968,
+          "peak_resident_bytes": 11574099968,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11569823744,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1384261280,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 6,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/responses",
+        true,
+        "code",
+        false
+      ],
+      "input_sha256": "bad134ed48a1c254314e8a7a2d5e98d6507c5533376b7d5ae56f1fff87ac3887",
+      "status": 200,
+      "wire": "event: response.created\ndata: {\"response\": {\"id\": \"resp_36349ebb6e594e37b070d02670658d4b\", \"object\": \"response\", \"created_at\": 1797747328, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_patch\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.created\", \"sequence_number\": 0}\n\nevent: response.in_progress\ndata: {\"response\": {\"id\": \"resp_36349ebb6e594e37b070d02670658d4b\", \"object\": \"response\", \"created_at\": 1797747328, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_patch\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.in_progress\", \"sequence_number\": 1}\n\n: processing\n\nevent: response.output_item.added\ndata: {\"output_index\": 0, \"item\": {\"type\": \"message\", \"id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"role\": \"assistant\", \"status\": \"in_progress\", \"content\": []}, \"type\": \"response.output_item.added\", \"sequence_number\": 2}\n\nevent: response.content_part.added\ndata: {\"output_index\": 0, \"item_id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"content_index\": 0, \"part\": {\"type\": \"output_text\", \"text\": \"\", \"annotations\": []}, \"type\": \"response.content_part.added\", \"sequence_number\": 3}\n\nevent: response.output_text.delta\ndata: {\"output_index\": 0, \"item_id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"content_index\": 0, \"delta\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"logprobs\": [], \"type\": \"response.output_text.delta\", \"sequence_number\": 4}\n\nevent: response.output_text.done\ndata: {\"output_index\": 0, \"item_id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"content_index\": 0, \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"logprobs\": [], \"type\": \"response.output_text.done\", \"sequence_number\": 5}\n\nevent: response.content_part.done\ndata: {\"output_index\": 0, \"item_id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"content_index\": 0, \"part\": {\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}, \"type\": \"response.content_part.done\", \"sequence_number\": 6}\n\nevent: response.output_item.done\ndata: {\"output_index\": 0, \"item\": {\"type\": \"message\", \"id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}]}, \"type\": \"response.output_item.done\", \"sequence_number\": 7}\n\nevent: response.completed\ndata: {\"response\": {\"id\": \"resp_36349ebb6e594e37b070d02670658d4b\", \"object\": \"response\", \"created_at\": 1797747328, \"model\": \"qwen4-35b-a3b\", \"status\": \"completed\", \"output\": [{\"type\": \"message\", \"id\": \"msg_36349ebb6e594e37b070d02670658d4b\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}]}], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_patch\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": {\"input_tokens\": 339, \"output_tokens\": 94, \"total_tokens\": 433, \"input_tokens_details\": {\"cached_tokens\": 0}, \"output_tokens_details\": null}}, \"type\": \"response.completed\", \"sequence_number\": 8}\n\n",
+      "after": {
+        "live": true,
+        "starts": 5,
+        "failures": 4,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11565350912,
+          "peak_bytes": 11574099968,
+          "peak_resident_bytes": 11574099968,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11382947840,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1384261280,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 7,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "e0403fdb9f384b1498ccc9f4d0237d5b",
+    "created": "2026-12-20T06:15:16+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "c829ae156876fc684345f410c443458b90affa0c5d57a6e05af04bc165cabbb2",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "ebe54d9b068a4b33ac7aceebf48161a2",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 987,
+      "peak_bytes": 11534450688,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "initial": {
+    "live": true,
+    "starts": 1,
+    "failures": 0,
+    "guard": {
+      "limit_bytes": 12884901888,
+      "accounted_bytes": 11534368768,
+      "peak_bytes": 11534450688,
+      "peak_resident_bytes": 11534450688,
+      "last_budget_check": {
+        "phase": "resident",
+        "measured_bytes": 11534139392,
+        "startup_bytes": 0
+      },
+      "peak_footprint_bytes": 1343891104,
+      "blocked": false,
+      "last_unload": null,
+      "idle_seconds": 900
+    }
+  },
+  "metal_sha256": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c",
+  "admission": [
+    {
+      "wall_s": 2.010596999898553,
+      "host_busy_fraction": 0.12292358803986714,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.006037416867912,
+      "host_busy_fraction": 0.12510390689941808,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.009011249989271,
+      "host_busy_fraction": 0.12328767123287676,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  ],
+  "calibration": {
+    "lines": [
+      "{\"apple7\":true,\"threads\":384,\"gpu\":\"Apple M2 Max\",\"unified\":true,\"simd\":32,\"working_set\":83494174720,\"ram\":103079215104}",
+      "1024 32 9 4194304 9.749777163392537e-08 3.871510006384186e-08 true true true",
+      "1024 64 12 4194304 1.0687304652368113e-07 7.473759910758177e-08 true true true",
+      "1024 2080 18 4194304 9.749777163392537e-08 7.281998267089749e-08 true true true",
+      "2048 32 9 8388608 9.749777163392537e-08 6.73965891650011e-08 true true true",
+      "2048 64 12 8388608 9.749777163392537e-08 7.43737851513984e-08 true true true",
+      "2048 2080 18 8388608 9.749777163392537e-08 7.279649031255811e-08 true true true",
+      "2048 0 1 72.26674910634756 0.0 0.0 0 true true",
+      "2048 1 8 28.625374659895897 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 2 1 70.54062560200691 0.0 0.0 0 true true",
+      "2048 3 8 28.589749708771706 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 4 8 29.910250566899776 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 5 1 69.20774932950735 0.0 0.0 0 true true",
+      "2048 6 1 69.28420811891556 0.0 0.0 0 true true",
+      "2048 7 8 29.255500063300133 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 8 8 27.52491645514965 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 9 1 69.23183426260948 0.0 0.0 0 true true",
+      "2048 10 1 69.3518752232194 0.0 0.0 0 true true",
+      "2048 11 8 28.559125028550625 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 12 8 28.47487572580576 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 13 1 69.41254157572985 0.0 0.0 0 true true",
+      "1024 0 1 38.82412426173687 0.0 0.0 0 true true",
+      "1024 1 8 14.378500171005726 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 2 1 35.41349992156029 0.0 0.0 0 true true",
+      "1024 3 8 14.491874724626541 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 4 8 14.376416802406311 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 5 1 35.12270748615265 0.0 0.0 0 true true",
+      "1024 6 1 35.145750269293785 0.0 0.0 0 true true",
+      "1024 7 8 13.608291745185852 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 8 8 14.358291402459145 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 9 1 35.232583060860634 0.0 0.0 0 true true",
+      "1024 10 1 35.08737497031689 0.0 0.0 0 true true",
+      "1024 11 8 14.534249901771545 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 12 8 14.327125623822212 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 13 1 35.18287464976311 0.0 0.0 0 true true"
+    ],
+    "choice": {
+      "device": {
+        "apple7": true,
+        "threads": 384,
+        "gpu": "Apple M2 Max",
+        "unified": true,
+        "simd": 32,
+        "working_set": 83494174720,
+        "ram": 103079215104
+      },
+      "widths": {
+        "2048": {
+          "vector_ms": 69.31804167106748,
+          "matrix_ms": 28.574437368661165,
+          "ratio": 0.4122222249764998,
+          "wins": 6,
+          "stable": true,
+          "enabled": true
+        },
+        "1024": {
+          "vector_ms": 35.164312459528446,
+          "matrix_ms": 14.367354102432728,
+          "ratio": 0.4085777055635171,
+          "wins": 6,
+          "stable": true,
+          "enabled": true
+        }
+      },
+      "rows": [
+        1024,
+        2048
+      ],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c",
+      "reason": "Local crossover passed"
+    }
+  },
+  "launches": [
+    {
+      "number": 1,
+      "fresh_socket": true,
+      "empty_scope": true,
+      "mask": true,
+      "rows": [
+        1024,
+        2048
+      ],
+      "disk_profile": true
+    },
+    {
+      "number": 2,
+      "fresh_socket": true,
+      "empty_scope": true,
+      "mask": true,
+      "rows": [
+        1024,
+        2048
+      ],
+      "disk_profile": true
+    },
+    {
+      "number": 3,
+      "fresh_socket": true,
+      "empty_scope": true,
+      "mask": true,
+      "rows": [
+        1024,
+        2048
+      ],
+      "disk_profile": true
+    },
+    {
+      "number": 4,
+      "fresh_socket": true,
+      "empty_scope": true,
+      "mask": true,
+      "rows": [
+        1024,
+        2048
+      ],
+      "disk_profile": true
+    },
+    {
+      "number": 5,
+      "fresh_socket": true,
+      "empty_scope": true,
+      "mask": true,
+      "rows": [
+        1024,
+        2048
+      ],
+      "disk_profile": true
+    }
+  ]
+}
