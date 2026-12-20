@@ -1016,3 +1016,25 @@ and vector fallback with the stock IQ1_S catalog. It does not redistribute
 the 1.61 GB model delta or enable the research first-turn tool policy.
 The timing table describes the source experiment with that delta and policy.
 Use the release receipt for evidence from the installer.
+
+### AX-03 and AX-12 · Accounting for the Code miss
+
+Run `uv run --locked python scripts/analyze_release44_budget.py` to replay
+the [two reviewed launches](experiments/mac16-adaptive-release44/audit.json)
+without starting a model. This calculation keeps the original score and
+uses only the first uncached action in each workload.
+
+| Code action | Wall | Prefill | Decode | Unattributed | Prefill budget at 44 s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | 45.9920 s | 44.5433 s | 1.4189 s | 29.83 ms | 42.5513 s |
+| Second | 39.4914 s | 38.0770 s | 1.3799 s | 34.52 ms | 42.5856 s |
+
+Even removing the entire first decode and residual leaves the first action
+0.5433 seconds over budget. Holding those two costs fixed requires a 1.9920 s
+reduction in prefill time (4.47%). This is a budget calculation, not a
+measured optimization. Prefill accounts for 6.4662 s of the observed
+6.5006 s difference. The residual cannot identify CPU stalls, GPU queue
+delays or SSD reads inside prefill. The next diagnostic should bind ready,
+submit, GPU start and GPU finish timestamps to the same request and batch,
+then subtract overlapping spans before attributing a delay. Do not infer
+causality from host occupancy or apply this result to the signed installer.
