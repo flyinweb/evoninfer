@@ -11,6 +11,7 @@ import uuid
 
 from evoninfer import config, keys, responses, structured, telemetry
 from evoninfer.http import Handler, LoopbackServer, RequestError
+from evoninfer.peer import check_peer
 from evoninfer.streaming import GenerationFrames
 from evoninfer.usage import PERIODS, Usage
 from evoninfer.vendor import qwen4_adapter
@@ -470,6 +471,8 @@ class ApiHandler(Handler):
                 "Local inference queue is full", 429, "queue_full"
             )
         try:
+            # A reset while queued must not replace another user's warm state.
+            check_peer(self.connection)
             self.server.usage.mark(
                 self.connection, self.application_id or "owner", "generating"
             )

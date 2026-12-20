@@ -73,8 +73,8 @@ def require_text(record, fields):
             raise ValueError(f"Describe {key} in the experiment record")
 
 
-def read_plan(study):
-    """Validate the study before allocating a benchmark attempt."""
+def read_plan(study, *, execution=False):
+    """Validate a plan. Historical replay may use a byte-identical source archive."""
     plan = load(study / "plan.json")
     require_text(plan, FIELDS)
     if plan["origin"] == "reconstructed":
@@ -100,6 +100,27 @@ def read_plan(study):
             raise ValueError("Name declared files in retain_inputs")
     else:
         raise ValueError("Choose prospective or reconstructed provenance")
+    # A replay must verify the API that actually ran, even after a release
+    # changes the admission path. Never fingerprint archived bytes for a
+    # process that will import the live implementation.
+    archive = ROOT / STUDIES / "mac16-guarded-cancel/sources"
+    if study.parent.resolve() == (
+        ROOT / STUDIES
+    ).resolve() and study.name.startswith("mac16-"):
+        manifest = load(archive / "plans.json")
+        if study.name in manifest["plans"]:
+            source = archive / "api.py.txt"
+            if (
+                sha(study / "plan.json") != manifest["plans"][study.name]
+                or plan["inputs"]["api.py"] != "src/evoninfer/api.py"
+                or sha(source) != manifest["sha256"]
+            ):
+                raise ValueError("Historical API source or plan changed")
+            if execution:
+                if sha(ROOT / plan["inputs"]["api.py"]) != manifest["sha256"]:
+                    raise ValueError("Register a new plan for the changed API")
+            else:
+                plan["inputs"]["api.py"] = source.relative_to(ROOT).as_posix()
     return plan
 
 
@@ -345,7 +366,7 @@ def run(root, study):
 
     from evoninfer import hardware
 
-    plan = read_plan(study)
+    plan = read_plan(study, execution=True)
     if plan["origin"] != "prospective":
         raise ValueError(
             "Start a new prospective study to repeat a reconstructed result"

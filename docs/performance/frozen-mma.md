@@ -525,3 +525,41 @@ Keep the host veto separate. A valid resource and a matching grant would
 have allowed 37 unwanted direct proposals. Before another model trial,
 evaluate result discrimination independently of greedy enum generation,
 with separate development and unseen domains.
+
+### Queued client cancellation
+
+AX-02/08/05 · 2026-12-20 UTC. The [paired source trial](experiments/mac16-guarded-cancel/plan.json)
+held a completed answer just before delivery. Another caller with an
+independent prefix key queued a request and reset its TCP connection.
+The first caller then sent a different follow-up using its original key,
+closed only the sending half of its socket and waited for a response.
+
+| Across both Chat Completions and Responses | Control | Check pending socket errors |
+| --- | ---: | ---: |
+| Abandoned requests prepared | 4/4 | 0/4 |
+| Abandoned requests reaching inference | 2/4 | 0/4 |
+| Original scope retained on the next turn | 2/4 | 4/4 |
+| Measured cached tokens on successive follow-ups | 0, 192, 0, 192 | 192, 192, 192, 192 |
+| Exact owner and half-closed replies | 8/8 | 8/8 |
+
+Both abandoned **buffered** requests consumed inference on the control.
+Streaming reset clients stopped at header delivery after preparation.
+The [wire records and admission traces](experiments/mac16-guarded-cancel/attempts/20261220T023926Z-111aa7b8/cases.json)
+show status 499 on all eight resets, no outstanding permits after each
+pair of clients drained, and one healthy reader. Peak sampled accounting
+was 10.78 GiB on a 96 GiB M2 Max with simulated selection and a real
+12 GiB limit. Short synthetic histories provide no 32K timing evidence.
+
+The candidate ran in a disposable API at the transition into generation.
+The [source handler](../../src/evoninfer/api.py) now checks the socket
+inside the permit's cleanup block before preparing a request. It leaves
+a clean TCP half-close alone. Four separate socket tests use the integrated
+handler with a deterministic backend. No default model policy changed.
+A reset after this check and cancellation during active generation need
+separate coverage. The check does not remove a waiter before its turn.
+
+Run `make perf-frozen-diagnostics-lint` for replay. The [archived API](experiments/mac16-guarded-cancel/sources/api.py.txt)
+preserves the measured source for the [listed historical plans](experiments/mac16-guarded-cancel/sources/plans.json).
+The journal checks the plan and source digests and refuses a new run of
+those plans against a changed API. New runs must declare the live API
+and peer check. No signed or physical 16 GiB qualification is implied.

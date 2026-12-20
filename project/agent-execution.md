@@ -20,9 +20,10 @@ requests. The [scoped read checks](../docs/performance/frozen-mma.md#scoped-read
 now isolate the host grant and resource identity from the generated
 decision. The [guarded reader trial](../docs/performance/frozen-mma.md#scoped-read-model-trial)
 blocked 21 of 32 valid requests. Reject automatic use. Keep host validation
-independent of result classification. Next check cancellation and retained
-incremental state under AX-02/08. Physical 16 GB and signed installer checks
-remain open.
+independent of result classification. The [queued reset study](../docs/performance/frozen-mma.md#queued-client-cancellation)
+preserved all four warm scopes and prevented abandoned inference. Next
+test cancellation during active structured streaming under AX-02/08.
+Physical 16 GB and signed installer checks remain open.
 
 ## What the system optimizes
 
