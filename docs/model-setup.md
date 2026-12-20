@@ -1,12 +1,45 @@
 # Set up Qwen4 on a Mac
 
-[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.8.0.
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.9.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
 On an Apple silicon Mac with **16 GB of total unified memory**, look for **GGUF UD-IQ1_S** under **Weight package**. Choose **Prepare and start**, keep **Automatic**, and review the three memory figures together. A 12 GiB engine limit leaves 4 GiB for macOS, Work and other apps. The 19.81 GiB download is the SSD size of two weight files. The [hardware matrix](performance/mac-hardware-matrix.md) describes Metal with a bounded Splash row cache on compatible Macs, CPU fallback and the 32, 64 and 96 GB profiles. Automatic allows one IQ1_S conversation, target-only generation and up to 16,384 context tokens. The final setup step generates a streamed answer and grades a fresh tool result on your Mac. [Memory sizing and permissions](operator-guide.md#set-up-a-mac-with-16-gb-of-total-memory)
 
 ![Model setup comparing twelve pinned weight packages with MLX Q3 selected for download on the reference Mac](assets/model-setup.png)
+
+## Choose your IQ1 weights
+
+Open **Server → Model setup → Prepare and start**. Select **GGUF UD-IQ1_S**.
+Choose **Original** for the default or **MemoryLake-Agent-IQ1** (`iq1-research-v1`) for the experimental
+expert refit. Review the file list, engine limit and confirmation before starting.
+The refit uses one Metal conversation and SSD-backed rows. It cannot use
+DFlash2, CPU-only inference or recirculation. No experimental tool policy is enabled.
+
+| What you already have | What setup reads or downloads |
+| --- | --- |
+| Both pinned stock files on the same APFS volume | A 1,610,067,542-byte patch. Setup verifies the base and reconstructs the expert shard beside the original. |
+| Full refit in a local source folder | Two files named `evon-00001-of-00002.gguf` and `evon-00002-of-00002.gguf`. Setup verifies and privately copies them. |
+| No matching local model | Both refit shards, 20.16 GiB in total. |
+
+The original uses 19.81 GiB of SSD storage. Plan for the patch and a separate
+9.44 GiB expert file when upgrading. APFS can clone the unchanged n-gram table.
+On a 16 GB Mac, allow 12 GiB for inference and leave 4 GiB for macOS and other
+apps. The 96 GiB reference Mac ran with this limit. Its free system memory,
+file cache and SSD are different from those of a physical 16 GB machine.
+
+The signed index pins [Hugging Face](https://huggingface.co/flyinweb/evoninfer-weights/tree/6b9bcef569dab934c21786cc4ac90adbb8a5062a)
+and a [GitHub mirror](https://github.com/memorylake-ai/evoninfer-weights/releases/tag/iq1-research-v1).
+For offline use, stage the full pair first. Keep the original library intact.
+To roll back, stop the engine, choose **Original**, review the plan and start
+again. Verify the stream and fresh tool receipt in **Diagnostics → Self-check**.
+A failed check leaves the last verified selection in place.
+
+**Check model updates** contacts GitHub for signed metadata. **Enable daily
+checks** opts into a check when opening setup, at most once a day after a
+successful check. Disable it for offline operation. A catalog update cannot
+install a model, change your choice or run code. Reader updates ship through
+signed EvonWork releases. Updating the app does not replace your models.
 
 ## Automatic startup
 

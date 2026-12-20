@@ -428,6 +428,10 @@ class StudioHandler(Handler):
                     "job": setup.status(),
                     "endpoint": conn.credentials()[0],
                 }
+            if method == "POST" and route == "/api/setup/weights":
+                from evoninfer import weight_channels
+
+                return weight_channels.update(store, self.body(1024))
             if method == "GET" and route == "/api/setup/job":
                 return {"job": setup.status()}
             if method == "POST" and route == "/api/setup/selfcheck":
@@ -554,7 +558,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.8.0",
+                version="0.9.0",
                 build=client_build(),
             )
         if method == "GET" and route == "/api/diagnostics":

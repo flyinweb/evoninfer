@@ -16,6 +16,8 @@ from evoninfer import (
     preferences,
     setup_scenarios,
     startup,
+    weight_channels,
+    weight_install,
 )
 from evoninfer import setup_runtime as runtime
 
@@ -133,6 +135,7 @@ def overview(store, *, overrides=None):
     )
     return dict(
         host=host,
+        weight_updates=weight_channels.overview(store),
         workloads={
             name: (profile["context"], slots)
             for name, slots in WORKLOADS.items()
@@ -164,6 +167,7 @@ def review(store, conn, request, facts=None):
     facts = facts or overview(store)
     allowed = {
         "variant",
+        "weight_release",
         "intent",
         "draft",
         "workload",
@@ -368,6 +372,25 @@ def review(store, conn, request, facts=None):
             for n in ([variant, draft_name] if draft else [variant])
         ]
     )
+    release = request.get("weight_release", "")
+    if not isinstance(release, str):
+        raise ValueError("Invalid model release.")
+    if release:
+        if (
+            variant != paged_model.VARIANT
+            or draft
+            or recurrence
+            or kernel == "cpu"
+            or intent == "verify"
+        ):
+            raise ValueError(
+                "The IQ1 refit requires IQ1_S without a draft or recirculation. Select the Metal reader."
+            )
+        packs = [
+            weight_install.inventory(
+                release, packs[0], receipts, library, source_folder
+            )
+        ]
     need = sum(p["remaining"] for p in packs)
     weight = spec["weight_bytes"] + (
         sum(
@@ -379,6 +402,13 @@ def review(store, conn, request, facts=None):
         else 0
     )
     blocks, notes, block_reasons = [], [], []
+    if release:
+        weight = sum(
+            f["bytes"] for f in weight_channels.entry(release)["files"]
+        )
+        notes.append(
+            f"{weight_channels.display_name(release)} is experimental. Original weights are retained. Switch back by choosing Original in Model setup."
+        )
 
     def block(message, reason=3):
         blocks.append(message)
@@ -571,6 +601,17 @@ def review(store, conn, request, facts=None):
         slots=slots,
         total_mib=total,
     )
+    if release:
+        choice["weight_release"] = release
+        experimental = True
+        if intent == "serve" and not (
+            selected_reader
+            and selected_reader.metal
+            and selected_reader.row_mib
+        ):
+            block(
+                "This release needs a compatible Metal reader with SSD-backed rows."
+            )
     if "prompt_batch" in request:
         batch = request["prompt_batch"]
         if (
@@ -674,7 +715,12 @@ def review(store, conn, request, facts=None):
         else archive or spec["reader"],
         "endpoint": url,
         "snapshots": [
-            (p["repository"], p["revision"], p["directory"]) for p in packs
+            (
+                p["repository"],
+                p["revision"],
+                p.get("install_target", p["directory"]),
+            )
+            for p in packs
         ],
         "max_tokens": min(settings["profile"]["max_tokens"], ctx - 1),
     }
@@ -686,6 +732,7 @@ def review(store, conn, request, facts=None):
         tool_reference=mac_profiles.tool_reference(variant, draft)
         if intent == "serve"
         and not blocks
+        and not release
         and not archive
         and not recurrence
         and not long_mode

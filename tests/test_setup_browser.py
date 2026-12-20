@@ -535,3 +535,49 @@ def test_start_failure_is_actionable_without_sending_data(
             assert not external
         finally:
             browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("width", [1280, 390])
+def test_iq1_channel_switch_is_explicit(system, width):
+    system.store.set("local_endpoint", system.url)
+    with sync_playwright() as p:
+        executable = os.environ.get("CHROMIUM_PATH") or (
+            CHROME if Path(CHROME).is_file() else p.chromium.executable_path
+        )
+        if not Path(executable).is_file():
+            pytest.skip("Install Chromium with playwright install chromium")
+        browser = p.chromium.launch(executable_path=executable, headless=True)
+        page = browser.new_page(viewport={"width": width, "height": 880})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(system.studio.launch_url())
+        page.get_by_role("button", name="Server", exact=True).click()
+        if width < 760:
+            page.get_by_role("button", name="Toggle navigation").click()
+        page.get_by_role("button", name="Model setup", exact=True).click()
+        page.get_by_label("Setup action").select_option("download")
+        page.get_by_label("Weight package").select_option("GGUF UD-IQ1_S")
+        release = page.get_by_label("IQ1 weights")
+        expect(release).to_have_value("")
+        release.select_option(label="MemoryLake-Agent-IQ1 · Experimental")
+        expect(release).to_have_value("iq1-research-v1")
+        expect(
+            page.get_by_text("IQ1_S expert refit", exact=False)
+        ).to_be_visible()
+        expect(
+            page.get_by_role("button", name="Enable daily checks")
+        ).to_be_visible()
+        assert page.locator(".weight-channel").evaluate(
+            "(el) => el.scrollWidth <= el.clientWidth+1"
+        )
+        page.get_by_role("button", name="Review configuration").click()
+        expect(
+            page.get_by_text("GitHub fallback", exact=False)
+        ).to_contain_text("MemoryLake-Agent-IQ1")
+        page.get_by_role("button", name="Back to choices").click()
+        release.select_option("")
+        expect(release).to_have_value("")
+        assert not system.store.setting("setup_last_ready", None)
+        assert not errors
+        browser.close()

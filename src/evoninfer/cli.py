@@ -236,7 +236,8 @@ def _inference(args):
     _select_local_profile(args, store)
     args.automatic_draft_policy = True
     if not args.gguf and (
-        args.gguf_variant
+        getattr(args, "gguf_release", None)
+        or args.gguf_variant
         or args.gguf_cpu
         or args.gguf_draft
         or args.gguf_prompt_batch
@@ -428,7 +429,7 @@ def main(argv=None):
         prog="evoninfer",
         description="Local agent inference and evaluation studio",
     )
-    parser.add_argument("--version", action="version", version="%(prog)s 0.8.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.9.0")
     cmds = parser.add_subparsers(dest="cmd", required=True)
     p = cmds.add_parser("console", help="Open EvonWork in a browser")
     p.add_argument("--port", type=int, default=config.STUDIO_PORT)
@@ -489,6 +490,10 @@ def main(argv=None):
         type=int,
         choices=(128, 256),
         help="Limit prompt microbatch size for Metal with Splash PLE",
+    )
+    p.add_argument(
+        "--gguf-release",
+        help="Signed IQ1 weight release in the selected GGUF directory",
     )
     p.add_argument("--gguf-variant", choices=tuple(paged_model.MINIMUM))
     p.add_argument("--gguf-draft", type=Path, metavar="DRAFT_DIRECTORY")

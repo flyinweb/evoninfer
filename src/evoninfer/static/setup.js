@@ -390,6 +390,7 @@ const sceneIcons = {
 };
 
 function scenarioPicker(x, reviewOnly = false) {
+  if (x.choice.weight_release) return html``;
   const p = x.plan,
     c = p?.choice || x.choice;
   const cards =
@@ -480,6 +481,41 @@ function scenarioPicker(x, reviewOnly = false) {
   </section>`;
 }
 
+function weightName(x, id) {
+  return x.data.weight_updates?.weights.find((w) => w.id === id)?.name || id;
+}
+
+function modelUpdates(x) {
+  const u = x.data.weight_updates;
+  if (!u) return '';
+  const c = x.choice;
+  const choices = u.weights.filter((w) => w.compatible);
+  const selected = choices.find((w) => w.id === c.weight_release);
+  const active = x.data.last_ready?.choice?.weight_release;
+  const eligible = c.variant === lowMemory && c.intent !== 'verify';
+  return html`<section class="weight-channel">
+    <div>
+      <h3>Model releases</h3>
+      <p class="sub">
+        ${u.error || 'Signed index ' + u.serial + ' · ' + u.reader}
+        ${active ? ' · Last verified ' + weightName(x, active) : ''}
+      </p>
+    </div>
+    ${eligible && choices.length ? field('IQ1 weights', 'weight_release', { '': 'Original · Unsloth IQ1_S', ...Object.fromEntries(choices.map((w) => [w.id, weightName(x, w.id) + ' · Experimental'])) }, c.weight_release || '') : ''}
+    ${selected ? html`<p>IQ1_S expert refit · ${selected.id} · ${gib(selected.files.reduce((sum, f) => sum + f.bytes, 0))} on disk. Metal with SSD-backed rows. No performance guarantee. To switch back, choose Original and run setup again.</p>` : eligible ? html`<p>Original is the default. Existing IQ1_S files can reduce the refit download to ${gib(choices[0]?.delta?.bytes)}. Your original files stay in place.</p>` : ''}
+    ${u.weights.some((w) => !w.compatible) ? html`<p>A newer model requires a compatible EvonWork update.</p>` : ''}
+    <div class="actions">
+      ${btn(x.checking ? 'Checking…' : 'Check model updates', 'setup-model-check', null, 'flat')}${btn(u.enabled ? 'Disable daily checks' : 'Enable daily checks', 'setup-model-toggle', null, 'flat')}
+    </div>
+    <small role="status"
+      >${x.modelStatus || (u.checked ? 'Last verified ' + new Date(u.checked * 1000).toLocaleString() : 'No online check yet')}
+      ·
+      ${u.enabled ? 'Checks when you open setup, at most once a day.' : 'Automatic checks are off.'}
+      Checks contact GitHub and never download model files.</small
+    >
+  </section>`;
+}
+
 function options(x) {
   const o = x.data,
     c = x.choice,
@@ -496,7 +532,9 @@ function options(x) {
         </p>
       </div>
     </div>
-    <div class="setup-scenes-host">${scenarioPicker(x)}</div>
+    <div class="setup-scenes-host">
+      ${c.weight_release ? '' : scenarioPicker(x)}
+    </div>
     <div class="setup-readiness-host">${readiness(p, o)}</div>
     ${diagnostics(x)}
     <div class="setup-columns">
@@ -505,6 +543,7 @@ function options(x) {
         <div class="setup-grid">
           ${field('Setup action', 'intent', intents, c.intent)}
           ${c.intent === 'verify' ? '' : field('Weight package', 'variant', Object.fromEntries(o.variants.map((v) => [v.name, v.name + ' · ' + gib(v.weight_bytes)])), c.variant)}
+          ${c.variant === lowMemory ? modelUpdates(x) : ''}
           ${c.intent === 'verify' ? '' : field('Download connections', 'download_workers', Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, i === 3 ? '4 (default)' : String(i + 1)])), String(c.download_workers ?? 4))}
           ${c.intent === 'verify' ? '' : html`<label class="checkbox-field"><input name="draft" type="checkbox" ${c.draft ? 'checked' : ''} ${canDraft(o, c) ? '' : 'disabled'} /><span>Include DFlash2 draft weights</span></label>`}
           ${
@@ -555,6 +594,7 @@ function options(x) {
                 </p>
               </details>`
         }
+        ${c.variant !== lowMemory ? modelUpdates(x) : ''}
       </form>
       <section class="setup-summary" aria-label="Configuration estimate">
         ${estimateContent(x)}
@@ -590,6 +630,7 @@ function review(x) {
       ${c.intent === 'verify' ? 'Verify the running engine' : c.variant + (c.draft ? ' + DFlash2' : '')}
     </h2>
     <p class="sub">${intents[c.intent]}</p>
+    ${c.weight_release ? html`<p class="setup-note">${weightName(x, c.weight_release)} · ${c.weight_release} · ${p.snapshots[0].mode === 'delta' ? 'Incremental reconstruction from IQ1_S' : 'Verified two-file layout'} · Hugging Face (flyinweb/evoninfer-weights) with GitHub fallback (memorylake-ai/evoninfer-weights). SHA-256 checked before use.</p>` : ''}
     ${c.prompt_batch ? html`<p>Prompt microbatch · ${c.prompt_batch} tokens</p>` : ''}
     ${c.prefix_first_tokens ? html`<p>First prefix checkpoint · ${c.prefix_first_tokens} tokens</p>` : ''}
     ${scenarioPicker(x, true)} ${readiness(p, o)} ${estimate(p)}
@@ -805,7 +846,9 @@ export async function open(s, ux) {
     ? data.saved_choice
     : same && old.choice
       ? old.choice
-      : job?.choice || data.last_ready?.choice;
+      : job?.state === 'running' || job?.state === 'paused'
+        ? job.choice
+        : data.last_ready?.choice || job?.choice;
   const selected = data.recommended;
   const choice = saved
     ? { ...saved }
@@ -839,6 +882,26 @@ export async function open(s, ux) {
   if (s.setup.step === 'choose') await price(s, ux);
   else paint(s, ux);
   watch(s, ux);
+  if (
+    data.weight_updates?.enabled &&
+    Date.now() / 1000 - data.weight_updates.checked >= 86400
+  ) {
+    const state = s.setup;
+    ux.api('setup/weights', 'POST', { check: 'automatic' })
+      .then((result) => {
+        if (s.setup !== state) return;
+        state.data.weight_updates = result;
+        if (
+          state.step === 'choose' &&
+          s.page === 'setup' &&
+          !document.activeElement.closest('#setup-options')
+        )
+          paint(s, ux);
+      })
+      .catch(() => {
+        state.modelStatus = 'Offline · using the saved model index';
+      });
+  }
 }
 export async function update(s, ux, el) {
   const x = s.setup,
@@ -858,6 +921,17 @@ export async function update(s, ux, el) {
       : el.type === 'number' || name === 'download_workers'
         ? Number(el.value)
         : el.value;
+  if (name === 'variant' || c.intent === 'verify' || !c.weight_release)
+    delete c.weight_release;
+  if (name === 'weight_release' && c.weight_release) {
+    c.draft = false;
+    c.kernel = 'auto';
+    c.agent_profile = 'default';
+    c.context = Math.min(c.context, 16384);
+    c.slots = 1;
+    delete c.prompt_batch;
+    delete c.prefix_first_tokens;
+  }
   if (name === 'kernel') {
     const preset = x.scenarios?.find(
       (card) => card.recipe.kernel === c.kernel && c.kernel?.endsWith('-32k'),
@@ -886,7 +960,9 @@ export async function update(s, ux, el) {
   // operator has tabbed away, started typing or pressed Space on a checkbox.
   if (!c.draft || c.variant !== 'MLX Q4' || c.intent !== 'serve')
     c.agent_profile = 'default';
-  if (['intent', 'variant', 'draft', 'kernel'].includes(name)) {
+  if (
+    ['intent', 'variant', 'draft', 'kernel', 'weight_release'].includes(name)
+  ) {
     const focused = document.activeElement === el;
     x.plan = null;
     paint(s, ux);
@@ -900,6 +976,31 @@ export async function update(s, ux, el) {
 }
 export async function action(id, s, ux) {
   const x = s.setup;
+  if (id === 'setup-model-check' || id === 'setup-model-toggle') {
+    if (x.checking) return;
+    x.checking = true;
+    const u = x.data.weight_updates;
+    const manual = id === 'setup-model-check';
+    try {
+      const result = await ux.api(
+        'setup/weights',
+        'POST',
+        manual ? { check: 'manual' } : { enabled: !u.enabled },
+      );
+      x.data.weight_updates = result;
+      x.modelStatus = manual
+        ? result.serial > u.serial
+          ? 'New model options available'
+          : 'Model index is up to date'
+        : '';
+    } catch (error) {
+      x.modelStatus = error.message;
+    } finally {
+      x.checking = false;
+      if (s.setup === x && s.page === 'setup') paint(s, ux);
+    }
+    return;
+  }
   if (id.startsWith('setup-scene-')) {
     const card = x.scenarios?.find(
       (item) => 'setup-scene-' + item.recipe.workload === id,
@@ -996,6 +1097,7 @@ export async function action(id, s, ux) {
     return;
   }
   if (id === 'setup-recommend' && x.plan) {
+    delete x.choice.weight_release;
     const tip = x.plan.suggested;
     delete x.choice.prefix_first_tokens;
     delete x.choice.prompt_batch;

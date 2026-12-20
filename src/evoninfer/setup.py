@@ -538,8 +538,15 @@ class Setup:
                         ):
                             report(stage, filename, offset + amount)
 
+                        from evoninfer import weight_install
+
+                        prepare = (
+                            weight_install.prepare
+                            if snapshot.get("release")
+                            else model_files.prepare
+                        )
                         folders.append(
-                            model_files.prepare(
+                            prepare(
                                 snapshot,
                                 receipts,
                                 save,
@@ -751,6 +758,8 @@ class Setup:
             args.extend(
                 ["--gguf", str(folders[0]), "--gguf-variant", c["variant"]]
             )
+            if c.get("weight_release"):
+                args.extend(["--gguf-release", c["weight_release"]])
             if "prompt_batch" in c:
                 args.extend(["--gguf-prompt-batch", str(c["prompt_batch"])])
             if c["kernel"] == "cpu":
