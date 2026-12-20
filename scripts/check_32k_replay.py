@@ -15,12 +15,12 @@ ATTEMPT = STUDY / "attempts/20261217T202230Z-572d3099"
 
 
 def check_reader(measured, current):
-    """Bind the historical replay and the structured-output revision separately."""
+    """Bind the historical replay separately from the single-action reader."""
     require(
         measured
         == "5b30916ab3dfa709105dcad82868778099236df55250f8442efa46e4530a9a79"
         and current
-        == "0490f87018656892af5a12cff6ed5bc3dd267ca5b1c70630e4bffb93311bd7ba",
+        == "90a031ed61b157b500373f71f0a07b28aaa6b6ddbaa8d508e364c5a518af44b5",
         "Changed historical or current GGUF reader",
     )
 

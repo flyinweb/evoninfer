@@ -129,3 +129,21 @@ def test_metal_schema_revision_is_distinct_from_historical_backend(matrix):
     for pair in ((current, current), (measured, "0" * 64), (current, measured)):
         with pytest.raises(ValueError, match="Metal backend"):
             gate.check_backend(*pair)
+
+
+def test_current_reader_matches_guarded_service_and_rejects_old_pin(matrix):
+    gate, _ = matrix
+    service = gate.STUDY.parent / "mac16-adaptive-stability"
+    receipt = service / "attempts/20261220T051711Z-1ce03d72/receipt.json"
+    assert gate.load(service / "review.json")["attempts"][
+        receipt.parent.name
+    ] == gate.sha(receipt)
+    measured = gate.load(gate.ATTEMPT / "receipt.json")["inputs_sha256"][
+        "gguf.py"
+    ]
+    gate.check_reader(measured, gate.load(receipt)["inputs_sha256"]["gguf.py"])
+    with pytest.raises(ValueError, match="GGUF reader"):
+        gate.check_reader(
+            measured,
+            "0490f87018656892af5a12cff6ed5bc3dd267ca5b1c70630e4bffb93311bd7ba",
+        )

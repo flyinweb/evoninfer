@@ -857,3 +857,23 @@ histories have independent owners and include new-input processing in
 the rate. Their initial 27,502-token calls took 42.05 and 47.36 s.
 See [all requests](experiments/mac16-adaptive-stability/attempts/20261220T051711Z-1ce03d72/cases.json).
 One complete run cannot establish a tail-latency guarantee.
+
+#### Missing calibration helper
+
+AX-08/09 · 2026-12-20 UTC. The [first audit](experiments/mac16-adaptive-fallback/review.json)
+expected an OS file-open error. Manifest validation checks existence first.
+It rejected the private copy with a validation error and selected no matrix
+widths. Keep that audit rejected.
+
+A [fresh study](experiments/mac16-adaptive-recovery/audit.json) verified
+both file inventories. Only the companion executable was absent. The live
+reader mapped the same module as the calibrated service and reported no
+approved matrix sizes. It completed the uncached 27,841-token prompt and
+all 32 recovery checks on the same worker. Both Chat Completions and
+Responses were exercised in buffered and streaming modes. All eight
+malformed schemas were rejected, all eight constrained outputs signaled
+truncation, and all sixteen recovery responses matched their typed values.
+The [raw cases](experiments/mac16-adaptive-recovery/attempts/20261220T052833Z-363bac5a/cases.json)
+contain the inventories, HTTP and SSE results, and guard counters.
+This tests loss of the helper before startup, not GPU failure during
+generation. Peak accounted memory was 10.89 GiB on the same reference host.

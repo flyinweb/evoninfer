@@ -418,3 +418,69 @@ def test_missing_helper_v1_rejection_is_retained(monkeypatch):
     previous = STUDY.with_name("mac16-adaptive-fallback")
     with pytest.raises(ValueError, match="Wrong worker, binary or fallback"):
         fallback.audit(previous / "attempts/20261220T052527Z-c23956ed")
+
+
+@pytest.mark.parametrize(
+    "chip,ratios,expected",
+    [
+        ("Apple M1", (0.95, 0.99), []),
+        ("Apple M2 Pro", (0.50, 0.95), [2048]),
+        ("Apple M3", (0.90, 0.40), [1024]),
+        ("Apple M4 Max", (0.45, 0.60), [1024, 2048]),
+        ("Apple M5", (0.71, 0.70), [1024]),
+    ],
+)
+def test_synthetic_speed_votes_do_not_depend_on_model_name(
+    sample, chip, ratios, expected
+):
+    # Deliberately invented timings check the policy, never silicon performance.
+    lines = sample["attempts"][0]["lines"]
+    for name in (chip, "Apple M2 Max"):
+        host = dict(sample["host"], chip=name)
+        lines[0] = json.dumps(dict(json.loads(lines[0]), gpu=name))
+        for i, line in enumerate(lines[7:], 7):
+            fields = line.split()
+            ratio = ratios[0 if fields[0] == "2048" else 1]
+            fields[3] = str(100 * ratio if fields[2] == "8" else 100)
+            lines[i] = " ".join(fields)
+        votes = route.grade(lines, host)["widths"]
+        assert (
+            sorted(int(n) for n, v in votes.items() if v["enabled"]) == expected
+        )
+
+
+def test_pressure_during_probe_revokes_both_votes(
+    tmp_path, sample, reader, monkeypatch
+):
+    output = "\n".join(sample["attempts"][0]["lines"]).encode()
+    monkeypatch.setattr(route, "_verify", lambda _: "module")
+    monkeypatch.setattr(
+        subprocess, "run", Mock(return_value=SimpleNamespace(stdout=output))
+    )
+    monkeypatch.setattr(memory, "pressure", Mock(side_effect=[1, 2]))
+    decision = route.calibrate(tmp_path, sample["host"], 12 * GIB, reader)
+    assert decision == dict(rows=[], reason="Memory pressure after calibration")
+
+
+def test_private_fallback_responses_and_file_inventory(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import check_adaptive_fallback as fallback
+
+    folder = STUDY.with_name("mac16-adaptive-recovery")
+    attempt = folder / "attempts/20261220T052833Z-363bac5a"
+    result = fallback.audit(attempt)
+    assert result == json.loads((folder / "audit.json").read_text())
+    assert result["passed"] == dict(schema=8, limit=8, recover=16)
+    assert result["peak_bytes"] <= 12 * GIB
+    assert not result["product_qualified"]
+    original = fallback.load
+
+    def changed(path):
+        data = original(path)
+        if path == attempt / "cases.json":
+            data["assets_after"]["evon-metal-check"] = "0" * 64
+        return data
+
+    monkeypatch.setattr(fallback, "load", changed)
+    with pytest.raises(ValueError, match="Reader contents"):
+        fallback.audit(attempt)

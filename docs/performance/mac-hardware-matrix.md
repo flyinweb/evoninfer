@@ -31,6 +31,22 @@ The [reader overlay](../../native/evon-ple/evon_ple.cpp) uses the pinned [Splash
 * **M2 and M3, families 8 and 9.** Use the Apple M2/M3 CPU module where INT8 matrix multiplication is available. [M3 Dynamic Caching](https://www.apple.com/newsroom/2023/10/apple-unveils-m3-m3-pro-and-m3-max-the-most-advanced-chips-for-a-personal-computer/) affects GPU resource allocation. It does not replace the model's KV or row cache. A base M2 and a base M3 each have 100 GB/s of specified memory bandwidth. There is no fixed M3 speedup.
 * **M4, M5 and M6, families 9, 10 and 11.** Permit the SME-capable CPU module only when the loader detects support. No speculative uplift is assigned to newer GPUs. Pro, Max and Ultra variants may differ in core counts and bandwidth at the same RAM capacity. Measure the physical bin before quoting a rate.
 
+## IQ1 Metal compatibility study
+
+**Source candidate · 20 December 2026.** The
+[device-calibrated reader](frozen-mma.md#device-calibrated-metal-candidate)
+keeps the frozen M2 Max baseline intact. Its 32K IQ1 route checks the
+local device, numerical error and paired timings before enabling either
+matrix size. A failed probe keeps the vector path. Existing IQ2 and Q4
+routes retain their own kernels. This study makes no changes to the signed
+installer described above.
+
+Run `uv run --locked python scripts/metal_coverage.py` to inspect the
+recorded probes, service attempts and fault checks by physical configuration.
+The planning table below also includes untested combinations. Simulated RAM,
+a different number of GPU cores or a different OS build cannot qualify a
+new physical configuration.
+
 ## Supported planning combinations
 
 Limit means the configured engine ceiling. SSD means target and default draft weights only, excluding tokenizer, download staging, disk prefix cache, runtime and OS free space. The CPU column applies only to the GGUF path. Follow a chip link to check its Apple specification.
