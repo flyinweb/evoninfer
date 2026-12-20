@@ -1,5 +1,5 @@
 """Run evoninfer via python -m evoninfer."""
 
-from evoninfer.cli import main
+from evoninfer.launcher import main
 
 raise SystemExit(main())

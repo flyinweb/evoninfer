@@ -17,8 +17,8 @@ Repository = "https://github.com/flyinweb/evoninfer"
 Issues = "https://github.com/flyinweb/evoninfer/issues"
 
 [project.scripts]
-evoninfer = "evoninfer.cli:main"
-nanoagent = "evoninfer.cli:main"
+evoninfer = "evoninfer.launcher:main"
+nanoagent = "evoninfer.launcher:main"
 
 [project.optional-dependencies]
 bot = ["aiohttp>=3.13,<4", "deepseek-harness-runtime-bin==0.2.2rc2"]
