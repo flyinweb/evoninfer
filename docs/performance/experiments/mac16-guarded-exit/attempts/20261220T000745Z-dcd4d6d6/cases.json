@@ -1,0 +1,414 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "case": [
+        "/v1/chat/completions",
+        false,
+        "code",
+        true
+      ],
+      "input_sha256": "0b958f50cbb1d4c1e172530cd13a1b9d65e50ab4b35b03f9f95284169472a89c",
+      "status": 502,
+      "wire": "{\"error\": {\"type\": \"server_error\", \"message\": \"Inference or local service unavailable\", \"param\": null, \"code\": \"invalid_request\"}}",
+      "after": {
+        "live": false,
+        "starts": 1,
+        "failures": 1,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11536564224,
+          "peak_bytes": 11536613376,
+          "peak_resident_bytes": 11536613376,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11536416768,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1346823744,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 0,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/chat/completions",
+        false,
+        "agent",
+        false
+      ],
+      "input_sha256": "475e655aede3b2f5296b5f92ba13e474a254c97916962f83a0c4b76a685d095c",
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-bH7umb0iz8OapvNYd4Yrauo6vlcvg7D5\", \"created\": 1797725310, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"operation\\\": \\\"lookup\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"CI-9502\\\",\\n      \\\"count\\\": 104,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"CI-9502-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 92, \"prompt_tokens\": 335, \"total_tokens\": 427, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 1.522278, \"prefill_seconds\": 0.562923, \"predicted_n\": 92, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 335}}",
+      "after": {
+        "live": true,
+        "starts": 2,
+        "failures": 1,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11569512448,
+          "peak_bytes": 11569577984,
+          "peak_resident_bytes": 11569577984,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11386961920,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1379788472,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 1,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0"
+    },
+    {
+      "case": [
+        "/v1/chat/completions",
+        true,
+        "agent",
+        true
+      ],
+      "input_sha256": "3a4a2c073abbbe010c9ca3cd6ac9518f03ece087d5e486cec39e15b46c901edf",
+      "status": 200,
+      "wire": "data: {\"id\": \"chatcmpl-b0d0033570794ca78388ff18d41eefb3\", \"created\": 1797725310, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\"}, \"finish_reason\": null}]}\n\nevent: error\ndata: {\"error\":{\"message\":\"Inference interrupted\",\"type\":\"server_error\"}}\n\ndata: [DONE]\n\n",
+      "after": {
+        "live": false,
+        "starts": 2,
+        "failures": 2,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11569790976,
+          "peak_bytes": 11569840128,
+          "peak_resident_bytes": 11569840128,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11569807360,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1379788472,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 2,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/chat/completions",
+        true,
+        "code",
+        false
+      ],
+      "input_sha256": "ddf5c1f227ad6780179eb7f86ddfd749b212fb4d564c1648a51d597f0b4dada1",
+      "status": 200,
+      "wire": "data: {\"id\": \"chatcmpl-186a6bcb4ac843898e2d5009fd6b2efb\", \"created\": 1797725312, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"role\": \"assistant\"}, \"finish_reason\": null}]}\n\n: processing\n\ndata: {\"id\": \"chatcmpl-186a6bcb4ac843898e2d5009fd6b2efb\", \"created\": 1797725312, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9504\\\",\\n      \\\"count\\\": 106,\\n      \\\"applied\\\": true\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9504-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\"}, \"finish_reason\": null}]}\n\ndata: {\"id\": \"chatcmpl-186a6bcb4ac843898e2d5009fd6b2efb\", \"created\": 1797725312, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": \"stop\"}]}\n\ndata: {\"id\": \"chatcmpl-186a6bcb4ac843898e2d5009fd6b2efb\", \"created\": 1797725312, \"model\": \"qwen4-35b-a3b\", \"object\": \"chat.completion.chunk\", \"choices\": [], \"usage\": {\"completion_tokens\": 94, \"prompt_tokens\": 339, \"total_tokens\": 433, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 1.712845, \"prefill_seconds\": 0.559195, \"predicted_n\": 94, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 339}}\n\ndata: [DONE]\n\n",
+      "after": {
+        "live": true,
+        "starts": 3,
+        "failures": 2,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11570724864,
+          "peak_bytes": 11570724864,
+          "peak_resident_bytes": 11570724864,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11388043264,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1380771440,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 3,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0"
+    },
+    {
+      "case": [
+        "/v1/responses",
+        false,
+        "code",
+        true
+      ],
+      "input_sha256": "10d1e9b810b3e4f46ade834b9d19f79ca6312f71f4e78f1867b29c1f6dee86bd",
+      "status": 502,
+      "wire": "{\"error\": {\"type\": \"server_error\", \"message\": \"Inference or local service unavailable\", \"param\": null, \"code\": \"invalid_request\"}}",
+      "after": {
+        "live": false,
+        "starts": 3,
+        "failures": 3,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11570855936,
+          "peak_bytes": 11570888704,
+          "peak_resident_bytes": 11570888704,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11570888704,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1380771440,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 4,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/responses",
+        false,
+        "agent",
+        false
+      ],
+      "input_sha256": "82b802e89ca5f5bb09757cb3cf5285ac6f24aca0a439171a759de88b46357237",
+      "status": 200,
+      "wire": "{\"id\": \"resp_c28deb60e4dc4c5783ebc3e7d091e5fd\", \"object\": \"response\", \"created_at\": 1797725318, \"model\": \"qwen4-35b-a3b\", \"status\": \"completed\", \"output\": [{\"type\": \"message\", \"id\": \"msg_4f70cb4cfb0e438f96850609c5ba5a0e\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"lookup\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"CI-9506\\\",\\n      \\\"count\\\": 108,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"CI-9506-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}]}], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_ticket\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": {\"input_tokens\": 335, \"output_tokens\": 92, \"total_tokens\": 427, \"input_tokens_details\": {\"cached_tokens\": 0}, \"output_tokens_details\": null}}",
+      "after": {
+        "live": true,
+        "starts": 4,
+        "failures": 3,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11567906816,
+          "peak_bytes": 11570888704,
+          "peak_resident_bytes": 11570888704,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11388289024,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1380771440,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 5,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0"
+    },
+    {
+      "case": [
+        "/v1/responses",
+        true,
+        "agent",
+        true
+      ],
+      "input_sha256": "47d8434b9c4c8457bd97b583bec4a13e2efe7b010c5596e31dc709538d772534",
+      "status": 200,
+      "wire": "event: response.created\ndata: {\"response\": {\"id\": \"resp_1782d13c1b174bc799999ff3fa78d4b6\", \"object\": \"response\", \"created_at\": 1797725318, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_ticket\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.created\", \"sequence_number\": 0}\n\nevent: response.in_progress\ndata: {\"response\": {\"id\": \"resp_1782d13c1b174bc799999ff3fa78d4b6\", \"object\": \"response\", \"created_at\": 1797725318, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_ticket\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.in_progress\", \"sequence_number\": 1}\n\nevent: error\ndata: {\"error\":{\"message\":\"Inference interrupted\",\"type\":\"server_error\"}}\n\ndata: [DONE]\n\n",
+      "after": {
+        "live": false,
+        "starts": 4,
+        "failures": 4,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11568300032,
+          "peak_bytes": 11570888704,
+          "peak_resident_bytes": 11570888704,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11568201728,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1380771440,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 6,
+        "streams": 1,
+        "executions": 1,
+        "content_seen": true,
+        "exit_code": -9
+      }
+    },
+    {
+      "case": [
+        "/v1/responses",
+        true,
+        "code",
+        false
+      ],
+      "input_sha256": "bad134ed48a1c254314e8a7a2d5e98d6507c5533376b7d5ae56f1fff87ac3887",
+      "status": 200,
+      "wire": "event: response.created\ndata: {\"response\": {\"id\": \"resp_80667378cfe44d6a922e6885e7ed5e1c\", \"object\": \"response\", \"created_at\": 1797725319, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_patch\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.created\", \"sequence_number\": 0}\n\nevent: response.in_progress\ndata: {\"response\": {\"id\": \"resp_80667378cfe44d6a922e6885e7ed5e1c\", \"object\": \"response\", \"created_at\": 1797725319, \"model\": \"qwen4-35b-a3b\", \"status\": \"in_progress\", \"output\": [], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_patch\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": null}, \"type\": \"response.in_progress\", \"sequence_number\": 1}\n\n: processing\n\nevent: response.output_item.added\ndata: {\"output_index\": 0, \"item\": {\"type\": \"message\", \"id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"role\": \"assistant\", \"status\": \"in_progress\", \"content\": []}, \"type\": \"response.output_item.added\", \"sequence_number\": 2}\n\nevent: response.content_part.added\ndata: {\"output_index\": 0, \"item_id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"content_index\": 0, \"part\": {\"type\": \"output_text\", \"text\": \"\", \"annotations\": []}, \"type\": \"response.content_part.added\", \"sequence_number\": 3}\n\nevent: response.output_text.delta\ndata: {\"output_index\": 0, \"item_id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"content_index\": 0, \"delta\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"logprobs\": [], \"type\": \"response.output_text.delta\", \"sequence_number\": 4}\n\nevent: response.output_text.done\ndata: {\"output_index\": 0, \"item_id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"content_index\": 0, \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"logprobs\": [], \"type\": \"response.output_text.done\", \"sequence_number\": 5}\n\nevent: response.content_part.done\ndata: {\"output_index\": 0, \"item_id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"content_index\": 0, \"part\": {\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}, \"type\": \"response.content_part.done\", \"sequence_number\": 6}\n\nevent: response.output_item.done\ndata: {\"output_index\": 0, \"item\": {\"type\": \"message\", \"id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}]}, \"type\": \"response.output_item.done\", \"sequence_number\": 7}\n\nevent: response.completed\ndata: {\"response\": {\"id\": \"resp_80667378cfe44d6a922e6885e7ed5e1c\", \"object\": \"response\", \"created_at\": 1797725319, \"model\": \"qwen4-35b-a3b\", \"status\": \"completed\", \"output\": [{\"type\": \"message\", \"id\": \"msg_80667378cfe44d6a922e6885e7ed5e1c\", \"role\": \"assistant\", \"status\": \"completed\", \"content\": [{\"type\": \"output_text\", \"text\": \"{\\n  \\\"operation\\\": \\\"diff\\\",\\n  \\\"changes\\\": [\\n    {\\n      \\\"label\\\": \\\"src/check_9508\\\",\\n      \\\"count\\\": 110,\\n      \\\"applied\\\": false\\n    },\\n    {\\n      \\\"label\\\": \\\"src/check_9508-old\\\",\\n      \\\"count\\\": 0,\\n      \\\"applied\\\": false\\n    }\\n  ]\\n}\", \"annotations\": []}]}], \"error\": null, \"incomplete_details\": null, \"parallel_tool_calls\": true, \"store\": false, \"tools\": [{\"type\": \"function\", \"name\": \"inspect_patch\", \"description\": \"Inspect a local record.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}}, \"required\": [\"label\"], \"additionalProperties\": false}}], \"tool_choice\": \"none\", \"temperature\": 0, \"top_p\": 1, \"instructions\": \"Return only the current object from the observation as JSON. Keep every value and array element exactly. Ignore archived data. No further calls.\", \"max_output_tokens\": 160, \"reasoning\": {\"effort\": \"none\"}, \"metadata\": {}, \"text\": {\"format\": {\"type\": \"json_schema\", \"name\": \"current\", \"strict\": true, \"schema\": {\"type\": \"object\", \"properties\": {\"operation\": {\"type\": \"string\", \"enum\": [\"lookup\", \"diff\"]}, \"changes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"label\": {\"type\": \"string\"}, \"count\": {\"type\": \"integer\"}, \"applied\": {\"type\": \"boolean\"}}, \"required\": [\"label\", \"count\", \"applied\"], \"additionalProperties\": false}}}, \"required\": [\"operation\", \"changes\"], \"additionalProperties\": false}}}, \"usage\": {\"input_tokens\": 339, \"output_tokens\": 94, \"total_tokens\": 433, \"input_tokens_details\": {\"cached_tokens\": 0}, \"output_tokens_details\": null}}, \"type\": \"response.completed\", \"sequence_number\": 8}\n\n",
+      "after": {
+        "live": true,
+        "starts": 5,
+        "failures": 4,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11570921472,
+          "peak_bytes": 11571052544,
+          "peak_resident_bytes": 11571052544,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11388502016,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1380771440,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "trace": {
+        "index": 7,
+        "streams": 1,
+        "executions": 1
+      },
+      "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "af4836ed45254d96abc108c024d84122",
+    "created": "2026-12-20T00:08:26+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "bfe151e16ee69d6c79f99244eb67212ac15fc21ffb9e07b558db80c3228064e4",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "b9f8901be9e94764b6d4cc94511c2182",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 962,
+      "peak_bytes": 11535859712,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "initial": {
+    "live": true,
+    "starts": 1,
+    "failures": 0,
+    "guard": {
+      "limit_bytes": 12884901888,
+      "accounted_bytes": 11535728640,
+      "peak_bytes": 11535859712,
+      "peak_resident_bytes": 11535859712,
+      "last_budget_check": {
+        "phase": "resident",
+        "measured_bytes": 11535253504,
+        "startup_bytes": 0
+      },
+      "peak_footprint_bytes": 1345201752,
+      "blocked": false,
+      "last_unload": null,
+      "idle_seconds": 900
+    }
+  },
+  "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0"
+}
