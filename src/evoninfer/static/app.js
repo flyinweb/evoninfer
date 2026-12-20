@@ -5,7 +5,7 @@ import { settings } from './settings.js';
 import { paintStartup } from './startup.js';
 import { usage } from './usage.js';
 import * as reports from './reports.js';
-import { activeRequests, recentPaths } from './timeline.js';
+import { activeRequests, recentPaths, requestOverview } from './timeline.js';
 import * as pg from './playground.js';
 import * as profiles from './profiles.js';
 import * as onboarding from './setup.js';
@@ -252,9 +252,14 @@ async function sync(foreground = true) {
       s.localSummary?.startup ? { startup: s.localSummary.startup } : null,
     ),
   ]);
-  let traces = [];
+  let traces = [],
+    traceError = '';
   if (d.online && !d.external) {
-    traces = (await api('traces')).items;
+    const history = await api('traces').catch(() => null);
+    if (Array.isArray(history?.items)) traces = history.items;
+    else
+      traceError =
+        'Request history unavailable. Check the server connection and owner key.';
   }
   const changedConnection = s.ws.url && s.ws.url !== ws.url;
   const changedEngine =
@@ -281,7 +286,7 @@ async function sync(foreground = true) {
     localSummary?.startup?.state === 'starting'
   )
     s.startupError = null;
-  Object.assign(s, { ws, d, traces, bot, localSummary });
+  Object.assign(s, { ws, d, traces, traceError, bot, localSummary });
   paintStartup(s, nativeMode);
   dlg.updateOpenRun(ws.runs);
   if (!foreground && s.page === 'bot') paintBot(s, api, bindLens);
@@ -310,6 +315,9 @@ async function sync(foreground = true) {
     render();
   else if (s.page === 'overview') {
     // Do not freeze telemetry while a keyboard user reads the disclosure.
+    const overview = main.querySelector('.request-overview');
+    if (overview && !overview.contains(document.activeElement))
+      overview.outerHTML = String(requestOverview(s));
     const live = main.querySelector('.server-health');
     if (!live) {
       if (v.health(s) || onlineChanged || changedEngine) render();
@@ -822,6 +830,10 @@ async function act(action, id, el) {
   }
   if (action === 'refresh') {
     await sync();
+    if (s.page === 'traces' && s.traceError) {
+      notice(s.traceError);
+      return;
+    }
     notice('Workspace updated.');
     return;
   }

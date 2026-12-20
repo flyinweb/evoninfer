@@ -458,3 +458,122 @@ def test_strict_schema_in_playground(system, engine, width, route):
         fmt.select_option("text")
         expect(editor).to_be_hidden()
         browser.close()
+
+
+@pytest.mark.parametrize("engine,width", [("webkit", 375), ("chromium", 1280)])
+def test_recorded_request_explains_measured_work(system, engine, width):
+    record = dict(
+        id="req_" + "b" * 32,
+        time=1797782400000,
+        route="/v1/responses",
+        status=200,
+        total_ms=4000,
+        input_tokens=4096,
+        output_tokens=72,
+        queue_ms=100,
+        decode_tps=80,
+        native=dict(
+            prefill_seconds=2.8,
+            decode_seconds=0.9,
+            reused_prefix_tokens=3072,
+            new_prefill_tokens=1024,
+            speculative_proposed=40,
+            speculative_accepted=30,
+        ),
+        spans=[
+            dict(phase="queue", start_ms=0, end_ms=100),
+            dict(phase="prefill", start_ms=150, end_ms=2950),
+            dict(phase="decode", start_ms=2950, end_ms=3850),
+        ],
+    )
+    system.store.record("traces", record)
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        try:
+            page = browser.new_page(
+                viewport=dict(width=width, height=890),
+                color_scheme="dark" if width > 760 else "light",
+            )
+            page.set_default_timeout(6500)
+            open_page(page, system, "overview", width)
+            latest = page.get_by_role("region", name="Last recorded request")
+            expect(latest).to_contain_text("Reading input")
+            expect(
+                latest.get_by_role(
+                    "progressbar", name="Read input time in milliseconds"
+                )
+            ).to_have_attribute("value", "2800")
+            latest.evaluate("el=>el.scrollIntoView({block:'center'})")
+            assert page.evaluate(
+                "document.documentElement.scrollWidth<=innerWidth"
+            )
+            capture(page, f"server-request-{width}")
+            latest.get_by_role("button", name="Inspect request").click()
+            dialog = page.get_by_role("dialog")
+            expect(dialog).to_contain_text("75% reused")
+            expect(dialog).to_contain_text("30 accepted · 10 rejected")
+            expect(
+                dialog.get_by_text("speculative proposed", exact=True)
+            ).not_to_be_visible()
+            assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            capture(page, f"server-cache-{width}")
+            dialog.get_by_text("Native counters").click()
+            expect(
+                dialog.get_by_text("speculative proposed", exact=True)
+            ).to_be_visible()
+            page.keyboard.press("Escape")
+            record.update(
+                id="req_" + "c" * 32,
+                status=400,
+                error="context_length_exceeded",
+                native=dict(
+                    new_prefill_tokens=4020,
+                    reused_prefix_tokens=4095,
+                    speculative_proposed=1,
+                    speculative_accepted=2,
+                ),
+            )
+            system.store.record("traces", record)
+            page.reload()
+            expect(latest).to_contain_text("Shorten the conversation")
+            expect(latest.get_by_text("No reading", exact=True)).to_have_count(
+                2
+            )
+            latest.get_by_role("button", name="Inspect request").click()
+            expect(dialog).to_contain_text("context_length_exceeded")
+            expect(dialog.locator(".request-split")).to_have_count(0)
+            page.keyboard.press("Escape")
+            latest.get_by_role("button", name="Review profiles").click()
+            expect(
+                page.locator('#sidebar [data-page="profiles"]')
+            ).to_have_attribute("aria-current", "page")
+        finally:
+            browser.close()
+
+
+def test_history_failure_does_not_block_server(system):
+    with sync_playwright() as pw:
+        browser = launch(pw, "chromium")
+        try:
+            page = browser.new_page(viewport=dict(width=1280, height=850))
+            page.set_default_timeout(6000)
+            page.route(
+                "**/api/traces",
+                lambda r: r.fulfill(status=503, json={"error": "unavailable"}),
+            )
+            open_page(page, system, "overview", 1280)
+            expect(page.locator(".request-overview")).to_contain_text(
+                "Request history unavailable"
+            )
+            page.locator(".request-overview button").click()
+            expect(page.locator("#main")).to_contain_text(
+                "Request history unavailable"
+            )
+            expect(page.get_by_text("No recorded calls")).to_have_count(0)
+            page.unroute("**/api/traces")
+            page.get_by_role("button", name="Refresh", exact=True).click()
+            expect(page.locator("#main")).not_to_contain_text(
+                "Request history unavailable"
+            )
+        finally:
+            browser.close()

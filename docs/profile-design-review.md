@@ -42,8 +42,29 @@ This scripted example shows eight connections, four generating requests and thre
 
 The minute chart retains at most twelve samples in window memory. No content, API keys or estimated intermediate values are stored in that chart. The console requests updates every five seconds while visible. Gaps are unknown. Hardware and prefix readings can have different collection times. A local chat can still use connected tools when explicitly invoked. Downloading weights, visiting a website and choosing a remote inference endpoint all cross the Mac's network boundary.
 
+## Explain one request
+
+Open **Server → Overview → Inspect request**. The overview shows the last recorded chat or Responses call on the selected EvonInfer endpoint. The timestamp matters. A saved call can come from an earlier engine or profile, and recording may now be off. Live capacity above it describes the running engine.
+
+![Overview with separate queue, input and generation bars for a four-second fixture](assets/server-request-preview.png)
+
+In this local test fixture, reading input took 2.8 seconds of a four-second request. All three bars use the same elapsed-time scale. Some phases overlap and other work also contributes to elapsed time. The interface highlights a stage only when all three timings exist and one stage uniquely accounts for at least half the elapsed time. The hint suggests a check. A single slow call cannot establish a persistent bottleneck.
+
+| What happened | Where to look next |
+| --- | --- |
+| Requests waited for a slot | Check the minute chart and **Usage by key**. An idle connection consumes no generation slot. |
+| Reading took most of the time | Open **Inspect request**. Compare reused input with newly processed tokens across turns. Changing the start of a prompt can prevent reuse. |
+| Generation took most of the time | Compare output length and decode speed. Inspect draft acceptance and the execution timeline before changing the profile. |
+| The call failed | Read the recorded error code. The overview links queue, memory, context, disconnect and structured output failures to the corresponding screen. |
+| History is unavailable | Check the connection and owner key. Refresh **Request traces**. A failed history read leaves the rest of the console usable. |
+
+![Request inspection with input reuse, draft acceptance and an execution timeline](assets/server-cache-preview.png)
+
+The fixture reused 3,072 of 4,096 input tokens and accepted 30 of 40 draft proposals. Both fractions happen to equal 75% and have different denominators. Neither measures elapsed time saved. The first bar requires input counts that add up. The second requires at least one proposal and a valid acceptance count. Missing or inconsistent counters produce no ratio. Expand **Native counters** for the underlying readings. These examples illustrate the UI only and carry no performance claim.
+
 ## Verification and remaining release work
 
 - [Profile tests](../tests/test_profiles.py) exercise simulated 16, 32, 64 and 96 GiB recommendations, simultaneous edits, stale reviews, a real local HTTP transfer with pause and resume during a chat request, a busy response, and a simulated failed startup with restoration.
 - [UI tests](../tests/test_setup_browser.py) cover desktop and narrow layouts, assisted setup, experimental weights, deletion, file progress, completion events, missing measurements, populated capacity meters and diagnostic navigation. [Work tests](../tests/test_bot.py) use the bundled harness and a test engine to read a temporary receipt and restore a conversation.
+- [Request inspection tests](../tests/test_console_layout.py) exercise a wide Chromium view and narrow WebKit view, missing readings, inconsistent counters, a context error with a link to Profiles and loss and recovery of the history endpoint.
 - For signed distribution, repeat on the final stapled image. Verify notification delivery with macOS permissions both allowed and denied, reopen from a notification, switch under sustained traffic, recover after interruption, and check a full-sized transfer and an encrypted removable volume. Keep physical low-memory performance qualification separate from these functional checks.

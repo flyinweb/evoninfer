@@ -188,17 +188,22 @@ export function updateOpenRun(runs) {
     dialog.querySelector('[data-action="cancel"]')?.remove();
 }
 
-import { detail as phaseTimeline } from './timeline.js';
+import {
+  detail as phaseTimeline,
+  requestInsights,
+  measurements,
+} from './timeline.js';
 
 function human(key) {
   return key.replaceAll('_', ' ');
 }
 export function traceDetail(t) {
+  const [queue, read, generate] = measurements(t);
   const phases = [
-    ['Queue wait', t.queue_ms],
+    ['Queue wait', queue[1]],
     ['Prepare', t.prepare_ms],
-    ['Native prefill', t.native?.prefill_seconds * 1000],
-    ['Native decode', t.native?.decode_seconds * 1000],
+    ['Native prefill', read[1]],
+    ['Native decode', generate[1]],
     ['First SSE event', t.first_event_ms],
     ['Delivery', t.delivery_ms],
     ['Total wall time', t.total_ms],
@@ -207,6 +212,7 @@ export function traceDetail(t) {
     'Request inspection',
     html`<div class="trace-id">${t.id}</div>
       ${kv('Endpoint', t.route)}${kv('HTTP status', t.status)}${kv('Time', date(t.time))}${kv('Input / output tokens', number(t.input_tokens) + ' / ' + number(t.output_tokens))}${kv('Decode speed', number(t.decode_tps, 2) + ' tok/s')}
+      ${requestInsights(t)}
       <h3 class="trace-block">Execution timeline</h3>
       ${phaseTimeline(t)}
       <h3 class="trace-block">Request timing</h3>
@@ -215,8 +221,14 @@ export function traceDetail(t) {
         First event and delivery are elapsed times from request arrival. Native
         phases may overlap.
       </p>
-      <h3 class="trace-block">Native counters</h3>
-      ${Object.entries(t.native || {}).map(([k, v]) => kv(human(k), k.endsWith('_bytes') || k === 'prefix_disk_limit' ? bytes(v) : number(v, 4)))}${t.error ? kv('Error', t.error) : ''}`,
+      ${
+        Object.keys(t.native || {}).length
+          ? html`<details class="trace-block">
+              <summary>Native counters</summary>
+              ${Object.entries(t.native || {}).map(([k, v]) => kv(human(k), k.endsWith('_bytes') || k === 'prefix_disk_limit' ? bytes(v) : number(v, 4)))}
+            </details>`
+          : ''
+      }`,
   );
 }
 export function importForm() {

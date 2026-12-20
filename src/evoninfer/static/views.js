@@ -13,7 +13,7 @@ import {
   heading,
 } from './ui.js';
 
-import { lanes, live } from './timeline.js';
+import { lanes, live, requestOverview } from './timeline.js';
 
 export const groups = [
   [
@@ -514,7 +514,7 @@ export function overview(s) {
         <div class="silicon-layer die"><span></span></div>
       </div>
     </section>
-    ${health(s)}
+    ${health(s)} ${requestOverview(s)}
     <div class="metric-grid overview-stats">
       ${metric('Unified memory', bytes(h.ram_bytes), h.pressure ? 'Pressure · ' + h.pressure : 'Inference host', 'memory')}
       ${metric('GPU in use', bytes(gpu), 'Entire inference host', 'cpu')}
@@ -681,7 +681,8 @@ export function traces(s) {
       </div>`,
     )}
     <div class="card">
-      ${s.traceMode === 'live' ? live(s) : s.traceMode === 'lanes' ? lanes(s.traces) : traceTable(s.traces)}
+      ${s.traceError ? html`<p class="note warn">${s.traceError}</p>` : ''}
+      ${s.traceMode === 'live' ? live(s) : s.traceError ? '' : s.traceMode === 'lanes' ? lanes(s.traces) : traceTable(s.traces)}
     </div>
     <p class="note">
       Individual requests can override recording with X-Evoninfer-Trace set to

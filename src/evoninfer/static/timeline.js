@@ -1,4 +1,4 @@
-import { html, number, empty, date } from './ui.js';
+import { html, number, empty, date, btn, progress } from './ui.js';
 
 const phases = {
   request: 'Request',
@@ -161,8 +161,200 @@ export function live(s) {
 }
 
 function duration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return '—';
   return ms < 1000 ? number(ms, 2) + ' ms' : number(ms / 1000, 2) + ' s';
 }
+const remedies = new Map([
+  [
+    'queue_full',
+    [
+      'The queue was full. Check active clients before retrying.',
+      'Usage by key',
+      'usage',
+    ],
+  ],
+  [
+    'memory_budget',
+    [
+      'The engine reached its memory limit. Check the footprint and choose a lighter profile.',
+      'Hardware & cache',
+      'hardware',
+    ],
+  ],
+  [
+    'context_length_exceeded',
+    [
+      'The input and reserved reply exceeded the context window. Shorten the conversation or review the profile limit.',
+      'Review profiles',
+      'profiles',
+    ],
+  ],
+  [
+    'client_disconnected',
+    [
+      'The client disconnected. Check its timeout and connection before sending again.',
+      'Connection',
+      'connection',
+    ],
+  ],
+  [
+    'structured_output_invalid',
+    [
+      'The reply did not match the requested format. Check the schema and output limit in Playground.',
+      'Review in Playground',
+      'playground',
+    ],
+  ],
+  [
+    'structured_output_refused',
+    [
+      'The model declined the structured reply. Review the task and schema in Playground.',
+      'Review in Playground',
+      'playground',
+    ],
+  ],
+]);
+
+export function measurements(t) {
+  const native = t.native || {};
+  const ms = (seconds) => (Number.isFinite(seconds) ? seconds * 1000 : null);
+  return [
+    [
+      'Queue',
+      t.queue_ms,
+      'Check active clients and available conversation slots.',
+    ],
+    [
+      'Read input',
+      ms(native.prefill_seconds),
+      'Keep shared instructions at the start so the engine can reuse them.',
+    ],
+    [
+      'Generate',
+      ms(native.decode_seconds),
+      'Longer replies take more steps. Compare output length and decode speed.',
+    ],
+  ];
+}
+
+function interpretation(t, stages, link) {
+  if (t.error || t.status >= 400) {
+    const [text, label, page] = remedies.get(t.error) || [
+      'Check the error code and the last recorded stage before retrying.',
+    ];
+    return html`<div class="request-failure">
+      <strong>HTTP ${t.status}</strong>
+      ${t.error ? html`<code>${t.error}</code>` : ''}
+      <p>${text}</p>
+      ${link && page ? btn(label, 'navigate', 'arrow', 'flat', page) : ''}
+    </div>`;
+  }
+  if (!stages.every(([, v]) => Number.isFinite(v) && v >= 0))
+    return 'Some stage timings are missing. Compare only the recorded values.';
+  const longest = Math.max(...stages.map(([, v]) => v));
+  const leaders = stages.filter(([, v]) => v === longest);
+  if (
+    leaders.length !== 1 ||
+    !Number.isFinite(t.total_ms) ||
+    longest > t.total_ms ||
+    longest < t.total_ms / 2
+  )
+    return 'Compare the stages on the timeline. Preparation and delivery can also take time.';
+  const label = {
+    Queue: 'Waiting for a slot',
+    'Read input': 'Reading input',
+    Generate: 'Generating the reply',
+  }[leaders[0][0]];
+  return html`<strong
+      >${label} took ${duration(longest)} of ${duration(t.total_ms)}.</strong
+    >
+    ${leaders[0][2]}`;
+}
+
+export function requestOverview(s) {
+  if (!s.d.online || s.d.external) return '';
+  const t = s.traces.find((row) =>
+    ['/v1/chat/completions', '/v1/responses'].includes(row.route),
+  );
+  if (!t)
+    return html`<div class="request-overview profile-line">
+      <span class="muted"
+        >${s.traceError || (s.d.tracing ? 'Send a message to see where the time goes.' : 'Record a request to see queue, input and generation times.')}</span
+      >
+      ${btn('View traces', 'navigate', 'trace', 'flat', 'traces')}
+    </div>`;
+  const stages = measurements(t);
+  return html`<section
+    class="request-overview card inset"
+    aria-label="Last recorded request"
+  >
+    <div class="profile-line">
+      <div>
+        <h2>Last recorded request</h2>
+        <small
+          >${date(t.time)} · ${duration(t.total_ms)} total ·
+          ${number(t.output_tokens)} output
+          tokens${s.d.tracing ? '' : ' · Recording off'}</small
+        >
+      </div>
+      ${btn('Inspect request', 'trace', 'trace', '', t.id)}
+    </div>
+    <div class="stage-meters">
+      ${stages.map(
+        ([name, v]) =>
+          html`<div>
+            <div class="profile-line">
+              <strong>${name}</strong
+              ><span
+                >${Number.isFinite(v) && v >= 0 ? duration(v) : 'No reading'}</span
+              >
+            </div>
+            ${v >= 0 && v <= t.total_ms ? progress(v, t.total_ms, name + ' time in milliseconds') : ''}
+          </div>`,
+      )}
+    </div>
+    <div class="request-advice">${interpretation(t, stages, true)}</div>
+    <small>Bars share the same scale. Stages can overlap.</small>
+  </section>`;
+}
+
+function split(title, first, second, labels, explanation) {
+  const total = first + second;
+  if (
+    ![first, second, total].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    !total
+  )
+    return '';
+  return html`<div class="request-split">
+    <div class="profile-line">
+      <strong>${title}</strong
+      ><b>${number((first / total) * 100, 1)}% ${labels[0]}</b>
+    </div>
+    ${progress(first, total, title + ' · ' + labels[0])}
+    <small
+      >${number(first)} ${labels[0]} · ${number(second)} ${labels[1]}</small
+    >
+    <p>${explanation}</p>
+  </div>`;
+}
+
+export function requestInsights(t) {
+  const n = t.native || {};
+  const reused = n.reused_prefix_tokens,
+    fresh = n.new_prefill_tokens;
+  const consistent =
+    Number.isSafeInteger(t.input_tokens) && reused + fresh === t.input_tokens;
+  const proposed = n.speculative_proposed,
+    accepted = n.speculative_accepted;
+  return html`<div class="request-insights">
+    <div class="request-advice">
+      ${interpretation(t, measurements(t), false)}
+    </div>
+    ${consistent ? split('Input tokens', reused, fresh, ['reused', 'read now'], 'A matching prefix lets the engine skip earlier input. This share applies to this request only.') : ''}
+    ${Number.isSafeInteger(proposed) ? split('Draft proposals', accepted, proposed - accepted, ['accepted', 'rejected'], 'The main model checks each proposal. Acceptance alone cannot tell you how much time was saved.') : ''}
+  </div>`;
+}
+
 function band(spans, origin, scale) {
   return html`<svg
     class="lane-plot"

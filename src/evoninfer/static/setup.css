@@ -671,3 +671,61 @@
     grid-column: 1 / -1;
   }
 }
+
+.request-overview {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.request-overview h2,
+.request-insights p,
+.request-failure p {
+  margin: 0;
+}
+.request-overview small,
+.request-split small,
+.request-split p {
+  color: var(--muted);
+}
+.stage-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem 1.5rem;
+  margin-block: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.stage-meters .meter,
+.request-split .meter {
+  display: block;
+  width: 100%;
+  height: 0.45rem;
+  margin: 0.5rem 0;
+}
+.request-insights,
+.request-advice {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.request-insights {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: var(--tint);
+  border-radius: 0.8rem;
+}
+.request-split {
+  margin-top: 1rem;
+}
+.request-split p {
+  margin-top: 0.35rem;
+}
+.request-failure strong,
+.request-failure code {
+  color: var(--danger);
+}
+details.trace-block summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.dialog-body > .trace-id {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
