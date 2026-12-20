@@ -88,7 +88,7 @@
     "reader": "scripts/measure_mac16_gqa.py",
     "stripe_grade": "scripts/check_mac16_stripe.py",
     "micro": "docs/performance/experiments/mac16-mma-kv/review.json",
-    "prior_cases": "docs/performance/experiments/mac16-guarded-tools/attempts/20261219T231729Z-70a53335/cases.json",
+    "prior_cases": "docs/performance/experiments/mac16-delta-paired/attempts/20261219T133946Z-6dbf3e1d/cases.json",
     "stable_grade": "scripts/check_stable_mac16.py",
     "guarded": "scripts/measure_guarded_mma.py",
     "guard_grade": "scripts/check_guarded_mma.py",
@@ -132,7 +132,8 @@
     "single": "scripts/screen_single_tool.py",
     "simple_python": ".build/matrix-bfcl/BFCL_v4_simple_python.json",
     "transport": "scripts/screen_operand_contract.py",
-    "scoped_rejection": "docs/performance/experiments/mac16-scoped-reads/review.json"
+    "scoped_rejection": "docs/performance/experiments/mac16-scoped-reads/review.json",
+    "guarded_control_cases": "docs/performance/experiments/mac16-guarded-tools/attempts/20261219T231729Z-70a53335/cases.json"
   },
   "command": [
     ".venv/bin/python",

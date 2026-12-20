@@ -325,7 +325,7 @@ def audit(path):
     receipt = load(path / "receipt.json")
     hashes = receipt["inputs_sha256"]
     data = load(path / "cases.json")
-    prior_path = (ROOT / plan["inputs"]["prior_cases"]).parent
+    prior_path = (ROOT / plan["inputs"]["guarded_control_cases"]).parent
     prior = load(prior_path / "cases.json")
     guard = data["guard"]
     require(
