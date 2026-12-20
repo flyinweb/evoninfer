@@ -26,7 +26,8 @@ def reader(monkeypatch):
     )
     process = SimpleNamespace(pid=-7, poll=lambda: None if state.alive else 1)
     state.transport = SimpleNamespace(process=process)
-    backend = SimpleNamespace(
+    backend = object.__new__(GgufBackend)
+    vars(backend).update(
         native=None,
         memory={},
         include_resident=True,
@@ -149,15 +150,25 @@ def test_queued_tool_rechecks_after_preceding_cold_start(
     assert check(backend.guard) == "admitted"
 
 
-def test_pressure_during_worker_start_stops_before_prompt(monkeypatch, reader):
+@pytest.mark.parametrize(
+    "expected", ["memory_pressure", "memory_budget", "memory_unavailable"]
+)
+def test_pressure_during_worker_start_stops_before_prompt(
+    monkeypatch, reader, expected
+):
     backend, state = reader
-    engine = GgufBackend
+    monkeypatch.setattr(memory, "sys", SimpleNamespace(platform="darwin"))
     assert check(backend.guard) == "admitted"
 
     def launch():
         backend.native = state.transport
         backend.worker_starts += 1
-        state.pressure = 4
+        if expected == "memory_pressure":
+            state.pressure = 4
+        elif expected == "memory_budget":
+            state.worker = (GIB, 11 * GIB + 1)
+        else:
+            state.worker = (None, None)
         return state.transport
 
     backend.worker_starts = 0
@@ -175,8 +186,10 @@ def test_pressure_during_worker_start_stops_before_prompt(monkeypatch, reader):
         max_tokens=32,
     )
     with pytest.raises(RequestError) as err:
-        engine.prepare_scoped(backend, body, None)
-    assert err.value.code == "memory_pressure"
+        backend.prepare_scoped(body, None)
+    assert backend.worker_starts == 1
+    assert err.value.status == 503
+    assert err.value.code == expected
 
 
 def test_live_reader_missing_sample_does_not_reuse_old_headroom(

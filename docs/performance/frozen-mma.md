@@ -406,3 +406,33 @@ These paired conditions share underlying tasks. The 96 GiB M2 Max used
 simulated 16 GiB selection and a 12 GiB guard with 10.78 GiB peak
 accounting. No BFCL score changes. Keep this experiment out of production.
 Run `make structured-lint` to replay it offline.
+
+### Queue saturation and pressure recovery
+
+The [AX-09/05 trial](experiments/mac16-guarded-pressure/audit.json)
+put one active request and fifteen waiting requests on the actual native
+admission gate. An isolated test API received a simulated critical memory
+pressure signal while the first reader owned the slot. A second injected
+fault increased the cold reservation without allocating that memory. The
+test did not put the host under memory pressure.
+
+| Phase | Observed behavior |
+| --- | --- |
+| Queue at capacity | One extra request received HTTP 429 `queue_full` and `Retry-After: 1`. |
+| Pressure while busy | The active answer completed exactly. All 15 waiters received HTTP 503 `memory_pressure` before inference. |
+| Queue empty | The watcher unloaded the idle reader. |
+| Oversized cold reservation | HTTP 503 `memory_budget` before starting a replacement. |
+| Two new requests together | One replacement reader returned both exact answers. Its Metal digest matched the first reader. |
+
+The [wire and gate record](experiments/mac16-guarded-pressure/attempts/20261220T010811Z-82673857/cases.json)
+contains 20 HTTP responses, 19 permit releases, three inference executions
+and zero outstanding permits after recovery. The API identity stayed
+constant. Peak sampled accounting was 10.78 GiB under a real 12 GiB guard
+on the 96 GiB M2 Max. The simulated profile and injected signals leave
+physical 16 GiB qualification open.
+
+Run `make perf-frozen-diagnostics-lint` for offline replay. After building
+the native admission library with `make fusion`, run
+`uv run --locked pytest -q tests/test_paged_admission.py` for separate
+launch boundary tests. Those tests require critical pressure, missing
+measurements and even a one-byte excess to stop before prompt tokenization.
