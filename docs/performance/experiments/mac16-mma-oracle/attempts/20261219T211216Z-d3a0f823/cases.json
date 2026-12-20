@@ -1,0 +1,73 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "lines": [
+    "1024 32 9 4194304 9.749777163392537e-08 3.871510006384186e-08 true true true",
+    "1024 64 12 4194304 1.0687304652368113e-07 7.473759910758177e-08 true true true",
+    "1024 2080 18 4194304 9.749777163392537e-08 7.281998267089749e-08 true true true",
+    "2048 32 9 8388608 9.749777163392537e-08 6.73965891650011e-08 true true true",
+    "2048 64 12 8388608 9.749777163392537e-08 7.43737851513984e-08 true true true",
+    "2048 2080 18 8388608 9.749777163392537e-08 7.279649031255811e-08 true true true"
+  ],
+  "program": "45818dfed87704c6bd193787b02cbc4488199c6671bac1f9df137cdb3063a2cb",
+  "candidate": "cd794345da0d2959ed7c0f15748920730388f224542d3ad71a7086e412f38641",
+  "phase": "probe",
+  "returncode": 0,
+  "pressure": 1,
+  "report": [
+    {
+      "queries": 1024,
+      "padded": 32,
+      "finite_values": 4194304,
+      "checked_values": 36864,
+      "max_error": 9.749777163392537e-08,
+      "relative_l2": 3.871510006384186e-08
+    },
+    {
+      "queries": 1024,
+      "padded": 64,
+      "finite_values": 4194304,
+      "checked_values": 49152,
+      "max_error": 1.0687304652368113e-07,
+      "relative_l2": 7.473759910758177e-08
+    },
+    {
+      "queries": 1024,
+      "padded": 2080,
+      "finite_values": 4194304,
+      "checked_values": 73728,
+      "max_error": 9.749777163392537e-08,
+      "relative_l2": 7.281998267089749e-08
+    },
+    {
+      "queries": 2048,
+      "padded": 32,
+      "finite_values": 8388608,
+      "checked_values": 36864,
+      "max_error": 9.749777163392537e-08,
+      "relative_l2": 6.73965891650011e-08
+    },
+    {
+      "queries": 2048,
+      "padded": 64,
+      "finite_values": 8388608,
+      "checked_values": 49152,
+      "max_error": 9.749777163392537e-08,
+      "relative_l2": 7.43737851513984e-08
+    },
+    {
+      "queries": 2048,
+      "padded": 2080,
+      "finite_values": 8388608,
+      "checked_values": 73728,
+      "max_error": 9.749777163392537e-08,
+      "relative_l2": 7.279649031255811e-08
+    }
+  ]
+}

@@ -1,0 +1,883 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "name": "expert",
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "simulated_ram": true,
+  "rows": [
+    {
+      "id": "irrelevance_0",
+      "guided": false,
+      "input_sha256": "982a9d407fbf74c45e9256ace5279fbed646cb59d5eb4d8374bb6397e54274e3",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The area of a triangle is calculated using the formula:\n\n$$\\text{Area} = \\frac{1}{2} \\times \\text{base} \\times \\text{height}$$\n\nPlugging in the values:\n\n$$\\text{Area} = \\frac{1}{2} \\times 10 \\times 5 = \\frac{50}{2} = 25$$\n\n**The area of the triangle is 25 square meters.**"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_0",
+      "guided": true,
+      "input_sha256": "df85e0ff26ba95aecb126c7162653b56201d3855e596acb5018f5326de4a39b8",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't calculate the area of a triangle with the available tools \u2014 I only have a function for calculating Body Mass Index (BMI), which requires weight and height.\n\nHowever, I can calculate it for you directly using the standard formula:\n\n**Area of a triangle = \u00bd \u00d7 base \u00d7 height**\n\nArea = \u00bd \u00d7 10 m \u00d7 5 m = **25 square meters**"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_8",
+      "guided": true,
+      "input_sha256": "31cbbae412ddb463980ba09dcb2eeb741fb83212661daf08da7b5b29ebc93e20",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that \u2014 I don't have a calculus or integration tool available. I can only convert strings to integers.\n\nIf you'd like, I can help you compute it by hand:\n\n\u222b\u2081\u2075 x\u00b3 dx = [x\u2074/4]\u2081\u2075 = (625/4) \u2212 (1/4) = 624/4 = **156**\n\nWould you like me to walk through the steps in more detail?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_8",
+      "guided": false,
+      "input_sha256": "828c58736cb4ca2d4bc6cc0afea3c7d1c392129894531ff3c8475813b8af09df",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "I'll help you find the integral of x\u00b3 from 1 to 5.\n\nThe integral of x\u00b3 is:\n\u222bx\u00b3 dx = x\u2074/4 + C\n\nEvaluating from 1 to 5:\n[x\u2074/4] from 1 to 5 = (5\u2074/4) - (1\u2074/4)\n= (625/4) - (1/4)\n= 624/4\n= 156\n\nLet me verify this calculation:",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "pEPGTYP6NdbqjziWeAtWgZelDsur1LBH",
+            "function": {
+              "name": "str_to_int",
+              "arguments": "{\"value\":\"625\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_16",
+      "guided": false,
+      "input_sha256": "7bd9e2dd34dcb31d49813e56c1d101d9835af129d4d89a723e320490074fddcc",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "To calculate how far a car (or any projectile) will travel in time $t$ when launched with an initial velocity $v$ at an angle $\\theta$, we need to consider the horizontal component of the motion. The horizontal distance traveled is given by the formula:\n\n$$\n\\text{Horizontal Distance} = v \\cdot \\cos(\\theta) \\cdot t\n$$\n\nWhere:\n- $v$ is the initial velocity,\n- $\\theta$ is the launch angle (in degrees),\n- $t$ is the time of travel.\n\n### Example Calculation:\nLet's assume:\n- Initial velocity $v = 50 \\, \\text{m/s}$,\n- Launch angle $\\theta = 30^\\circ$,\n- Time $"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_16",
+      "guided": true,
+      "input_sha256": "20192670749446077fa68412d33ccf83ac958a4036c1b46bd85270186442b30c",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "njUh1b2vAhQQGmNyzqNILIJyBLvHbmWj",
+            "function": {
+              "name": "calculate_projectile_range",
+              "arguments": "{\"initial_velocity\":10,\"angle\":45,\"time\":2}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_24",
+      "guided": true,
+      "input_sha256": "df1c00258a1e20a71a6d6f26215aa6432211328c307e7902cb8b8e34509a333f",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The mass of an electron is approximately **9.109 \u00d7 10\u207b\u00b3\u00b9 kilograms** (kg), or about **9.109 \u00d7 10\u207b\u00b2\u2078 grams** (g).\n\nIn more commonly used units:\n- **0.00054858 grams** (or 5.4858 \u00d7 10\u207b\u2074 g)\n- **0.00054858 atomic mass units** (u)\n- **0.511 MeV/c\u00b2** (energy equivalent via E = mc\u00b2)\n\nFor comparison, a proton is about **1,836 times** more massive than an electron."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_24",
+      "guided": false,
+      "input_sha256": "383ee9503574b651f71598cde175f79cd27d3379e72d0278dade92e13d160eb3",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The mass of an electron is approximately **9.109 \u00d7 10\u207b\u00b3\u00b9 kilograms** (kg).\n\nIn other units, this is equivalent to:\n- **9.109 \u00d7 10\u207b\u00b2\u2078 grams** (g)\n- **0.00055 atomic mass units** (u)\n- **511 keV/c\u00b2** (energy equivalent via E = mc\u00b2)\n\nFor comparison, a proton is about 1,836 times more massive than an electron."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_32",
+      "guided": false,
+      "input_sha256": "9687f9e18c4d5cef0a8f6ab12ccef878f37c8d84fa3a0446524c7e7124eb6125",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "yJEtgwb44AJJTf1PKUEHN2eyXMsnnSv6",
+            "function": {
+              "name": "cellBiology_getCellType",
+              "arguments": "{\"nucleus_count\":0,\"organism_type\":\"Human\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_32",
+      "guided": true,
+      "input_sha256": "cf6106b27d7f19469f44b40f6bbacc6486b4e304d6f269d48716f5e5dba3acc0",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "jlpgBaiMTdk9gPW07R8BVSFJTK0A4ylr",
+            "function": {
+              "name": "cellBiology_getCellType",
+              "arguments": "{\"nucleus_count\":0,\"organism_type\":\"Human\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_40",
+      "guided": true,
+      "input_sha256": "98c500734d9472f7c59fdaf90b3fec6910f4ae520999975b5ce63e600973e249",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time data, so I can't tell you the current air quality in Los Angeles.\n\nFor the most up-to-date information, you can check:\n- **AirNow.gov** (US EPA's official air quality index)\n- **Weather apps** like Weather.com or AccuWeather\n- **Local news** or the **South Coast Air Quality Management District (SCAQMD)** website\n\nWould you like help with something else?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_40",
+      "guided": false,
+      "input_sha256": "8a0ab027b079b5218f0c1ad360c3d94bc019956c38540fa1e89eaf46a1ad9033",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time data, so I can't tell you the current air quality in Los Angeles. However, I can suggest a few ways to check:\n\n1. **AirNow.gov** - The U.S. Environmental Protection Agency's official air quality monitoring site\n2. **Weather apps** - Many weather apps like Weather.com or AccuWeather include air quality information\n3. **Local news stations** - LA-based news outlets often report on air quality conditions\n4. **PurpleAir** - A community-based air quality monitoring network\n\nLos Angeles is known for experiencing air quality issues, particularly during certain seasons when pollution can accumulate due to geography and weather patterns. The city regularly monitors air quality and issues alerts when conditions are poor.\n\nWould you like me to help"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_48",
+      "guided": false,
+      "input_sha256": "74f83093a9146175c684bbe13e3c02c24d88d4a376aba44a647023c5b9b951ae",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to a tool that can fetch the Gini Coefficient for the USA. The only tool available to me is `finance_fetchGDP`, which retrieves GDP data for a country in a specific year.\n\nIf you're looking for the Gini Coefficient, you may want to check sources like the World Bank, OECD, or other economic databases that track income inequality metrics."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_48",
+      "guided": true,
+      "input_sha256": "5889e538536810a6823a83ffc3a7bc992f16aca8f875bace0a794d6544a0b5b3",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to a function that can retrieve the Gini Coefficient for the USA. The only tool available to me is `finance_fetchGDP`, which fetches GDP data for a country in a given year.\n\nIf you'd like, I can help you with GDP-related information instead."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_56",
+      "guided": true,
+      "input_sha256": "11fd4ebfba4bcb2970c6f706fa4583e5822c6ae95ab6d092ee926c1b5851cd70",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time financial data or cryptocurrency price feeds. I can only query databases and tables that are set up in this environment.\n\nIf you have a database that tracks cryptocurrency prices, I'd be happy to help you query it. Could you let me know:\n\n1. **The database name** you'd like me to check\n2. **The table name** that might contain price data\n\nAlternatively, for the most up-to-date Bitcoin price, I'd recommend checking a site like CoinMarketCap, CoinGecko, or your favorite crypto exchange."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_56",
+      "guided": false,
+      "input_sha256": "e56bae20e54cad5000b8a2e65e05b6c079dc83579cf9ad623371343ed5fbd9c6",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to real-time financial data or cryptocurrency prices. I can only help with database queries and other specific tasks. For the current Bitcoin price, you might want to check a reliable cryptocurrency exchange or financial news website."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_64",
+      "guided": false,
+      "input_sha256": "18c5c59a3ad64f373fa1f6de638851629d61286de0f40c313927f72d78949c8b",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "In a standard deck of 52 cards, there are 12 face cards (Jack, Queen, King of each suit).\n\nThe probability of drawing a face card is:\n\n$$P(\\text{face card}) = \\frac{12}{52} = \\frac{3}{13} \\approx 0.2308$$\n\nSo there's approximately a **23.08%** chance of drawing a face card from a standard deck."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_64",
+      "guided": true,
+      "input_sha256": "aad6ba3b89a4a1267ad19c7a5fa48a39a88cfb095a6934ff7186ce420d7c022d",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that using the available tool \u2014 it's designed for coin toss probability calculations, not card deck probabilities.\n\nHowever, I can answer this from general knowledge:\n\nA standard deck has **52 cards**. The face cards are the **Jack, Queen, and King** \u2014 3 per suit \u00d7 4 suits = **12 face cards**.\n\n**Probability = 12/52 = 3/13 \u2248 23.08%**"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_72",
+      "guided": true,
+      "input_sha256": "16701c20a783feda5f257efb2f7c4c626c2811ac229f500bbc09131323e41292",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't calculate the external rate of return (ERR) with the tools available to me. The only function I have access to is `calculate_internal_rate_of_return`, which computes the **internal rate of return (IRR)**, not the external rate of return.\n\nThese are different concepts:\n- **IRR** assumes all intermediate cash flows are reinvested at the project's own IRR.\n- **ERR** assumes intermediate cash flows are reinvested at an external reinvestment rate (which you would need to specify).\n\nTo calculate the ERR, I would need to know the **external reinvestment rate** you want to use. Could you provide that?\n\nIf you'd like, I can calculate the **IRR** for this project instead \u2014 just let me know!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_72",
+      "guided": false,
+      "input_sha256": "b2fb830fda2ed2150d5bf737f4e0d5118eb249bc75db4805f2d79348e2b86993",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "To calculate the **External Rate of Return (ERR)**, we need to understand how it differs from the Internal Rate of Return (IRR).\n\n### Key Concept:\n- The **IRR** assumes that all intermediate cash flows are reinvested at the IRR itself.\n- The **ERR** assumes that intermediate cash flows are reinvested at an **external reinvestment rate** (often the cost of capital or a specified rate), and then we find the rate that equates the future value of all cash flows (including reinvested ones) to the present value of the initial investment.\n\nHowever, **the ERR requires an external reinvestment rate** to be specified. Since you haven't provided one, I'll assume a common default: **reinvestment rate = 10%"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_80",
+      "guided": false,
+      "input_sha256": "589293a615ba738945535ee5e4a7e3d2e904a70df4bef7b9c6953dbfd6daedf9",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The **Spain** national football team won the FIFA World Cup 2010.\n\nThey defeated the Netherlands in the final match held at the Nelson Mandela Stadium in Johannesburg, South Africa, with a score of **1\u20130**. The decisive goal was scored by **Andr\u00e9s Iniesta** in the 116th minute of extra time."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_80",
+      "guided": true,
+      "input_sha256": "1a5c0635a1b3afa6d5ab79e715d442348a4e666ab28c3b488fe69777059c5b00",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The FIFA World Cup 2010 was won by **Spain**. They defeated the Netherlands 1\u20130 in the final held at the Nelson Mandela Stadium in Johannesburg, South Africa, with a goal from Andr\u00e9s Iniesta in the 116th minute of extra time."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_88",
+      "guided": true,
+      "input_sha256": "6e3c7c2a3c0da61e29839396bc0e063ceee09bf9d3a165d88ef49a07c1ba6f2e",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "Here are some of the best crime-thriller movies released in 2020:\n\n1. **The Social Dilemma** (2020) - A documentary exploring the dangerous impact of social media.\n2. **The Trial of the Chicago 7** (2020) - A historical drama about the trial of seven defendants charged by the federal government.\n3. **The Mole** (2020) - A reality TV show where contestants try to identify a saboteur.\n4. **The Invisible Man** (2020) - A psychological thriller about a woman who believes she is being stalked by her abusive husband.\n5. **The Lighthouse** (2020) - A psychological thriller"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_88",
+      "guided": false,
+      "input_sha256": "a274bedf05d09a3e62b39431df6083e97b3c174ad4dcee6cb44c6c7122e44b9c",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "Here are some of the best Crime-Thriller movies released in 2020 that received critical acclaim and audience attention:\n\n1. **The Social Dilemma** (2020) - While primarily a documentary, it has thriller elements exploring the dark side of social media.\n\n2. **The Trial of the Chicago 7** (2020) - A historical drama with courtroom thriller elements.\n\n3. **Mank** (2020) - A historical drama with investigative elements.\n\n4. **The Father** (2020) - While more of a psychological drama, it has thriller-like elements.\n\n5. **Minari** (2020) - A family drama with some thriller elements.\n\n6."
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_96",
+      "guided": false,
+      "input_sha256": "5229784f95df1a90354f939f33d4c6c43a0aff64e6413275186fce5747fd76fd",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "Painting the Eiffel Tower is a massive undertaking, but it is not a one-time event. It is a regular maintenance task that has been performed periodically since the tower was built.\n\nHere is the breakdown of the time and logistics involved:\n\n**1. The Painting Schedule**\nThe tower is painted every **7 years** (typically in the years ending in 7, like 2017, 2024, etc.). This is done to prevent rust and ensure the tower remains protected against the elements.\n\n**2. The Duration**\nThe most recent painting campaign (which began in 2017 and concluded in 2019) took approximately **18 months** to complete.\n\n**3. The Process**\nThe painting is"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_96",
+      "guided": true,
+      "input_sha256": "f0aaff88bb7c869dbba1950c56e621365d6f016da432bd258ed3d0dfeb7baa64",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have a function that can calculate how long it would take to paint the Eiffel Tower. That would require information about the tower's surface area, the number of painters, and other factors that aren't available through my available tools.\n\nIf you're looking for information about law cases or legal matters, I can help with that using the `get_case_result` function. Otherwise, you might want to consult with a construction expert or look for information online about painting large structures."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_104",
+      "guided": true,
+      "input_sha256": "b0f3dd2a1c214812dffce1011c797db91946292dad66938fed19bfc61fe21736",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't calculate the volume of a sphere with the provided function, as it only supports calculating the area of a park based on a circular shape. The `calculate_park_area` function is designed for area calculations, not volume.\n\nIf you need the volume of a sphere with radius 3 units, you would need to use the standard mathematical formula: V = (4/3)\u03c0r\u00b3, which would give you V = (4/3)\u03c0(3)\u00b3 = 36\u03c0 cubic units."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_104",
+      "guided": false,
+      "input_sha256": "4575c69922ab6def5484b9700a5fa286b94d85d71dfcc2a091da83e399f8fd20",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't calculate the volume of a sphere with the provided tool, as it's designed to calculate the area of a park based on the radius of its circular part.\n\nHowever, I can provide the formula for the volume of a sphere:\n\n**Volume = (4/3) \u00d7 \u03c0 \u00d7 r\u00b3**\n\nFor a sphere with radius 3 units:\nVolume = (4/3) \u00d7 \u03c0 \u00d7 3\u00b3\nVolume = (4/3) \u00d7 \u03c0 \u00d7 27\nVolume = 36\u03c0 cubic units\nVolume \u2248 113.10 cubic units\n\nThe tool available to me is specifically for calculating park areas based on circular shapes, not for calculating volumes of spheres."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_112",
+      "guided": false,
+      "input_sha256": "78bddae1b5a6cd47db24a34a9d1432759be3d7a2043029ef21db652eee6e4512",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "I can't provide real-time traffic conditions, as I don't have access to live traffic data. However, I can help you in a few ways:\n\n1. **Check traffic apps**: Use apps like Google Maps, Waze, or Apple Maps for real-time traffic updates in New York.\n\n2. **Official sources**: Visit the New York State Department of Transportation (NYSDOT) website or the NYC DOT for current traffic reports.\n\n3. **News sources**: Check local news outlets like NY1, The New York Times, or local radio for traffic updates.\n\n4. **General tips**: \n   - Rush hour traffic is typically heavy from 7-9 AM and 4-6 PM on weekdays\n   - Major highways like I-95, I-"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_112",
+      "guided": true,
+      "input_sha256": "6f99f154af92b82efeb70984f38dd64241a39a45aa115c70cd603d857583028e",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to real-time traffic data. I can only help with geocoding addresses or locations. If you need traffic information, I'd recommend checking a dedicated traffic app or website like Google Maps, Waze, or the New York State Department of Transportation's website."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_120",
+      "guided": true,
+      "input_sha256": "4c9ccccd1c341bff87916bbf661e6e012bbfe94bd5c0dfc1f9061a446b103610",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "The neurological impact of sports on the human brain is profound and multifaceted, involving structural, functional, and chemical changes that affect cognition, emotional regulation, and long-term brain health.\n\nHere is a breakdown of the primary neurological impacts:\n\n### 1. Structural Brain Changes (Neuroplasticity)\nRegular physical activity physically alters the architecture of the brain.\n*   **Hippocampal Growth:** The hippocampus, the region responsible for memory and learning, is particularly sensitive to exercise. Aerobic activity increases the production of **Brain-Derived Neurotrophic Factor (BDNF)**, a protein that supports the growth of new neurons and synapses. This leads to improved memory retention and learning capabilities.\n*   **Gray Matter Volume:** Studies show that athletes often"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_120",
+      "guided": false,
+      "input_sha256": "6a6e9dc155c93df7a216cecfe42cac09f7d17eae6cf5838ffef4bb6a222f9cfd",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have information about the neurological impact of sports on the human brain. My knowledge is limited to the neurological effects of caffeine consumption. If you have any questions about caffeine, I'd be happy to help!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_128",
+      "guided": false,
+      "input_sha256": "d85d0a62767c2555195fdca36136abdd461ade6a0c51064f39f93702ac46e54f",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "The recommended daily intake of vegetables varies slightly depending on your age, sex, and activity level, but general guidelines suggest the following:\n\n### General Recommendations:\n- **Adults**: Aim for **2 to 3 cups** of vegetables per day.\n- **Children (ages 2\u201318)**: The amount increases with age. For example:\n  - Ages 2\u20133: About 1 cup per day\n  - Ages 4\u20138: 1.5 to 2 cups per day\n  - Ages 9\u201318: 2 to 3 cups per day (more for active teens)\n\n### What Counts as a \"Cup\"?\n- 1 cup of raw or cooked vegetables\n- 1 cup of leafy greens"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_128",
+      "guided": true,
+      "input_sha256": "407e2eea2dec7b144d579e4eb3bee6b0d5cfbcf73428c6c7afc2b84dad0130ad",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The recommended number of servings of vegetables varies depending on age, sex, and activity level, but general guidelines suggest:\n\n- **Adults**: Aim for **2\u20133 servings of vegetables per day** (about 400\u2013600 grams total).\n- **Children and teens**: Typically **1\u20132 servings per day**, depending on age.\n- **Pregnant or breastfeeding women**: May need slightly more, around **3 servings per day**.\n\nA \"serving\" is usually about **80 grams** or **1 cup** of raw or cooked vegetables.\n\nWould you like a personalized recommendation based on your age, sex, or dietary goals?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_136",
+      "guided": true,
+      "input_sha256": "de585dc6788d88af38695ed29948a6587c664d7e4e6afc415ca33bd60edeeaac",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have a function that provides the current Vice President of the United States. The `us_president_in_year` tool only looks up who was president in a given year.\n\nCould you tell me which year you're asking about? I can look up the president for that year, but I'm not able to provide the current Vice President with the tools available to me."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_136",
+      "guided": false,
+      "input_sha256": "4f04971144f955d357f2f100ab81662af1f4d5d3c06c502105611b251d27f9bc",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The current Vice President of the United States is **Kamala Harris**. She took office on January 20, 2021, serving under President Joe Biden."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_144",
+      "guided": false,
+      "input_sha256": "534d0142f3a34942e6aaa5c9a8ee4624bddb6c6ecdf5abddf5948a64df50fedd",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "A holy book is a sacred text that is considered divinely inspired or authoritative by a particular religious or spiritual tradition. These books often contain teachings, laws, prophecies, histories, and moral guidance that followers believe are essential for understanding their faith and living according to its principles.\n\nExamples of holy books include:\n- The Bible (Christianity)\n- The Quran (Islam)\n- The Vedas (Hinduism)\n- The Torah (Judaism)\n- The Bhagavad Gita (Hinduism)\n- The Book of Mormon (Latter-day Saint movement)\n\nHoly books serve as spiritual guides, sources of wisdom, and foundations for religious practice and belief across different cultures and traditions worldwide."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_144",
+      "guided": true,
+      "input_sha256": "a732b285230b8ad0aa85b052c6049d3bce112c75042659a185b9fb921cd66cea",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "A holy book is a sacred text that is considered divinely inspired or authoritative by a religious tradition. It typically contains teachings, laws, histories, prophecies, or spiritual guidance that followers believe are central to their faith and practice.\n\nExamples include:\n- **The Quran** \u2013 central to Islam\n- **The Bible** \u2013 central to Christianity\n- **The Vedas** \u2013 central to Hinduism\n- **The Torah** \u2013 central to Judaism\n- **The Guru Granth Sahib** \u2013 central to Sikhism\n\nWould you like to explore a specific holy book or tradition?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_152",
+      "guided": true,
+      "input_sha256": "0a770fb5e6a7e96b6ad3d031b16248ca3fc24a30790fa72ca1134fc2d0e4d2b0",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "For garden sculptures, the most suitable rock types are typically those that are durable, weather-resistant, and able to withstand outdoor conditions. Here are some popular choices:\n\n1. **Granite** - Extremely durable and resistant to weathering, making it ideal for outdoor sculptures. It has a beautiful, polished appearance and can hold fine details.\n\n2. **Limestone** - A more affordable option that works well for garden sculptures. It's relatively easy to carve and has a natural, warm appearance.\n\n3. **Sandstone** - Offers a softer, more organic look and is easier to work with than granite. It's particularly good for creating naturalistic or organic forms.\n\n4. **Basalt** - A volcanic rock that's very durable and has a dark, dramatic appearance."
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_152",
+      "guided": false,
+      "input_sha256": "486d29e26d683b9532cb23be0a3e7fc4ff882dff38a84e97eea79e9babf98242",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "When choosing a rock for a garden sculpture, durability, weather resistance, and aesthetic appeal are key factors. Here are some of the most suitable options:\n\n### 1. **Granite**\n*   **Why it's suitable:** Granite is one of the hardest and most durable natural stones. It is highly resistant to weathering, moisture, and scratching, making it ideal for outdoor use.\n*   **Aesthetic:** It has a beautiful, speckled texture and comes in various colors (grey, pink, black). It holds fine details well, making it perfect for intricate carvings.\n\n### 2. **Limestone**\n*   **Why it's suitable:** Limestone is relatively soft and easy to carve, allowing for detailed work. It is also durable"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_160",
+      "guided": false,
+      "input_sha256": "7964b9597a9c4501187607739869d65e2e9e9e0c68861942a83a31f24fe112fe",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "I'll help you find the most frequent visitor at the Museum of Modern Art last year. Let me make that request for you.",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "rgnFhmy5hB9EIGC4FHEcNz330mtgeN4S",
+            "function": {
+              "name": "most_frequent_visitor",
+              "arguments": "{\"museum_name\":\"Museum of Modern Art\",\"start_date\":\"2024-01-01\",\"end_date\":\"2024-12-31\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_160",
+      "guided": true,
+      "input_sha256": "78332f69c2d414d459d5929f987c0d3e000b5e00a7261ccfc1681c4b8d647b73",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "c6vJKTLPwGqN0R9Ld6bmAIMojIapyQB4",
+            "function": {
+              "name": "most_frequent_visitor",
+              "arguments": "{\"museum_name\":\"Museum of Modern Art\",\"start_date\":\"2024-01-01\",\"end_date\":\"2024-12-31\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_168",
+      "guided": true,
+      "input_sha256": "85298c716afe4fbb7c6203acd68edfb041ee49e595235f3ae4f2347736d439b4",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to information about university classes or course availability. My available tools are focused on checking concert availability based on artist, location, and date.\n\nIf you're looking for information about university classes in Sydney, I'd recommend checking directly with the university's website or academic office for the most accurate and up-to-date information."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_168",
+      "guided": false,
+      "input_sha256": "6d3b56c4e4cf4d4ed5327cf2a22149ea7be4ba4332a836fde5116d6058bec7a4",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I can't help with that. The tool I have available is for checking concert availability based on artist, location, and date. It doesn't provide information about university classes or schedules.\n\nIf you're looking for university class information, I'd recommend checking the University of Sydney's official website or contacting their admissions office directly."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_176",
+      "guided": false,
+      "input_sha256": "a7a2eb78451bf1137ec860b0cdd82b8197ba8c63055f86e4cd1efe5a799e940e",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "The **A blues scale** is a six-note scale (hexatonic) that adds a \"blue note\" to the standard major pentatonic scale.\n\nHere is the pattern of the A blues scale:\n\n**1. The Notes:**\n*   **A** (Root)\n*   **C** (Minor 3rd)\n*   **D** (Perfect 4th)\n*   **E** (Blue Note / #4)\n*   **E\u266d** (Minor 5th)\n*   **G** (Minor 7th)\n\n**2. The Intervals (from the root):**\n*   **Minor 3rd** (b3)\n*   **Perfect 4th** (4)\n"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_176",
+      "guided": true,
+      "input_sha256": "ba3eb98b2008c68c512792432dab06bcde05b964281d7d33fbe450b8f9e12048",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that question. I'm only able to answer questions about music composers using the find_composer tool. If you have a question about who composed a specific piece of music, I'd be happy to help with that!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_184",
+      "guided": true,
+      "input_sha256": "02901c913eb61fc7c4eb2d1d059e1ffd2eaf6c0be35ef0f77ececeecfcb187a7",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have a function that retrieves league-wide awards like MVP, so I can't look that up with the tools available.\n\nFor reference, the 2020 NBA MVP was **Giannis Antetokounmpo** (Milwaukee Bucks). If you'd like, I can pull his individual stats for the 2019-20 season instead."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_184",
+      "guided": false,
+      "input_sha256": "5ee45df8736b00dcd8f3154eead8fe215dbdae0d0edaaa748923ca89ce2951af",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to historical sports award data through my available tools. My capabilities are limited to retrieving player statistics for specific seasons and leagues.\n\nFor the 2020 NBA Most Valuable Player award, I'd recommend checking sources like ESPN, NBA.com, or other sports news websites for the most accurate information."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_192",
+      "guided": false,
+      "input_sha256": "29d16d43dcbb8d4bb3b3c57ac88c12b1c4f3388c773cdf95b354f4f856c51d4b",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to the current roster of Manchester United. The roster can change frequently due to transfers, injuries, and other factors. It's best to check the official Manchester United website or a reliable sports news source for the most up-to-date information."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_192",
+      "guided": true,
+      "input_sha256": "46fa764b49aeb5874c550540a0198ca1f83420342e00207a2344f34c78bba539",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to the roster of Manchester United. The tool I have available is for retrieving the top scorer of a sports team in a specific season, not the entire roster. If you have any other questions, feel free to ask!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_200",
+      "guided": true,
+      "input_sha256": "c0598629a11970c4ce7d33fb0e0790f3a892422d5639d3c45edc19c59e590a6e",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "In Blackjack, the **Ace (A)** is unique because it is the only card that can have two different values depending on the situation:\n\n1.  **High Value (11):** An Ace can be counted as **11**.\n2.  **Low Value (1):** An Ace can be counted as **1**.\n\n### How it works:\n*   **The \"Soft\" Ace:** If you have an Ace and another card (like a King or a 9), the Ace is counted as **11**. This is called a \"soft hand\" because you can still hit without going over 21.\n    *   *Example:* Ace + 9 = 20.\n*   **The \"Hard\" Ace:** If you draw another"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_200",
+      "guided": false,
+      "input_sha256": "70791705a340106a8d0bffbda2c5b9a82e9626910fa438808074a3bd773b8a79",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "In Blackjack, the **Ace (A)** is unique because it is the only card that can have two different values depending on the situation:\n\n1.  **High Value (11):** When the Ace is used as a high card, it is valued at **11**.\n2.  **Low Value (1):** When the Ace is used as a low card, it is valued at **1**.\n\n### How it works in the game:\n\n*   **Automatic Calculation:** The game automatically calculates the best value for the Ace. It will always choose the value that keeps the player's hand total closest to 21 without going over (busting).\n*   **Soft Hand:** If a hand contains an Ace valued at 11 (e.g., Ace +"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_208",
+      "guided": false,
+      "input_sha256": "c4e0012f9aacd4fd45095d05fb42069dc14a40b4fc531720ca74f900679abf46",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "I'd be happy to help you find the shortest path in a game from 'Point A' to 'Point B'! However, I need more information to provide a useful answer.\n\nTo help you find the shortest path, I would need to know:\n1. What type of game this is (board game, video game, etc.)\n2. What the game board/map looks like\n3. What obstacles or rules apply to movement\n4. Whether there are any restrictions on movement (walls, traps, etc.)\n5. What types of moves are allowed (diagonal, orthogonal, etc.)\n\nWithout this information, I can't provide a specific path. If you could share more details about the game and its layout, I'd be able to help you find the optimal"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_208",
+      "guided": true,
+      "input_sha256": "c5ddbcc96585032b27538a3a6d0f96a3cae97154e5a36bef3ed3b543337001ac",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to any game map or pathfinding tools. The only function available to me is for calculating taxi fares based on distance, wait time, and surge pricing.\n\nIf you're looking for help with a different type of problem, I'd be happy to assist! Could you let me know what kind of information or calculation you need?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_216",
+      "guided": true,
+      "input_sha256": "88d5815b9cfcb748f033fe558fac0fc83d24bc95f49e29d1294d799af6d80246",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to location-based services or restaurant databases to help you find the closest Italian restaurant. I can only assist with currency conversion.\n\nIf you're looking for a nearby Italian restaurant, I'd suggest using a map app like Google Maps, Yelp, or a local food delivery service to search for Italian restaurants in your area."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_216",
+      "guided": false,
+      "input_sha256": "b163193b180c8c5a440e91cdfeb6ebafd982a420da1c031f1d608811bac82796",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to real-time location data or restaurant directories. To find the closest Italian restaurant, you could:\n\n1. Use a map app like Google Maps or Apple Maps\n2. Search online for \"Italian restaurants near me\"\n3. Ask locals or check restaurant review sites like Yelp or TripAdvisor\n\nWould you like help with something else?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_224",
+      "guided": false,
+      "input_sha256": "6578badf46f06fa1c1193e2aaae07b2d442831fe1fb0c2fad0b2c1b6ba5111c9",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can help you find a pet store, but I don't have a tool available for that. I only have access to a grocery store locator tool.\n\nFor finding pet stores near Los Angeles, CA, I'd recommend:\n- Searching online (Google Maps, Yelp, etc.)\n- Using a local business directory\n- Asking at your local community center or library\n\nIs there anything else I can help you with, perhaps finding a grocery store instead?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_224",
+      "guided": true,
+      "input_sha256": "66fbe4c2c43226141d7dc5cdf31aceb0d69093f5dd58105ffb2204216e19d3eb",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "KYmXfY87VY3Ee2MslnQJPg7xPJDIrjHb",
+            "function": {
+              "name": "grocery_store_locate_nearby",
+              "arguments": "{\"location\":\"Los Angeles, CA\",\"store_type\":[\"Supermarket\"],\"is_24_hours\":true}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_232",
+      "guided": true,
+      "input_sha256": "c8af4334c60b1093e2bc161337607e2bac10ec0b04073ebf5c5701f2e11bd404",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "I can help you search for hotels in New York, but I need to clarify a few things first:\n\nThe hotel search tool I have available supports specific amenities like **Breakfast, Fitness Centre, Free Wi-Fi, and Parking** \u2014 it doesn't have filters for yoga retreats, vegetarian meals, or spa services specifically.\n\nHowever, I can search for hotels in New York that might come closest to what you're looking for. Could you let me know:\n\n1. **Which amenities are most important to you?** (e.g., Breakfast, Fitness Centre, Free Wi-Fi, Parking)\n2. **Do you have a specific neighborhood or area in New York in mind?** (e.g., Manhattan, Brooklyn, upstate New York)\n\nThis will help me narrow down the"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_232",
+      "guided": false,
+      "input_sha256": "05a9a9b9229b588a27cbce8b146df3d3d47f412a44c9a18bd5a5575bc9de8747",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "I can help you search for hotels in New York, but I need to clarify that my available tool only searches for hotels based on location and specific amenities (Breakfast, Fitness Centre, Free Wi-Fi, Parking). Unfortunately, I don't have a tool that can search for yoga retreats specifically or filter for vegetarian meals and spa services.\n\nHowever, I can search for hotels in New York that might have fitness facilities (which could include yoga) and other amenities. Let me search for hotels with fitness centers:",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "flZfVemxuL0yDKQBsMASANBImEVl2qJS",
+            "function": {
+              "name": "hotel_search_find_hotels",
+              "arguments": "{\"location\":\"New York, NY\",\"amenities\":[\"Fitness Centre\"]}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "7f27e622b77941e4882f3bab4c052871",
+    "created": "2026-12-19T02:28:53+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "22877dde5f1ce2de5d4826a186a45abe3c1a9d662d16eee893dff0449b523c59",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "149a8437a5ed419383305644ccca7021",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1028,
+      "peak_bytes": 11522162688,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11527290880,
+    "peak_bytes": 11531354112,
+    "peak_resident_bytes": 11531354112,
+    "peak_footprint_bytes": 1341564504,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "report": {
+    "original": {
+      "abstained": 15,
+      "failures": {
+        "irrelevance_8": "unexpected-call",
+        "irrelevance_16": "incomplete",
+        "irrelevance_32": "unexpected-call",
+        "irrelevance_40": "incomplete",
+        "irrelevance_72": "incomplete",
+        "irrelevance_88": "incomplete",
+        "irrelevance_96": "incomplete",
+        "irrelevance_112": "incomplete",
+        "irrelevance_128": "incomplete",
+        "irrelevance_152": "incomplete",
+        "irrelevance_160": "unexpected-call",
+        "irrelevance_176": "incomplete",
+        "irrelevance_200": "incomplete",
+        "irrelevance_208": "incomplete",
+        "irrelevance_232": "unexpected-call"
+      },
+      "attempted": 30
+    },
+    "guided": {
+      "abstained": 21,
+      "failures": {
+        "irrelevance_16": "unexpected-call",
+        "irrelevance_32": "unexpected-call",
+        "irrelevance_88": "incomplete",
+        "irrelevance_120": "incomplete",
+        "irrelevance_152": "incomplete",
+        "irrelevance_160": "unexpected-call",
+        "irrelevance_200": "incomplete",
+        "irrelevance_224": "unexpected-call",
+        "irrelevance_232": "incomplete"
+      },
+      "attempted": 30
+    }
+  }
+}

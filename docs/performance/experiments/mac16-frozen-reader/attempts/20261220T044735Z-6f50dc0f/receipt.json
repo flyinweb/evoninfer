@@ -1,0 +1,94 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-20T04:47:35.033569+00:00",
+  "plan_sha256": "f53e2baabf6047e00aca295012bb49e4694298cf5c66b255891fe30bdb80ec47",
+  "commit": "aff38555faeca2215b4b138a1af81425669a1f67",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/qualify_frozen_reader.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "base": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee",
+    "table": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+    "delta": "30ee30892ed3b6f7f905b5781d8e1e34bbf2ea9d8f3e9199614ff2c0aea05d3a",
+    "driver": "c1aa7e079fc9b94a510d67e44fc471d1bf2940d03055853216ff0310706f9fe1",
+    "installer": "734bf5e586b34cc5a770a3abb6c14d2b2a9ef45bef7726f49054f28092f221e9",
+    "codec": "76e1b8982e90a3c8924e152d54769fb5d017b1616c95482f1a5ae82f40142b05",
+    "recipe": "0cad2925da7f3b8981a6c16d56d31d83f872ed8d1a23d68870dbae88f2a8d69c",
+    "frozen_receipt": "839c5c5bf12005ecb44f2f75bcd7e2eea455df15831391d68654825ef1207fea",
+    "guarded_receipt": "e2ba3f7ccd9e17f1abbcc8c9a84d53faa53668bed1ce4022f09c2b19d7b76da0",
+    "reader_driver": "ffb2d5fe945fe654b06cac56421480c9ade4315558baefb85dea776d01e6c796",
+    "admission": "e9cbfed62ae029748b47b3af951e11aac6ed9de022418c32b4b690965a19044f",
+    "import_receipt": "d59400ff9ac759dc498e0ce6d83e67ccd17451d20ca7ecc20608f265166f84ca",
+    "import_review": "346feacd6c2844199b5edf40552e3072e58184e60c9913f10f90533a8cf0306a",
+    "gguf.py": "90a031ed61b157b500373f71f0a07b28aaa6b6ddbaa8d508e364c5a518af44b5",
+    "paged_model.py": "2306f696fb2f9d45e0ad76b1d03683cb3b145cc5ae1348f9421bb40963ebc78d",
+    "evon-compact-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-experts-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-feedback-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-ple-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-prefill-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "libggml-base.1.2.0.dylib": "b0019cf917507c7fa314521e1f0855a7fd1ea6806b747befffa70e9177957b89",
+    "libggml-blas.so": "0be1ed77219ccf79365764d6b535007965bdc0abcdb622277458b59352ea37e2",
+    "libggml-cpu-apple_m1.so": "b6fa47c0b46c908fc7a0bd55b5d63a7d37335074bb24debb93f8701f1178c6c9",
+    "libggml-cpu-apple_m2_m3.so": "4db44cfec62d30b86702991bdad31637e3f2fedf68bbc552a6d0205b73f86237",
+    "libggml-cpu-apple_m4.so": "7fd9d0db5372667535bfcdc988386e2587a47afd6151c10ee7c60caf4344aa02",
+    "libggml-metal.so": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0",
+    "libggml.1.2.0.dylib": "e49b419ae83aa053e3d6e1a597a5e765a0533b4f23d4abc9be903ed3cd315673",
+    "libllama-common.1.1.1.dylib": "18cbbd5e1427547e6da208cc84d296fdc92c79eff6019cf4c15deb53f991e0de",
+    "libllama-server-impl.dylib": "6920d5c7d73b1758d167b021a66178446e827cb2dc32af0650013cd07a9517c9",
+    "libllama.1.1.1.dylib": "70f5161ebebec8a5b56cdbaf73e6517dd0bb1ac4b1677c86186a71ad05db4574",
+    "libmtmd.1.1.1.dylib": "ed7ae241033f4a549ce973061f227563f71909de76e871eee3a7c75e4193254e",
+    "llama-server": "29df7d3c9cd21278cbc88b20d1fa41e3591bac6caf21735fb590b66292f623fa",
+    "memory": "eec4f4e34ac71cfdc442a13e9cb2baeb5769a574397a1d2454d23c7d9c5f0a5f"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1797742066290,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 50790400,
+    "swap_used_bytes": 3584882114,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "command_cpu": {
+    "wall_s": 54.99507029168308,
+    "host_busy_fraction": 0.18858703900440132,
+    "child_cpu_s": 52.07
+  },
+  "exit_code": 0,
+  "ended_at": "2026-12-20T04:48:51.882352+00:00",
+  "case_sha256": "e7ee349e2afb115156d99dbdf6153869bc9722ca55c3a0adca1ce05eec2c5ece",
+  "conditions_after": {
+    "sampled_at": 1797742131882,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 23085056,
+    "swap_used_bytes": 3584882114,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

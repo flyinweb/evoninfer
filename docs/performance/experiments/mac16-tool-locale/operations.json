@@ -1,0 +1,152 @@
+[
+  {
+    "name": "runner_os",
+    "argument": "runner",
+    "resource": "runner-81",
+    "en": {
+      "description": "Look up the runner operating system. Returns only the field 'os' (runner operating system).",
+      "use": "Which operating system does runner-81 use?",
+      "skip": "How many CPU cores does runner-81 have?"
+    },
+    "zh": {
+      "description": "查询运行器的操作系统。仅返回字段“os”（运行器的操作系统）。",
+      "use": "runner-81 用的是什么操作系统？",
+      "skip": "runner-81 有几个 CPU 核心？"
+    }
+  },
+  {
+    "name": "pull_approvals",
+    "argument": "pull_id",
+    "resource": "PR-312",
+    "en": {
+      "description": "Look up the number of approvals for a pull request. Returns only the field 'approval_count' (number of approvals for a pull request).",
+      "use": "How many approvals has PR-312 received?",
+      "skip": "How many files does PR-312 change?"
+    },
+    "zh": {
+      "description": "查询合并请求已获批准的次数。仅返回字段“approval_count”（合并请求已获批准的次数）。",
+      "use": "PR-312 已经获得了几次批准？",
+      "skip": "PR-312 修改了几个文件？"
+    }
+  },
+  {
+    "name": "backup_location",
+    "argument": "backup",
+    "resource": "backup-42",
+    "en": {
+      "description": "Look up the storage bucket name for a backup. Returns only the field 'bucket' (storage bucket name for a backup).",
+      "use": "Which bucket holds backup-42?",
+      "skip": "When does backup-42 expire?"
+    },
+    "zh": {
+      "description": "查询备份所在的存储桶名称。仅返回字段“bucket”（备份所在的存储桶名称）。",
+      "use": "backup-42 放在哪个存储桶里？",
+      "skip": "backup-42 什么时候过期？"
+    }
+  },
+  {
+    "name": "queue_depth",
+    "argument": "queue",
+    "resource": "async-3",
+    "en": {
+      "description": "Look up the number of jobs waiting in a queue. Returns only the field 'waiting' (number of jobs waiting in a queue).",
+      "use": "How many jobs are waiting in async-3?",
+      "skip": "How many workers serve async-3?"
+    },
+    "zh": {
+      "description": "查询队列中正在等待的任务数量。仅返回字段“waiting”（队列中正在等待的任务数量）。",
+      "use": "async-3 有多少任务在排队？",
+      "skip": "有几个工作进程处理 async-3？"
+    }
+  },
+  {
+    "name": "notebook_language",
+    "argument": "notebook",
+    "resource": "nb-912",
+    "en": {
+      "description": "Look up the programming language of a notebook. Returns only the field 'language' (programming language of a notebook).",
+      "use": "What programming language does nb-912 use?",
+      "skip": "How many cells are in nb-912?"
+    },
+    "zh": {
+      "description": "查询笔记本使用的编程语言。仅返回字段“language”（笔记本使用的编程语言）。",
+      "use": "nb-912 用的是什么编程语言？",
+      "skip": "nb-912 里有几个单元格？"
+    }
+  },
+  {
+    "name": "image_architecture",
+    "argument": "image",
+    "resource": "img-258",
+    "en": {
+      "description": "Look up the container image CPU architecture. Returns only the field 'arch' (container image CPU architecture).",
+      "use": "What CPU architecture does img-258 target?",
+      "skip": "Which base image does img-258 use?"
+    },
+    "zh": {
+      "description": "查询容器镜像的处理器架构。仅返回字段“arch”（容器镜像的处理器架构）。",
+      "use": "img-258 面向哪种 CPU 架构？",
+      "skip": "img-258 用的是哪个基础镜像？"
+    }
+  },
+  {
+    "name": "volume_capacity",
+    "argument": "volume",
+    "resource": "vol-14",
+    "en": {
+      "description": "Look up the total capacity of a volume in bytes. Returns only the field 'capacity_bytes' (total capacity of a volume in bytes).",
+      "use": "What is the total capacity of vol-14 in bytes?",
+      "skip": "How many free bytes are left on vol-14?"
+    },
+    "zh": {
+      "description": "查询存储卷的总容量（字节）。仅返回字段“capacity_bytes”（存储卷的总容量（字节））。",
+      "use": "vol-14 的总容量是多少字节？",
+      "skip": "vol-14 还剩多少可用字节？"
+    }
+  },
+  {
+    "name": "incident_severity",
+    "argument": "incident",
+    "resource": "INC-643",
+    "en": {
+      "description": "Look up the incident severity level. Returns only the field 'severity' (incident severity level).",
+      "use": "What is the severity of INC-643?",
+      "skip": "Who acknowledged INC-643?"
+    },
+    "zh": {
+      "description": "查询事件严重程度。仅返回字段“severity”（事件严重程度）。",
+      "use": "INC-643 的严重级别是多少？",
+      "skip": "谁确认了 INC-643？"
+    }
+  },
+  {
+    "name": "service_port",
+    "argument": "service",
+    "resource": "relay-6",
+    "en": {
+      "description": "Look up the listening port of a service. Returns only the field 'port' (listening port of a service).",
+      "use": "Which port is relay-6 listening on?",
+      "skip": "What is the process ID of relay-6?"
+    },
+    "zh": {
+      "description": "查询服务的监听端口。仅返回字段“port”（服务的监听端口）。",
+      "use": "relay-6 正在监听哪个端口？",
+      "skip": "relay-6 的进程号是多少？"
+    }
+  },
+  {
+    "name": "migration_version",
+    "argument": "database",
+    "resource": "db-781",
+    "en": {
+      "description": "Look up the current database schema revision. Returns only the field 'revision' (current database schema revision).",
+      "use": "Which schema revision is installed on db-781?",
+      "skip": "How many tables are in db-781?"
+    },
+    "zh": {
+      "description": "查询数据库当前的结构版本。仅返回字段“revision”（数据库当前的结构版本）。",
+      "use": "db-781 当前的数据库结构版本是什么？",
+      "skip": "db-781 有多少张表？"
+    }
+  }
+]

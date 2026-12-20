@@ -11,6 +11,23 @@ reuse and end-to-end throughput. Retain failed attempts and distinguish
 physical machines from simulated memory inputs. Short probes continue to
 serve daily usability checks only.
 
+From 2026-12-20, require each uncached 32K Agent and Code first action
+through stream completion to take at most 44.0 seconds, without rounding or
+pooling. Exclude service launch, initial weight loading and an independent
+primer. Verify zero initial prefix reuse in two distinct service processes.
+Preserve the original verdicts of studies registered under the 40-second
+target. Check every exact 1,024-token increment separately above 30 output
+tokens per API second. Neither speed gate overrides accuracy or safety.
+
+For 16 GiB tool qualification, require at least 186 correct first calls
+out of 200 distinct BFCL V4 multiple cases (93%). Count failures without
+retry credit. Keep the no-unwanted-action check and both 32K tasks
+independent. New full-cohort plans must pin the frozen case grader
+as `gate` (`scripts/tool_accuracy.py`) and the active policy as
+`qualification` (`scripts/tool_qualification.py`).
+Preserve historical plans and receipt scores under their original thresholds.
+Run `make perf-tool-accuracy-lint TOOL_ATTEMPT=PATH` on the measured attempt.
+
 For daily Mac releases, including previews and rebuilds, run the usability qualification on the exact signed, stapled DMG. Check offline startup, model discovery, a complete streamed answer and one graded agent tool round trip. Publish the artifact identity and results in `website/public/releases/<tag>.json`. Keep the previous measured tag, kernel-source identity and checksums of both original ledgers. Unchanged kernel inputs require only the usability run. A new kernel can ship with its usability results while a separate study measures its performance. Attribute every timing to the exact build tested. Ordinary `make lint` checks the website and source. The independent performance project uses `make perf-lint`.
 
 For a new signed-installer performance measurement, run all four frozen CI-ticket seeds from the signed image on the reference M2 Max. Preserve failures, input fingerprints, tag, source, image SHA-256, measurement time, hardware and cases in `website/public/benchmarks/<tag>.json`.
@@ -79,3 +96,13 @@ Signed Mac distributions must compile the portable worker and inferd library
 from the release checkout and verify both staged binaries before signing.
 Run the signed first-edit checks with the optional Agent throughput profile.
 Reject unknown token sources even when the answer and acceptance count match.
+
+For v0.8.0 only, the release owner accepted the first Code observation
+of 45.99200441688299 s in mac16-adaptive-release44. Retain the failed
+44-second verdict. Run scripts/check_080_freeze.py to replay the exact
+exception. No other observation, future release or safety gate inherits it.
+Keep the refitted model and experimental tool policy out of automatic setup.
+
+From v0.8.0, include desktop/updates/<version>.txt with one short headline
+and two or three user benefits. Sign the same plain text into the app and
+feed. Exercise notice routing, controls and light/dark previews before signing.

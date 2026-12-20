@@ -1,0 +1,17 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. The first patch application failed before GPU work. With symmetric diff context, all 42 buffers matched, including single-row checks and output guards. At 2048 rows median GPU milliseconds were 69.876, 91.897 and 142.197 for one, two and four heads. At 1024 they were 35.704, 46.568 and 72.568. Both candidates lost every timing pair.",
+  "limits": "Synthetic F16 sparse attention on the 38-core M2 Max, no model token generation or physical 16 GiB claim. No counters establish the exact cause of slowdown.",
+  "lesson": "Reject both. The same K and V loads served more heads but the four-head scratch grew from 7680 to 29184 bytes and the accumulator count increased.",
+  "next": "Keep one head. Test lane-local probability and value accumulation to reduce intermediate storage and synchronization inside a SIMD group.",
+  "attempts": {
+    "20261219T163222Z-9ba422de": "13c7c4afb59fbfb2f768fb19474125d379488cf60b33ce83e17b8223c87c357d",
+    "20261219T163235Z-1f8307bb": "8201752a4a8f52bac5d547a46d9cab57a6f63b1eef11c735cfcc081ccf19df9a"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-share-kv/attempts/20261219T163222Z-9ba422de/cases.json": "88ad21cce050e5833e459d87a88c81eba76bfb68b4165d264b3b0a8dce6a2b85",
+    "docs/performance/experiments/mac16-share-kv/attempts/20261219T163235Z-1f8307bb/cases.json": "7aaf0209215386bdd8d7c50ec8b51cee0fd7983ca226edebb26b96d981ee8463",
+    "docs/performance/experiments/mac16-share-kv/patch-failure.txt": "bf15fe66aeca08087c711a30d76292dbeda1300879c9745aeeefd000cd20084f"
+  },
+  "claims": []
+}

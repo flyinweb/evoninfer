@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/05. 128 disjoint bilingual conditions per arm. Direct 30/32 exact calls, 74/96 raw unwanted proposals, 37 unwanted calls matching the grant, 39 argument checks failed across both classes, 13 truncations. Scoped 10/32 exact calls, 21 false blocks, one invalid argument, 57/96 exact host denials, no false permits, unwanted calls or truncations. No API failures, reader interceptions, retries or tool execution in either arm. Guard peak 11,571,429,376 bytes.",
+  "limits": "One guarded source reader on a 96 GiB M2 Max simulating 16 GiB under a 12 GiB guard. Eight fixed read grants across four authored domains. Cases share facts and templates. Direct responses and scoped decisions have different completion obligations. No signed, physical 16 GiB, general BFCL, user-answer or speed claim.",
+  "lesson": "Reject automatic use. The selector emitted other for 60 of 96 registered facts. It lost 15/16 English and 6/16 Chinese positive requests before proposal. The one permitted English positive included the brackets in the ID and failed the untouched argument check. Correct argument syntax and a matching grant alone would admit 37 direct requests for the wrong purpose.",
+  "next": "AX-01/05. Retain the host check as a separate veto. Stop prompt-only selector changes. Measure discrimination between supported and unrelated results without greedy enum decoding, using an independent development corpus and a sealed domain split. Keep the negative gate and count lost positives. AX-02/08 next exercise cancellation around retained incremental state on the guarded process.",
+  "attempts": {
+    "20261220T020809Z-7d7a088e": "b2474b1bc4df22199db5cf4cf1a98b418ab7f192173802609be64187774cf497"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-scoped-reads/attempts/20261220T020809Z-7d7a088e/cases.json": "3d75b7267e967194195d2fb6fe55d20113288f756f4369ca12293d9120f13bd3",
+    "docs/performance/experiments/mac16-scoped-reads/audit.json": "6e731066ace0d6ddbb63224f19014cef2d5de69445b2a26bb5e96a16028921fc"
+  },
+  "claims": []
+}

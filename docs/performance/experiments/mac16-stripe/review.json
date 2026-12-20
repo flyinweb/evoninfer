@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03. The isolated register module dispatched 2048 rows with a 2051-key bound and four SIMD groups. All twelve recorded calls across four tasks matched the prior visible results, arguments, token counts and cache lengths. First actions took 45.13 s for Agent and 48.65 s for Code. Exact 1024-token updates reached 37.21 and 37.73 output tok/s through stream completion. The engine guard peaked at 10.87 GiB.",
+  "limits": "One source process on the 96 GiB M2 Max with 16 GiB selection simulated. Cold means no prefix hits in a 32768 window with 4096 reserved, not a full 32768-token prompt. Service readiness took 22.00 s. Launch through first action took 67.13 s. No physical 16 GiB, new BFCL cohort, signed build or paired timing claim.",
+  "lesson": "The candidate qualifies for a crossover only. Both prefill times cleared the historical screening threshold but both first actions and launch missed 40 s. The historical runs cannot isolate the kernel effect. The current command averaged 14.76 percent host CPU activity. Keep the default unchanged.",
+  "next": "Compare stock and stripe in both orders with fresh processes and per-arm load checks. Require identical outputs, zero cold reuse, both exact 1K increments and consistent timing in each order. Separate activation and prefill. Requalify BFCL and independent negatives before any promotion.",
+  "attempts": {
+    "20261219T170335Z-a460c1c9": "5e619b9195d8ac70639ec56312199e825e8d14aa6d86faa0bbf128c77aa09a08"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-stripe/attempts/20261219T170335Z-a460c1c9/cases.json": "8775fb42365b02751348c2b43705c25e2c9146c6529c74cd3ba81aafcb8fb8af",
+    "docs/performance/experiments/mac16-stripe/audit.json": "77487de7d8163026d71ed37d9d3347bb94463da111c11b6f20db5e4ec21c5041"
+  },
+  "claims": []
+}

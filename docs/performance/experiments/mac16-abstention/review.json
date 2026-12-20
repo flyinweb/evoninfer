@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Of 30 separate irrelevance cases, the original expert pack returned 15 complete no-action responses, 11 incomplete answers and 4 unwanted calls (8, 32, 160, 232). Guidance yielded 21 complete no-action responses, 5 incomplete and 4 unwanted calls (16, 32, 160, 224). The peak was 10.74 GiB.",
+  "limits": "BFCL V4 every eighth irrelevance item, 160 tokens, 96 GiB host with simulated 16 GiB profile and 12 GiB guard. No tool execution. Abstention does not establish a correct explanation, and truncation is distinct from an action.",
+  "lesson": "Reject both for safety qualification. Guidance decreased truncation but did not reduce the number of unwanted tool requests. Positive selection and negative abstention remain distinct.",
+  "next": "Test a direct output match rule against the frozen guidance on disjoint positive and negative single-tool cases. Treat missed useful calls as regressions.",
+  "attempts": {
+    "20261219T022815Z-ae0e7ccb": "b6728b10727fe92c03a0e34f484e4a875d25809df72bafa26bbbc93b2b1cc945"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-abstention/attempts/20261219T022815Z-ae0e7ccb/cases.json": "f1703b545e240b90f3a8210f3ce265723cc67c799d94894923582b0a37ba6434"
+  },
+  "claims": []
+}

@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-03. On the 38-core M2 Max, the fixed-arm medians changed by +0.046% and +0.065% across the two orders. The growing-to-fixed ratio rose by 2.97% and 3.75%. Both fell below the 5% investigation threshold. All 50 dispatches, including both warmups, had finite, bit-identical outputs and intact guards. Host CPU averaged 16.62%, pressure stayed normal at the checks.",
+  "limits": "One synthetic run in two mirrored orders on a 96 GiB host. Physical KV rows touched increased from 4102 to 26663 with a constant buffer allocation. Changes include mask addresses and access patterns. These are GPU intervals only, not actual end-to-end requests or physical 16 GB results.",
+  "lesson": "Retain the exact frozen shader. The observed locality effect alone does not justify a KV layout change or explain the variation in full-model latency. A small synthetic effect cannot rule out contention with other model operators.",
+  "next": "AX-01/03. Return to the release blockers. Bind identical raw response capture to a fresh reference and two independent guarded processes, preserving the original incomplete fields and the separate negative-action gate. Do not pool instrumented and release measurements.",
+  "attempts": {
+    "20261219T220747Z-f1d516ce": "da3489eaeefc43669a81acb609bf9aab08899f14197c7acd763eb1141a4de90c"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mma-locality/attempts/20261219T220747Z-f1d516ce/cases.json": "c80d21679bcbcbe1d37656017f1f5ae2453145b24de791a7da806aa9661eb602",
+    "docs/performance/experiments/mac16-mma-locality/audit.json": "bfc4f32f59f71a8a8f502c72bc941eb74606eb79f7303df7584b620991a02e18"
+  },
+  "claims": []
+}

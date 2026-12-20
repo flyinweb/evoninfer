@@ -1,0 +1,17 @@
+{
+  "origin": "prospective",
+  "workload": "qwen4-gdn-loop-v1",
+  "baseline": "Unmodified pinned b13104 Metal gated delta net kernel with a single FP32 state snapshot. Compare 1, 127, 1024, 2048 and 4096 tokens. No history replay.",
+  "change": "Expose two or four dependent iterations to the compiler so independent loads can overlap the current recurrent update. Preserve arithmetic order.",
+  "hypothesis": "Loop expansion may hide input latency. Register pressure and serial state dependencies may defeat the change.",
+  "metric": "Measure GPU milliseconds by command buffer. Check every emitted float, the complete final FP32 state and a 128-float guard row. Save three warmups then two mirrored orders for each shape.",
+  "controls": "Pinned source archive and deterministic synthetic tensors, state width 128, 16 query and key heads, 32 value heads, one sequence. Reference M2 Max only, no concurrent inference. Isolated operator, not a model or signed result.",
+  "decision_rule": "Reject any parity or guard failure. Require at least 5 percent lower median GPU time at 1024, 2048 and 4096 for the same candidate before a full-model study. Never infer API speed from this microbenchmark.",
+  "inputs": {
+    "runner": "scripts/gdn_probe.py",
+    "probe": "tests/metal/gdn_probe.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz"
+  },
+  "command": [".venv/bin/python", "-u", "scripts/gdn_probe.py", "{output}"]
+}

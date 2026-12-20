@@ -1,6 +1,6 @@
 # From Mac detection to a ready engine
 
-This page describes EvonWork 0.7.0. The [signed installer checks](../website/public/releases/v0.7.0.json) cover startup and usability. A short startup check cannot establish sustained throughput.
+This page describes EvonWork 0.8.0. The [signed installer checks](../website/public/releases/v0.8.0.json) cover startup and usability. A short startup check cannot establish sustained throughput.
 
 ## Start here
 

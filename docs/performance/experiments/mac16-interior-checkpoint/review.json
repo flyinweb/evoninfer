@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-02 and AX-11. Both source arms passed ten exact three-turn jobs. With four recurrent states the candidate reused 22,949 vs 10,661 tokens on the Agent fork and 23,526 vs 10,726 on Code. The corresponding complete API times were 10.533 vs 34.780 s and 11.068 vs 35.116 s. Repeat hit counts and pre-user disk boundaries matched. Revoked keys were denied twice in each arm. Peak candidate accounting reached 10.55 GiB.",
+  "limits": "One sequential pair on a 96 GiB M2 Max simulating 16 GiB under a 12 GiB engine guard. Synthetic late edits at one location. No randomized repeat, physical 16 GiB, signed release, BFCL change or general performance claim. Repeat prefill was slower on both workloads and the rotated Code job took 54.366 vs 53.935 s.",
+  "lesson": "The state location recovered 12,288 and 12,800 tokens respectively without increasing the state cap. It did not remove the initial prefill or make post-restart state cover private user content. Candidate repeat plus fork delivered 9.80 and 14.29 output tok/s. Including the seed gave 3.12 and 4.47. All are below 30. Keep the overlay isolated for a wider trial.",
+  "next": "AX-02 and AX-09. Use unseen early, middle and late edit positions and a long session with alternating short and large tool returns. Compare the entire placement policy against the stock four-state reader in both orders. Measure the extra live state during transient admission and test rollback on pressure. Keep cold prefill and tool selection studies separate.",
+  "attempts": {
+    "20261219T085729Z-bacfdb14": "87edd3dc420264e37f38ec09f529e60faf16e01d1f0e45d42f302398d43fe417"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-interior-checkpoint/attempts/20261219T085729Z-bacfdb14/cases.json": "c768adb3c2f43ae4e0768b4c70c8de9f115268b3dff385e2d0c0c617cb499707",
+    "docs/performance/experiments/mac16-checkpoint-trace/attempts/20261219T084822Z-6279d3f7/cases.json": "146fc1f1a6e87b21f09d86cd081ee276537fc8bd595740696a07f2428d21c232"
+  },
+  "claims": []
+}

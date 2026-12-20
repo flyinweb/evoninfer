@@ -1,6 +1,6 @@
 # Local inference selection and self-checks
 
-Available in EvonWork 0.7.0 for Apple silicon. [Signed self-check and export verification](../website/public/assets/releases/v0.7.0/capture.json)
+Available in EvonWork 0.8.0 for Apple silicon. [Signed self-check and export verification](../website/public/assets/releases/v0.8.0/capture.json)
 
 The [use case picker](model-setup.md#pick-a-use-case) applies a recipe for the task you choose. The report preserves the chosen name or shows **Custom settings** after manual overrides. Calibration requires separate local runs.
 

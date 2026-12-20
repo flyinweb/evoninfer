@@ -1,0 +1,17 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03/08/09. The two independent calibrated v2 launches returned all 24 graded streams unchanged. Agent and Code first actions were 40.9987 / 45.9920 s and 38.0492 / 39.4914 s. All four 1024-token increments exceeded 30 output tok/s. The first Code request missed the revised 44.0 s limit by 1.9920 s. Keep both runs.",
+  "limits": "The physical 96 GiB M2 Max simulated 16 GiB selection with a 12 GiB guard. No signed artifact, other GPU, actual 16 GiB or automatic selection qualification. Prior 40-second verdicts remain archived.",
+  "lesson": "Prefill accounts for 44.5433 s versus 38.0770 s across the two Code requests. Host busy fractions were 32.04% and 9.18%, both allowed. The measurements do not attribute causation. Do not discard the slower result.",
+  "next": "Separate GPU queue waits from execution and CPU stalls on the exact calibrated profile. Preserve the same load policy, output parity, negative action gate and independent release qualification.",
+  "attempts": {
+    "20261220T064741Z-016fa41f": "8aa76070512cf10bd64040c74453fac9c72962fdcc7dd36de902356f77c54d27",
+    "20261220T065315Z-79067f43": "ae8d4d6089507d07eaa5896a140db9c933439a4e0576aff5017c90ad70418f83"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-adaptive-release44/audit.json": "7ed4239399b7e141950ff28a50c04e32856ce0acf6246ab820fd11b56ba1d480",
+    "docs/performance/experiments/mac16-adaptive-release44/attempts/20261220T064741Z-016fa41f/cases.json": "45bd878171a38ef5972ba65ec94ecb4afa7f803fec24961153dad52307c43c6e",
+    "docs/performance/experiments/mac16-adaptive-release44/attempts/20261220T065315Z-79067f43/cases.json": "4e80918fc64902f56c983120bbd7393d819003051b7207826ea7737c832fff08"
+  },
+  "claims": []
+}

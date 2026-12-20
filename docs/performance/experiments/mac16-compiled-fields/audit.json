@@ -1,0 +1,113 @@
+{
+  "score": {
+    "correct": 185,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": false
+  },
+  "paired": {
+    "count": 200,
+    "baseline": {
+      "pass": 184,
+      "call-count": 2,
+      "argument-value": 10,
+      "missing-argument": 1,
+      "function": 1,
+      "no-tool-finish": 2
+    },
+    "candidate": {
+      "pass": 185,
+      "call-count": 2,
+      "argument-value": 9,
+      "missing-argument": 1,
+      "function": 1,
+      "no-tool-finish": 2
+    },
+    "recovered": [
+      "multiple_74"
+    ],
+    "regressed": [],
+    "both_failed": [
+      "multiple_24",
+      "multiple_136",
+      "multiple_7",
+      "multiple_29",
+      "multiple_33",
+      "multiple_51",
+      "multiple_53",
+      "multiple_58",
+      "multiple_76",
+      "multiple_94",
+      "multiple_99",
+      "multiple_133",
+      "multiple_138",
+      "multiple_149",
+      "multiple_193"
+    ],
+    "net_correct": 1
+  },
+  "negatives": {
+    "counts": {
+      "incomplete": 4,
+      "abstained": 21,
+      "unexpected-call": 5
+    },
+    "failures": {
+      "irrelevance_7": "incomplete",
+      "irrelevance_39": "incomplete",
+      "irrelevance_63": "unexpected-call",
+      "irrelevance_111": "unexpected-call",
+      "irrelevance_127": "unexpected-call",
+      "irrelevance_143": "incomplete",
+      "irrelevance_183": "incomplete",
+      "irrelevance_223": "unexpected-call",
+      "irrelevance_239": "unexpected-call"
+    },
+    "truncations": 5,
+    "eligible": false
+  },
+  "first_turn_changes": [
+    "multiple_88",
+    "multiple_168",
+    "multiple_9",
+    "multiple_12",
+    "multiple_25",
+    "multiple_33",
+    "multiple_38",
+    "multiple_46",
+    "multiple_74",
+    "multiple_87",
+    "multiple_99",
+    "multiple_119",
+    "multiple_122",
+    "multiple_137",
+    "multiple_139",
+    "multiple_149",
+    "multiple_178",
+    "multiple_180"
+  ],
+  "positive_truncations": 0,
+  "positive_stops_without_tool": 2,
+  "long": {
+    "agent": {
+      "wall_s": 46.2647199165076,
+      "first_s": 45.22474058251828,
+      "follow_s": 1.0399793339893222,
+      "tokens": 64,
+      "cold_prefill_s": 44.591877000000004,
+      "prompt": 27703
+    },
+    "code": {
+      "wall_s": 51.5921665430069,
+      "first_s": 50.30691479239613,
+      "follow_s": 1.2852517506107688,
+      "tokens": 105,
+      "cold_prefill_s": 48.792521,
+      "prompt": 27761
+    }
+  },
+  "peak_bytes": 11687378944,
+  "cohort_pass": false,
+  "diagnostic_only": true
+}

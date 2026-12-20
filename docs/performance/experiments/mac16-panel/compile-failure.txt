@@ -1,0 +1,14 @@
+Swift/ErrorType.swift:254: Fatal error: Error raised at top level: Error Domain=MTLLibraryErrorDomain Code=3 "program_source:2:9: warning: #pragma once in main file [-Wpragma-once-outside-header]
+#pragma once
+        ^
+program_source:4:9: warning: #pragma once in main file [-Wpragma-once-outside-header]
+#pragma once
+        ^
+program_source:5427:63: error: explicit instantiation of 'evon_expand' does not refer to a function template, variable template, member function, member class, or static data member
+template [[host_name("evon_expand_q5_K")]] kernel evon_unpack evon_expand<block_q5_K, 16, dequantize_q5_K>;
+                                                              ^
+program_source:5415:13: note: candidate template ignored: could not match 'void (const constant uint &, const device block_q5_K *, device half *, uint)' (aka 'void (const constant unsigned int &, const device block_q5_K *, device half *, unsigned int)') against 'evon_unpack' (aka
+kernel void evon_expand(constant uint & k, device const Block * w,
+            ^
+program_source:5428:63: error: explicit instantiation of 'evon_expand' does not refer to a function template, variable template, member function, member class, or static data member
+template [[host_name("evon_expand_q8_0")]] kernel evon_unpack evon_expand<block_q8_0, 2, dequantize_q8_0>;

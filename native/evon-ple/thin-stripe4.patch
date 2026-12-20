@@ -1,0 +1,47 @@
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -4460,3 +4460,27 @@
+ 
+-        auto pipeline = ggml_metal_library_get_pipeline_flash_attn_ext_vec(lib, op, has_mask, has_sinks, has_bias, has_scap, has_kvpad, use_sparse, has_rows, nqptg, cfg.NE, nsg, nwg, kv_type, ns10, ns20);
++        // AX-03: private full-model validation of the four-wide register kernel.
++        const bool stripe = use_sparse && has_mask && !has_sinks && !has_bias &&
++            !has_scap && !has_kvpad && !has_rows && !dequant_kv &&
++            op->src[0]->type == GGML_TYPE_F32 && kv_type == GGML_TYPE_F16 &&
++            op->src[2]->type == GGML_TYPE_F16 && op->src[3]->type == GGML_TYPE_F16 &&
++            op->type == GGML_TYPE_F32 && ggml_is_contiguous(op) &&
++            ne00 == 256 && ne10 == 256 && ne20 == 256 &&
++            (ne01 == 2048 || ne01 == 1024) && ne02 == 16 && ne03 == 1 &&
++            ne12 == 2 && ne22 == 2 && ne13 == 1 && ne23 == 1 &&
++            ne31 >= ne01 && ne32 == 1 && ne33 == 1 &&
++            nb00 == 4 && nb10 == 2 && nb20 == 2 && nb30 == 2 &&
++            nqptg == 1 && nhptg == 1 && ncpsg == 32 && nsg == 4 && nwg == 1 &&
++            n_kv_max_sparse <= 2051;
++        auto pipeline = [&]() {
++            if (stripe) {
++                const char * name = "evon_sparse_4";
++                auto compiled = ggml_metal_library_get_pipeline(lib, name);
++                if (!compiled.pipeline) {
++                    compiled = ggml_metal_library_compile_pipeline(lib, name, name, nullptr);
++                }
++                GGML_ASSERT(compiled.pipeline);
++                return compiled;
++            }
++            return ggml_metal_library_get_pipeline_flash_attn_ext_vec(lib, op, has_mask, has_sinks, has_bias, has_scap, has_kvpad, use_sparse, has_rows, nqptg, cfg.NE, nsg, nwg, kv_type, ns10, ns20);
++        }();
+ 
+@@ -4485,2 +4509,15 @@
+             ggml_metal_encoder_dispatch_threadgroups(enc, (ne01 + nqptg - 1)/nqptg, (ne02 + nhptg - 1)/nhptg, ne03*nwg, 32, nsg, 1);
++            if (stripe && ne01 == 2048) {
++                static const bool recorded = [&]() {
++                    if (const char * path = getenv("AX03_SHAPE")) {
++                        if (FILE * f = fopen(path, "wx")) {
++                            fprintf(f, "%lld %d %d\n", (long long) ne01, n_kv_max_sparse, (int) nsg);
++                            fclose(f);
++                            return true;
++                        }
++                    }
++                    return false;
++                }();
++                (void) recorded;
++            }
+         } else {

@@ -1,0 +1,17 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-02/08/05. Across four matched pairs the control prepared all four abandoned requests and ran both buffered ones. The two streaming resets stopped after preparation. The candidate rejected all four resets with 499 before preparation. All 16 intact owner and half-closed replies matched. The control retained the original scope on two of four follow-ups and reused 0, 192, 0, 192 tokens. The candidate retained all four and reused 192 tokens on each. One reader throughout. Peak accounting 11,572,264,960 bytes.",
+  "limits": "Short synthetic post-tool histories. A completed owner was paused inside the real request gate before delivery. The check ran at the generating transition in an instrumented guarded source API. No active-generation cancellation, prompt latency, 32K, physical 16 GiB or signed qualification. The 96 GiB M2 Max used simulated selection and a live 12 GiB ceiling.",
+  "lesson": "Queued TCP resets can cause wasted generation and replace a useful slot. Test pending socket errors after acquiring a permit and before calling prepare. Preserve clean FIN because it may be a valid caller waiting to read the response. Keep reset telemetry separate from reader failure. Earlier runs remain bound to the archived API sources.",
+  "next": "AX-02/08. Exercise a real disconnect during active structured streaming on the integrated API. Check cancellation, no leaked partial result, permit release, clean reader restart and scoped follow-up. Retain separate tool safety, hardware and installer gates.",
+  "attempts": {
+    "20261220T023926Z-111aa7b8": "c2a01f18a1babfea80f0638388601736d19875c1e7c06fd1560337076aa1d3d0"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-guarded-cancel/attempts/20261220T023926Z-111aa7b8/cases.json": "ba3d73b07d78ca5fda3055a4a8083679840866c1d7fece4465d9a0c54d78ae33",
+    "docs/performance/experiments/mac16-guarded-cancel/audit.json": "20748e6da0969baf15b2e4d62a94123c906acb1761450f0316d3e475bfca31a0",
+    "docs/performance/experiments/mac16-guarded-cancel/sources/plans.json": "0cdfaf969b9bd4671997ab318bdb571c5c6751c4d2d833a3080ad10137835c12",
+    "docs/performance/experiments/mac16-guarded-cancel/sources/api.py.txt": "3b908436298c53c901ad82a220660005a41df09a967b5b37228b2f36d5a6f91d"
+  },
+  "claims": []
+}

@@ -127,6 +127,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     for mode in ("probe", "stores", "unroll"):
         modes.add_argument("--" + mode, type=Path)
+    modes.add_argument("--dense", action="store_true")
     args = parser.parse_args()
     archive = ROOT / f".build/reader/llama-{UPSTREAM}.tar.gz"
     if sha(archive) != SOURCE_SHA256:
@@ -145,12 +146,33 @@ def main():
         reference, candidate = path / "base.metal", path / "candidate.metal"
         reference.write_text(render(metal))
         subprocess.run(
-            ["/usr/bin/patch", "-p1", "-f", "-i", OVERLAY / "thin-tail.patch"],
+            [
+                "/usr/bin/patch",
+                "-p1",
+                "-f",
+                "-i",
+                OVERLAY
+                / ("thin-dense.patch" if args.dense else "thin-tail.patch"),
+            ],
             cwd=src,
             check=True,
         )
         candidate.write_text(render(metal))
-        for mode, output in vars(args).items():
+        if args.dense:
+            subprocess.run(
+                [
+                    "xcrun",
+                    "swift",
+                    "tests/metal/dense_projection.swift",
+                    reference,
+                    candidate,
+                ],
+                cwd=ROOT,
+                check=True,
+            )
+            return
+        for mode in ("probe", "stores", "unroll"):
+            output = getattr(args, mode)
             if output is not None:
                 probe(output, reference, candidate, mode)
                 return

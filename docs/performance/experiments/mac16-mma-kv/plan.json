@@ -1,0 +1,25 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-mma-kv-v1",
+  "baseline": "AX-03. Unpatched pinned GGML F16 sparse attention, one token and one query head per threadgroup. Preserve four SIMD groups, 32 keys per slice, NE=1, FP32 reductions.",
+  "change": "Use one 32-lane SIMD group for all eight heads of a KV group. Compute K times transposed Q and probability times V with 8x8 SIMD matrices. Preserve the full sparse mask, original F16 query rounding, F32 accumulation and normalization, and all selected keys. No approximation by eviction.",
+  "hypothesis": "Sharing gathered K and V across eight heads via matrix hardware can reduce sparse attention wall time substantially more than scalar unrolling. Reassociation changes rounding and must be measured.",
+  "metric": "One warmup per implementation then six mirrored GPU intervals per shape for both 2048 and 1024 queries. Record maximum absolute error, relative L2 error, bit mismatches, single-live-row equality and destination bounds for every buffer. Preserve compiler and correctness failures.",
+  "controls": "38-core M2 Max. Synthetic deterministic FP32 queries, F16 KV and a shared mask at 28672 KV rows, 16 query heads, two KV heads, dimension 256, maximum 2051 selected rows padded to 2080. Include short tails and row-specific mask weights. No process launch, model or host timing claim. Abort on pressure or mismatch.",
+  "decision_rule": "Require all outputs finite, guard words intact, exact single-key rows, maximum absolute error at most 0.00002 and global relative L2 at most 0.00005, with no modifications to the baseline. Require at least 30 percent lower median and 5/6 wins at each size, stock spread <=1.2 and CPU busy <=60 percent. Only then test full-model integration with exact visible actions, receipts and cache counts. No rollout or transfer of BFCL, signed or physical 16 GiB claims.",
+  "inputs": {
+    "runner": "scripts/measure_shared_kv.py",
+    "source": "native/evon-ple/sparse_mma.metal",
+    "probe": "tests/metal/mma_kv.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "geometry": "docs/performance/experiments/mac16-gqa/audit.json",
+    "driver": "scripts/measure_mma_kv.py"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_mma_kv.py",
+    "{output}"
+  ]
+}

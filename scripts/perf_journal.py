@@ -73,8 +73,8 @@ def require_text(record, fields):
             raise ValueError(f"Describe {key} in the experiment record")
 
 
-def read_plan(study):
-    """Validate the study before allocating a benchmark attempt."""
+def read_plan(study, *, execution=False):
+    """Validate a plan. Historical replay may use a byte-identical source archive."""
     plan = load(study / "plan.json")
     require_text(plan, FIELDS)
     if plan["origin"] == "reconstructed":
@@ -100,7 +100,85 @@ def read_plan(study):
             raise ValueError("Name declared files in retain_inputs")
     else:
         raise ValueError("Choose prospective or reconstructed provenance")
+    if study.parent.resolve() == (ROOT / STUDIES).resolve() and (
+        "src/evoninfer/cli.py" in plan.get("inputs", {}).values()
+    ):
+        archive = ROOT / "docs/performance/archives/cli-070"
+        manifest = load(archive / "plans.json")
+        if study.name in manifest["plans"]:
+            source = archive / "cli.py.txt"
+            if (
+                sha(study / "plan.json") != manifest["plans"][study.name]
+                or sha(source) != manifest["sha256"]
+            ):
+                raise ValueError("Historical CLI source or plan changed")
+            for key, name in plan["inputs"].items():
+                if name != "src/evoninfer/cli.py":
+                    continue
+                if execution:
+                    if sha(ROOT / name) != manifest["sha256"]:
+                        raise ValueError(
+                            "Register a new plan for the changed CLI"
+                        )
+                else:
+                    plan["inputs"][key] = source.relative_to(ROOT).as_posix()
+    # A replay must verify the API that actually ran, even after a release
+    # changes the admission path. Never fingerprint archived bytes for a
+    # process that will import the live implementation.
+    if study.parent.resolve() == (
+        ROOT / STUDIES
+    ).resolve() and study.name.startswith("mac16-"):
+        for owner in ("mac16-guarded-cancel", "mac16-guarded-active"):
+            archive = ROOT / STUDIES / owner / "sources"
+            manifest = load(archive / "plans.json")
+            if study.name not in manifest["plans"]:
+                continue
+            source = archive / "api.py.txt"
+            if (
+                sha(study / "plan.json") != manifest["plans"][study.name]
+                or plan["inputs"]["api.py"] != "src/evoninfer/api.py"
+                or sha(source) != manifest["sha256"]
+            ):
+                raise ValueError("Historical API source or plan changed")
+            if execution:
+                if sha(ROOT / plan["inputs"]["api.py"]) != manifest["sha256"]:
+                    raise ValueError("Register a new plan for the changed API")
+            else:
+                plan["inputs"]["api.py"] = source.relative_to(ROOT).as_posix()
+    if (
+        study.parent.resolve() == (ROOT / STUDIES).resolve()
+        and "-adaptive-" in study.name
+    ):
+        archive = ROOT / "docs/performance/archives/adaptive-v1"
+        manifest = load(archive / "manifest.json")
+        if study.name in manifest["plans"]:
+            if sha(study / "plan.json") != manifest["plans"][study.name]:
+                raise ValueError("Historical Metal plan changed")
+            for key, name in plan["inputs"].items():
+                digest = manifest["files"].get(name)
+                if digest is None:
+                    continue
+                source = archive / (Path(name).name + ".txt")
+                if sha(source) != digest:
+                    raise ValueError("Historical Metal source changed")
+                if execution:
+                    if sha(ROOT / name) != digest:
+                        raise ValueError(
+                            "Register a new plan for the changed Metal reader"
+                        )
+                else:
+                    plan["inputs"][key] = source.relative_to(ROOT).as_posix()
     return plan
+
+
+def audited_source(plan, key, live):
+    """Require the named driver or its exact pre-transition source snapshot."""
+    expected = Path(live).resolve()
+    recorded = ROOT / plan["inputs"][key]
+    archive = ROOT / "docs/performance/archives/adaptive-v1"
+    if recorded != expected and recorded != archive / (expected.name + ".txt"):
+        raise ValueError("Unexpected Metal audit source")
+    return sha(recorded)
 
 
 def evidence_path(root, name):
@@ -341,9 +419,11 @@ def default_store():
 
 def run(root, study):
     """Create a fresh receipt before starting a process. Keep partial files on failure."""
+    import perf_host
+
     from evoninfer import hardware
 
-    plan = read_plan(study)
+    plan = read_plan(study, execution=True)
     if plan["origin"] != "prospective":
         raise ValueError(
             "Start a new prospective study to repeat a reconstructed result"
@@ -447,7 +527,14 @@ def run(root, study):
             else Template(arg).substitute(os.environ)
             for arg in plan["command"]
         ]
-        code = subprocess.run(command, cwd=root, check=False).returncode
+        # Exclude the journal's input hashing from command-level contention data.
+        before = perf_host.sample()
+        try:
+            code = subprocess.run(command, cwd=root, check=False).returncode
+        finally:
+            usage = perf_host.interval(before, perf_host.sample())
+            if usage is not None:
+                record["command_cpu"] = usage
         if code == 0:
             load(report)
             if (

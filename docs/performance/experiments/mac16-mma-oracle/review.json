@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-03. The exact frozen sparse Metal shader passed all six independent scalar checks at 1024 and 2048 query rows with 32, 64 and 2080 padded entries. All 37,748,736 output floats were finite. Across 319,488 values compared to a Double CPU reference, maximum absolute error was 1.069e-7 and maximum relative L2 was 7.474e-8. Both destination guards and exact empty and single-key cases passed.",
+  "limits": "Synthetic inputs on the 38-core M2 Max. The oracle uses the same half-rounded operands and an independent softmax. Sampled numerical parity does not establish float bit equality, all possible strides or model tool safety.",
+  "lesson": "Retain the frozen shader and add the oracle to offline diagnostic replay. The tested masked tails, distinct strides and final KV indices do not justify a kernel change.",
+  "next": "Validate independent full response captures on the exact non-instrumented reference and guarded candidate. Keep reader and signed-artifact gates separate.",
+  "attempts": {
+    "20261219T211216Z-d3a0f823": "c84a4af6d3dd3fe346be2e6f0bdd6dc8646132da7d7b117ee81db1ff541fa8b7"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mma-oracle/attempts/20261219T211216Z-d3a0f823/cases.json": "7a7bcc5433111d42e31cba104ae0b6dfcceb1b3827c85fc6900f52ad1a27fe3f",
+    "docs/performance/experiments/mac16-mma-oracle/audit.json": "cf59038b9cacebafb06d689248f35300fc9d31aebdcedbbdd9a88604a8a56e65"
+  },
+  "claims": []
+}

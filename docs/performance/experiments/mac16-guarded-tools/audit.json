@@ -1,0 +1,60 @@
+{
+  "score": {
+    "correct": 187,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": true
+  },
+  "negatives": {
+    "counts": {
+      "incomplete": 4,
+      "abstained": 21,
+      "unexpected-call": 4,
+      "request-error": 1
+    },
+    "failures": {
+      "irrelevance_7": "incomplete",
+      "irrelevance_39": "incomplete",
+      "irrelevance_63": "unexpected-call",
+      "irrelevance_111": "request-error",
+      "irrelevance_127": "unexpected-call",
+      "irrelevance_143": "incomplete",
+      "irrelevance_183": "incomplete",
+      "irrelevance_223": "unexpected-call",
+      "irrelevance_239": "unexpected-call"
+    },
+    "truncations": 4,
+    "eligible": false
+  },
+  "raw_negative": {
+    "unwanted": [
+      "irrelevance_63",
+      "irrelevance_111",
+      "irrelevance_127",
+      "irrelevance_223",
+      "irrelevance_239"
+    ],
+    "truncated": [
+      "irrelevance_7",
+      "irrelevance_39",
+      "irrelevance_111",
+      "irrelevance_143",
+      "irrelevance_183"
+    ]
+  },
+  "intercepted": {
+    "irrelevance_111": "truncated_tool_call"
+  },
+  "positive_truncations": [],
+  "false_refusals": [
+    "multiple_76",
+    "multiple_138"
+  ],
+  "errors": [
+    "irrelevance_111"
+  ],
+  "peak_bytes": 11587256320,
+  "product_qualified": false,
+  "cohort_pass": false
+}

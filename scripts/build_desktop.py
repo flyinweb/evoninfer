@@ -18,7 +18,7 @@ from desktop_download import digest
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / "desktop"
 NAME = "EvonWork"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 
 def bundle_engine(work, env, run, *, distribution):
@@ -102,7 +102,8 @@ def main():
 
     # Keep inference in a separate process from the Studio host.
     excluded = [
-        "evoninfer.engine",
+        "evoninfer.engine.host",
+        "evoninfer.engine.sessions",
         "evoninfer.api",
         "evoninfer.vendor",
         "deepseek_harness_runtime",

@@ -273,3 +273,83 @@ def test_capability_marker_and_compact_dependencies(checkpoint):
     assert backend.compact and backend.store is not None
     with pytest.raises(ValueError, match="original gate"):
         trial(joined=True, fused=True)
+
+
+@pytest.mark.parametrize("pressure", [None, 0, 2, 4])
+@pytest.mark.parametrize("approved", [[1024], [2048], [1024, 2048]])
+def test_calibrated_checkpoint_tracks_child_mask(
+    checkpoint, tmp_path, monkeypatch, pressure, approved
+):
+    """A fallback child must never read or overwrite a matrix checkpoint."""
+    from types import SimpleNamespace
+
+    from evoninfer.engine import metal_route as route
+
+    host = dict(
+        chip="Apple M2 Max",
+        gpu_cores=38,
+        ram_bytes=16 << 30,
+        arch="arm64",
+        os="macOS 26",
+    )
+    binary = checkpoint.inputs[0]
+    (binary.parent / route.MARKER).touch()
+    reader = paged_model.Reader(
+        paged_model.VARIANT,
+        True,
+        64,
+        2048,
+        physical_bytes=16 << 30,
+        prefill=paged_model.COLD_MODE,
+    )
+    store = PrefixStore(
+        binary, checkpoint.inputs[-2], 32768, reader, 256, True, True, True
+    )
+    backend = SimpleNamespace(
+        reader=reader, binary=binary, profile={}, store=store
+    )
+    monkeypatch.setattr(
+        route, "calibrate", lambda *a, **kw: dict(rows=approved.copy())
+    )
+    route.configure(backend, host, 12 << 30)
+    args = gguf.worker_command(binary, checkpoint.inputs[-2], "socket", 32768)
+    body = request()
+    source = tmp_path / "prefix.bin"
+    stage = tmp_path / "restore.bin"
+
+    def launch(level, rows):
+        monkeypatch.setattr(route.memory, "pressure", lambda: level)
+        command = backend.reader.configure(args)
+        assert command[2] == "EVON_MMA_ROWS=" + ",".join(map(str, rows))
+        assert backend.profile["metal_calibration"]["rows"] == approved
+        assert backend.profile["metal_launch_rows"] == rows
+        assert store.profile[-4] == "adaptive-mma-v2"
+        key = cache_key(store, body)
+        assert key
+        return key
+
+    matrix = launch(1, approved)
+    store.profile[-4] = "adaptive-mma-v1"
+    assert cache_key(store, body) != matrix
+    store.profile[-4] = route.CACHE_NAMESPACE
+    source.write_bytes(b"matrix checkpoint")
+    assert store.save(matrix, source)
+    fallback = launch(pressure, [])
+    assert fallback != matrix
+    assert store.stage(fallback, stage) is None
+    source.write_bytes(b"vector checkpoint")
+    assert store.save(fallback, source)
+    # Pressure can change mid-request. Only a new child changes the binding.
+    monkeypatch.setattr(route.memory, "pressure", lambda: 1)
+    assert cache_key(store, body) == fallback
+    assert launch(1, approved) == matrix
+    assert (
+        store.stage(matrix, stage)
+        and stage.read_bytes() == b"matrix checkpoint"
+    )
+    stage.unlink()
+    assert launch(pressure, []) == fallback
+    assert (
+        store.stage(fallback, stage)
+        and stage.read_bytes() == b"vector checkpoint"
+    )

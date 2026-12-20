@@ -2,6 +2,7 @@ import { html, btn, heading } from './ui.js';
 import * as v from './views.js';
 import * as dlg from './dialogs.js';
 import { settings } from './settings.js';
+import { paintStartup } from './startup.js';
 import { usage } from './usage.js';
 import * as reports from './reports.js';
 import { activeRequests, recentPaths } from './timeline.js';
@@ -31,7 +32,7 @@ const pages = {
   settings,
 };
 const s = {
-  ws: { datasets: [], runs: [], version: '0.7.0' },
+  ws: { datasets: [], runs: [], version: '0.8.0' },
   d: { online: false },
   starting: false,
   restarting: false,
@@ -70,7 +71,27 @@ async function api(path, method = 'GET', body) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await r.json();
-  if (!r.ok) throw Error(data.error?.message || 'EvonWork request failed');
+  if (!r.ok) {
+    if (data.error?.diagnostic) {
+      s.startupError = { state: 'failed', diagnostic: data.error.diagnostic };
+      paintStartup(s, nativeMode);
+      throw Error(
+        data.error.diagnostic.title + ' · ' + data.error.diagnostic.code,
+      );
+    }
+    throw Error(data.error?.message || 'EvonWork request failed');
+  }
+  if (
+    method === 'POST' &&
+    ['engine/start', 'engine/restart', 'setup/start'].includes(path)
+  ) {
+    s.startupError = null;
+    s.localSummary ??= {};
+    s.localSummary.startup = data.review_required
+      ? { state: 'review', diagnostic: data.diagnostic }
+      : null;
+    if (data.review_required) s.reviewRequested = true;
+  }
   return data;
 }
 function notice(message) {
@@ -130,6 +151,7 @@ function render() {
   document.querySelector('.skip').href = inBot ? '#bot-surface' : '#main';
   main.hidden = inBot;
   botSurface.hidden = !inBot;
+  paintStartup(s, nativeMode);
   const [side, top] = v.navigation(s);
   document.getElementById('sidebar').innerHTML = String(side);
   document.getElementById('topbar').innerHTML = String(top);
@@ -219,7 +241,9 @@ async function sync(foreground = true) {
     api('diagnostics'),
     api('settings'),
     api('bot'),
-    api('local-server').catch(() => null),
+    api('local-server').catch(() =>
+      s.localSummary?.startup ? { startup: s.localSummary.startup } : null,
+    ),
   ]);
   let traces = [];
   if (d.online && !d.external) {
@@ -244,7 +268,14 @@ async function sync(foreground = true) {
     s.play.controller?.abort();
     s.play = pg.restoreConversation(saved);
   }
+  if (
+    changedConnection ||
+    (d.online && (onlineChanged || changedEngine)) ||
+    localSummary?.startup?.state === 'starting'
+  )
+    s.startupError = null;
   Object.assign(s, { ws, d, traces, bot, localSummary });
+  paintStartup(s, nativeMode);
   dlg.updateOpenRun(ws.runs);
   if (!foreground && s.page === 'bot') paintBot(s, api, bindLens);
   if (!s.dirty) {
@@ -368,6 +399,34 @@ wideWorkspace.addEventListener('change', (e) => {
   if (!s.inspectorChosen) showInspector(e.matches);
 });
 async function act(action, id, el) {
+  if (action.startsWith('startup-')) {
+    const box = document.getElementById('server-startup');
+    const details = box.querySelector('details');
+    if (action === 'startup-dismiss') {
+      s.dismissedIncident = box.dataset.incident;
+      s.startupError = null;
+      paintStartup(s, nativeMode);
+    } else if (action === 'startup-review') {
+      s.reviewRequested = true;
+      navigate('setup');
+    } else if (action === 'startup-github') {
+      await api('engine/report-issue', 'POST', {});
+    } else {
+      details.open = true;
+      const preview = details.querySelector('pre');
+      preview.focus();
+      if (action === 'startup-copy') {
+        try {
+          await navigator.clipboard.writeText(preview.textContent);
+          notice('Diagnostic copied.');
+        } catch {
+          window.getSelection().selectAllChildren(preview);
+          notice('Copy the selected diagnostic text.');
+        }
+      }
+    }
+    return;
+  }
   if (action.startsWith('report-'))
     return reports.action(action, id, s, { api, render, navigate, sync });
   if (
@@ -430,6 +489,10 @@ async function act(action, id, el) {
     return;
   }
   if (action === 'start-local') {
+    if (s.localSummary?.startup?.state === 'starting') {
+      navigate('setup');
+      return;
+    }
     if (s.starting) return;
     s.starting = true;
     el.disabled = true;
@@ -442,8 +505,6 @@ async function act(action, id, el) {
         return;
       }
       navigate('setup');
-      if (job.review_required)
-        notice('Review the local model and engine settings to start.');
     } finally {
       s.starting = false;
       render();
@@ -1069,7 +1130,11 @@ modal.addEventListener('click', (e) => {
       dlg.close();
   }
 });
-window.addEventListener('evon-model-setup', () => navigate('setup'));
+window.addEventListener('evon-model-setup', () => {
+  s.reviewRequested = true;
+  navigate('setup');
+  sync(false).catch(errors);
+});
 async function start() {
   const hash = location.hash.slice(1),
     ticket = new URLSearchParams(hash).get('ticket');

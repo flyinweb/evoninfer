@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "183/200 versus 184/200 on identical inputs. Cases 24, 58, 74, 94 and 133 recovered. Cases 10, 21, 100, 123, 153 and 164 regressed. Nine wrong argument values, five missing finishes, two wrong functions and one missing argument. The Agent receipt had Markdown fences. The edit retained indentation. Both long tasks failed. Peak accounted memory was 11.38 GiB.",
+  "limits": "One paired source observation on a 96 GiB M2 Max with the simulated 16 GiB profile and a 12 GiB engine guard. The fixed cohort is a development set. No actions executed. Neither failed long sequence qualifies for a speed claim.",
+  "lesson": "Reject. The added 512 MiB did not improve net first-call accuracy or preserve long-task correctness. Do not strip code fences or edit whitespace after generation to obtain credit.",
+  "next": "Keep the original expert control for a separate evaluation of unwanted actions. Review the intersection of persistent errors across all completed ledgers before allocating more memory.",
+  "attempts": {
+    "20261219T021734Z-6b6c0787": "c5e130a71154cf8fbc4f250ce04f5fb9937d5f092166ce8492f0d62d4af4b4ae"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-residual/attempts/20261219T021734Z-6b6c0787/cases.json": "4e18264bdac23f7af2f3f16e05b83352e33c7eaa0a669f10126b032a5366942b"
+  },
+  "claims": []
+}

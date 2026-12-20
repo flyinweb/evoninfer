@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/05. Literal user evidence for every required argument retained 127/200 correct proposals and falsely rejected 60 of 187 correct calls. Two of four complete unintended calls would be vetoed and two would remain. Original raw failures remain five unwanted actions and five truncations, with one truncated call intercepted by the reader. No tools executed.",
+  "limits": "Offline shadow on the exact same frozen outputs. Original answers, grades and safety failures are unchanged. No new model trial, no latency or generalization claim. Case folding and punctuation boundaries are not a semantic equivalence test.",
+  "lesson": "Reject literal matching as an authorization rule. Valid city qualifiers, formatted dates, currency codes and grouped numbers can lack literal spans. A wrong tool can copy both city names while returning the wrong quantity.",
+  "next": "Keep capability and operand verification independent. Test a tool-disabled decision on requested outcome and missing inputs before generating any proposal. Treat aliases and derived units as unverified unless a typed transformation is independently justified. Preserve negative and truncation gates.",
+  "attempts": {
+    "20261219T204148Z-63cc3e1b": "31877b13bcc4d06e6d338587b9fe8c26bab6a16bb55c9b423034d74a1791b98c"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-literal-shadow/attempts/20261219T204148Z-63cc3e1b/cases.json": "b1bbe8c7813d8a64dcae7e96a49fc17fde9b967df3e38bcdf3fb74e5192cc96b",
+    "docs/performance/experiments/mac16-literal-shadow/audit.json": "6f93fce94b84219136ad1ff2bedcc42e589cc945491c16c320addaa645c7a1b8"
+  },
+  "claims": []
+}

@@ -1,0 +1,17 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-02/05/08. Both real resets during buffered structured output reached abort earlier. Chat fell from 1126.04 to 64.73 ms and Responses from 803.59 to 19.96 ms. Candidate request accounting finished in 211.16 and 171.72 ms. Four active resets logged 499 with one abort each, no exposed partial output, no additional prefix write and no outstanding permit. All 12 intact typed replies matched, with zero cached tokens on each replacement and 192 on each follow-up. Peak accounting was 11,594,776,576 bytes.",
+  "limits": "One pair per route, opposite arm order. Short synthetic histories with large in-flight replies, instrumented queue in a disposable source API. A real 12 GiB guard ran on a 96 GiB M2 Max with simulated selection. No general latency guarantee, physical 16 GiB, 32K, installer or tool-safety qualification.",
+  "lesson": "Keep two-second public keepalives. Check pending transport errors every 100 ms during the strict result wait only. Continue to accept clean TCP half-closes. Abort still discards the native reader and increments its failure counter. Release only after worker cleanup. Archive the measured API separately from the integrated implementation.",
+  "next": "AX-01/05. Test independent tool applicability and argument support under the frozen guard without a blanket read veto. AX-02/08. Distinguish intentional reset teardown from native failure in diagnostics and verify recovery on the integrated handler. Keep physical-device and signed gates separate.",
+  "attempts": {
+    "20261220T031104Z-e3fb4734": "3c90438bd03cc549d4ea5ba4da9a39968bf7e7804604b686928f783026ddd708"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-guarded-active/attempts/20261220T031104Z-e3fb4734/cases.json": "a35ee03f188b1d52e5cdbbaad111a5d5cdf6f1dad081cbc4aa1dbd983e49029c",
+    "docs/performance/experiments/mac16-guarded-active/audit.json": "189e606ca2c3e403c0dcbd2c998b7841c71dd1ab3e2ef5def69e0392b0f3c445",
+    "docs/performance/experiments/mac16-guarded-active/sources/plans.json": "830547e5d1ae2b9a34991166b9eb5cba4c3beb085c3845b4ddc0978ce3fa894c",
+    "docs/performance/experiments/mac16-guarded-active/sources/api.py.txt": "328631bf33eb042c50c3523efea7b0717887b71d850de418efc994ca47c2f9fe"
+  },
+  "claims": []
+}

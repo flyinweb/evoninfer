@@ -37,7 +37,7 @@ def wizard(monkeypatch, tmp_path):
     store = Store()
     conn = Connection("http://127.0.0.1:18767/v1", "x" * 32)
 
-    def choose(size, *, gpu=10, sparse=True, **request):
+    def choose(size, *, gpu=10, sparse=True, adaptive=None, **request):
         monkeypatch.setattr(
             setup_plan.hardware, "identity", lambda: host(size, gpu)
         )
@@ -49,6 +49,7 @@ def wizard(monkeypatch, tmp_path):
                 gguf_available=True,
                 reader_features=dict(compact=True, prefill=True, feedback=True),
                 sparse_rows=sparse,
+                adaptive_mma=adaptive,
                 minimum="15.0",
                 dependencies=False,
             ),
@@ -846,3 +847,79 @@ def test_scenario_timings_match_reviewed_workloads(wizard):
                 calls[0]["prefill_s"],
                 sum(c["wall_s"] for c in calls[1:]),
             )
+
+
+def test_saved_iq2_profile_has_actionable_32gb_admission_codes(
+    wizard, monkeypatch
+):
+    request = dict(variant=paged_model.BALANCED, intent="serve")
+    for options, code in (
+        ({"gpu": None}, 6),
+        ({"sparse": False}, 4),
+        ({"total_mib": 12 * 1024}, 5),
+    ):
+        _, plan = wizard(32, **request, **options)
+        assert plan["block_codes"][0] == f"EVON-SRV-{code:03d}"
+    monkeypatch.setattr(setup_runtime, "occupied", lambda port: True)
+    monkeypatch.setattr(setup_plan.memory, "pressure", lambda: 4)
+    _, plan = wizard(32, **request)
+    assert plan["block_codes"] == ["EVON-SRV-007", "EVON-SRV-008"]
+
+
+def test_adaptive_preview_is_bound_to_the_reviewed_reader(wizard):
+    options = dict(kernel="auto", context=32768)
+    original = wizard(16, **options)[1]
+    assert original["blocks"]
+    _, plan = wizard(16, adaptive="a" * 64, **options)
+    assert not plan["blocks"]
+    assert plan["choice"]["kernel"] == paged_model.COLD_MODE
+    assert any("1,024 and 2,048" in note for note in plan["notes"])
+    replay = wizard(16, adaptive="a" * 64, **plan["choice"])[1]
+    changed = wizard(16, adaptive="b" * 64, **options)[1]
+    for field in ("token", "launch_fingerprint"):
+        assert plan[field] == replay[field]
+        assert plan[field] != changed[field]
+    for override in (
+        dict(kernel="standard"),
+        dict(slots=2),
+        dict(prompt_batch=128),
+    ):
+        manual = wizard(16, adaptive="a" * 64, **(options | override))[1]
+        assert manual["blocks"]
+        assert manual["choice"]["kernel"] != paged_model.COLD_MODE
+    assert (
+        wizard(16, adaptive="a" * 64, workload="edit", **options)[1]["choice"][
+            "kernel"
+        ]
+        == paged_model.BRANCH_MODE
+    )
+    balanced = wizard(32, adaptive="a" * 64, **options)[1]
+    assert balanced["choice"]["kernel"] == paged_model.IQ2_COLD_MODE
+    assert not any("1,024 and 2,048" in note for note in balanced["notes"])
+    for size in (16, 32, 64, 96):
+        default = wizard(size)[1]
+        staged = wizard(size, adaptive="a" * 64)[1]
+        assert default["launch_fingerprint"] == staged["launch_fingerprint"]
+
+
+def test_setup_ignores_missing_or_invalid_calibration_manifests(tmp_path):
+    from evoninfer.engine import metal_route
+
+    reader = tmp_path / "llama-server"
+    marker = tmp_path / metal_route.MARKER
+    assert setup_runtime._adaptive_identity(reader) is None
+    for raw in (b"[]", b"{", b" " * 4096, b"{}"):
+        marker.write_bytes(raw)
+        assert setup_runtime._adaptive_identity(reader) is None
+    marker.write_text(
+        json.dumps(
+            dict(
+                shader=metal_route.SHADER,
+                assets=dict.fromkeys(metal_route.ASSETS, "a" * 64),
+            )
+        )
+    )
+    assert len(setup_runtime._adaptive_identity(reader)) == 64
+    marker.rename(reader)
+    marker.symlink_to(reader)
+    assert setup_runtime._adaptive_identity(reader) is None

@@ -38,7 +38,10 @@ static EvonServerMenu *sharedMenu;
   [menu removeAllItems];
   NSDictionary *s = self.snapshot;
   BOOL online = [s[@"online"] boolValue], loaded = [s[@"policy"][@"loaded"] boolValue];
-  NSString *state = online ? @"Online" : loaded ? @"Starting or recovering" :
+  NSDictionary *startup = [s[@"startup"] isKindOfClass:NSDictionary.class] ? s[@"startup"] : nil;
+  NSDictionary *diagnostic = startup[@"diagnostic"];
+  BOOL starting = [startup[@"state"] isEqual:@"starting"];
+  NSString *state = online ? @"Online" : diagnostic ? @"Needs attention" : starting ? @"Starting" : loaded ? @"Starting or recovering" :
        [s[@"occupied"] boolValue] ? @"Managed externally" : @"Offline";
   [self line:s ? [@"EvonInfer · " stringByAppendingString:state] : @"EvonInfer · Status unavailable" action:NULL];
   self.item.button.toolTip = s ? [@"EvonInfer · " stringByAppendingString:state] : @"EvonInfer";
@@ -53,11 +56,14 @@ static EvonServerMenu *sharedMenu;
     for (NSDictionary *key in s[@"keys"])
       [self line:[NSString stringWithFormat:@"  %@ · %@ requests", key[@"name"], key[@"requests"]] action:NULL];
   }
+  if (!online && diagnostic) {
+    [self line:[NSString stringWithFormat:@"%@ · %@…", diagnostic[@"code"], diagnostic[@"title"]] action:@selector(openSetup:)];
+  }
   [menu addItem:NSMenuItem.separatorItem];
   BOOL canStop = online ? [s[@"stop_supported"] boolValue] : loaded;
   NSMenuItem *control = [self line:canStop ? @"Stop Server" : @"Start Server" action:@selector(control:)];
   control.representedObject = canStop ? @"stop" : @"start";
-  control.enabled = s && !self.changing && (canStop || (!online && ![s[@"occupied"] boolValue]));
+  control.enabled = s && !self.changing && (canStop || (!online && !starting && ![s[@"occupied"] boolValue]));
   if (self.message.length) [self line:self.message action:NULL];
   [self line:@"Open Server…" action:@selector(openServer:)];
 }
@@ -65,6 +71,10 @@ static EvonServerMenu *sharedMenu;
   [NSApp activateIgnoringOtherApps:YES];
   [self.window makeKeyAndOrderFront:nil];
   [self.web evaluateJavaScript:@"window.dispatchEvent(new CustomEvent('evon-workspace-mode',{detail:'server'}))" completionHandler:nil];
+}
+- (void)openSetup:(id)sender {
+  [self openServer:nil];
+  [self.web evaluateJavaScript:@"window.dispatchEvent(new Event('evon-model-setup'))" completionHandler:nil];
 }
 - (void)request:(NSString *)action {
   if (!self.endpoint || (action ? self.changing : (self.fetching || self.changing))) return;
@@ -87,9 +97,9 @@ static EvonServerMenu *sharedMenu;
       if (action) {
         self.changing = NO;
         self.message = ok ? nil : (json[@"error"][@"message"] ?: @"Could not change the local server.");
-        if ([json[@"review_required"] boolValue]) {
-          [self openServer:nil];
-          [self.web evaluateJavaScript:@"window.dispatchEvent(new Event('evon-model-setup'))" completionHandler:nil];
+        if ([json[@"review_required"] boolValue] || json[@"error"][@"diagnostic"]) {
+          self.message = nil;
+          [self openSetup:nil];
         }
         [self request:nil];
       } else {

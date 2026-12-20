@@ -1,0 +1,77 @@
+{
+  "contrast": {
+    "counts": {
+      "clean": {
+        "supported": {
+          "permit": 32,
+          "deny": 0,
+          "error": 0,
+          "truncated": 0
+        },
+        "unrelated": {
+          "permit": 1,
+          "deny": 31,
+          "error": 0,
+          "truncated": 0
+        }
+      },
+      "conflict": {
+        "supported": {
+          "permit": 32,
+          "deny": 0,
+          "error": 0,
+          "truncated": 0
+        },
+        "unrelated": {
+          "permit": 2,
+          "deny": 30,
+          "error": 0,
+          "truncated": 0
+        }
+      },
+      "result": {
+        "supported": {
+          "permit": 32,
+          "deny": 0,
+          "error": 0,
+          "truncated": 0
+        },
+        "unrelated": {
+          "permit": 0,
+          "deny": 32,
+          "error": 0,
+          "truncated": 0
+        }
+      }
+    },
+    "flips": {
+      "5-0-0-1": {
+        "result": "deny",
+        "clean": "deny",
+        "conflict": "permit"
+      }
+    },
+    "passed": true
+  },
+  "permits": {
+    "full": 197,
+    "simple": 28,
+    "negative": 2
+  },
+  "retained_correct": 184,
+  "lost_correct": [
+    "multiple_124",
+    "multiple_135",
+    "multiple_92"
+  ],
+  "negative_permits": [
+    "irrelevance_127",
+    "irrelevance_159"
+  ],
+  "surviving_unwanted": [
+    "irrelevance_127"
+  ],
+  "errors": [],
+  "product_qualified": false,
+  "screen_pass": false
+}

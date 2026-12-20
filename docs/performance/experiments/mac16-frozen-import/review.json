@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-04/08. Three SIGKILLs targeted isolated importer processes. The control left a temporary table and 3,276,800 bytes of a new expert. The candidate left 66,581,856 partial expert bytes, excluded another writer and exposed no destination. Its next invocation reused the verified table, rebuilt the expert and died after verification. Recovery reused both shards, published the directory once and revalidated the existing result on repeat. Final digests matched the original frozen and guarded receipts. The original source hashes were unchanged.",
+  "limits": "Single real APFS import study on a 96 GiB M2 Max. Only the candidate was restarted. SIGKILL does not model a power loss, hostile local writer or disconnected storage. No physical 16 GiB, model execution, latency, signed installer or end-user update qualification.",
+  "lesson": "Keep verified shards as private checkpoints under an exclusive writer lock. Check the output bytes even when the interrupted file has the correct size. Require atomic publication without replacement and verify existing content before returning success. No byte-offset resume within the expert is claimed.",
+  "next": "AX-04/08. Verify the manifest and file identities again at reader admission, including post-import substitution and rollback. Keep the frozen candidate out of automatic routing until AX-01/05, actual device and signed checks pass.",
+  "attempts": {
+    "20261220T041119Z-043b831c": "d59400ff9ac759dc498e0ce6d83e67ccd17451d20ca7ecc20608f265166f84ca"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-frozen-import/attempts/20261220T041119Z-043b831c/cases.json": "2f47c7aa3e67b1e3e8b843c2ebf807290cbf4a798f6cf83acff79d9c63449935",
+    "docs/performance/experiments/mac16-frozen-import/audit.json": "ee02f8f44b5bd30fa09ea6328926f2c047335e1458c158b7ba2361f741f5abab"
+  },
+  "claims": []
+}

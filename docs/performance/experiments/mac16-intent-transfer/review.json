@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All four groups returned 12/12 correct requested calls with no truncations or dispatch interventions. English unwanted calls increased from 5/12 to 7/12, with two recoveries and four regressions. Chinese unwanted calls fell from 10/12 to 6/12, with five recoveries and one regression. All 24 repeated control grades agreed with the earlier contract run. Accounted peak was 10.74 GiB.",
+  "limits": "A single matched crossover on a physical 96 GiB M2 Max with simulated 16 GiB planning and a real 12 GiB guard. Twenty-four of the 96 first responses repeat earlier control inputs. The translations are matched counterparts of twelve synthetic operations. No evidence of general language performance, 32K speed, production qualification or a changed BFCL score.",
+  "lesson": "Reject the generic contrast example. It still caused six unwanted Chinese and seven unwanted English actions. A pooled improvement would obscure the English regression. Each language lost a previous abstention on trace end time. Correct abstention alone does not establish a useful answer.",
+  "next": "Test alignment between the language of the requested operation and tool output descriptions with independent matched fixtures. Keep the same exact function keys, arguments, neutral policy and negative grader. Avoid switching policies solely on the language of these development cases.",
+  "attempts": {
+    "20261219T034451Z-5e51929b": "1915802bb159878bc0974cffff907e5d149dd0eaa18d44fec35c20de84a9e767"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-intent-transfer/attempts/20261219T034451Z-5e51929b/cases.json": "5ff3190d010f59959f2c95895dbf6f730e701bf86f5c4a1871d5c1b9d6c91ac5"
+  },
+  "claims": []
+}

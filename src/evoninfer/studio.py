@@ -20,6 +20,7 @@ from evoninfer import (
     playground,
     preferences,
     setup_plan,
+    startup,
 )
 from evoninfer.bot import Bot
 from evoninfer.config import (
@@ -40,6 +41,7 @@ STATIC = Path(__file__).parent / "static"
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 ASSETS = {
     "app.js",
+    "startup.js",
     "ui.js",
     "views.js",
     "usage.js",
@@ -242,7 +244,29 @@ class StudioHandler(Handler):
                 error = RequestError(str(exc), 400)
             else:
                 error = RequestError("EvonWork operation failed", 500)
+            diagnostic = getattr(exc, "startup_diagnostic", None)
+            if diagnostic:
+                error.diagnostic = diagnostic
             self.error_json(error)
+
+    def start_operation(self, setup, operation, *args):
+        """Only authenticated lifecycle calls can publish a startup incident."""
+        try:
+            return operation(*args)
+        except Exception as exc:
+            restarting = operation == setup.restart
+            diagnostic = startup.failure(exc, fallback=17 if restarting else 18)
+            exc.startup_diagnostic = diagnostic
+            if not restarting and setup.local():
+                with contextlib.suppress(BlockingIOError):
+                    with setup._lock():
+                        current = setup.store.setting("server_start", None)
+                        if not current or current["state"] != "starting":
+                            setup.store.set(
+                                "server_start",
+                                dict(state="failed", diagnostic=diagnostic),
+                            )
+            raise
 
     def local_server(self, method):
         """Expose only local model lifecycle and redacted usage to the native menu."""
@@ -255,7 +279,7 @@ class StudioHandler(Handler):
         if method == "GET":
             from urllib.parse import urlsplit
 
-            policy = setup.background.status()
+            policy = setup.service_policy()
             try:
                 result = setup.connection.request(
                     "/nano/service-summary", timeout=2
@@ -266,15 +290,18 @@ class StudioHandler(Handler):
 
                 return {
                     "online": False,
+                    "startup": setup.startup_status(policy, False),
                     "occupied": setup_runtime.occupied(occupied or 80),
                     "policy": policy,
                 }
-            return {"online": True, "policy": policy, **result}
+            setup.startup_status(policy, True)
+            result.pop("startup", None)
+            return {**result, "online": True, "policy": policy}
         if method != "POST":
             raise RequestError("Unsupported service action", 405)
         value = self.body(1024)
         if value.get("action") == "start":
-            return setup.start_saved()
+            return self.start_operation(setup, setup.start_saved)
         if value.get("action") == "stop":
             return setup.stop_local(value.get("runtime_id"))
         raise ValueError("Choose Start or Stop.")
@@ -295,9 +322,28 @@ class StudioHandler(Handler):
             )
         if method == "POST" and route == "/api/engine/start":
             self.body(1024)
-            return self.server.setup.start_saved()
+            return self.start_operation(
+                self.server.setup, self.server.setup.start_saved
+            )
+        if method == "POST" and route == "/api/engine/report-issue":
+            if (
+                not self.server.menu_key
+                or sys.platform != "darwin"
+                or self.body(128) != {}
+            ):
+                raise PermissionError(
+                    "Open the issue form from EvonWork on macOS."
+                )
+            import subprocess
+
+            subprocess.run(
+                ["/usr/bin/open", startup.ISSUE_URL], check=True, timeout=5
+            )
+            return {"opened": True}
         if method == "POST" and route == "/api/engine/restart":
-            return self.server.setup.restart(self.body(2048))
+            return self.start_operation(
+                self.server.setup, self.server.setup.restart, self.body(2048)
+            )
         if route == "/api/bot" and method == "GET":
             return self.server.bot.status()
         if route == "/api/bot/sites" and method in ("GET", "POST"):
@@ -377,6 +423,7 @@ class StudioHandler(Handler):
                 return {
                     "local": True,
                     **setup_plan.overview(store),
+                    "saved_choice": setup.saved_choice(),
                     "reports": store.setting(selfcheck.HISTORY, []),
                     "job": setup.status(),
                     "endpoint": conn.credentials()[0],
@@ -419,7 +466,7 @@ class StudioHandler(Handler):
 
                 return {"folder": choose_folder()}
             if method == "POST" and route == "/api/setup/start":
-                return setup.start(self.body(8192))
+                return self.start_operation(setup, setup.start, self.body(8192))
             if method == "POST" and route == "/api/setup/pause":
                 return setup.pause(self.body(1024).get("id"))
             raise RequestError("Unknown setup operation", 404)
@@ -455,7 +502,7 @@ class StudioHandler(Handler):
             if method == "GET":
                 return {
                     **preferences.read(store),
-                    "background": self.server.setup.background.status(),
+                    "background": self.server.setup.service_policy(),
                     "material": store.setting("workspace_material", "system"),
                     "mode": store.setting("studio_mode", "bot"),
                     "workspace_guide_seen": store.setting(
@@ -507,7 +554,7 @@ class StudioHandler(Handler):
                 runs=store.rows("runs"),
                 allow_code=self.server.runner.allow_code,
                 code_available=code_eval.runtime() is not None,
-                version="0.7.0",
+                version="0.8.0",
                 build=client_build(),
             )
         if method == "GET" and route == "/api/diagnostics":

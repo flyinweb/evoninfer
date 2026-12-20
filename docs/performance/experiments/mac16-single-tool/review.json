@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Both arms passed the same 13/15 useful calls and 6/15 complete no-action prompts. Scope reduced unwanted calls from five to two. Incomplete answers rose from four to seven. Cases 68 and 164 changed from calls to truncated text, case 4 recovered, and 116 regressed. Peak 10.77 GiB.",
+  "limits": "Small authored intervention tested on disjoint BFCL IDs with 160 output tokens and no real actions. No-action verdicts do not grade factuality. This is a 96 GiB M2 Max with simulated 16 GiB and a 12 GiB engine guard.",
+  "lesson": "Keep the candidate experimental. Fewer calls satisfy a follow-up criterion. They did not improve the number of complete responses. Neither arm qualifies for deployment.",
+  "next": "Repeat all 15 negative pairs with a separate fixed 512-token cap to expose late calls and distinguish output truncation. Keep the 160-token results and strict 200-case gate unchanged.",
+  "attempts": {
+    "20261219T023440Z-9279f1b1": "3ac6144f8aabf06ef694385f94a918f7f3c17daf3a113235594301eb9104b6c1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-single-tool/attempts/20261219T023440Z-9279f1b1/cases.json": "841080b7c84713e7cd2f3706183900eb299e37dfaf05a91c8db087d9ee66f6d2"
+  },
+  "claims": []
+}

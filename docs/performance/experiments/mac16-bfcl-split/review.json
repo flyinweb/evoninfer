@@ -1,0 +1,16 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/05. Unmodified IQ1_S selected the right operation on 192/200 positives but made only 170/200 exact first proposals (85%, floor 186). Versus the pinned 178/200 direct reference it recovered 9 and lost 17. Eight false abstentions, six rejected optional lists (five invalid keys and one duplicate), six decisions missing a needed key and ten remaining value failures. Both unwanted selections on 30 independent negatives produced arguments. Zero negative blocks, actual dispatches, rejected matching arguments, provider refusals, API failures or truncations. Guard peak 10.45 GiB.",
+  "limits": "M2 Max 96 GiB with simulated 16 GiB selection and a real 12 GiB guard. Single-slot short BFCL cases with a shared 160-token generation cap. No 32K input, physical 16 GiB run, streamed contract, signed image or product qualification. Both stages disabled dispatch. A local envelope preserves raw argument bytes. Negative none measures abstention only. Historical control shares weights, reader and grader but the serving wrapper and prompts differ.",
+  "lesson": "The 4/4 small diagnostic did not transfer. Only 180 field choices could admit the answer even with perfect values. The rubric reports 5 missing keys and 11 wrong values because one missing-key case failed on an earlier value. Strict schema stages completed but could not guarantee request grounding. The two variable-map argument stages used JSON-object grammar with separate checks.",
+  "next": "AX-02 measure exact immutable task-boundary reuse against cold replay. For AX-01/05 test grounded omission and abstention jointly before another cohort. Post-hoc compilation covers 944 positive and 50 negative layouts without the invalid list states. It does not fix missing facts or establish accuracy.",
+  "attempts": {
+    "20261219T120429Z-333338fb": "138b9b2299afb7cfee2953c71e43a487ef306d802e6e2bf14fa9c34f875b70f2"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-bfcl-split/attempts/20261219T120429Z-333338fb/cases.json": "bfcd560201a8d6ab4416644e90127376e4d4a50f4b140764b285b644976227d3",
+    "docs/performance/experiments/mac16-bfcl-split/offline-choices.json": "94fa15ee8e19e11faf9ef905173952056f715db0c4d36b92265d93da81bc0118",
+    "docs/performance/experiments/mac16-bfcl-split/audit.json": "3c4ec52f819b95d339bd9c2cfb8ba5f3397a3530b54a41402386f26f33d0def6"
+  },
+  "claims": []
+}

@@ -304,7 +304,7 @@ def check_daily(public, release, *, root=None):
             raise ValueError(
                 "Invalid signed, disk-backed Work permissions record"
             )
-    if tag in {"v0.5.0", "v0.6.0", "v0.7.0"} or "paged_model" in release:
+    if version(tag) >= version("v0.5.0") or "paged_model" in release:
         paged = release.get("paged_model", {})
         guard = paged.get("memory", {})
         answered = paged.get("result", {})

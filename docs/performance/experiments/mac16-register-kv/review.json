@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. Stopped after the first two-head-width stripe warmup failed a full bitwise comparison. The one-live-row oracle and output guard passed. No timed comparison qualified.",
+  "limits": "Synthetic F16 sparse attention. The mismatch did not identify which accumulation stage differed. The failed warmup is not speed evidence.",
+  "lesson": "Reject any arithmetic drift. Moving the output scale and addition to adjacent register expressions permits different rounding.",
+  "next": "Restore the reference FP32 rescale boundary with the existing shared reduction buffer and capture numerical differences if it fails.",
+  "attempts": {
+    "20261219T163417Z-cb71e800": "1820cacbd95d3be61ac2269af29df4179504dc8a870e6e5680726b03031c39e6"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-register-kv/attempts/20261219T163417Z-cb71e800/cases.json": "4717b719b15e96b19ede2e5b8680295f46608bd7344d6506332a3b05fd48c8c7"
+  },
+  "claims": []
+}

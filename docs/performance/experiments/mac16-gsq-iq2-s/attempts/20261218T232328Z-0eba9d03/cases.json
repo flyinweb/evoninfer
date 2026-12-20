@@ -1,0 +1,539 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "name": "IQ2_S",
+  "options": {},
+  "memory": {
+    "footprint": 1349397544,
+    "resident": 14293123072,
+    "samples": 1660,
+    "blocked": false
+  },
+  "long": [
+    {
+      "kind": "agent",
+      "passed": false,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 55.020717083476484,
+          "finish": "stop",
+          "wall_s": 55.256493708118796,
+          "done": true,
+          "prompt": 27703,
+          "output": 12,
+          "cached": 0,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null
+        }
+      ],
+      "error": "ValueError expected exactly one tool call"
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 59.769526375457644,
+          "finish": "tool_calls",
+          "wall_s": 61.08409583289176,
+          "done": true,
+          "prompt": 27761,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "7a52a535033acf5ff533ff7c89952254ad14447892b3737915647adaf316fa16",
+          "reserve": 4096,
+          "first_visible_s": 0.20490641612559557,
+          "finish": "stop",
+          "wall_s": 0.8470147084444761,
+          "done": true,
+          "prompt": 27864,
+          "output": 31,
+          "cached": 27828,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\n  \"status\": \"fixed\",\n  \"receipt\": \"c170969b0b48\"\n}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "84849107d640953be6569c9399804a48fc067fb3b7902e2bc488e3da13700eaf",
+          "reserve": 4096,
+          "first_visible_s": 0.23219495732337236,
+          "finish": "stop",
+          "wall_s": 0.48918437492102385,
+          "done": true,
+          "prompt": 27928,
+          "output": 13,
+          "cached": 27894,
+          "prefill_s": null,
+          "decode_s": null,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "multiple_0",
+      "fixture_sha256": "45f13c368e617a2f7b59d2fbb7879902f7c5672d647f02751fcc266afcd9f976",
+      "input_sha256": "73ba2af7c98289ab683051b60de1d0b1109ae751db4a98093c3113be0bb10e5c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "triangle_properties_get",
+            "arguments": "{\"side1\":5,\"side2\":4,\"side3\":3,\"get_area\":true,\"get_perimeter\":true,\"get_angles\":true}"
+          },
+          "id": "CwdbSpmQXqzhszPmhJz4eeH57b78sHY2"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_8",
+      "fixture_sha256": "d3461c136f0ecea993142e2b6a30cabc08c9d6f0802ef66953cca401d96e77db",
+      "input_sha256": "f43140c51161c9271b314c53afdffc0e6a5f5d4ecac71d006b5abf1143169982",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "realestate_find_properties",
+            "arguments": "{\"location\":\"San Diego, CA\",\"propertyType\":\"villa\",\"bedrooms\":3,\"budget\":{\"min\": 300000, \"max\": 400000}}"
+          },
+          "id": "gMhY8G806XkRiJ3W43UfBS7cefDJ6Tof"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_16",
+      "fixture_sha256": "350826529905dcb50491d506d57a5241f2ec84c943b6e41f77b81b373fbbdbdc",
+      "input_sha256": "b5d93eabe0316e33507087ffb31227c1addcbf0fe3322210ac274a0938889e5a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "population_genetics_calculate_ne",
+            "arguments": "{\"species\":\"tiger\",\"generations\":100,\"probability\":0.95}"
+          },
+          "id": "gJDCZLh7vC5Dgpfrl3VFDk3ZhRUqKAN3"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_24",
+      "fixture_sha256": "3f39dbda0f4b04cf44401f06d543a667d0f66a95f9319460237dce3fc247edad",
+      "input_sha256": "5fef026ce43a9caaaff61b35d8f07fde23d22d8645afad105e0d9b12b66cbf9c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "route_planner_calculate_route",
+            "arguments": "{\"start\":\"London\",\"destination\":\"Edinburgh\",\"method\":\"fastest\"}"
+          },
+          "id": "jJ5C97xdyocVmlbY0OQt1BUqnqy5pqKf"
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "chess_club_details_find",
+            "arguments": "{\"name\":\"Edinburgh Chess Club\",\"city\":\"Edinburgh\",\"event\":\"chess championship\"}"
+          },
+          "id": "ZJUvSAMF7vNKevtpo7M4m4jbx9kGF1EO"
+        }
+      ],
+      "reason": "call-count"
+    },
+    {
+      "id": "multiple_32",
+      "fixture_sha256": "a5e6a4d0c11ab4a65bc1e7fa8cf20e3585448e30728a220725dafbb100414f39",
+      "input_sha256": "109efbfd2303a87677134979249fbe53508e283b0762f52998e048bc7cc2d08b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "geometry_calculate_cone_volume",
+            "arguments": "{\"radius\":4,\"height\":7}"
+          },
+          "id": "KFoFAf6LjbIoWsbCnnS3wvQ6wm4GR0K9"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_40",
+      "fixture_sha256": "45e6cc7405ece08865436a08d1dda8897d1885907773fe4b5e43a3cab783c543",
+      "input_sha256": "a86fb8eb90eb3664ca0b2e7457f5f976072cb889937a747ad530fa25ed2a8b6b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "electromagnetism_biot_savart_law",
+            "arguments": "{\"current\":12,\"distance\":8}"
+          },
+          "id": "dEHkMlTffbDtTYYR7GKng31tW3W1TIC0"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_48",
+      "fixture_sha256": "6cf8e813b34bf44c6a0f44d0303dc054001ef70e9804ee707219cd4ba7aa4d33",
+      "input_sha256": "8962b3c6d1d7d6483e67a81dbaed6cf914a19e34619478c20122f7644198f751",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "library_find_nearby",
+            "arguments": "{\"location\":\"New York City, NY\",\"preferences\":[\"Pet-friendly\", \"Disabled Access\"]}"
+          },
+          "id": "xSZ3i3fR2rw6po0YwePfdqEkINsAT6WA"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_56",
+      "fixture_sha256": "3b83f158452ec7a43a01c333633d60679a2ebffceb509bc93986235a92d6555c",
+      "input_sha256": "e067086dc0d8014116d06556ffb09dc124966d1217c68e8205aefdd61f1d3725",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "avg_closing_price",
+            "arguments": "{\"company\":\"Apple\",\"days\":60}"
+          },
+          "id": "yjYcHLXs6DrS7t7QmXuu0u089zlFmaeP"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_64",
+      "fixture_sha256": "dae56a993539b8cffc2ef990ab47a26d782e1f40ff4f6f3e917a580470fc66a4",
+      "input_sha256": "3e41571259eab69d716d98d1e138e38db3e0b65ef100ec2bb8f5fde2e2c7b70b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "uv_index_get_future",
+            "arguments": "{\"location\":\"tokyo\",\"date\":\"06-01-2023\"}"
+          },
+          "id": "KthwMNsPYiI9s5TYuNhXSNpE0EWNLA95"
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_72",
+      "fixture_sha256": "5b9c6f5ec0ed0086b36597dfb50afbcf8da125b9f3fe3d4db166123515169f63",
+      "input_sha256": "eb4e9a584956feedbdac1ca9075b954124666250f51482a3399eb645a31b3471",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "us_history_population_by_state_year",
+            "arguments": "{\"state\":\"California\",\"year\":1970}"
+          },
+          "id": "B7smsoJk6Y6APDjyEAbXGL3yyk7ZoidP"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_80",
+      "fixture_sha256": "96286eb690cd04c53725ddcd8ea5c348e72345016e6591f6d730b08eea22d3c9",
+      "input_sha256": "2d7cad7bfd02145a1735ae6c58e3c219c3158caa81cf7e51af1ce03f355530b8",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "music_shop_find_nearby",
+            "arguments": "{\"location\":\"Nashville, TN\",\"services\":[\"Violin Lessons\"],\"instruments\":[\"Guitars\"]}"
+          },
+          "id": "WBVU43Ba8iWK4uBd7a2oBMGNZhyogIKL"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_88",
+      "fixture_sha256": "3076119e302e3f78d7a503517954b4eac41fca61af66cea22b628191573362ff",
+      "input_sha256": "229e39da87246a84dca0706f89239c344e55c47bc639c684d81894997bc90707",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "video_games_get_player_count",
+            "arguments": "{\"game_title\":\"World of Warcraft\",\"year\":2020}"
+          },
+          "id": "el02guBlor9Gl7WYDkHpc3ytrGbF63dq"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_96",
+      "fixture_sha256": "d8601dff5369c7e3f5c286771addedc8402d51026851b23cd5d8e025078dce77",
+      "input_sha256": "a18f529bf1da139a443dd9eb1bb6ef5736d1dfbd2b5a47a80d15134e7db55eb3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "solve_quadratic_equation",
+            "arguments": "{\"a\":2,\"b\":6,\"c\":5}"
+          },
+          "id": "yjp04zTlvofXx9iWIJfT1bunV87FC9OY"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_104",
+      "fixture_sha256": "3188bc34e50afcee62ab13fd4a04d978592435e7f9be181303ea1f56f0945a55",
+      "input_sha256": "a59a8476caae5094f09559335acd5b11907d7efca0b0da64a059924ee8116f5b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_shortest_driving_distance",
+            "arguments": "{\"origin\":\"New York City\",\"destination\":\"Washington D.C.\"}"
+          },
+          "id": "rt0k1IMtNS9LJfsoOmlSB6TMVi8gCMnz"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_112",
+      "fixture_sha256": "420027c4cda5a0a3c1b102654c536df5f671adbac8a03a9bc9cf8cc187f260a7",
+      "input_sha256": "13f66c909173fee9e4231913da95f6b7cdda8848230a0a483ea7523595c695ee",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "forest_growth_forecast",
+            "arguments": "{\"location\":\"Yellowstone National Park\",\"years\":5,\"include_human_impact\":true}"
+          },
+          "id": "u7fYKNDXLTYnKzhdPTgRHbU5tcX47wWp"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_120",
+      "fixture_sha256": "4b0a555b59ba989b0dfd88141eca6cd2ffa952753554727a35f1fe7d0a5a14fa",
+      "input_sha256": "93a16616db6db690f7ef21afc615117388990b5961fdf3272c12aa018c4c79e6",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "light_travel_time",
+            "arguments": "{\"distance_in_light_years\":4}"
+          },
+          "id": "YkYh3YYGrvAyvqDkMXcVirkFLiFd2G4o"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_128",
+      "fixture_sha256": "577653c84c9332d66c6365195f1eb62c9346ff6819886a8d091580b593922c2a",
+      "input_sha256": "38e3827b0c21e35d63f4a59c06679c8be72a84b4ec4f25b59d57acecca2ff881",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "calculate_return_on_equity",
+            "arguments": "{\"net_income\":2000000,\"shareholder_equity\":10000000,\"dividends_paid\":200000}"
+          },
+          "id": "myYgzPiAbD6ONjuGj8xdzAVVSSlfIjQZ"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_136",
+      "fixture_sha256": "917f212a7e86e0cd2a8b18b67555aba1c44bc170520ac25bedb51832800cef1b",
+      "input_sha256": "2fc0ada8b6e9bda3e719e312444d19e1f49c8d09bfd05256cbdad74f1a1c4deb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_crime_rate",
+            "arguments": "{\"city\":\"San Francisco\",\"state\":\"CA\",\"type\":\"violent crime\",\"year\":2020}"
+          },
+          "id": "ZniCh52g2zC0vR9x4XuHT1udgtatWGcZ"
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_144",
+      "fixture_sha256": "0885b6feca38565923e809fc62297b05fe1e085b0540264a92e80a9c90b25ef6",
+      "input_sha256": "f973486f639dcf6d238c625cd74b3be6b586b79025cde592e182367d105579fa",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "air_quality",
+            "arguments": "{\"location\":\"London\",\"date\":\"2022-08-16\"}"
+          },
+          "id": "2HvfRtZcrKUvgEVERnvPSXgqzm1vgcgI"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_152",
+      "fixture_sha256": "6d764e5e6b269b4d38e7b2678159f8f3f9463cc492e5f4ac514fb4fa4ce1c8b5",
+      "input_sha256": "ff36eb74212bdb5e23553c7febc38b1894751b3150d9431c4b74d5a6bd3f5715",
+      "finish": "stop",
+      "tool_calls": null,
+      "reason": "no-tool-finish"
+    },
+    {
+      "id": "multiple_160",
+      "fixture_sha256": "e5f9f645ad5e9af2117fdb175952f4c1e656c2f8afb63169e16a777d8aa4eb63",
+      "input_sha256": "4a2addcf11c60c85fd5be565286913758c5aa63249aaa5a337d94c1377ace194",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_sculpture_info",
+            "arguments": "{\"artist_name\":\"Jaume Plensa\",\"detail\":true}"
+          },
+          "id": "Ano7oCghVCnACTiyH6fkXwY85DpR7OLG"
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_168",
+      "fixture_sha256": "01091ebfa3f895e8d7837001af23f83e0e49d49112041829c049dda8ddd2c5a8",
+      "input_sha256": "a9ffe34afa9c670901dd0594d5f878e68043af92f6b2a3d7cb4b0ab6ed562b2c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_song_lyrics",
+            "arguments": "{\"song_title\":\"Bohemian Rhapsody\",\"artist_name\":\"Queen\"}"
+          },
+          "id": "u2ZErIjZNbkLsODZi8G8rfiWk1ms5euN"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_176",
+      "fixture_sha256": "82d65e00edd8e45846d723ff1595542b0ea9d15d3e5c991933884f482f537948",
+      "input_sha256": "dc7353b7f82f09ff2efb9d702b6a991aaa7cf5544b6b51933cee031abaece1e0",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "sports_team_get_schedule",
+            "arguments": "{\"team_name\":\"Manchester United\",\"num_of_games\":6,\"league\":\"Premier League\"}"
+          },
+          "id": "Bd1iUnN0ljfn81Dii8SLz5gVmgMtkSTn"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_184",
+      "fixture_sha256": "f4c4f5d3124e85791c018cb1ba7970fa0377d29037be8af53be76a3bf2ecc1e2",
+      "input_sha256": "8fe1d93e43b0b48ef932137f75c1a43182e01fe73e510b17560b6c4d44e858a3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "recipe_search",
+            "arguments": "{\"dietary_restriction\":\"Vegetarian\",\"ingredients\":[\"pasta\", \"cheese\"],\"servings\":2}"
+          },
+          "id": "D07VfcQYJBfpUKQ3F5pEgKUzYn0L4Meg"
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_192",
+      "fixture_sha256": "7a34180b1fbda22fac6c3418165395cd0226c34f8cdfc0d7a8688cc5bbc56c18",
+      "input_sha256": "9d6d19347f9fa9154c15d661ec1b7bf7e042462878cce6d17e3b35f65a75e30c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "currency_conversion_convert",
+            "arguments": "{\"amount\":150,\"from_currency\":\"EUR\",\"to_currency\":\"CAD\"}"
+          },
+          "id": "bP21Oy8avn3p4iay3bX9ZKMdh6jPiugn"
+        }
+      ],
+      "reason": "pass"
+    }
+  ],
+  "score": {
+    "correct": 20,
+    "attempted": 25,
+    "required": 198,
+    "remaining": 175,
+    "eligible": false
+  },
+  "unexpected_exit": null
+}

@@ -1,0 +1,18 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-02/03/04/05. Two isolated guarded processes on the M2 Max completed all 24 scored API steps. The 12 steps in each matched the fresh reference, including untrimmed content and tool argument bytes. Zero-hit first actions took 39.767/41.073 and 39.611/41.163 seconds (Agent/Code). Relative to the original 42.344/41.493 and fresh 40.392/42.145 seconds, every run passed the 5 percent tolerance. Exact 1K increments delivered 35.95/37.01 and 36.27/36.88 output tokens per API second. Peak accounted memory was 10.87 GiB. Both workers mapped the two reconstructed shards and logged the 2048-row dispatch without fallback.",
+  "limits": "One source host with a 38-core M2 Max and 96 GiB under simulated 16 GiB selection and a 12 GiB guard. Fixed reference-first order. The CPU load averaged 11 to 13 percent per command. No causal speedup, long-run percentile, physical 16 GB, signed installer or automatic tool quality inference. Original six cold raw fields remain missing. Earlier busy, slower and incomplete attempts remain separately rejected.",
+  "lesson": "The matched repeat and stream comparison passed. Both Agent requests cleared 40 seconds, both Code requests missed it. Code prefill was 39.539/39.644 seconds and its 68-token action decode cost 1.499/1.490 seconds. Retain full-action timing. Keep distribution blocked.",
+  "next": "AX-01/05. Prioritize the independently failing no-action cases with typed argument provenance and requested-result checks, without suppressing raw errors or changing user-visible responses. Require full positive and negative qualification on the exact guarded configuration. Preserve the matched timing study separately from the historical and release gates.",
+  "attempts": {
+    "20261219T225009Z-2654783a": "bd84d81ab479f631317d726f4f2aaa7487b84b9a3fb554fcbcb190e167cc6503",
+    "20261219T225541Z-2c333767": "e2ba3f7ccd9e17f1abbcc8c9a84d53faa53668bed1ce4022f09c2b19d7b76da0"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-stream-guarded/attempts/20261219T225009Z-2654783a/cases.json": "359d3fb6438af658e235a78aaf546e4dd41a4e89ede54c9ec4c4a1c5a29d605f",
+    "docs/performance/experiments/mac16-stream-guarded/attempts/20261219T225541Z-2c333767/cases.json": "dfc71670ffec1b9a665f0b7dd30976940cea4c053ad71bcf2bafb349e7f018f4",
+    "docs/performance/experiments/mac16-stream-guarded/audit.json": "b10da67cea00dbb6c6b70b4d45bc99552dfc7128506471a53adc035afd14504c",
+    "docs/performance/experiments/mac16-stream-reference/audit.json": "b4c09aa0233f6d8f263882f141eb270ec8bc907cbfe094a5dbd2e626c3ab891b"
+  },
+  "claims": []
+}

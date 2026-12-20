@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "All 20 requested calls passed the unchanged raw grade. There were 5/10 unsolicited English and 9/10 unsolicited Chinese calls. The independent selector rejected all 20 negative requests, including all 14 unwanted calls, but also rejected 5/10 valid English and 4/10 valid Chinese calls. No truncations, invalid decisions, actual blocks or executions. Selector wall time was 17.915 s across 40 requests (0.432 s median), raw wall time 49.115 s (1.102 s median). Guarded peak 10.74 GiB.",
+  "limits": "One isolated source run on a 96 GiB M2 Max with 16 GiB planning and a 12 GiB guard. Ten new operations in two languages. The selector was always first and had no tools. Its judgement was not passed into the raw request. No alternate no-action answer was generated. Fixed order can affect caching. No estimate of deployment latency, physical 16 GiB throughput, signed build or BFCL gain.",
+  "lesson": "Reject the binary gate. A hard block would sacrifice nine correct calls to avoid fourteen misfires. The selector received a generic resource description with the ID in the question but no explicit resource binding in the capability. Related quantity and role distinctions need to survive paraphrase without mistaking the missing lookup result for a missing capability.",
+  "next": "Measure the same frozen decisions with the resource explicitly bound and a direct output field instead of generic lookup prose. Check both paraphrases and negative quantities. If false rejections persist, prioritize calibration on separate contrast pairs or a trained selector. Keep it out of dispatch until independent verification.",
+  "attempts": {
+    "20261219T044526Z-29f8b2a2": "73fb160ef76cccbd3abf4e3f867a5eba1f702eb21e8a90e07af83d60be60359e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-operation-choice/attempts/20261219T044526Z-29f8b2a2/cases.json": "463bb13616f629597cfa6bdaf995ea87439e6182a7a4e01512115b2a6a226360"
+  },
+  "claims": []
+}

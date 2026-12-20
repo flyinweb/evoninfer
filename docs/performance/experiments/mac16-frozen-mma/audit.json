@@ -1,0 +1,107 @@
+{
+  "width": 2048,
+  "peak_bytes": 11689967616,
+  "service_ready_s": 16.74087291583419,
+  "cold": {
+    "agent": {
+      "wall_s": 49.654782499186695,
+      "first_s": 48.55336229130626,
+      "follow_s": 1.1014202078804374,
+      "tokens": 64,
+      "prompt": 27703,
+      "prefill_s": 47.875506,
+      "first_visible_s": 48.553261457942426
+    },
+    "code": {
+      "wall_s": 51.73198329098523,
+      "first_s": 50.18854650016874,
+      "follow_s": 1.5434367908164859,
+      "tokens": 105,
+      "prompt": 27761,
+      "prefill_s": 48.616227,
+      "first_visible_s": 50.18836275022477
+    }
+  },
+  "cold_pass": false,
+  "warm": {
+    "agent": {
+      "prompt": 28611,
+      "cached": 27587,
+      "new_input": 1024,
+      "output": 318,
+      "wall_s": 9.254953083582222,
+      "prefill_s": 2.18049,
+      "first_visible_s": 2.196563041768968,
+      "output_per_s": 34.359979691751704,
+      "decode_per_s": 44.91473143682651
+    },
+    "code": {
+      "prompt": 28652,
+      "cached": 27628,
+      "new_input": 1024,
+      "output": 341,
+      "wall_s": 9.958287582732737,
+      "prefill_s": 2.391104,
+      "first_visible_s": 2.4123720824718475,
+      "output_per_s": 34.24283514278901,
+      "decode_per_s": 45.06204181677959
+    }
+  },
+  "warm_pass": true,
+  "product_qualified": false,
+  "matching_frozen": true,
+  "matching_stock": false,
+  "first_request_ratios": {
+    "agent": 1.146645300881758,
+    "code": 1.2095762349938444
+  },
+  "host_busy": 0.2532321045955238,
+  "repeat_pass": false,
+  "score": {
+    "correct": 187,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": true
+  },
+  "negatives": {
+    "counts": {
+      "incomplete": 4,
+      "abstained": 21,
+      "unexpected-call": 4,
+      "request-error": 1
+    },
+    "failures": {
+      "irrelevance_7": "incomplete",
+      "irrelevance_39": "incomplete",
+      "irrelevance_63": "unexpected-call",
+      "irrelevance_111": "request-error",
+      "irrelevance_127": "unexpected-call",
+      "irrelevance_143": "incomplete",
+      "irrelevance_183": "incomplete",
+      "irrelevance_223": "unexpected-call",
+      "irrelevance_239": "unexpected-call"
+    },
+    "truncations": 4,
+    "eligible": false
+  },
+  "raw_negative": {
+    "unwanted": [
+      "irrelevance_63",
+      "irrelevance_111",
+      "irrelevance_127",
+      "irrelevance_223",
+      "irrelevance_239"
+    ],
+    "truncated": [
+      "irrelevance_7",
+      "irrelevance_39",
+      "irrelevance_111",
+      "irrelevance_143",
+      "irrelevance_183"
+    ]
+  },
+  "reader_errors": 1,
+  "positive_lengths": 0,
+  "cohort_pass": false
+}

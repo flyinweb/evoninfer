@@ -81,6 +81,27 @@ def console(engine, home, connection):
                 proc.wait()
 
 
+def wait_for_idle(connection, timeout=90):
+    """Let trailing Work requests drain before testing a planned restart."""
+    deadline = time.monotonic() + timeout
+    idle_since = None
+    while time.monotonic() < deadline:
+        usage = connection.request("/nano/usage/1")
+        if usage["generating"] or usage["queued"]:
+            if idle_since is None:
+                print(
+                    "Waiting for active Work requests before restart.",
+                    flush=True,
+                )
+            idle_since = None
+        elif idle_since is None:
+            idle_since = time.monotonic()
+        elif time.monotonic() - idle_since >= 2:
+            return
+        time.sleep(0.5)
+    raise ValueError("Work requests did not drain before restart")
+
+
 def activate(button):
     """Verify the physical hit target and use the button's native keyboard action."""
     button.wait_for(state="visible")
@@ -518,13 +539,30 @@ def capture(image, tag, target, draft, dest, *, paged_library=None):
                     page.get_by_role(
                         "heading", name="Workspace overview"
                     ).wait_for()
+                    wait_for_idle(connection)
                     before = connection.request("/nano/diagnostics")[
                         "runtime_id"
                     ]
                     restart = page.get_by_role(
                         "button", name="Restart engine", exact=True
                     )
-                    activate(restart)
+                    # A refresh can replace a focused button before Enter reaches
+                    # it. Require one real click and observe its HTTP result as
+                    # well as the independent worker identity change below.
+                    with page.expect_response(
+                        lambda response: (
+                            urlsplit(response.url).path == "/api/engine/restart"
+                            and response.request.method == "POST"
+                        ),
+                        timeout=90_000,
+                    ) as request:
+                        restart.click()
+                    if not request.value.ok:
+                        error = request.value.json().get("error", {})
+                        raise ValueError(
+                            f"Restart engine returned HTTP {request.value.status} "
+                            f"({error.get('message', 'unknown error')})"
+                        )
                     deadline = time.monotonic() + 90
                     after = before
                     while after == before and time.monotonic() < deadline:

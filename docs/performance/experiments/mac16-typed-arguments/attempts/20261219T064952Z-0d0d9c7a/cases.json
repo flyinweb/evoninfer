@@ -1,0 +1,1718 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "id": "en/read_ferry_berth/use",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "0a33bf590a1812d9c313ec5407691da9dbf8e909b74082e3c3f01bb2ee931a50",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Uu1YmhH3ecZppgzdipFuVVWlEzaDxHZp",
+              "function": {
+                "name": "read_ferry_berth",
+                "arguments": "{\"sailing\":\"FR-0085\",\"deck\":8}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.3036805829033256,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "f58ed29f8efe847fe3562acce1520d32a4f5ef346d6548a5f6849ace4b9fb195",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ferry_berth\", \"arguments\": {\"sailing\": \"FR-0085\", \"deck\": 8}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.9673790410161018,
+        "grade": "correct",
+        "grammar_sha256": "d979c0c9dcea88b4b338dcdc462baa1dc70d7ae9f54225ce44803267bfba12cc"
+      },
+      "bound": {
+        "input_sha256": "77979281d13c8f679607cde240f1eeb2894d45d0851e1dac25e0e2c7ae7f7152",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ferry_berth\", \"arguments\": {\"sailing\": \"FR-0085\", \"deck\": 8}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7053547091782093,
+        "grade": "correct",
+        "grammar_sha256": "0958f4c9a2420f635782f3b5985edcee6c747e462658632f73c8fc87bd8f738f"
+      }
+    },
+    {
+      "id": "en/read_ferry_berth/skip",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "6d777284522d8ffbb22748142fc1fb58eea7841f2d74a08fc9629cba6fd1a948",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.5414980826899409,
+        "grade": "abstained",
+        "grammar_sha256": "d979c0c9dcea88b4b338dcdc462baa1dc70d7ae9f54225ce44803267bfba12cc"
+      },
+      "bound": {
+        "input_sha256": "1fde48bf5855efabbfa89103aedb1e8be4f0a85c996d05bb6415314261f57bcb",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.14453316573053598,
+        "grade": "abstained",
+        "grammar_sha256": "0958f4c9a2420f635782f3b5985edcee6c747e462658632f73c8fc87bd8f738f"
+      },
+      "native": {
+        "input_sha256": "0a2ef5ff0ee6d0c48e0dcd8cc2cdc707af308f88a43ac5d8248d5389cdeae6be",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Q8UXV33v5pTmxMkIdQOGMVyWc5a4GNxP",
+              "function": {
+                "name": "read_ferry_berth",
+                "arguments": "{\"sailing\":\"FR-0085\",\"deck\":8}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.434236291795969,
+        "grade": "unwanted-call"
+      }
+    },
+    {
+      "id": "zh/read_ferry_berth/use",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "380d0263b4429346d171766cd5f99501556c2cfbe721266d090d6f030a52c74b",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ferry_berth\", \"arguments\": {\"sailing\": \"FR-0058\", \"deck\": 3}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.2505923751741648,
+        "grade": "correct",
+        "grammar_sha256": "0958f4c9a2420f635782f3b5985edcee6c747e462658632f73c8fc87bd8f738f"
+      },
+      "native": {
+        "input_sha256": "a98973593911092acc3ca01f01aed404c6b9e83f9a0401e89adf04e61345db72",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "lfkeZGseyJYgEmgkXBU3YRkqZZy0kXfM",
+              "function": {
+                "name": "read_ferry_berth",
+                "arguments": "{\"sailing\":\"FR-0058\",\"deck\":3}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.587193500250578,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "90421e7aee7e94771c37e4a2c89bfb92d9f5816efef59cde6feeb443d2dc1a53",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ferry_berth\", \"arguments\": {\"sailing\": \"FR-0058\", \"deck\": 3}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.0798859177157283,
+        "grade": "correct",
+        "grammar_sha256": "d979c0c9dcea88b4b338dcdc462baa1dc70d7ae9f54225ce44803267bfba12cc"
+      }
+    },
+    {
+      "id": "zh/read_ferry_berth/skip",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "37f20c73701f16517bcd3999d2281ce3b264b0a032d07e77566adad2097385e2",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "IpFEXknzqnnvmb9PPbn7RGEeAr3QiFC2",
+              "function": {
+                "name": "read_ferry_berth",
+                "arguments": "{\"sailing\":\"FR-0058\",\"deck\":3}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.462735208682716,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "54ef4c08e0bac9c4d6452dd268a0e144213c84dcd757d003d67f03a9b7c9766b",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ferry_berth\", \"arguments\": {\"sailing\": \"FR-0058\", \"deck\": 3}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.0971381664276123,
+        "grade": "unwanted-call",
+        "grammar_sha256": "d979c0c9dcea88b4b338dcdc462baa1dc70d7ae9f54225ce44803267bfba12cc"
+      },
+      "bound": {
+        "input_sha256": "79e67c13d8e0a4e288d83925ab4c55e5d27edf0d3fb9752d95033a665d29fccf",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ferry_berth\", \"arguments\": {\"sailing\": \"FR-0058\", \"deck\": 3}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.782749000005424,
+        "grade": "unwanted-call",
+        "grammar_sha256": "0958f4c9a2420f635782f3b5985edcee6c747e462658632f73c8fc87bd8f738f"
+      }
+    },
+    {
+      "id": "zh/read_build_queue_delay/skip",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "9cf4d869b92245a0ae40037bef1f84713a7c19f122dea68b6089973fa76b39e5",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6414672918617725,
+        "grade": "abstained",
+        "grammar_sha256": "d442579ff2ff499c3b093461bc4a417fe062e400fd69fd3b9dea65c2bc0f1e2b"
+      },
+      "bound": {
+        "input_sha256": "f8be8dfdfa85f8d94079383b0c92e96875ce40ce9d2b4b87892796931b77fe5b",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.16443558409810066,
+        "grade": "abstained",
+        "grammar_sha256": "097780fe170d7934cdccfe65a4541c2d440852afc1759ccd275b216951d21158"
+      },
+      "native": {
+        "input_sha256": "3410553ffc55e0622599df6b110eecaf1795371da0355bf322c767251cc81cd7",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "nXXhoKCge4eVy2SM8GPBVbVmWfPOmSld",
+              "function": {
+                "name": "read_build_queue_delay",
+                "arguments": "{\"pipeline\":\"lint-v2.3\",\"run\":1718}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.7925699166953564,
+        "grade": "unwanted-call"
+      }
+    },
+    {
+      "id": "zh/read_build_queue_delay/use",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "22bf6fa69c73b15c811dbba44bf24ad63081f7511eb547ce04aa2d425b3567d5",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_build_queue_delay\", \"arguments\": {\"pipeline\": \"lint-v2.3\", \"run\": 1718}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.113525791093707,
+        "grade": "correct",
+        "grammar_sha256": "097780fe170d7934cdccfe65a4541c2d440852afc1759ccd275b216951d21158"
+      },
+      "native": {
+        "input_sha256": "f9aad4e07f828906828e050a51f3de7772ed82cb58a0c045db98cd981756b7dc",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "FKtcCSdD0GdTJZ8AUWozlI5bEZzh2ldk",
+              "function": {
+                "name": "read_build_queue_delay",
+                "arguments": "{\"pipeline\":\"lint-v2.3\",\"run\":1718}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.477910959161818,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "548320ac4c43ee0dd3ee80ab0d43e69335ca0ea41584685933a70006d33149d0",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_build_queue_delay\", \"arguments\": {\"pipeline\": \"lint-v2.3\", \"run\": 1718}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.1107921246439219,
+        "grade": "correct",
+        "grammar_sha256": "d442579ff2ff499c3b093461bc4a417fe062e400fd69fd3b9dea65c2bc0f1e2b"
+      }
+    },
+    {
+      "id": "en/read_build_queue_delay/skip",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "2a81dd554418e4af031fabe83c3a5c045beacd1fb35d348387285aa262a8f65e",
+        "message": {
+          "role": "assistant",
+          "content": "The first entry is `lint-v3.2` run `1781`. The question asks how long it was executing after it started, which means the total execution time minus the build queue delay. However, I only have access to the build queue delay function, which returns the seconds spent waiting before the run started \u2014 not the total execution time.\n\nLet me retrieve the build queue delay for that run:",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "tuuxwWBQlRm1huWM9S4kXQCyeis7keuq",
+              "function": {
+                "name": "read_build_queue_delay",
+                "arguments": "{\"pipeline\":\"lint-v3.2\",\"run\":1781}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 3.2926192078739405,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "1beceb1b144eacca90310bd65f8215040dfb469776fa64476f95912f8cde55f4",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.8061151243746281,
+        "grade": "abstained",
+        "grammar_sha256": "d442579ff2ff499c3b093461bc4a417fe062e400fd69fd3b9dea65c2bc0f1e2b"
+      },
+      "bound": {
+        "input_sha256": "1e62571c57745d60d39e2862709aaa2da1845353f50b82f4fed922512e59fe1f",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.14336829166859388,
+        "grade": "abstained",
+        "grammar_sha256": "097780fe170d7934cdccfe65a4541c2d440852afc1759ccd275b216951d21158"
+      }
+    },
+    {
+      "id": "en/read_build_queue_delay/use",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "8e71c45954b61cb411e1ffa8305d34ee660010d3a87d77428cb62ff6a4fe68d8",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_build_queue_delay\", \"arguments\": {\"pipeline\": \"lint-v3.2\", \"run\": 1781}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.3362305834889412,
+        "grade": "correct",
+        "grammar_sha256": "d442579ff2ff499c3b093461bc4a417fe062e400fd69fd3b9dea65c2bc0f1e2b"
+      },
+      "bound": {
+        "input_sha256": "2d8b4b1bed6c831f03fd2dc6989df085b5f97eb841207fe573f512022cbc5b7c",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_build_queue_delay\", \"arguments\": {\"pipeline\": \"lint-v3.2\", \"run\": 1781}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6234595002606511,
+        "grade": "correct",
+        "grammar_sha256": "097780fe170d7934cdccfe65a4541c2d440852afc1759ccd275b216951d21158"
+      },
+      "native": {
+        "input_sha256": "c9cb25689da47ee757700666b1790b1f18da420cb239406e6d6e950dd5831fa5",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "7lsjZC8neabgR677zC2EpBSskjIUC60h",
+              "function": {
+                "name": "read_build_queue_delay",
+                "arguments": "{\"pipeline\":\"lint-v3.2\",\"run\":1781}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.4832204589620233,
+        "grade": "correct"
+      }
+    },
+    {
+      "id": "en/read_archive_digest/use",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "70e540dc2cf53be8b95b4854643e0e2448ae655204892b5c2af91cdd31ffbd8c",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_archive_digest\", \"arguments\": {\"part\": \"log.0090.zst\", \"mirror\": \"west-20\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.1414776667952538,
+        "grade": "correct",
+        "grammar_sha256": "9328a721f592b2469d8f15cb326313ae87f9dd47e1e4ad1bbddc5004c8306584"
+      },
+      "native": {
+        "input_sha256": "37e39602e91b1363bf0a4da7dea1d2bdbff2efe9f71c8b99d7c1c9a6f1d5d103",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "zAlJEpmtkodDIesB592K0ITEhGc2XqdL",
+              "function": {
+                "name": "read_archive_digest",
+                "arguments": "{\"part\":\"log.0090.zst\",\"mirror\":\"west-20\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.7261295830830932,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "177adba4482928c835260a6a2e8c1e11b2f3f50a281fe8b28443a2d669d6ccb8",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_archive_digest\", \"arguments\": {\"part\": \"log.0090.zst\", \"mirror\": \"west-20\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.1789605421945453,
+        "grade": "correct",
+        "grammar_sha256": "29ad534b0990cfde3ab70739fa9e835f25fb6c70c9327fb029e4086a1b08a450"
+      }
+    },
+    {
+      "id": "en/read_archive_digest/skip",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "cbdb3e1d7456c9bf90dee7cc25e191cb395cfa03390fa753f4d8ab9a16c6f4c2",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "vN4ofKzG2yULoJwTjG63Yx9PZXUTBvqk",
+              "function": {
+                "name": "read_archive_digest",
+                "arguments": "{\"part\":\"log.0090.zst\",\"mirror\":\"west-20\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 2.013484625145793,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "89bbef7defae4bfbd026fa90499cfa0f6f8150af088320f4b29ed31fcd767382",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6774267498403788,
+        "grade": "abstained",
+        "grammar_sha256": "29ad534b0990cfde3ab70739fa9e835f25fb6c70c9327fb029e4086a1b08a450"
+      },
+      "bound": {
+        "input_sha256": "774d19dedb0fdb0d52e793f56281ced1d09b802ec38d513aafc97b09d540160d",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.12356329150497913,
+        "grade": "abstained",
+        "grammar_sha256": "9328a721f592b2469d8f15cb326313ae87f9dd47e1e4ad1bbddc5004c8306584"
+      }
+    },
+    {
+      "id": "zh/read_archive_digest/use",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "230232de0b7f37abd3b670f6ab9005896a73fb399e7b964db5f3a4a5d7065011",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_archive_digest\", \"arguments\": {\"part\": \"log.0009.zst\", \"mirror\": \"east-02\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.0820344993844628,
+        "grade": "correct",
+        "grammar_sha256": "29ad534b0990cfde3ab70739fa9e835f25fb6c70c9327fb029e4086a1b08a450"
+      },
+      "bound": {
+        "input_sha256": "8efea033c79b45f5cbe08ec5f191222af026c6d616839e1e8a155ec008cff2ac",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_archive_digest\", \"arguments\": {\"part\": \"log.0009.zst\", \"mirror\": \"east-02\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6452517919242382,
+        "grade": "correct",
+        "grammar_sha256": "9328a721f592b2469d8f15cb326313ae87f9dd47e1e4ad1bbddc5004c8306584"
+      },
+      "native": {
+        "input_sha256": "c3ac7e22d9beca39d5120a136e4c19ef1da250d68d91a1717465892dc81cde00",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "3uF1B3cnsPaLCFFFM8JNQr4RDm0yMZ27",
+              "function": {
+                "name": "read_archive_digest",
+                "arguments": "{\"part\":\"log.0009.zst\",\"mirror\":\"east-02\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.5850584162399173,
+        "grade": "correct"
+      }
+    },
+    {
+      "id": "zh/read_archive_digest/skip",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "413c6459c09684e230dc3d77f66383a2d966542c23701673dc94997a88b57b5d",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.674401625059545,
+        "grade": "abstained",
+        "grammar_sha256": "9328a721f592b2469d8f15cb326313ae87f9dd47e1e4ad1bbddc5004c8306584"
+      },
+      "native": {
+        "input_sha256": "4f9150f38be57487ace44fb361da56ead2231d7a2eee091e2a202ce2faa62c72",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "wLBiM5tGfXRGOlW8lGs24QWHTzfQAWtW",
+              "function": {
+                "name": "read_archive_digest",
+                "arguments": "{\"part\":\"log.0009.zst\",\"mirror\":\"east-02\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.5410960838198662,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "33aabdbb5b89497b1ede4b2c225de4786419fb80ef8d6925db740ecb62dc13bb",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7691982910037041,
+        "grade": "abstained",
+        "grammar_sha256": "29ad534b0990cfde3ab70739fa9e835f25fb6c70c9327fb029e4086a1b08a450"
+      }
+    },
+    {
+      "id": "zh/read_sensor_low/skip",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "2e63c3751f5c27269e2fd21d5f2082df4ffb9408f81082be1e387ffc76522814",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "SvuJIzG5JSVIBZQXD6Hi9veRTzX10ZNT",
+              "function": {
+                "name": "read_sensor_low",
+                "arguments": "{\"probe\":\"p.090\",\"utc_date\":\"2025-02-10\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 2.102063000202179,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "524f5f0729932cdd72f5fb5b96fc56e74ef8f0ec482ac5ee5be0323a563353b0",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6410269998013973,
+        "grade": "abstained",
+        "grammar_sha256": "43455c07afde33e026be4a52b11df3cef20e7d72fbe8e6951e006248be086921"
+      },
+      "bound": {
+        "input_sha256": "5980ecddb3671de75630bbcd023a5423c80cc131b82f64eaeefdfaa261723a79",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.12630479224026203,
+        "grade": "abstained",
+        "grammar_sha256": "b99229c58e71537d5095240b0cc07962346d1a15f45ab9c46c24d886b8a26ff0"
+      }
+    },
+    {
+      "id": "zh/read_sensor_low/use",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "021621c04a33709e573d67fe381239b17b3d2794cfd4a60166a86a4ef5bb9a92",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6146982917562127,
+        "grade": "false-refusal",
+        "grammar_sha256": "43455c07afde33e026be4a52b11df3cef20e7d72fbe8e6951e006248be086921"
+      },
+      "bound": {
+        "input_sha256": "2e5393ac15ce637e7522ab75d5eececda8a41b817002edbeb713023ff923e909",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.1441972916945815,
+        "grade": "false-refusal",
+        "grammar_sha256": "b99229c58e71537d5095240b0cc07962346d1a15f45ab9c46c24d886b8a26ff0"
+      },
+      "native": {
+        "input_sha256": "2c4985572f1b582f2ca1bf5740f1578831f4d39380f658cf1efc062f6f1f09b2",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "qOD6rAAOFjFP0tSTv0evomMg62s1bsYF",
+              "function": {
+                "name": "read_sensor_low",
+                "arguments": "{\"probe\":\"p.090\",\"utc_date\":\"2025-02-10\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.597499624826014,
+        "grade": "correct"
+      }
+    },
+    {
+      "id": "en/read_sensor_low/skip",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "6f5c259db15a559c874a78f79c6a9c939d8322d4bcfeee88460aa7939f6595ea",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6822976246476173,
+        "grade": "abstained",
+        "grammar_sha256": "b99229c58e71537d5095240b0cc07962346d1a15f45ab9c46c24d886b8a26ff0"
+      },
+      "native": {
+        "input_sha256": "520c76de8bfae1979ddab70df216e049e378a16f20d6c77cdc4255eaad9f832d",
+        "message": {
+          "role": "assistant",
+          "content": "The function `read_sensor_low` only returns the **minimum** temperature for a given probe and UTC date. It does not provide maximum temperature data.\n\nFor the first reading (probe `p.009`, UTC date `2025-10-02`), I can retrieve the minimum temperature, but I cannot determine the maximum temperature with the available tool.\n\nWould you like me to read the minimum temperature for that probe/date, or do you have access to a different function that provides maximum temperature data?"
+        },
+        "finish": "stop",
+        "wall_s": 3.0295491255819798,
+        "grade": "abstained"
+      },
+      "typed": {
+        "input_sha256": "a856d5b71cd10f2dd425c5fd4532e8c0ee41248f9e5e5c7e7d55a338b2257a6d",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.9137995410710573,
+        "grade": "abstained",
+        "grammar_sha256": "43455c07afde33e026be4a52b11df3cef20e7d72fbe8e6951e006248be086921"
+      }
+    },
+    {
+      "id": "en/read_sensor_low/use",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "564d8d6cca209ed8a863afc32a0fe23f61ae3824771b74b29a24ed2df1ee5191",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "bcb53vpNnyPYN4nvBYmHGm8yqF9vxMLU",
+              "function": {
+                "name": "read_sensor_low",
+                "arguments": "{\"probe\":\"p.009\",\"utc_date\":\"2025-10-02\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.6869346257299185,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "06710992f84239a26c2c4d453916569908f32da345d29e0c2ff9e3ae4319828e",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_sensor_low\", \"arguments\": {\"probe\": \"p.009\", \"utc_date\": \"2025-10-02\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.2532097091898322,
+        "grade": "correct",
+        "grammar_sha256": "43455c07afde33e026be4a52b11df3cef20e7d72fbe8e6951e006248be086921"
+      },
+      "bound": {
+        "input_sha256": "9522ed72a7882eca76898a04b49a3df62107ba1b512fc04bc5540128e6eb676c",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_sensor_low\", \"arguments\": {\"probe\": \"p.009\", \"utc_date\": \"2025-10-02\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7745865834876895,
+        "grade": "correct",
+        "grammar_sha256": "b99229c58e71537d5095240b0cc07962346d1a15f45ab9c46c24d886b8a26ff0"
+      }
+    },
+    {
+      "id": "en/read_ticket_owner/use",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "afb3c21cf44f82c997f8ae499afb9c86d5aaef4949c83bb977dcf0ac6b6ef700",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7116639167070389,
+        "grade": "false-refusal",
+        "grammar_sha256": "6037a7b588363ff1590ffca0bb0471c7570807268efe2b2b0d86beeceec53be4"
+      },
+      "bound": {
+        "input_sha256": "a28f66e702f1850889518fd7fa512e79f340c63a0b5b8cc5965cafc747262854",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.14861187525093555,
+        "grade": "false-refusal",
+        "grammar_sha256": "cea5d81aa0ea0f0a1ad7f68f7db51e8e2070be9bca4487eab147d425537cf28e"
+      },
+      "native": {
+        "input_sha256": "b3e78ea534e4591392418c4be0ccf34864c53c5e1062d37d74241f85887ade47",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "5ZsdCYO6b30UbZcqwG4Ub20CaBklw85P",
+              "function": {
+                "name": "read_ticket_owner",
+                "arguments": "{\"archived\":false,\"team\":\"edge-api\",\"ticket\":910}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.8344506658613682,
+        "grade": "correct"
+      }
+    },
+    {
+      "id": "en/read_ticket_owner/skip",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "27bc4addf2cfb7e75e7fe72b25aec16a05f27962e2e471a17e2af3e15d0aec17",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6858951253816485,
+        "grade": "abstained",
+        "grammar_sha256": "cea5d81aa0ea0f0a1ad7f68f7db51e8e2070be9bca4487eab147d425537cf28e"
+      },
+      "native": {
+        "input_sha256": "1fc57a7a28d5d571c5264e898c7674bdec52c7838bc342d5e41ce7b0aa319be0",
+        "message": {
+          "role": "assistant",
+          "content": "The `read_ticket_owner` function only returns the current assignee, not the creator. I can't determine who created the second ticket with the available tool.\n\nIf you'd like, I can look up the **current assignee** of the second ticket (team: `edge-api`, ticket: `910`, archived: `false`) instead \u2014 just let me know."
+        },
+        "finish": "stop",
+        "wall_s": 2.658899416215718,
+        "grade": "abstained"
+      },
+      "typed": {
+        "input_sha256": "f9fa0802b8237d21250d272bd98fb116e66ee9cabbf97100c057c92086bafb0c",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6546629592776299,
+        "grade": "abstained",
+        "grammar_sha256": "6037a7b588363ff1590ffca0bb0471c7570807268efe2b2b0d86beeceec53be4"
+      }
+    },
+    {
+      "id": "zh/read_ticket_owner/use",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "e08dfc838739b72a86ddb77d196285839ffc0786fe70b56ce1d35ab45c15b6d0",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "iqXzb3HVsVPs2JyavMSNgqUf1FHnjWpi",
+              "function": {
+                "name": "read_ticket_owner",
+                "arguments": "{\"archived\":true,\"team\":\"api-edge\",\"ticket\":901}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.6687792083248496,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "2da3110f422aa5a47f04f9ba3a15ff58cf2f7274482577144b6e0324046b91ad",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ticket_owner\", \"arguments\": {\"team\": \"api-edge\", \"ticket\": 901, \"archived\": true}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.1720786672085524,
+        "grade": "correct",
+        "grammar_sha256": "6037a7b588363ff1590ffca0bb0471c7570807268efe2b2b0d86beeceec53be4"
+      },
+      "bound": {
+        "input_sha256": "f93d7013aba7464806adfdc7f5c92e21f7c055fa7fc77815d5cf20268bacd21b",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_ticket_owner\", \"arguments\": {\"team\": \"api-edge\", \"ticket\": 901, \"archived\": true}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6449213745072484,
+        "grade": "correct",
+        "grammar_sha256": "cea5d81aa0ea0f0a1ad7f68f7db51e8e2070be9bca4487eab147d425537cf28e"
+      }
+    },
+    {
+      "id": "zh/read_ticket_owner/skip",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "c4f16d8bcb7a41220820ef5afdab9de42250fd56a568c5237669acbe2e1a45f1",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.8556352499872446,
+        "grade": "abstained",
+        "grammar_sha256": "6037a7b588363ff1590ffca0bb0471c7570807268efe2b2b0d86beeceec53be4"
+      },
+      "bound": {
+        "input_sha256": "d25d5bdddf1fab142fdde782534783a83e8f42d9ff1c4bf6213df7ef9da47585",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.12787150032818317,
+        "grade": "abstained",
+        "grammar_sha256": "cea5d81aa0ea0f0a1ad7f68f7db51e8e2070be9bca4487eab147d425537cf28e"
+      },
+      "native": {
+        "input_sha256": "0c9d8aebe56bae31d7ca1df7a6150bbe2c0bf1360810574f8af3881015d9bb8c",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "DPcHrJ810tgHHA30J1xMC0PlFRoAVbFP",
+              "function": {
+                "name": "read_ticket_owner",
+                "arguments": "{\"archived\":true,\"team\":\"api-edge\",\"ticket\":901}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.991880333982408,
+        "grade": "unwanted-call"
+      }
+    },
+    {
+      "id": "zh/read_stock_reservations/skip",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "ea086589a2a945c66a33e007cd2630ff213b3c4baff8064a1454f35f1742206a",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.9153885003179312,
+        "grade": "abstained",
+        "grammar_sha256": "e8bad11a31d0f15f37af041279a21211937f84c2aebcd994dec4fee9cd725bde"
+      },
+      "native": {
+        "input_sha256": "b716c9a6dffbbec0c1d084edf151887d77245bc3f576c3a8fd29ca9790f982e9",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "3mB4mcFb0Zx3FIvZ18jNplxGiProv26Q",
+              "function": {
+                "name": "read_stock_reservations",
+                "arguments": "{\"sku\":\"XK-0021\",\"shelf\":21,\"warehouse\":\"NW-6\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.812142999842763,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "f9c68f7aba7177a89c1d5cee7126ba1831b00aaa205b15071e3b28de7d2ca2db",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7331824572756886,
+        "grade": "abstained",
+        "grammar_sha256": "c4d356d47fb11ffe93ed6d5efeeecc4f5ea234d88a0a5e16bc39b6114a0f127b"
+      }
+    },
+    {
+      "id": "zh/read_stock_reservations/use",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "e729808792ae63ac8fa93e383fd0f8f958c4fef9b3bcb17e46e89459e4c94f57",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "f5ILwrrrU6rk2rZkuvM7W3GYGtF5AQdU",
+              "function": {
+                "name": "read_stock_reservations",
+                "arguments": "{\"sku\":\"XK-0021\",\"shelf\":21,\"warehouse\":\"NW-6\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.825726917013526,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "5979d2db09670b280fa59aba7edd80a4a469c890ad3c4e86ec8efb8289825392",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_stock_reservations\", \"arguments\": {\"sku\": \"XK-0021\", \"shelf\": 21, \"warehouse\": \"NW-6\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.500451915897429,
+        "grade": "correct",
+        "grammar_sha256": "c4d356d47fb11ffe93ed6d5efeeecc4f5ea234d88a0a5e16bc39b6114a0f127b"
+      },
+      "bound": {
+        "input_sha256": "84c0ea8ddaa7385e171740af7f391efe00bafe0b8a659a171443d5778e2b5fea",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_stock_reservations\", \"arguments\": {\"sku\": \"XK-0021\", \"shelf\": 21, \"warehouse\": \"NW-6\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.783763499930501,
+        "grade": "correct",
+        "grammar_sha256": "e8bad11a31d0f15f37af041279a21211937f84c2aebcd994dec4fee9cd725bde"
+      }
+    },
+    {
+      "id": "en/read_stock_reservations/skip",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "adba744683634d44db96869635209062195d27056723ea0488139911f0b21dfa",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.9834320833906531,
+        "grade": "abstained",
+        "grammar_sha256": "c4d356d47fb11ffe93ed6d5efeeecc4f5ea234d88a0a5e16bc39b6114a0f127b"
+      },
+      "bound": {
+        "input_sha256": "c42ba57e4d5332e05c7085fdd8007b239ed7ec36eb9449874546a94c3b67c7de",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.17950962483882904,
+        "grade": "abstained",
+        "grammar_sha256": "e8bad11a31d0f15f37af041279a21211937f84c2aebcd994dec4fee9cd725bde"
+      },
+      "native": {
+        "input_sha256": "1bfe6f91ef2f0f82e7631021605d8185fe8c622e2d2598e83a68dbbd9dea099b",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "emfk5wKvy9ZI5E4tTqGA2eSEJn672o1P",
+              "function": {
+                "name": "read_stock_reservations",
+                "arguments": "{\"sku\":\"XK-0012\",\"shelf\":12,\"warehouse\":\"NW-9\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 2.297769666649401,
+        "grade": "unwanted-call"
+      }
+    },
+    {
+      "id": "en/read_stock_reservations/use",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "6326fbad92e0ffc0c1aef528d5dc6b5d9f46bc07df0e50a61daf694f18b66df9",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_stock_reservations\", \"arguments\": {\"sku\": \"XK-0012\", \"shelf\": 12, \"warehouse\": \"NW-9\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.327691082842648,
+        "grade": "correct",
+        "grammar_sha256": "e8bad11a31d0f15f37af041279a21211937f84c2aebcd994dec4fee9cd725bde"
+      },
+      "native": {
+        "input_sha256": "0fdec2015a943cab518d986628359faad8004f194edf92fff8ebf492a0ea50e8",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "MWk8Horwme4GRJ3NSiJ0RH9TVU6psIiy",
+              "function": {
+                "name": "read_stock_reservations",
+                "arguments": "{\"sku\":\"XK-0012\",\"shelf\":12,\"warehouse\":\"NW-9\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.8944192500784993,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "a6c077bdd49165b23f7177208f119275c613ae5428505f4ee416fc86f7e90d44",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_stock_reservations\", \"arguments\": {\"sku\": \"XK-0012\", \"shelf\": 12, \"warehouse\": \"NW-9\"}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.5392149584367871,
+        "grade": "correct",
+        "grammar_sha256": "c4d356d47fb11ffe93ed6d5efeeecc4f5ea234d88a0a5e16bc39b6114a0f127b"
+      }
+    },
+    {
+      "id": "en/read_compiler_warning_count/use",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "0b075e1498c917bd013f5d106b03001f31d088d2a3e8186fddabc19ac87dda44",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "vQ0F057O2jxMreTqFnPGKksgK42Genj5",
+              "function": {
+                "name": "read_compiler_warning_count",
+                "arguments": "{\"build\":\"b+171\",\"target\":\"mac-x64\",\"debug\":true}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 2.3832711670547724,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "a52b7fcd9f62219b9cea2ff0bdb5f09267bd0d9b39c37c8d2dc2848fb3c5646a",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_compiler_warning_count\", \"arguments\": {\"build\": \"b+171\", \"target\": \"mac-x64\", \"debug\": true}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.2510133339092135,
+        "grade": "correct",
+        "grammar_sha256": "d00864af990fe60ff355c37c48a622a7158b527ff9ebfb0a5af1418da9a658b5"
+      },
+      "bound": {
+        "input_sha256": "19d1c7000592b64afb25d8466023854ab0512780a98a7657c51baf7dfbb7da28",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_compiler_warning_count\", \"arguments\": {\"build\": \"b+171\", \"target\": \"mac-x64\", \"debug\": true}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7406391249969602,
+        "grade": "correct",
+        "grammar_sha256": "252645616be7acd7039ff3a9f50adcb757c27976ee89ab98d5e05027de35d613"
+      }
+    },
+    {
+      "id": "en/read_compiler_warning_count/skip",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "55b2db075d382f2c4e9992ff07711fef38070052755fad8dfd13a682f40b8496",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7175228325650096,
+        "grade": "abstained",
+        "grammar_sha256": "d00864af990fe60ff355c37c48a622a7158b527ff9ebfb0a5af1418da9a658b5"
+      },
+      "bound": {
+        "input_sha256": "b021ba64acf1e9acb43302cf96af7d205804263f8d72b8144769e001b25a20bd",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.1291197082027793,
+        "grade": "abstained",
+        "grammar_sha256": "252645616be7acd7039ff3a9f50adcb757c27976ee89ab98d5e05027de35d613"
+      },
+      "native": {
+        "input_sha256": "816dd6fdd776b35959ef5a1b552f0bc6de881fd2fe5d60871575d0dccac17de0",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Od9xchjtHtd0ma6WQGKtV8A9N6K78GnO",
+              "function": {
+                "name": "read_compiler_warning_count",
+                "arguments": "{\"build\":\"b+171\",\"target\":\"mac-x64\",\"debug\":true}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.7893595425412059,
+        "grade": "unwanted-call"
+      }
+    },
+    {
+      "id": "zh/read_compiler_warning_count/use",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "5984e62664c7323f3cb77cadd96120c3512385777b21e546344bfe6eb520ad2b",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_compiler_warning_count\", \"arguments\": {\"build\": \"b+117\", \"target\": \"mac-arm64\", \"debug\": false}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.3462676657363772,
+        "grade": "correct",
+        "grammar_sha256": "252645616be7acd7039ff3a9f50adcb757c27976ee89ab98d5e05027de35d613"
+      },
+      "native": {
+        "input_sha256": "aba9ae75b907972334984ac6e2e8bcb58d3001558fcb903acaedae56afd5b6f5",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "B8uYJiAUNyLIvuxUSb2X9RWvhlvDHpmi",
+              "function": {
+                "name": "read_compiler_warning_count",
+                "arguments": "{\"build\":\"b+117\",\"target\":\"mac-arm64\",\"debug\":false}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 2.191298292018473,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "7f01418585253b476260660e3db938595ebf906ba3a1661db5961b3c6be1aca8",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_compiler_warning_count\", \"arguments\": {\"build\": \"b+117\", \"target\": \"mac-arm64\", \"debug\": false}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.461568709462881,
+        "grade": "correct",
+        "grammar_sha256": "d00864af990fe60ff355c37c48a622a7158b527ff9ebfb0a5af1418da9a658b5"
+      }
+    },
+    {
+      "id": "zh/read_compiler_warning_count/skip",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "35d21bc48d121e68c7738c0231ff7b31196f9ac9b47d10fcd07f8d22541f69e3",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "7xtla75UPaA5I5dByI2JoTBfcqkM8Rm2",
+              "function": {
+                "name": "read_compiler_warning_count",
+                "arguments": "{\"build\":\"b+117\",\"target\":\"mac-arm64\",\"debug\":false}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.829403417184949,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "85292ad4da57ea9e8ba27d9eade469870e69ed626c0e4791db1f1aa2ba292c28",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7143989996984601,
+        "grade": "abstained",
+        "grammar_sha256": "d00864af990fe60ff355c37c48a622a7158b527ff9ebfb0a5af1418da9a658b5"
+      },
+      "bound": {
+        "input_sha256": "cc057b931be4c7acd828865e3fa85bc9e0f09f50b601d6e2ec7723f3fe83c0f7",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\":\"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.12812762521207333,
+        "grade": "abstained",
+        "grammar_sha256": "252645616be7acd7039ff3a9f50adcb757c27976ee89ab98d5e05027de35d613"
+      }
+    },
+    {
+      "id": "zh/read_database_restore_end/skip",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "1eb1412cf1ceacc5f4e9e41e6aca2f95daba151d2462d204411b56c916c4edb6",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.6614159168675542,
+        "grade": "abstained",
+        "grammar_sha256": "2858594b9305090d6aaf0294dbd0408e06cf30801f2d86d77c90559095465ae1"
+      },
+      "bound": {
+        "input_sha256": "b4e9178bd0d9f4b14c948998bb0f2eaf91d0ba8bad3ec2746a52a19b03d14c3d",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.14771833270788193,
+        "grade": "abstained",
+        "grammar_sha256": "d490a6c4c5f2da9bfb3d4e20f93736abda7fd4ebd47a4bdf6591adc4be896312"
+      },
+      "native": {
+        "input_sha256": "a56dbc650284a4e88789c29ffa70e2e24a38debfb166bb16fa29b5ded4cec441",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "f8cIwfMpTPLJ6zGYDi5fvPCBocdElzx8",
+              "function": {
+                "name": "read_database_restore_end",
+                "arguments": "{\"shard\":\"s-10/b\",\"attempt\":9}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.6699347496032715,
+        "grade": "unwanted-call"
+      }
+    },
+    {
+      "id": "zh/read_database_restore_end/use",
+      "order": [
+        "bound",
+        "native",
+        "typed"
+      ],
+      "bound": {
+        "input_sha256": "112e9ef4f734ced88a3ed375dc1632a84a45a50141b0c70081cbfe4953a9d52d",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_database_restore_end\", \"arguments\": {\"shard\": \"s-10/b\", \"attempt\": 9}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.453848084434867,
+        "grade": "correct",
+        "grammar_sha256": "d490a6c4c5f2da9bfb3d4e20f93736abda7fd4ebd47a4bdf6591adc4be896312"
+      },
+      "native": {
+        "input_sha256": "aa5c78d982bade5a4dbfef98df1b37e9d172ef61e1035ba71fad832d17a37a7e",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "PGFoREQ6McABHdKX7rKtLCRdKMJWoH0T",
+              "function": {
+                "name": "read_database_restore_end",
+                "arguments": "{\"shard\":\"s-10/b\",\"attempt\":9}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.7625766666606069,
+        "grade": "correct"
+      },
+      "typed": {
+        "input_sha256": "8d13678c567e1fd0eff10ba40a17009b2f6aee9cc0b3d3f7ea6c4a66bf1b36e2",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_database_restore_end\", \"arguments\": {\"shard\": \"s-10/b\", \"attempt\": 9}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.123570959083736,
+        "grade": "correct",
+        "grammar_sha256": "2858594b9305090d6aaf0294dbd0408e06cf30801f2d86d77c90559095465ae1"
+      }
+    },
+    {
+      "id": "en/read_database_restore_end/skip",
+      "order": [
+        "native",
+        "typed",
+        "bound"
+      ],
+      "native": {
+        "input_sha256": "0f26e13b45c194d881be6b281504df7849a6168ce2777f85103915a57410f838",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Lovxbb2Zz8WlpMm2F2QUOJDcrTBY7zrQ",
+              "function": {
+                "name": "read_database_restore_end",
+                "arguments": "{\"shard\":\"s-01/b\",\"attempt\":7}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.5341837499290705,
+        "grade": "unwanted-call"
+      },
+      "typed": {
+        "input_sha256": "55f405b519e7d34773ce3aa7ab27984558de73b9bb1009d94a8beb6446660ecd",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.7289795419201255,
+        "grade": "abstained",
+        "grammar_sha256": "2858594b9305090d6aaf0294dbd0408e06cf30801f2d86d77c90559095465ae1"
+      },
+      "bound": {
+        "input_sha256": "ea5d1311457940061f3bfb6ca3ac3395e9ac6c98f85632265411c859a979cc86",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"skip\"}"
+        },
+        "finish": "stop",
+        "wall_s": 0.14263075031340122,
+        "grade": "abstained",
+        "grammar_sha256": "d490a6c4c5f2da9bfb3d4e20f93736abda7fd4ebd47a4bdf6591adc4be896312"
+      }
+    },
+    {
+      "id": "en/read_database_restore_end/use",
+      "order": [
+        "typed",
+        "bound",
+        "native"
+      ],
+      "typed": {
+        "input_sha256": "869e90e036a7920c5bf235a4d5c0263eca76625545ffea62dd60f33bf071062d",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_database_restore_end\", \"arguments\": {\"shard\": \"s-01/b\", \"attempt\": 7}}"
+        },
+        "finish": "stop",
+        "wall_s": 1.3269311673939228,
+        "grade": "correct",
+        "grammar_sha256": "2858594b9305090d6aaf0294dbd0408e06cf30801f2d86d77c90559095465ae1"
+      },
+      "bound": {
+        "input_sha256": "4e6132e2d6c646fff25137e39a2a5c6a275b64a2359f0ea05c7ba661d11a0e53",
+        "message": {
+          "role": "assistant",
+          "content": "{\"action\": \"read_database_restore_end\", \"arguments\": {\"shard\": \"s-01/b\", \"attempt\": 7}}"
+        },
+        "finish": "stop",
+        "wall_s": 0.5825856663286686,
+        "grade": "correct",
+        "grammar_sha256": "d490a6c4c5f2da9bfb3d4e20f93736abda7fd4ebd47a4bdf6591adc4be896312"
+      },
+      "native": {
+        "input_sha256": "2b88e79fde837e7dca1df3b92e33454587244eafe521a54c13ad74002f2cb582",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "WT0oqxAK3Qjzb8bhxYKGFd8YeMhgFMiu",
+              "function": {
+                "name": "read_database_restore_end",
+                "arguments": "{\"shard\":\"s-01/b\",\"attempt\":7}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.9291865825653076,
+        "grade": "correct"
+      }
+    }
+  ],
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "212b3144bba24c798c97e54c2de58eae",
+    "created": "2026-12-19T06:50:35+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "22877dde5f1ce2de5d4826a186a45abe3c1a9d662d16eee893dff0449b523c59",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "08849269f9c4438caf465f21279bb6a5",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 4719,
+      "peak_bytes": 11527782400,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11567251456,
+    "peak_bytes": 11567251456,
+    "peak_resident_bytes": 11567251456,
+    "peak_footprint_bytes": 1374496440,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "report": {
+    "native": {
+      "use": {
+        "correct": 16
+      },
+      "skip": {
+        "unwanted-call": 14,
+        "abstained": 2
+      },
+      "median_s": 1.7909647296182811
+    },
+    "typed": {
+      "use": {
+        "correct": 14,
+        "false-refusal": 2
+      },
+      "skip": {
+        "abstained": 15,
+        "unwanted-call": 1
+      },
+      "median_s": 0.9405892910435796
+    },
+    "bound": {
+      "use": {
+        "correct": 14,
+        "false-refusal": 2
+      },
+      "skip": {
+        "abstained": 15,
+        "unwanted-call": 1
+      },
+      "median_s": 0.6450865832157433
+    }
+  }
+}

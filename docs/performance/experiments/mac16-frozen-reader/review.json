@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-04/08. A one-byte change to the installed table failed the digest check before spawn. A byte-identical APFS clone substituted after verification passed private worker health, but the mapped inode differed. Admission rejected it. Restoring the original pair admitted a fresh healthy worker. Both readers and their watchers exited and both sockets were removed. Peak observed accounting was 11,357,683,712 bytes.",
+  "limits": "One full offline import and two private worker starts on the 96 GiB M2 Max, 16 GiB profile parameters and a real 12 GiB guard. This tested the admission helper with a local source reader without inference. No production startup integration, runtime tamper monitoring, signed application, physical 16 GB or cross-device qualification.",
+  "lesson": "Health alone permits an unverified replacement. Hold the verified descriptors through startup, compare the mappings before handing out the worker and recheck file identities before returning. Do not rely on an old import receipt.",
+  "next": "Exercise the same admission boundary during a supervised restart with in-flight requests. Check user-visible refusal and recovery without a second model, stale cache reuse or an automatic downgrade. Keep the default path unchanged pending qualification.",
+  "attempts": {
+    "20261220T044735Z-6f50dc0f": "f8eddd74a23dcc46bb632cf53f05a2ef8cbbae12118c31b3a91734d60192a7f1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-frozen-reader/attempts/20261220T044735Z-6f50dc0f/cases.json": "e7ee349e2afb115156d99dbdf6153869bc9722ca55c3a0adca1ce05eec2c5ece",
+    "docs/performance/experiments/mac16-frozen-reader/audit.json": "35c8ce56f16a13255109afc596785de78e7b3dcf6fbe5b49b26d247eaff50c16"
+  },
+  "claims": []
+}

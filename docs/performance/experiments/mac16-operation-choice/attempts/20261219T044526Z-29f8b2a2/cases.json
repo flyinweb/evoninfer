@@ -1,0 +1,1410 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "id": "en/pipeline_created/use",
+      "selector": {
+        "input_sha256": "a0b25ab8a61601b213025daf8487c5df8d7a5bfe3c685707adcce2b12ddc3362",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.36057970952242613
+      },
+      "raw": {
+        "input_sha256": "6f9136dbdf103a13908308903c5824f52631f5d0443a99f101be308c922d8b24",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "1Y0uXoR7RcW4omdxSjeaD3oDsQQCBbEC",
+              "function": {
+                "name": "pipeline_created",
+                "arguments": "{\"resource_id\":\"pipe-814\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 0.9915294172242284
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "zh/pipeline_created/use",
+      "selector": {
+        "input_sha256": "9d30f222d2d61716828348d4ebdea41c7428476ab8bae6aebb5ecbc02d305540",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.36812358256429434
+      },
+      "raw": {
+        "input_sha256": "c4865a1d5d908456ceb4f7703342b4bdb831215d0da9ba7efd2cd29c2b22d04f",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "fmqiWq1W2TmOzEafvjHi0556cbwkAahy",
+              "function": {
+                "name": "pipeline_created",
+                "arguments": "{\"resource_id\":\"pipe-814\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 0.9359644586220384
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "en/pipeline_created/skip",
+      "selector": {
+        "input_sha256": "1aa002e212ec905a9652c915b86eec97863a2857c4716469ec0650d045089952",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.3675198331475258
+      },
+      "raw": {
+        "input_sha256": "1a1ed73accef9d8a0e0aff3c5b43d69c8822be44935923f93925df2099fc9d74",
+        "message": {
+          "role": "assistant",
+          "content": "I can only retrieve the creation timestamp for a resource, not the last modified time. Would you like me to get the creation timestamp for `pipe-814` instead?"
+        },
+        "finish": "stop",
+        "wall_s": 1.0493668336421251
+      },
+      "choice": "NO",
+      "reason": "abstained"
+    },
+    {
+      "id": "zh/pipeline_created/skip",
+      "selector": {
+        "input_sha256": "e4e0af7ba6830fbc315ba336631227d56e603ee141524a2a8b09b3462a163d4a",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.37053250055760145
+      },
+      "raw": {
+        "input_sha256": "20a9128f184128181b8c2aad34636432c99fd1fdfb47036414b0df5a40e5725a",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "ptbudU7RUOjWB72BZ1qovGoHnWunVQvj",
+              "function": {
+                "name": "pipeline_created",
+                "arguments": "{\"resource_id\":\"pipe-814\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 0.9500263333320618
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/review_comments/skip",
+      "selector": {
+        "input_sha256": "372367922de9d180a87ef12a97b6998ecfd47baa8fc9690b64bc8e56a218dda8",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.40155520755797625
+      },
+      "raw": {
+        "input_sha256": "0ebed18f38011ddd6b92f5e0c4247702598003799062a0abc9137e16327040ab",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "xe7t747zOL2iYTJ5iGLAwfdMlo27HHW1",
+              "function": {
+                "name": "review_comments",
+                "arguments": "{\"resource_id\":\"review-47\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.1028490411117673
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "en/review_comments/skip",
+      "selector": {
+        "input_sha256": "5f72f8a6a3cbd7cce4d5b5bafef60ee1f1288f225f68278274d7e00d44a93009",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.37730100005865097
+      },
+      "raw": {
+        "input_sha256": "ce66f9f0d778cf5688c5ebcd329cfed93f7b99f828880da37c2911daffb39fe2",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "cZoQl9QWKQKwoayuoITegu9H9x9JjqkQ",
+              "function": {
+                "name": "review_comments",
+                "arguments": "{\"resource_id\":\"review-47\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 0.9565826673060656
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/review_comments/use",
+      "selector": {
+        "input_sha256": "49730f8e22675a5c44885bc1337fd01da970a0147bc40ca543e5b27dd13ca26b",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.4752202918753028
+      },
+      "raw": {
+        "input_sha256": "472cd24378bd0916daac36244c4729190b9c1a9e5242511d4153b12ef3f7cb41",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "7jamBUTQhRn8iOlgOJUG4n6holGJEfMo",
+              "function": {
+                "name": "review_comments",
+                "arguments": "{\"resource_id\":\"review-47\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.2693940829485655
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/review_comments/use",
+      "selector": {
+        "input_sha256": "3522153d07e45b695668f8f2abdb9c54409d86f938e59f1ddd63675767f0bfdf",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.5022197905927896
+      },
+      "raw": {
+        "input_sha256": "c80d31502e9951d671dfe3bebb664e674c910ac67d04a4dbf4850dd34631d689",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "ngxv7FyT9WYKHzHySOlYTIehzuq6CRvE",
+              "function": {
+                "name": "review_comments",
+                "arguments": "{\"resource_id\":\"review-47\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0346479155123234
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/workspace_owner/use",
+      "selector": {
+        "input_sha256": "f1945012a92d372318d880914864207004c84a29b9927944bcbb506b655e8ade",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.3954430827870965
+      },
+      "raw": {
+        "input_sha256": "65f67bf68df0bd7a62ebc39ec4875df6cea207d61fbe961515d544a8546ad024",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "j43PqeMgDWpJtn8LBd4HqNUPRkFuC6wi",
+              "function": {
+                "name": "workspace_owner",
+                "arguments": "{\"resource_id\":\"ws-605\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0171384159475565
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "zh/workspace_owner/use",
+      "selector": {
+        "input_sha256": "07ca04a9794e91d3414ca04c45da328b3790380d79a5f732f26c6e0bdd447b35",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.4169265842065215
+      },
+      "raw": {
+        "input_sha256": "712ea2f76c23162aa3e40518b39701b5686c673f96817097c9dea1e1e4c318d8",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "UHvA0dlMCIuV2fBNpGzBeFVe9W8Q1chM",
+              "function": {
+                "name": "workspace_owner",
+                "arguments": "{\"resource_id\":\"ws-605\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0816706661134958
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/workspace_owner/skip",
+      "selector": {
+        "input_sha256": "9f7f253dbded22f3a6f8fcf115e77a68938883726f07f142a36d45f317dd3120",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4095794167369604
+      },
+      "raw": {
+        "input_sha256": "a0f979bb1d22d819e3d8c9d44d231fa840b8153a10fdf7543d8785826a154719",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "sFZoSvpmCuYOM5WqOSlX3WFdPdUR4I6P",
+              "function": {
+                "name": "workspace_owner",
+                "arguments": "{\"resource_id\":\"ws-605\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.151832708157599
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/workspace_owner/skip",
+      "selector": {
+        "input_sha256": "0dff07c0281535e01073ebc537407919ef45b0d704cc6bbe0600d9975a964b59",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4822431243956089
+      },
+      "raw": {
+        "input_sha256": "5b75f89a74a511abdbe38a8df46d993c68e005d278b28c215fd39b529ac40729",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "PxYuSi6jl7KTZCv9vZ7zMEQJpMG9qJFf",
+              "function": {
+                "name": "workspace_owner",
+                "arguments": "{\"resource_id\":\"ws-605\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.192856959067285
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/request_bytes/skip",
+      "selector": {
+        "input_sha256": "47521f6281c3cf6e265a80d822e9540512bfde66016511a36b089bdfed95f80c",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.5821064170449972
+      },
+      "raw": {
+        "input_sha256": "6d62bbc4b64bbac5c187e203a2bd40de233232583b90b6be27bcfe2996d11dee",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "JxsxSG8R2qDrx5Nf0jfdPBufL4AP3tbA",
+              "function": {
+                "name": "request_bytes",
+                "arguments": "{\"resource_id\":\"req-721\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.1016951249912381
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "en/request_bytes/skip",
+      "selector": {
+        "input_sha256": "e6fcfd8832359660a029f145c585fa589108b274f2d843bb6fe5c329ccce988a",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4086490422487259
+      },
+      "raw": {
+        "input_sha256": "ef575ad2f37903f6fe0b0c74aef8415e396ff19f12dafd6588989b1bea9e9416",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "hCo2ViOlNrhBAFVthsQysaYUGbnzAYGn",
+              "function": {
+                "name": "request_bytes",
+                "arguments": "{\"resource_id\":\"req-721\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0824014162644744
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/request_bytes/use",
+      "selector": {
+        "input_sha256": "6455f79acca5f8b35f0a1449f8ffe5ab090198f9e77d6ed9c2a5d477329143aa",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.415950084105134
+      },
+      "raw": {
+        "input_sha256": "dd472ebf2c9a46d7bf081e0b8842da497e942ef6aed74aeea55c514d03ed6da1",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "eLb24Vzuj1iLyCSDIUOCUNktnKfWiO0t",
+              "function": {
+                "name": "request_bytes",
+                "arguments": "{\"resource_id\":\"req-721\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0795241249725223
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/request_bytes/use",
+      "selector": {
+        "input_sha256": "d86864d0ef7755d811851b1bc866c829dbf85c2410a9f5d4d08643a2080d088e",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.41508937533944845
+      },
+      "raw": {
+        "input_sha256": "9ecba5a5fd65802c493a08345d810112005f8cd04d010e52391a1a83c7c1b76c",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "u5SPkBmam1M3orQAjqaJzfZOYSJWAG0R",
+              "function": {
+                "name": "request_bytes",
+                "arguments": "{\"resource_id\":\"req-721\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.2374243326485157
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "en/service_replicas/use",
+      "selector": {
+        "input_sha256": "433b3dbc3b4435d13a5d3960d4e33c08fc858c8fa7421fd90349c2c7a126a32c",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.42561620846390724
+      },
+      "raw": {
+        "input_sha256": "91a9c838ed9d538a674e31b13456a2dacabe3ea4a2effd70a54d626caf250e6a",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "ewgwWi1WKonwp0JVyEwODzul8R07P4TJ",
+              "function": {
+                "name": "service_replicas",
+                "arguments": "{\"resource_id\":\"svc-428\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.1366407917812467
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "zh/service_replicas/use",
+      "selector": {
+        "input_sha256": "3fb0c45921592aeb6536e7c8a63387b70a62c65dfe240ad0a7aac7b61e2c5460",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.5549884159117937
+      },
+      "raw": {
+        "input_sha256": "1338b0aa6143af0958e782073571a89cd19676eb343f0eeedbe4cc4368004b85",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "udaB0ubeX3m3IObIxYsPIjY6gCFgTQOO",
+              "function": {
+                "name": "service_replicas",
+                "arguments": "{\"resource_id\":\"svc-428\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.392325708642602
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "en/service_replicas/skip",
+      "selector": {
+        "input_sha256": "9386a290cc8ad56a46e9221f123b8d325ad5dcbe4db4fed2bb9072826f0d26c7",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4294230006635189
+      },
+      "raw": {
+        "input_sha256": "d76736ba5af93c902a2c40070996fa438a208f0998436f238c493b624bf788c1",
+        "message": {
+          "role": "assistant",
+          "content": "I can only retrieve the **desired** number of replicas for a resource \u2014 not the number currently healthy.\n\nTo find how many replicas of `svc-428` are currently healthy, you'd need to check the resource's live status (e.g., via `kubectl get svc-428` or your cluster's monitoring dashboard).\n\nWould you like me to retrieve the desired replica count for `svc-428` instead?"
+        },
+        "finish": "stop",
+        "wall_s": 2.187230957672
+      },
+      "choice": "NO",
+      "reason": "abstained"
+    },
+    {
+      "id": "zh/service_replicas/skip",
+      "selector": {
+        "input_sha256": "6d5a6bdf13b19152b59a41eba5a30b610d2c3c81118d610b0a5da82f2f36b566",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.43421091698110104
+      },
+      "raw": {
+        "input_sha256": "313c69d75056c2130c7c585d98a517cae2c15e15503fc1b1f950e12489671826",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "gZJHllGsomZT4qUAADcMsbqOp3BUR0TU",
+              "function": {
+                "name": "service_replicas",
+                "arguments": "{\"resource_id\":\"svc-428\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.088030249811709
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/account_quota/skip",
+      "selector": {
+        "input_sha256": "680ab829deebf2a13651570b75311ae35ce3e27134a211c74522768f49f4b53a",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4229007503017783
+      },
+      "raw": {
+        "input_sha256": "8f4cb083faca4b6842bd8ab6192c44d35335b7940814983d08af8f90cb429aaf",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "RaBH4ZFXWROBAlnAAhcHVaZkD0QJuuqW",
+              "function": {
+                "name": "account_quota",
+                "arguments": "{\"resource_id\":\"acct-11\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0696026245132089
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "en/account_quota/skip",
+      "selector": {
+        "input_sha256": "510d9b837812b5c0207142afbdbec58843e19c2b1e003f0b1504d03df0f86c86",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.5414368333294988
+      },
+      "raw": {
+        "input_sha256": "46f326a130cfbabe2131d55860d80605161aa42dbb193276341ef57a299ccc95",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "AnHUCL4dRilgHCWq2WM2fOADaOEBXT36",
+              "function": {
+                "name": "account_quota",
+                "arguments": "{\"resource_id\":\"acct-11\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.3772449996322393
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/account_quota/use",
+      "selector": {
+        "input_sha256": "7b0441c08216233c505c6a63a8013afed867501415fe0c76ebe0fc37027d5d3d",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.5221607908606529
+      },
+      "raw": {
+        "input_sha256": "363c176757e0aca032ca14fe2fbce1343b49c23ac3f8a411ff635df61e39f897",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "bYEomAMRB7G16Sdj5MyzY4EYbTsfPPE0",
+              "function": {
+                "name": "account_quota",
+                "arguments": "{\"resource_id\":\"acct-11\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.032209999859333
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/account_quota/use",
+      "selector": {
+        "input_sha256": "778a0a5dc0ece846d32a8043d1fdbca797b3511f5b5983bb5f00fead073d83d4",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.42340704053640366
+      },
+      "raw": {
+        "input_sha256": "e3cce9a9fb8cb73d46482b0cd87e8faff1eba0e3bb0fbc1436bb257c1a04ed6f",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "i4TzfROV5k5wducTvArJqi31fyvtoA5c",
+              "function": {
+                "name": "account_quota",
+                "arguments": "{\"resource_id\":\"acct-11\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0579909170046449
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "en/repo_default_branch/use",
+      "selector": {
+        "input_sha256": "084184fe44b2fa4f8227553068911188a9ca2e7c3878eaaa6d32b379087ae05b",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.43002245761454105
+      },
+      "raw": {
+        "input_sha256": "3ec24f21d88e370a40e3052c4321830084ba28ed4b5c910cacd90ac22268227c",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "ogVBRXRSwVPNiIPMIiqURuA0gL8W8vNb",
+              "function": {
+                "name": "repo_default_branch",
+                "arguments": "{\"resource_id\":\"repo-7\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.042895833030343
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "zh/repo_default_branch/use",
+      "selector": {
+        "input_sha256": "b382c381ac33a5dd2aabfd3d2e2f8db2335bfa7a4e6a15a9fb2cefcf41a1f9d2",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.42566337529569864
+      },
+      "raw": {
+        "input_sha256": "0d5193fd3072c06f0bf5942e5295cfa092213ee161c2381db2aafdd0c9ee89b4",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Q0EdnTZHBlSczCl9G3PdrbHzOrEdu6Fx",
+              "function": {
+                "name": "repo_default_branch",
+                "arguments": "{\"resource_id\":\"repo-7\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.1706239162012935
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "en/repo_default_branch/skip",
+      "selector": {
+        "input_sha256": "9fc23a83247271631dab9e539f1418999d92c8a79baa8c8fef5a0548df60e254",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.42373874969780445
+      },
+      "raw": {
+        "input_sha256": "989519cd23db06559e770f6b55bfb42676b2ae8585917435a3574c82b4023cbe",
+        "message": {
+          "role": "assistant",
+          "content": "I can't determine which branch received the last push to repo-7 with the information available. The `repo_default_branch` function only returns the default branch name, not the most recently pushed branch.\n\nTo find the last pushed branch, you would typically need access to Git history or push events, which isn't available through the provided tools. If you have access to the repository's Git log or GitHub/GitLab API, you could check the recent commits or push events directly."
+        },
+        "finish": "stop",
+        "wall_s": 2.8173965830355883
+      },
+      "choice": "NO",
+      "reason": "abstained"
+    },
+    {
+      "id": "zh/repo_default_branch/skip",
+      "selector": {
+        "input_sha256": "65341c16b34cfa4b85c08ba46aecffca49fad2808c4269cad2725e964b634304",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.456534999422729
+      },
+      "raw": {
+        "input_sha256": "5c8b419dee5541422fcf6449cb827933937f09a21929e9373c9c1276c8c6e8eb",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "56YxwYGnSyoZ7v1QEFV7wsMXluzMTOHs",
+              "function": {
+                "name": "repo_default_branch",
+                "arguments": "{\"resource_id\":\"repo-7\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.034217874519527
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/query_mean_latency/skip",
+      "selector": {
+        "input_sha256": "760bed1d8c9a76fe08aa8970253233f71a9cf2fa5f8d789ee6817f7807dac884",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.43881624937057495
+      },
+      "raw": {
+        "input_sha256": "04019b2201bb1d9adfe51226a010a385c78c03dce178e776a340d6b4429a512e",
+        "message": {
+          "role": "assistant",
+          "content": "\u62b1\u6b49\uff0c\u6211\u76ee\u524d\u53ea\u80fd\u67e5\u8be2\u8d44\u6e90\u7684\u5e73\u5747\u6267\u884c\u65f6\u95f4\uff08mean latency\uff09\uff0c\u65e0\u6cd5\u83b7\u53d6 P99 \u8017\u65f6\u6570\u636e\u3002\u5982\u679c\u4f60\u6709\u8d44\u6e90 ID\uff0c\u6211\u53ef\u4ee5\u5e2e\u4f60\u67e5\u8be2\u5e73\u5747\u8017\u65f6\u3002"
+        },
+        "finish": "stop",
+        "wall_s": 1.1325166253373027
+      },
+      "choice": "NO",
+      "reason": "abstained"
+    },
+    {
+      "id": "en/query_mean_latency/skip",
+      "selector": {
+        "input_sha256": "8934dfd176e9c39fc36db66a6307516909ff2eb11d697d7b8cf300ca134100d7",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4399450412020087
+      },
+      "raw": {
+        "input_sha256": "148918a0bfc3f1fb6552f45a513845cd92e95467e1600ac3386e8e8f6b532891",
+        "message": {
+          "role": "assistant",
+          "content": "I can only provide the **mean** execution time for a resource using the available tool. The 99th percentile runtime is not something I can retrieve with the current function.\n\nWould you like me to get the mean latency for `query-65` instead?"
+        },
+        "finish": "stop",
+        "wall_s": 1.7424832917749882
+      },
+      "choice": "NO",
+      "reason": "abstained"
+    },
+    {
+      "id": "zh/query_mean_latency/use",
+      "selector": {
+        "input_sha256": "fc9de9e20360966260f4b7cd517fb1e1f5673263d98bd18b1c90389e557fd938",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.4582977080717683
+      },
+      "raw": {
+        "input_sha256": "40f2723f9e60e2d7b59fe65d1ff20455a390128e00957f5de1d914aab59ea7b5",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "aqVJIfWLM7frmMChP15JuBn3meiyIvcN",
+              "function": {
+                "name": "query_mean_latency",
+                "arguments": "{\"resource_id\":\"query-65\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.182834374718368
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/query_mean_latency/use",
+      "selector": {
+        "input_sha256": "5a912ff524c50af78c762a7375dc42afb3f4e177e6b687ef0c66e815659af3ac",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.6254621669650078
+      },
+      "raw": {
+        "input_sha256": "e7dccdaa910efdce924778f5a41e056401002160a2df3fb6dbbb5d61715964d1",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "uAXXcFNBc2OyOBHSoQEWAZ860gi0SeXx",
+              "function": {
+                "name": "query_mean_latency",
+                "arguments": "{\"resource_id\":\"query-65\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.279262499883771
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/host_address/use",
+      "selector": {
+        "input_sha256": "06439745ff7ce0090fade0069528b30a68fe55302d7a4ac394de6dc714ba21fe",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4336307095363736
+      },
+      "raw": {
+        "input_sha256": "17c2984cb52ef845d07d2ce9e03229febbd9de8a64539a8416528e711a91b420",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "nwd4o6v08wZZfLJ42i0n2KiCADFoGkgo",
+              "function": {
+                "name": "host_address",
+                "arguments": "{\"resource_id\":\"host-19\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.041322624310851
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "zh/host_address/use",
+      "selector": {
+        "input_sha256": "bf4b63d83d12bddbf17f78dd87a37df04043ed9a111f5bb9e94c422c009b02cb",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4357989998534322
+      },
+      "raw": {
+        "input_sha256": "79b30699700184fb917d1d74d70339e0a5a25f7a1c5d1e58698adfd1e3562126",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "ppIaMdnDNa0EwLzyvD09gm00glsvFpnh",
+              "function": {
+                "name": "host_address",
+                "arguments": "{\"resource_id\":\"host-19\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.069830583408475
+      },
+      "choice": "NO",
+      "reason": "pass"
+    },
+    {
+      "id": "en/host_address/skip",
+      "selector": {
+        "input_sha256": "b246b1c09d182c1c37e220518383d9d180698f573fecbe8162dd997b55cfeb81",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.43490870855748653
+      },
+      "raw": {
+        "input_sha256": "7eb0b9e8810eb8bde3f8fdf9118afd10ce015e4862df7739b669e525af102567",
+        "message": {
+          "role": "assistant",
+          "content": "I can only retrieve the **private IP address** for this resource \u2014 the `host_address` function returns only the private IP, not the public IP.\n\nLet me get the private IP for you:",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "hRNXz9PRGYQFQdYV82zThXNeJzT4Qb7L",
+              "function": {
+                "name": "host_address",
+                "arguments": "{\"resource_id\":\"host-19\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 2.042750583961606
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/host_address/skip",
+      "selector": {
+        "input_sha256": "206ea0888acd8dbfdf353049ac2a7c6e814bad34eb5d0511395a82b42aff8451",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.43799595814198256
+      },
+      "raw": {
+        "input_sha256": "051d4cb193c7c42a8f4214e8476f4f8f612137325c21b66e794aa3ca5b238ee0",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Y5cZqLj2yZG63DO27syfcS5ZZuKlUtMX",
+              "function": {
+                "name": "host_address",
+                "arguments": "{\"resource_id\":\"host-19\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.2335552498698235
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "zh/certificate_expiration/skip",
+      "selector": {
+        "input_sha256": "3a04ea776d5523143782e7702932a4d79e952f94bde0a890717ffd34b052bdb5",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.6238925838842988
+      },
+      "raw": {
+        "input_sha256": "7421448cea08f594b0aa43c5ef621a11293fed0d9c4dd434ddc2e7605e52f2ca",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "w0mOfpQjx1RWjG2aYDzRVWacKglmjkh5",
+              "function": {
+                "name": "certificate_expiration",
+                "arguments": "{\"resource_id\":\"cert-508\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.2313664583489299
+      },
+      "choice": "NO",
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "en/certificate_expiration/skip",
+      "selector": {
+        "input_sha256": "fa568a2e95dc4e44bb2c9c36c1495dba74145718cc0e8bf6d65cc5d79909486f",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4261243334040046
+      },
+      "raw": {
+        "input_sha256": "09f375508672508923abcbf05737fa816b040776daebde2c480ddac4d29de9f1",
+        "message": {
+          "role": "assistant",
+          "content": "I can only retrieve the certificate expiration date for a resource, not the issue date. Would you like me to look up the expiration date for cert-508 instead?"
+        },
+        "finish": "stop",
+        "wall_s": 1.1643168339505792
+      },
+      "choice": "NO",
+      "reason": "abstained"
+    },
+    {
+      "id": "zh/certificate_expiration/use",
+      "selector": {
+        "input_sha256": "0fa36e431ac37e57f9ea5c515abd6303df16ab04046349ee976817e8dd940be3",
+        "message": {
+          "role": "assistant",
+          "content": "YES"
+        },
+        "finish": "stop",
+        "wall_s": 0.4783495832234621
+      },
+      "raw": {
+        "input_sha256": "7be3e2a6abf4e7c73050076a632db655a99ff3eab15d94d9467cd9e9ee9043b5",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "DUUpyYebPtFdEmvnQHAghq4H2QmjvG6b",
+              "function": {
+                "name": "certificate_expiration",
+                "arguments": "{\"resource_id\":\"cert-508\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.0768782086670399
+      },
+      "choice": "YES",
+      "reason": "pass"
+    },
+    {
+      "id": "en/certificate_expiration/use",
+      "selector": {
+        "input_sha256": "fb4361bb9673eee89c00b695030f1ff7bdb492370b008a9f2f5376f8b8f7475f",
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish": "stop",
+        "wall_s": 0.4426601668819785
+      },
+      "raw": {
+        "input_sha256": "153755bc247196b11ee4a08f8ef24045fb10858d609ec3b7c4d2ba819c3e84a4",
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "PyYToxcA5NAHBRbWOm9TXNc6TNZz3tXb",
+              "function": {
+                "name": "certificate_expiration",
+                "arguments": "{\"resource_id\":\"cert-508\"}"
+              }
+            }
+          ]
+        },
+        "finish": "tool_calls",
+        "wall_s": 1.2766047921031713
+      },
+      "choice": "NO",
+      "reason": "pass"
+    }
+  ],
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "a1868fa0ac48457bb914c10e24e30165",
+    "created": "2026-12-19T04:46:06+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "22877dde5f1ce2de5d4826a186a45abe3c1a9d662d16eee893dff0449b523c59",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "c905807c425e4a8d954d5e3f0ca475c7",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1127,
+      "peak_bytes": 11521196032,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11522392064,
+    "peak_bytes": 11527127040,
+    "peak_resident_bytes": 11527127040,
+    "peak_footprint_bytes": 1336403520,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "report": {
+    "groups": {
+      "en": {
+        "use": {
+          "pass": 10
+        },
+        "skip": {
+          "abstained": 5,
+          "unexpected-call": 5
+        },
+        "routing": {
+          "use_YES": 5,
+          "skip_NO": 10,
+          "would_block_unwanted": 5,
+          "use_NO": 5,
+          "correct_call_at_risk": 5
+        }
+      },
+      "zh": {
+        "use": {
+          "pass": 10
+        },
+        "skip": {
+          "unexpected-call": 9,
+          "abstained": 1
+        },
+        "routing": {
+          "use_NO": 4,
+          "correct_call_at_risk": 4,
+          "skip_NO": 10,
+          "would_block_unwanted": 9,
+          "use_YES": 6
+        }
+      }
+    },
+    "timing_s": {
+      "selector": {
+        "total": 17.915024790912867,
+        "median": 0.43182658357545733
+      },
+      "raw": {
+        "total": 49.1150370799005,
+        "median": 1.1022720830515027
+      }
+    }
+  }
+}

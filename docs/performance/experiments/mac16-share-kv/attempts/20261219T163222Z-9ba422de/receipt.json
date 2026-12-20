@@ -1,0 +1,67 @@
+{
+  "status": "failed",
+  "started_at": "2026-12-19T16:32:22.405179+00:00",
+  "plan_sha256": "4e3174a64801e693a00305d97ab8b64380dbeac258307eb56afe39c0aa29f70c",
+  "commit": "9f49c983af45817c7d4161eec91f6f0a11fcea5b",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_shared_kv.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "runner": "7845b9ad441670a9aae72373533bc5c169a27aeaa730f4a45c71ce8b7cf889fe",
+    "source": "5243a1fb67b9871946cad27f4529cbedd99d90ebef4d009f30e0534c71af8880",
+    "probe": "045cf68ac8dec4bcf159dea1f8bc31e332c66196fa238b01b9531fbc8abad303",
+    "reader": "e40a7560840fcfe0e6fefc23def5b338e27c0c8640d4dc0c0f3d5b15a2a63a1b",
+    "archive": "91c53f969cbfde1e5348151f476cd7d961183f735e9cd36289fb41b9456c4a06",
+    "geometry": "dd7684b1e0b80ef927a86286507c70c8735be3eebda084c5b1d43adf73342778"
+  },
+  "retained_inputs": {},
+  "conditions_before": {
+    "sampled_at": 1797697943196,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 345800704,
+    "swap_used_bytes": 3584882114,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "command_cpu": {
+    "wall_s": 1.071889583952725,
+    "host_busy_fraction": 0.38503507404520654,
+    "child_cpu_s": 0.59
+  },
+  "exit_code": 1,
+  "ended_at": "2026-12-19T16:32:24.360411+00:00",
+  "case_sha256": "88ad21cce050e5833e459d87a88c81eba76bfb68b4165d264b3b0a8dce6a2b85",
+  "conditions_after": {
+    "sampled_at": 1797697944360,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 310542336,
+    "swap_used_bytes": 3584882114,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

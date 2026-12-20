@@ -1,0 +1,123 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-19T09:49:50.282436+00:00",
+  "plan_sha256": "11a331c6f3464de3625526085d97c3bed6e50b2ca03a22125c25b03ef0f01b96",
+  "commit": "2c8d8a310e317e993aba28ee8e5efdb3d1f99f13",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_mac16_receipts.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "measure_agent_32k.py": "93b605ec7b6ef0077c477925ca1b2c402740ac6e75dd48e31342d7290bc990de",
+    "agent_32k_cases.py": "6590a1cfdc1cce6611487a2c73852faa7d7331c68e52e4a98a9c04529508f0ba",
+    "cli.py": "b8f9a61b293468710e89834bc48079c9f2b7ff28d6e2393c4ee72536923cce23",
+    "setup-files.json": "1c1d5a40e6a8d75b5c2a422b4ddf3c9d7da2fd0ec7d5ce9caa146f6ad2eb8a75",
+    "mac-hardware.json": "f34e660e81f862116a395ebda514abe2422b7989bad4060f99d154b5c9d6298c",
+    "gguf.py": "0490f87018656892af5a12cff6ed5bc3dd267ca5b1c70630e4bffb93311bd7ba",
+    "sessions.py": "7ff4f7cf4c03a916086a20f640ab4e90e9719a8cb646d49d9b70f608b4feefcf",
+    "api.py": "0ad17a056105fdaf1144816db1e5d03d0bde5d8697ada7511f9db8e7b4655104",
+    "streaming.py": "df586769102a7b8b2810d90b382300f954b6e8f3d6e573eec01ef0bf0821e8e9",
+    "paged_model.py": "2306f696fb2f9d45e0ad76b1d03683cb3b145cc5ae1348f9421bb40963ebc78d",
+    "libnano_inferd_core.dylib": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+    "prefix_store": "30236cd178e2dfe8f233493c523b7c8a5aee631cfdc2fb59ea02131973687a29",
+    "anchor": "75622fc45d7187859160c4bca8660e6305a96a5f40cf88196e951c56838a9b3b",
+    "prefill": "9acc674fb2163d3abcbd7f67bb2e512e9126b02446bc80966f18b0bac0a3e79c",
+    "branch": "b301b0b713ffd3aedcfb15a6ae2d66af2aba7aa11920debdab90f0b90205d633",
+    "session": "8065a514c60167e9161b7ab7a5a564366f9b8184640e23af633ac243657cc36f",
+    "grade": "1a1faf7849e83e1848d7162b99bb923c505177d13de35e4d19c053a825026cce",
+    "driver16": "97f724e4d41a131f9195fbb7863a5ce347c88457c912b7261dc4821acdfd6047",
+    "memory": "eec4f4e34ac71cfdc442a13e9cb2baeb5769a574397a1d2454d23c7d9c5f0a5f",
+    "providers": "8dfdf8d30f9797f830cb0607de660576d074ead9d32d59a89d5d00dfb4d5c810",
+    "base1": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee",
+    "base2": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+    "config": "d11e9107d0950f197d0b024680b3e5ae890d86672b5bc9181d95ea7af0da141d",
+    "selfcheck": "ebfac357f724776e43bb912250089aa44afa87d9844cd921042addebdb4a13c8",
+    "connection": "077a06ba52c89a527f42288d38b99c39b091fe110e3ab2500d6e8985bb95435e",
+    "admission": "ab23510b3e20c95292936148c9da0561b6dc318bb4b64e6f728b96b1648c506d",
+    "overlay": "a562262e321b37aa101bec5513caebdba9463a3688200f15bf9b10a45b783ad1",
+    "builder": "e40a7560840fcfe0e6fefc23def5b338e27c0c8640d4dc0c0f3d5b15a2a63a1b",
+    "staging": "771c34329a624b742a59f079f6876cbb9ba8abc4357dab227f783c6704dffd3b",
+    "private_builder": "232161565a0e41a9cab82710409ce7ba7b46447bbfafb0168241bc1a5d25c5cc",
+    "lines": "6a83cb80a6bbfc1480c6e95ba429db9c06818606b7c6d6d5416e56720e6fe38c",
+    "keys": "aafebd04b57065ac3264d4c8e74feeae985c603aaa7230f67664dec2c808cd7c",
+    "runner": "4999efb3522210992524243285bc812a283491ff2fb751fc0bc5725ebcc3a846",
+    "candidate": "29ffc0411b1fca017bc785aa1bc8ff1d66ee4cef03c3d1b2f75449218ee2afb5",
+    "placement": "5729f950d41cea037e4d89e9b6bb4c1e394f13df04a687cc30bfd2e8fb78a29c",
+    "candidate_builder": "57c311787315109988ab54233ec070a579afea758fc1f2b6414643d266693370",
+    "audit": "31ea8eb1f7e309c739c1f82e79b94c4ef2c2ab5203bbf8bc7ed166bdbd90d278",
+    "control_receipt": "bed6a13d69cc0f1205adbd2353c74975ff4808e393b7c8b81f5e0b2267c096c1",
+    "control_cases": "146fc1f1a6e87b21f09d86cd081ee276537fc8bd595740696a07f2428d21c232",
+    "control_plan": "d9273b0b95ae3f4e3ee4e35a20c0072a0805cb5d8c0a688f570fd67e554de05b",
+    "sweep": "4efd1483d6319f12cda825b087dd345848fdb2db66ea1d45d694c427b2333a46",
+    "interior_receipt": "87edd3dc420264e37f38ec09f529e60faf16e01d1f0e45d42f302398d43fe417",
+    "control-evon-compact-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "control-evon-experts-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "control-evon-feedback-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "control-evon-ple-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "control-evon-prefill-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "control-libggml-base.1.2.0.dylib": "b0019cf917507c7fa314521e1f0855a7fd1ea6806b747befffa70e9177957b89",
+    "control-libggml-blas.so": "0be1ed77219ccf79365764d6b535007965bdc0abcdb622277458b59352ea37e2",
+    "control-libggml-cpu-apple_m1.so": "b6fa47c0b46c908fc7a0bd55b5d63a7d37335074bb24debb93f8701f1178c6c9",
+    "control-libggml-cpu-apple_m2_m3.so": "4db44cfec62d30b86702991bdad31637e3f2fedf68bbc552a6d0205b73f86237",
+    "control-libggml-cpu-apple_m4.so": "7fd9d0db5372667535bfcdc988386e2587a47afd6151c10ee7c60caf4344aa02",
+    "control-libggml-metal.so": "20092800c5a9baf3b537107935a0a9a79b63dea2994edf2af470e8df2d11af2c",
+    "control-libggml.1.2.0.dylib": "e49b419ae83aa053e3d6e1a597a5e765a0533b4f23d4abc9be903ed3cd315673",
+    "control-libllama-common.1.1.1.dylib": "18cbbd5e1427547e6da208cc84d296fdc92c79eff6019cf4c15deb53f991e0de",
+    "control-libllama-server-impl.dylib": "1682421d3d2d497131c04dccce7222480076f64c02e4d9be379c17cc24ae8027",
+    "control-libllama.1.1.1.dylib": "70f5161ebebec8a5b56cdbaf73e6517dd0bb1ac4b1677c86186a71ad05db4574",
+    "control-libmtmd.1.1.1.dylib": "ed7ae241033f4a549ce973061f227563f71909de76e871eee3a7c75e4193254e",
+    "control-llama-server": "29df7d3c9cd21278cbc88b20d1fa41e3591bac6caf21735fb590b66292f623fa",
+    "receipts": "a82b00cc95dc83cd658424651dad34fd208de4ad71630060050d35caec3cab11",
+    "structured": "f07c7e7b5cbacdcb4611047d48a6ae330cd3a9d6136c73fa8aad2d6581b359f7",
+    "response": "4377dd47f2ffcda05937821961282f899b49740e98af326e355c0f16cfcfeea7",
+    "adapter": "29686d64cf3eb69c8eb3c6ffae10d66c193f7d0b4b535742b6c12d557ed1ec89",
+    "options": "4b398c6df4b4af88e20287ad659dee614c709711aedb8f9cd2c2412a6620efe2",
+    "backend": "8494620eb9953baf33a8dc17d5c3de1524a5e4bf4637b1b23fc92a50b14c3ea4"
+  },
+  "retained_inputs": {
+    "control-libllama-server-impl.dylib": "1682421d3d2d497131c04dccce7222480076f64c02e4d9be379c17cc24ae8027"
+  },
+  "conditions_before": {
+    "sampled_at": 1797673800557,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 141262848,
+    "swap_used_bytes": 3643602370,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-19T09:58:22.819857+00:00",
+  "case_sha256": "02c1d7574b1db539a126c4fc7663c2a295b2c0e7567934f5a6466dc7cdfab509",
+  "conditions_after": {
+    "sampled_at": 1797674302819,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 103006208,
+    "swap_used_bytes": 3643602370,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

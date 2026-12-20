@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. All four 32K tasks passed. Trace off then on, Agent prefill 46.161 to 50.461 seconds (+9.32%), Code 50.145 to 48.910 (-2.46%). Three-call wall deltas +9.05% and -2.67%. All 315 bulk command buffers in each trace mixed multiple families. The bulk widths sum to 27,699 and 27,757. Each task also had a four-token graph and then one singleton per output after the first.",
+  "limits": "Original bulk-only prompt coverage failed by four tokens and Agent exceeded the predeclared 5% bound. A single order cannot separate observer cost from run variation. The 96 GiB M2 Max simulated 16 GiB with a 12 GiB guard. No physical 16 GiB or installer result.",
+  "lesson": "The last node range has zero or one routed row for the final output, so token coverage needs the maximum width of the graph, not an identical width in every range. Leave four-token tails out of bulk time. Do not attribute mixed command intervals to individual operators.",
+  "next": "Reverse order with identical module and a prespecified four-token tail check. Retain the same 5% limit and report both orders. Reject an overall stability claim if the original pair is outside tolerance.",
+  "attempts": {
+    "20261219T062832Z-46ecef19": "4785b4193911f0bfc5eca0b13f5b5c39e4fbe715bc0fc760b9abe86705562ce5"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-metal-spans/attempts/20261219T062832Z-46ecef19/cases.json": "81fbb709bea333297089c243b5a14f94a8977669b1f11f7e860c17feca08b401"
+  },
+  "claims": []
+}

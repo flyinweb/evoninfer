@@ -2,6 +2,14 @@
 
 <!-- generated release history -->
 
+## v0.8.0 · 2026-12-20
+
+- Try the 32K IQ1_S reader with a local Metal check for your GPU.
+- Keep cached prompts separate when the reader changes after a restart.
+- Read update highlights offline and mute notifications independently of daily checks.
+
+[Release deep dive](https://evonwork.vercel.app/blog/releases/v0.8.0/) · [GitHub release](https://github.com/flyinweb/evoninfer/releases/tag/v0.8.0)
+
 ## v0.7.0 · 2026-12-18
 
 - Pick a task in Model setup to preview an example, memory budget, context and performance reference. The self-check records your selection.

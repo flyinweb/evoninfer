@@ -3,7 +3,7 @@
 import dataclasses
 from pathlib import Path
 
-from evoninfer import config
+from evoninfer import config, startup
 
 VARIANT = "GGUF UD-IQ1_S"
 BALANCED = "GGUF UD-IQ2_XXS"
@@ -237,30 +237,34 @@ def reader(
             or (host.get("ram_bytes") or 0) - budget < reserve
             or budget < minimum
         ):
-            raise ValueError(
+            raise startup.Failure(
+                5,
                 f"{prefill} needs target-only IQ2_XXS with automatic batching, "
-                "at least 24 GiB for the engine and 8 GiB outside it."
+                "at least 24 GiB for the engine and 8 GiB outside it.",
             )
     if budget < minimum:
-        raise ValueError(
-            f"{variant} needs at least {minimum // GIB} GiB of engine memory."
+        raise startup.Failure(
+            5,
+            f"{variant} needs at least {minimum // GIB} GiB of engine memory.",
         )
     if (host.get("ram_bytes") or 0) - budget < 4 * GIB:
-        raise ValueError("Leave at least 4 GiB for macOS and apps.")
+        raise startup.Failure(5, "Leave at least 4 GiB for macOS and apps.")
     metal = not cpu and metal_available(host)
     if draft and not metal:
-        raise ValueError(
-            "GGUF DFlash2 needs a Metal GPU. Turn off the draft to use CPU."
+        raise startup.Failure(
+            6, "GGUF DFlash2 needs a Metal GPU. Turn off the draft to use CPU."
         )
     if draft and variant != BALANCED:
         raise ValueError(
             "For GGUF DFlash2, select IQ2_XXS. IQ1_S uses target-only decoding."
         )
     if not metal and variant != VARIANT:
-        raise ValueError("For CPU-only serving choose GGUF UD-IQ1_S.")
+        raise startup.Failure(
+            3 if cpu else 6, "For CPU-only serving choose GGUF UD-IQ1_S."
+        )
     if variant != VARIANT and not sparse:
-        raise ValueError(
-            "This weight package needs the EvonWork reader with Splash PLE."
+        raise startup.Failure(
+            4, "This weight package needs the EvonWork reader with Splash PLE."
         )
     # The CPU path also serves VMs. Retain its measured small ubatch and
     # mmapped gather when an older reader is installed.

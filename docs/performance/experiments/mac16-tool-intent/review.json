@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "The plain description gave 12/12 correct requested calls, 11/12 unsolicited calls, one complete abstention and 1/12 fully correct pairs. Declaring the returned field gave 12/12 correct calls, 6/12 unsolicited calls, six complete abstentions and 6/12 fully correct pairs. Five negative cases recovered and none regressed. No truncations or interventions. Guard peak 10.74 GiB.",
+  "limits": "One 48-response run on a 96 GiB M2 Max simulating 16 GiB with a 12 GiB engine limit. Short, authored fixtures with inert tools. The six English and six Chinese pairs cover different operations. No causal language comparison, BFCL score increase, cold performance claim or signed-build qualification.",
+  "lesson": "Reject automatic rollout. The field contract reduced unwanted actions in this sample, yet half of negative requests still triggered calls. An abstention only measures absence of an action, not usefulness of the prose.",
+  "next": "Cross the same operations and entity IDs with both user languages and a fixed English output declaration before attributing failures to language. Use independent operations for subsequent confirmation.",
+  "attempts": {
+    "20261219T031510Z-fa56e22d": "f55e232bb11e40363c7157b973d093dce5f1a0b529a6c7df9b2a9cbdab50e72e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-tool-intent/attempts/20261219T031510Z-fa56e22d/cases.json": "d62f9ba01cddefc42b764be4ff05f96a22209b0d94ebcf27d95a5ce3107c9c5f"
+  },
+  "claims": []
+}

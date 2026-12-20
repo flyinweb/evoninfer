@@ -1,0 +1,103 @@
+{
+  "status": "complete",
+  "started_at": "2026-12-19T10:04:35.188693+00:00",
+  "plan_sha256": "e190402b2429f6f0f157a187a59ad018ff6c42aec37b7730ac2edcbd7670c4df",
+  "commit": "87070b9bccf0fe1f0495b73dbb96c653f7559a4e",
+  "hardware": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "os_build": "25G83",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/measure_mac16_families.py",
+    "{output}"
+  ],
+  "inputs_sha256": {
+    "measure_agent_32k.py": "93b605ec7b6ef0077c477925ca1b2c402740ac6e75dd48e31342d7290bc990de",
+    "agent_32k_cases.py": "6590a1cfdc1cce6611487a2c73852faa7d7331c68e52e4a98a9c04529508f0ba",
+    "cli.py": "b8f9a61b293468710e89834bc48079c9f2b7ff28d6e2393c4ee72536923cce23",
+    "setup-files.json": "1c1d5a40e6a8d75b5c2a422b4ddf3c9d7da2fd0ec7d5ce9caa146f6ad2eb8a75",
+    "mac-hardware.json": "f34e660e81f862116a395ebda514abe2422b7989bad4060f99d154b5c9d6298c",
+    "qwen4.json": "28fd8157937d79e95888c2a1ad50e86b779b62b9b0d2c2039d26b45038d48851",
+    "gguf.py": "0490f87018656892af5a12cff6ed5bc3dd267ca5b1c70630e4bffb93311bd7ba",
+    "sessions.py": "7ff4f7cf4c03a916086a20f640ab4e90e9719a8cb646d49d9b70f608b4feefcf",
+    "draft_policy.py": "b9df2940364ed486702b81c97333f0bdd3e77a5a1d8d9e98ce92e0692799e9f7",
+    "api.py": "0ad17a056105fdaf1144816db1e5d03d0bde5d8697ada7511f9db8e7b4655104",
+    "streaming.py": "df586769102a7b8b2810d90b382300f954b6e8f3d6e573eec01ef0bf0821e8e9",
+    "paged_model.py": "2306f696fb2f9d45e0ad76b1d03683cb3b145cc5ae1348f9421bb40963ebc78d",
+    "nano": "c538c4bd2cbe14d3ae56619c9b5b6485f8fa6d50aad1fcd0b30a657520d1bcee",
+    "libnano_inferd_core.dylib": "cd615120dc9b3e291e90fa1af0067869033d55affabe2596848e437ad10c644c",
+    "evon-compact-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-experts-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-feedback-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-ple-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "evon-prefill-v1": "a467602267694108d544ea0d0fa7f56d97a02f4915acbd5f8e52929ad35b6c4a",
+    "libggml-base.1.2.0.dylib": "b0019cf917507c7fa314521e1f0855a7fd1ea6806b747befffa70e9177957b89",
+    "libggml-blas.so": "0be1ed77219ccf79365764d6b535007965bdc0abcdb622277458b59352ea37e2",
+    "libggml-cpu-apple_m1.so": "b6fa47c0b46c908fc7a0bd55b5d63a7d37335074bb24debb93f8701f1178c6c9",
+    "libggml-cpu-apple_m2_m3.so": "4db44cfec62d30b86702991bdad31637e3f2fedf68bbc552a6d0205b73f86237",
+    "libggml-cpu-apple_m4.so": "7fd9d0db5372667535bfcdc988386e2587a47afd6151c10ee7c60caf4344aa02",
+    "libggml-metal.so": "20092800c5a9baf3b537107935a0a9a79b63dea2994edf2af470e8df2d11af2c",
+    "libggml.1.2.0.dylib": "e49b419ae83aa053e3d6e1a597a5e765a0533b4f23d4abc9be903ed3cd315673",
+    "libllama-common.1.1.1.dylib": "18cbbd5e1427547e6da208cc84d296fdc92c79eff6019cf4c15deb53f991e0de",
+    "libllama-server-impl.dylib": "6920d5c7d73b1758d167b021a66178446e827cb2dc32af0650013cd07a9517c9",
+    "libllama.1.1.1.dylib": "70f5161ebebec8a5b56cdbaf73e6517dd0bb1ac4b1677c86186a71ad05db4574",
+    "libmtmd.1.1.1.dylib": "ed7ae241033f4a549ce973061f227563f71909de76e871eee3a7c75e4193254e",
+    "llama-server": "29df7d3c9cd21278cbc88b20d1fa41e3591bac6caf21735fb590b66292f623fa",
+    "driver": "58dfdd9c6b0e81e6b3fa5709b68c135ea664dd6b72e4462850bd2d98eaad5f74",
+    "grade": "1a1faf7849e83e1848d7162b99bb923c505177d13de35e4d19c053a825026cce",
+    "build": "e40a7560840fcfe0e6fefc23def5b338e27c0c8640d4dc0c0f3d5b15a2a63a1b",
+    "module_build": "40f53b4c7cb4f9863dff7d29f781d41ad6e5eaf0d6f2c9696ab5144aac42becd",
+    "module": "328b371234ebb4159656b4bef486e9f48f4cb9d5445101091ab01c30ff51dc65",
+    "patch": "b0c2d0fcd06672e40d1eb36dbb68b27178a7088def425dafb35eb2e49a13690d",
+    "runner": "4f82a9b3f2436022956e2e4f84d16a1840613f26c1659160e66e72cfaaf9b2c5",
+    "split": "d0c7f441f0ff4d9af189db6abe07d0c55756e0ef36f086363455ceed84b76210",
+    "spans": "b267526bcd7d519860033593cfab5ea79850e1b7ffe84d7f7177b8986a009115",
+    "coverage": "2c3e1f039457c54d79c7bb4475f22730bc5c498b6762add59791661220221132",
+    "structured": "f07c7e7b5cbacdcb4611047d48a6ae330cd3a9d6136c73fa8aad2d6581b359f7",
+    "base1": "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee",
+    "base2": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  },
+  "retained_inputs": {
+    "module": "328b371234ebb4159656b4bef486e9f48f4cb9d5445101091ab01c30ff51dc65",
+    "libggml-metal.so": "20092800c5a9baf3b537107935a0a9a79b63dea2994edf2af470e8df2d11af2c"
+  },
+  "conditions_before": {
+    "sampled_at": 1797674685419,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 99680256,
+    "swap_used_bytes": 3643602370,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  },
+  "untracked_source_sha256": {},
+  "exit_code": 0,
+  "ended_at": "2026-12-19T10:09:03.324792+00:00",
+  "case_sha256": "a65598308f60329b6ff0cf32fb67d7a9becf315bb1b51e44eb9851da97f2ed64",
+  "conditions_after": {
+    "sampled_at": 1797674943325,
+    "pressure": "Normal",
+    "gpu_system_in_use_bytes": 87949312,
+    "swap_used_bytes": 3643602370,
+    "power_source": [
+      "Now drawing from 'AC Power'"
+    ],
+    "thermal": [
+      "Note: No thermal warning level has been recorded",
+      "Note: No performance warning level has been recorded",
+      "Note: No CPU power status has been recorded"
+    ]
+  }
+}

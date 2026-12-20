@@ -967,6 +967,9 @@ def test_daily_download_and_dated_measurements_stay_distinct(
             "runtime_after": "2" * 32,
         },
     }
+    release["paged_model"] = gate.load(gate.PUBLIC / "releases/v0.7.0.json")[
+        "paged_model"
+    ]
     # A future daily build needs its own signed routing receipt as well.
     original_load = gate.load
     example = original_load(
@@ -1175,3 +1178,22 @@ def test_release_export_waits_for_the_manual_report(tmp_path):
         browser.close()
     assert result["mode"] == "verify"
     assert result["export_matches_history"]
+
+
+@pytest.mark.parametrize("phase", ["generating", "queued"])
+def test_capture_requires_quiet_engine_before_restart(monkeypatch, phase):
+    import capture_mac_release as capture
+
+    clock = MagicMock()
+    clock.monotonic.side_effect = lambda: clock.sleep.call_count * 0.5
+    monkeypatch.setattr(capture, "time", clock)
+    connection = MagicMock()
+    idle = {"generating": 0, "queued": 0}
+    busy = {**idle, phase: 1}
+    connection.request.side_effect = [idle, idle, busy, *([idle] * 5)]
+    capture.wait_for_idle(connection)
+    assert connection.request.call_count == 8
+    connection.request.side_effect = None
+    connection.request.return_value = busy
+    with pytest.raises(ValueError, match="did not drain"):
+        capture.wait_for_idle(connection, timeout=3)

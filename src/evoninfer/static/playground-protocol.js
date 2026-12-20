@@ -41,6 +41,16 @@ export function newSession() {
     stream: true,
     trace: true,
     format: 'text',
+    outputSchema: JSON.stringify(
+      {
+        type: 'object',
+        properties: { status: { type: 'string' }, receipt: { type: 'string' } },
+        required: ['status', 'receipt'],
+        additionalProperties: false,
+      },
+      null,
+      2,
+    ),
     agent: false,
     user: 'studio-' + crypto.randomUUID(),
     history: [],
@@ -63,6 +73,7 @@ const savedOptions = [
   'stream',
   'trace',
   'format',
+  'outputSchema',
   'agent',
 ];
 export function replyMessage(r) {
@@ -122,6 +133,35 @@ export function debugPrompt(body) {
   }
   return 'Custom API request';
 }
+function answerFormat(p, observation) {
+  if (p.format !== 'json_schema' && p.format !== 'json_object') return {};
+  // Tool selection and answer constraints belong to different requests.
+  const choice = p.agent ? { tool_choice: 'none' } : {};
+  let contract;
+  if (p.format === 'json_schema') {
+    let root;
+    try {
+      root = JSON.parse(p.outputSchema);
+    } catch {
+      throw Error('Check the JSON syntax in Output schema.');
+    }
+    if (root?.type !== 'object' || root.additionalProperties !== false)
+      throw Error(
+        'Output schema needs an object with additionalProperties set to false.',
+      );
+    contract = { name: 'playground_result', strict: true, schema: root };
+  }
+  if (p.agent && !observation) return {};
+  if (p.endpoint === 'chat/completions')
+    return {
+      ...choice,
+      response_format: {
+        type: p.format,
+        ...(contract ? { json_schema: contract } : {}),
+      },
+    };
+  return { ...choice, text: { format: { type: p.format, ...contract } } };
+}
 export function makeBody(p, model, observation = false, external = false) {
   if (p.mode === 'json' && !observation) {
     const obj = JSON.parse(p.raw);
@@ -131,7 +171,13 @@ export function makeBody(p, model, observation = false, external = false) {
   }
   const turns = [...p.history];
   if (!observation) turns.push({ role: 'user', content: p.prompt });
-  const base = { model, stream: p.stream, user: p.user, temperature: 0 };
+  const base = {
+    model,
+    stream: p.stream,
+    user: p.user,
+    temperature: 0,
+    ...answerFormat(p, observation),
+  };
   if (p.endpoint === 'chat/completions') {
     const messages = p.system.trim()
       ? [{ role: 'system', content: p.system }, ...turns]
@@ -145,9 +191,6 @@ export function makeBody(p, model, observation = false, external = false) {
         : {}),
       ...(p.stream ? { stream_options: { include_usage: true } } : {}),
       ...(p.agent ? { tools: [{ type: 'function', function: schema }] } : {}),
-      ...(p.format === 'json_object'
-        ? { response_format: { type: 'json_object' } }
-        : {}),
     };
   }
   const input = turns.flatMap((m) => {
@@ -177,9 +220,6 @@ export function makeBody(p, model, observation = false, external = false) {
       : {}),
     ...(p.system.trim() ? { instructions: p.system } : {}),
     ...(p.agent ? { tools: [{ type: 'function', ...schema }] } : {}),
-    ...(p.format === 'json_object'
-      ? { text: { format: { type: 'json_object' } } }
-      : {}),
   };
 }
 export function curlCommand(url, endpoint, body, trace) {

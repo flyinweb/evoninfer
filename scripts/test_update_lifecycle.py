@@ -47,6 +47,8 @@ def exercise(directory, kit, app, image, feed, identity, mode):
             "-fobjc-arc",
             "-framework",
             "AppKit",
+            "-framework",
+            "UserNotifications",
             "-F",
             kit,
             ROOT / "desktop/tests/update_lifecycle.m",

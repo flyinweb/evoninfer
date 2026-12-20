@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-08/09. The worker returned READY to 27841 uncached tokens and the raw response grader accepted 8 schema errors, 8 deliberate truncations and 16 recoveries. The pre-registered audit rejected this run because the reported exception was ValueError rather than FileNotFoundError.",
+  "limits": "The empty mask and valid outputs do not identify a missing companion independently. No accepted fault qualification or performance claim.",
+  "lesson": "The verifier checks is_file before opening each file. A missing file fails the manifest validation before the operating system opens it.",
+  "next": "Check the exact missing file and every remaining digest at startup and shutdown, reproduce this validation branch in a unit test and run a fresh private service.",
+  "attempts": {
+    "20261220T052527Z-c23956ed": "76f1fb0bde3abf1ac41a908d5829f6ac15ba4cbf7449f944f4aae85855bff346"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-adaptive-fallback/attempts/20261220T052527Z-c23956ed/cases.json": "555434d0659412f649a1b0f18ceef3e9189559a49f3f7abd60bf3fb10a0d776b",
+    "docs/performance/experiments/mac16-adaptive-fallback/driver.py.txt": "32e87816ab6f9065d6f0bc8e3fce2475b43099ae9a42bc0b229745151c77498c"
+  },
+  "claims": []
+}

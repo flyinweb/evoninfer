@@ -1,0 +1,32 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-mma-locality-v1",
+  "baseline": "AX-03. The 48 real full graphs showed a mixed late slowdown. Compare the frozen 2048-row shader with two physical copies per selected logical KV row (4102 distinct rows) at every step. No inference service or model run.",
+  "change": "Allocate 13 identical KV replicas per logical row in both arms. Read physical row j*13 + ((t+j) mod R) for query t and logical key j. Vary only R from 2 to 13 in the growing arm, up to 26663 distinct rows. This changes sparse address locality and mask addresses while holding logical order, arithmetic and buffer extents fixed.",
+  "hypothesis": "A larger touched KV set may slow the frozen Metal shader independently of changing model inputs and the number of live entries. A matched physical footprint penalty should survive schedule reversal.",
+  "metric": "Metal GPU end minus start in milliseconds. Keep both warmups (2 and 13) outside the contrast. At each of twelve logical positions measure fixed then growing. Reverse all 24 dispatches including arm order. For each order independently divide the median growing/fixed ratio in positions 8 to 11 by that in positions 0 to 3. Report the same windows on each arm.",
+  "controls": "38-core M2 Max only. Frozen scalar-checked shader and ABI. Same 2048 queries, 16 heads, 2 KV heads, 256 channels, 2051 sorted entries and 2080 padded width, 28672 address slots and zero bias. Require all 8388608 floats per dispatch to be finite and bit identical to the first warmup, with both 512-byte guards intact. No scoring of setup, CPU index creation or host checks.",
+  "decision_rule": "Stop on compiler, dispatch, numerical, guard or ordering failure. Reject serious or critical thermal state, non-normal pressure at checks, command host CPU at least 60 percent or fixed-arm late/early outside [0.90,1.10] in either order. Only pursue locality as a distinct candidate if both admitted contrasts reach 1.05 or above. Otherwise retain no affirmative signal. No causal claim for real requests, release credit or shader change.",
+  "inputs": {
+    "runner": "scripts/measure_shared_kv.py",
+    "source": "native/evon-ple/sparse_mma.metal",
+    "probe": "tests/metal/mma_kv.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz",
+    "geometry": "docs/performance/experiments/mac16-gqa/audit.json",
+    "driver": "scripts/check_mma_locality.py",
+    "candidate_abi": "scripts/build_frozen_mma.py",
+    "oracle": "tests/metal/mma_oracle.swift",
+    "frozen_reference": "docs/performance/experiments/mac16-mma-kv/review.json",
+    "harness": "scripts/check_mma_oracle.py",
+    "locality": "tests/metal/mma_locality.swift",
+    "prior": "docs/performance/experiments/mac16-mma-oracle/attempts/20261219T211216Z-d3a0f823/cases.json",
+    "contrast": "docs/performance/experiments/mac16-range-contrast/audit.json"
+  },
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/check_mma_locality.py",
+    "{output}"
+  ]
+}

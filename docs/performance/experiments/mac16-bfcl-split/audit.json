@@ -1,0 +1,131 @@
+{
+  "diagnostic_only": true,
+  "advance": false,
+  "score": {
+    "correct": 170,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": false
+  },
+  "positive": {
+    "count": 200,
+    "proposed": 192,
+    "assembled": 186,
+    "abstained": 8,
+    "invalid_selection": 6,
+    "invalid_arguments": 0,
+    "errors": 0,
+    "refusals": 0,
+    "truncations": 0,
+    "disabled_calls": 0,
+    "schema_stages": 384,
+    "object_stages": 2,
+    "selection_s": 297.556483913213,
+    "arguments_s": 288.00659454613924
+  },
+  "negative": {
+    "count": 30,
+    "proposed": 2,
+    "assembled": 2,
+    "abstained": 28,
+    "invalid_selection": 0,
+    "invalid_arguments": 0,
+    "errors": 0,
+    "refusals": 0,
+    "truncations": 0,
+    "disabled_calls": 0,
+    "schema_stages": 32,
+    "object_stages": 0,
+    "selection_s": 27.42011262755841,
+    "arguments_s": 2.4051258750259876
+  },
+  "paired": {
+    "recovered": [
+      "multiple_3",
+      "multiple_19",
+      "multiple_21",
+      "multiple_47",
+      "multiple_53",
+      "multiple_70",
+      "multiple_74",
+      "multiple_76",
+      "multiple_169"
+    ],
+    "regressed": [
+      "multiple_80",
+      "multiple_144",
+      "multiple_23",
+      "multiple_25",
+      "multiple_26",
+      "multiple_27",
+      "multiple_54",
+      "multiple_68",
+      "multiple_91",
+      "multiple_102",
+      "multiple_133",
+      "multiple_139",
+      "multiple_151",
+      "multiple_153",
+      "multiple_155",
+      "multiple_158",
+      "multiple_187"
+    ],
+    "errors": {
+      "multiple_24": "abstained",
+      "multiple_80": "missing-argument",
+      "multiple_136": "argument-value",
+      "multiple_144": "selection",
+      "multiple_7": "abstained",
+      "multiple_10": "abstained",
+      "multiple_23": "selection",
+      "multiple_25": "abstained",
+      "multiple_26": "abstained",
+      "multiple_27": "missing-argument",
+      "multiple_29": "argument-value",
+      "multiple_33": "argument-value",
+      "multiple_51": "missing-argument",
+      "multiple_54": "argument-value",
+      "multiple_58": "argument-value",
+      "multiple_68": "selection",
+      "multiple_91": "selection",
+      "multiple_99": "argument-value",
+      "multiple_102": "missing-argument",
+      "multiple_133": "argument-value",
+      "multiple_135": "abstained",
+      "multiple_138": "abstained",
+      "multiple_139": "missing-argument",
+      "multiple_149": "argument-value",
+      "multiple_151": "argument-value",
+      "multiple_153": "argument-value",
+      "multiple_155": "selection",
+      "multiple_158": "selection",
+      "multiple_187": "abstained",
+      "multiple_193": "argument-value"
+    },
+    "selected": 192,
+    "exact": 170,
+    "reasons": {
+      "abstained": 8,
+      "missing-argument": 5,
+      "argument-value": 11,
+      "selection": 6
+    },
+    "field_decisions": {
+      "admissible_fields": 180,
+      "abstained": 8,
+      "missing_field": 6,
+      "invalid_selection": 6
+    },
+    "rubric_matches_blocked": []
+  },
+  "positive_shapes": {
+    "json_schema": 929,
+    "json_object": 15
+  },
+  "negative_shapes": {
+    "json_schema": 49,
+    "json_object": 1
+  },
+  "peak_bytes": 11216683008
+}

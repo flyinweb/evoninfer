@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "Agent and Code returned complete zero-hit actions in 44.190 and 46.263 s after a separate 27841-token primer. Both were lower than stock by 7.2 and 7.6 percent. The 1024-token increments delivered 36.25 and 36.59 output tok/s. All four tasks and exact output checks passed.",
+  "limits": "Single observation on 96 GiB M2 Max, 16 GiB selector, 12 GiB guard. Different batch and attention path. Thermal and background load remain uncontrolled. No quality or product claim.",
+  "lesson": "Both requests still miss 40 seconds. A larger batch restored output parity here but gave slower observed times than the earlier mixed 2048 and 1024 dispatch.",
+  "next": "Test only full 2048-row dispatch. Remeasure tool quality on the same process and preserve failures.",
+  "attempts": {
+    "20261219T183144Z-3080b10f": "b32e3ae5e2f4c42c3b3c012710a647c2dee8a832664cdc6eddac0084664d755e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-long-mma/attempts/20261219T183144Z-3080b10f/cases.json": "e3e4114f44b980c59edba5e5d8f5113221e7200bff572798f2607da69c62a251",
+    "docs/performance/experiments/mac16-long-mma/audit.json": "5ab1b8dd05d60f161ab1cb384e5e81b6027a23f243f5121a08bb0633123c3e13"
+  },
+  "claims": []
+}

@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "After independent preconditioning, Agent and Code took 47.431 and 49.950 s with no initial hits. Incremental rates were 34.55 and 36.13 output tok/s. The same process scored 187/200 first calls, 21/30 complete abstentions, 5 raw unwanted actions and 5 truncations. The Agent continuation retained the 20 bindings and receipt but emitted compact whitespace (318 vs 360 tokens).",
+  "limits": "Single simulated 16 GiB profile on a 96 GiB 38-core M2 Max. Guard peak 10.890 GiB. Other host work was observed during the trial. No attribution of timing differences to the kernel alone. No signed or physical 16 GiB qualification. No execution of BFCL calls.",
+  "lesson": "Reject. Restoring the original incremental attention does not establish byte parity when the prefilled history differs. Positive accuracy is unchanged but the safety and cold latency gates remain closed.",
+  "next": "Profile the remaining dense and routed projections with the new sparse path under matched load. Retain the full input and negative samples. Require repeated independent timings before promotion.",
+  "attempts": {
+    "20261219T183729Z-99737f60": "600c806b061a6e9737ec4d7ddb23924b0e6ed1151c8beb8d9a4ad80f4b03ae29"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mma-profile/attempts/20261219T183729Z-99737f60/cases.json": "dfb80cd4f8689765a6c4d9540d384e254067a2214f44dfb0c512886764e7ead3",
+    "docs/performance/experiments/mac16-mma-profile/audit.json": "4d77eceb82f19df0388d4d70ca77ed10e8950da4f874fae1115f49785673aaa0"
+  },
+  "claims": []
+}

@@ -1,0 +1,36 @@
+--- a/ggml/src/ggml-metal/ggml-metal-context.m
++++ b/ggml/src/ggml-metal/ggml-metal-context.m
+@@ -568,11 +568,33 @@
+         // last 90% of the nodes are encoded. the abort callback and the capture keep the path below
+         if (n_cb == 1 && ctx->abort_callback == NULL && !use_capture) {
+             const int n_nodes_chunk = 256;
++            bool split_bulk = false;
++            static _Atomic(uint64_t) full_seq;
++            if (ctx->evon_graph) {
++                for (int i = 0; i < gf->n_nodes; ++i) {
++                    const struct ggml_tensor * node = gf->nodes[i];
++                    if (node->op == GGML_OP_MUL_MAT_ID && node->src[2]->ne[1] == 2048) {
++                        // Counterbalance positions across two consecutive prompts.
++                        const uint64_t pos = atomic_fetch_add(&full_seq, 1) % 24;
++                        split_bulk = ((pos % 4 == 1 || pos % 4 == 2) != (pos >= 12));
++                        break;
++                    }
++                }
++            }
+ 
+             for (int i0 = 0; i0 < gf->n_nodes; ) {
+                 // a fusion cannot span two command buffers, so a chunk ends at the end of a fusable group
+                 int i1 = i0;
++                // Diagnostic split at structural fusion boundaries only. Do not alter decode.
++                int family = -1;
+                 while (i1 < MIN(i0 + n_nodes_chunk, gf->n_nodes)) {
++                    if (split_bulk) {
++                        const struct ggml_tensor * node = gf->nodes[i1];
++                        const int next = node->op == GGML_OP_MUL_MAT_ID &&
++                            node->src[2]->ne[1] == 2048;
++                        if (family >= 0 && next != family) { break; }
++                        family = next;
++                    }
+                     i1 += ggml_metal_fusion_max(gf, i1);
+                 }
+                 i1 = MIN(i1, gf->n_nodes);

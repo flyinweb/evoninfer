@@ -390,3 +390,70 @@ def test_customer_self_check(system, engine, width, pressure, monkeypatch):
             assert not errors
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize(
+    "engine,width,route",
+    [("webkit", 375, "responses"), ("chromium", 1280, "chat/completions")],
+)
+def test_strict_schema_in_playground(system, engine, width, route):
+    import json
+
+    system.store.set("local_endpoint", system.url)
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(viewport={"width": width, "height": 860})
+        page.set_default_timeout(7500)
+        requests = []
+
+        def observe(request):
+            if request.method == "POST" and request.url.endswith(
+                "/api/playground/" + route
+            ):
+                requests.append(request.post_data_json)
+
+        page.on("request", observe)
+        page.goto(system.studio.launch_url())
+        page.get_by_role("button", name="Server", exact=True).click()
+        page.get_by_role("button", name="Agent tool", exact=True).click()
+        page.locator("#pg-options summary").click()
+        page.get_by_role(
+            "combobox", name="API endpoint", exact=True
+        ).select_option(route)
+        fmt = page.get_by_role("combobox", name="Output format", exact=True)
+        editor = page.get_by_label("Output schema", exact=True)
+        expect(editor).to_be_hidden()
+        fmt.select_option("json_schema")
+        expect(editor).to_be_visible()
+        schema = json.loads(editor.input_value())
+        schema["properties"]["status"]["enum"] = ["passed", "failed"]
+        editor.fill(json.dumps(schema))
+        assert editor.evaluate(
+            "el => el.getBoundingClientRect().right <= innerWidth && el.clientWidth >= 200"
+        )
+        editor.evaluate("el => el.scrollIntoView({block: 'center'})")
+        capture(page, f"structured-{engine}-{width}")
+        page.get_by_role("button", name="Send request").click()
+        page.get_by_role("button", name="Return fixture result").click()
+        expect(
+            page.locator(".pg-answer").filter(has_text="ev-104-cedar")
+        ).to_be_visible()
+        initial, answer = requests
+        assert "response_format" not in initial and "text" not in initial
+        assert (
+            initial["tools"] == answer["tools"]
+            and answer["tool_choice"] == "none"
+        )
+        spec = (
+            answer["response_format"]["json_schema"]
+            if route == "chat/completions"
+            else answer["text"]["format"]
+        )
+        assert spec["strict"] is True and spec["schema"] == schema
+        page.reload()
+        page.get_by_role("button", name="Server", exact=True).click()
+        page.locator("#pg-options summary").click()
+        expect(editor).to_have_value(json.dumps(schema))
+        fmt.select_option("text")
+        expect(editor).to_be_hidden()
+        browser.close()

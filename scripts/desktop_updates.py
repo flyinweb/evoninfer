@@ -19,8 +19,8 @@ CHECKSUM = "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
 FEED = "https://evonwork.vercel.app/updates/macos-arm64.xml"
 ACCOUNT = "evonwork-updates"
 PUBLIC = "sjNI2vWM6UUHFN2N3YTiENgDGp7yF9C+jhPMiEavQlA="
-RELEASE = "0.7.0"
-BUILD = 19
+RELEASE = "0.8.0"
+BUILD = 20
 NAMESPACE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 
 
@@ -52,6 +52,7 @@ def configure(app, kit, run):
         EvonSourceCommit=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
         ).strip(),
+        EvonUpdateHighlights=release_highlights(RELEASE),
         CFBundleVersion=str(BUILD),
         CFBundleShortVersionString=RELEASE,
         LSMinimumSystemVersion="15.0",
@@ -89,6 +90,39 @@ def signing_command(tool_dir):
     )
 
 
+def release_highlights(release):
+    """Keep the native preview and Sparkle notes identical and offline-readable."""
+    path = ROOT / "desktop/updates" / f"{release}.txt"
+    if not path.is_file():
+        raise ValueError(f"Missing update highlights for {release}")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if (
+        not 3 <= len(lines) <= 4
+        or len(lines[0]) > 44
+        or len(set(lines)) != len(lines)
+        or any(
+            not line
+            or line != line.strip()
+            or len(line.encode("utf-16-le")) > 300
+            or "<" in line
+            or not line.isprintable()
+            for line in lines
+        )
+    ):
+        raise ValueError(
+            "Provide a short headline and two or three plain-text benefits"
+        )
+    return "\n".join(lines)
+
+
+def add_highlights(item, release):
+    """Bind the plain-text notes to the signed appcast before signing."""
+    note = ET.SubElement(
+        item, "description", {f"{{{NAMESPACE}}}descriptionFormat": "plain-text"}
+    )
+    note.text = release_highlights(release)
+
+
 def generate(image, tool_dir, output):
     """Sign the final stapled DMG and feed, then verify both before replacing the feed."""
     if image.name != f"EvonWork-{RELEASE}-arm64.dmg":
@@ -124,6 +158,7 @@ def generate(image, tool_dir, output):
         ET.SubElement(
             item, k if k in ("title", "pubDate") else f"{{{NAMESPACE}}}{k}"
         ).text = v
+    add_highlights(item, RELEASE)
     ET.SubElement(
         item,
         "enclosure",

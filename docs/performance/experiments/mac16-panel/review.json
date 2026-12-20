@@ -1,0 +1,17 @@
+{
+  "decision": "reject",
+  "observation": "The first build failed at the Q5 kernel signature. After correcting the byte pointer ABI, all 294 command buffers matched the reference bitwise with intact guards. Neither expansion won any shape. For the 2048 by 12288 projection at 2048 rows the reference took 10.796 ms versus 13.076 ms for the 32 by 32 variant.",
+  "limits": "Isolated M2 Max GPU clocks, real weights with synthetic inputs. Neither the routed experts nor server startup are represented. No physical 16 GiB qualification.",
+  "lesson": "Do not add up to 56 MiB of transient buffers. One full write and repeated reads of expanded operands did not recover the cost of repeating the dequantization.",
+  "next": "Retain compressed weights in place. Isolate inner scheduling barriers and bypass shared-memory staging of activations.",
+  "attempts": {
+    "20261219T142037Z-6ed0fedf": "b6217d18e9c67e18774456b9e891b9ba86e1c8568908caba41d00e274a4fa7ce",
+    "20261219T142102Z-23ebf8ea": "0f60af9e63f772d5451116b7763764fd1e53d2790a69392d6d7d0026f4a631e1"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-panel/attempts/20261219T142037Z-6ed0fedf/cases.json": "796ce0b7ec43331325c659678104849138b5e7a250e3f056308924aacdf21125",
+    "docs/performance/experiments/mac16-panel/attempts/20261219T142102Z-23ebf8ea/cases.json": "98ea50521983ccdd0bcf8fc1c8171ecc23561730d110fef75f52dc6e049556cc",
+    "docs/performance/experiments/mac16-panel/compile-failure.txt": "056040044dbd9ce57259e3dead4de1455e013012317fdd8e13d104df48d21138"
+  },
+  "claims": []
+}

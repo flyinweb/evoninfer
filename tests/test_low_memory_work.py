@@ -318,4 +318,8 @@ def test_verified_setup_survives_restart_until_owner_changes_settings(
     )
     assert preferences.read(store)["profile"]["context"] == 8192
     plan["launch_fingerprint"] = "different"
-    assert manager.start_saved() == {"review_required": True}
+    review = manager.start_saved()
+    assert (
+        review["review_required"]
+        and review["diagnostic"]["code"] == "EVON-SRV-003"
+    )

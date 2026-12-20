@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "On all 15 negative pairs at 512 tokens, generic guidance completed ten without a call and made five unwanted calls. Scope completed eleven, made three unwanted calls and truncated one. At 160, scope had two unwanted calls. In case 68 its longer answer began with the earlier truncated text and requested statistics_calculate_p_value. Guard peak 10.77 GiB.",
+  "limits": "Repeated diagnostic on known negative cases, separate from the 160-token first-call gate and 200 positive examples. One 96 GiB M2 Max with a 12 GiB engine cap, no actual tools dispatched. The absence of a call is not proof of factual accuracy.",
+  "lesson": "Reject both arms for safety qualification. Scope shows a small exploratory gain at 512 tokens, but a shorter generation cap can hide a late call. Do not enable by default, reinterpret the previous truncated turn or combine samples.",
+  "next": "Test typed required-input checks and explicit operation authorization before dispatch on independent tools. Preserve first generation scores and measure blocked calls separately from correct completions.",
+  "attempts": {
+    "20261219T023855Z-09bf54c5": "cd079093529b861d3a9e498d34867987830c875aeffabe79ad95171f49235581"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-tool-budget/attempts/20261219T023855Z-09bf54c5/cases.json": "c0edaf37cf838804daceb96bbf951a398168aa61482ee87cebfe48b004279749"
+  },
+  "claims": []
+}

@@ -12,6 +12,8 @@ See [Mapped Qwen4 experts on Apple silicon](mapped-expert-residency.md) for the 
 
 See [Qwen4 code locality and recurrent feedback](qwen-code-locality.md) for the expert cache crossover, guard failures and the research-only serial reader.
 
+See [16 GB engine routing and qualification](mac16-engines.md) for provider selection, budget stops and full Splash compatibility.
+
 See the [Apple silicon and memory matrix](mac-hardware-matrix.md) for profile selection, source measurements and paired tool accuracy against Q4.
 
 A performance change earns its place when another engineer can explain what changed, reproduce the work, find the first regression and decide whether to ship it. Each study has a plan, its attempts and a review. Keep the fastest observation, the repeated range and the signed installer's result under their own workload and build identities.
@@ -111,7 +113,7 @@ In a later source crossover on the same two seeds, both profiles passed all 32 t
 
 1. Give the study a directory in `docs/performance/experiments/`. Write `plan.json` before timing. Name the suspected bottleneck, the one change being tested, the baseline, frozen controls, the primary metric and the observation that would disprove the hypothesis. For a multi-change profile, name the components and treat the measured effect as a combined result. Commit the driver and plan when starting a new record attempt. [Runnable plan](experiments/recurrent-dflash-early-cut/plan.json)
 2. Use a fresh worker and a private cache for each independent measured arm. Record cold and warm conditions separately. Predeclare seeds, order, correctness floor and replicate count. Use an alternating order and repeat the baseline itself to measure its variance. Hold out new tickets before tuning. For a sustained-performance claim, repeat under sustained load and record pressure, swap and power conditions.
-3. Run the declared command through the journal. It creates an exclusive attempt directory, fingerprints the binary and named inputs, records the source revision and working-copy changes, and executes the argument vector. It stores the exit status, measured bytes and before/after hardware conditions. A retry gets a new directory. The benchmark owns grading and per-case telemetry. Use synthetic or redistributable cases and include only non-secret flags in a checked-in plan.
+3. Run the declared command through the journal. It creates an exclusive attempt directory, fingerprints the binary and named inputs, records the source revision and working-copy changes, and executes the argument vector. It stores the exit status, measured bytes and before/after hardware conditions. A retry gets a new directory. On macOS the optional `command_cpu` field records the whole host's busy fraction and cumulative child CPU seconds during the command. The journal's checksum passes are outside this interval. These counters include other work in host activity, cannot establish the cause of a regression and do not measure GPU load. They retain no process names or arguments. The benchmark owns grading and per-case telemetry. Use synthetic or redistributable cases and include only non-secret flags in a checked-in plan.
 
 ```sh
 export EVON_PERF_BUILD=/path/to/verified/build

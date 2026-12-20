@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-08/09. The same staged reader and shaders were present before and after the isolated service. Only the helper was absent. The provider approved no matrix shapes. A 27841-token uncached request completed. All 8 invalid schemas were refused, 8 short completions reported their limits and 16 subsequent typed recoveries matched across both endpoints and transport modes.",
+  "limits": "Single worker on a 96 GiB M2 Max, physical RAM detection overridden to 16 GiB for model planning under a 12 GiB cap. This tests a missing companion at startup. It does not measure a GPU driver crash, sustained load, other chips, tool selection quality or release performance.",
+  "lesson": "Check the isolated fault and end-to-end API semantics separately. A helper can be unavailable without preventing the existing reader from serving valid requests.",
+  "next": "Repeat with a physical 16 GiB Mac, validate a second GPU family, then compare accelerated and vector paths during sustained mixed traffic and supervised restart.",
+  "attempts": {
+    "20261220T052833Z-363bac5a": "4578640260104351685e556fc4c2f545b0fd35b0263c583c6e377a56e66f4c90"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-adaptive-recovery/attempts/20261220T052833Z-363bac5a/cases.json": "d28881fdb68c8d0319fde160423f0800795772bff31af9117ffbeb9aeecad8ca",
+    "docs/performance/experiments/mac16-adaptive-recovery/audit.json": "013ce505e81ac1e6a67ae48d4cf9b3cc6a075f42e2cff1fb3b88b0bbd9070fcc"
+  },
+  "claims": []
+}

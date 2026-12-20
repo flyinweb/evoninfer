@@ -1,6 +1,6 @@
 # Set up Qwen4 on a Mac
 
-[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.7.0.
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.8.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 
@@ -102,3 +102,37 @@ On the reference M2 Max, resuming the same 64 MiB of a pinned DFlash2 weight fro
 Closing the EvonWork that started an engine releases that engine. EvonWork can attach to an independently managed API for background service. Each locally launched engine still uses the machine-wide model ownership lock. Engine startup diagnostics are written to the private state directory in setup-engine.log.
 
 The distributed client on the reference Mac verified 19 local files with zero model bytes downloaded. With the worker initially unloaded, the first visible answer arrived in 6.976 seconds. The two tool turns passed and the test released the worker. [Recorded setup measurements](evidence/model-setup.json)
+
+## Diagnose a server that stays offline
+
+In 0.6.0 and 0.7.0, a quick start can send you back to setup without explaining which prerequisite failed. Open **Server → Model setup**, select **Prepare and start**, and review the requirements. On a 32 GB Mac with a compatible Metal GPU and the bundled sparse reader, start with **GGUF UD-IQ2_XXS**, **Automatic**, one conversation, 16,384 tokens and no draft. The default budget is 24 GiB. Leave the remaining 8 GiB for macOS and other apps. A 32K preset has separate constraints. Use **Test running engine** if the local server is already running.
+
+The following diagnostics are available in the development build. The Server view keeps the last failure visible across page changes. The menu bar shows a clickable code. **Review setup** opens the configuration. A background launch stays pending until the local API answers. A failed readiness check can clear after launchd successfully recovers. **Engine ready** in the wizard also requires the streaming and agent checks.
+
+| Code | What to check |
+| --- | --- |
+| EVON-SRV-001 | No verified serving profile. Complete Prepare and start once. |
+| EVON-SRV-002 | Missing files. Resume and verify the selected snapshot. |
+| EVON-SRV-003 | Review changed settings, preset requirements or trial consent. |
+| EVON-SRV-004 | Check the installed reader and the weight format. |
+| EVON-SRV-005 | Check the engine limit, Metal limit and system reserve. |
+| EVON-SRV-006 | Metal detection was inconclusive. Reopen EvonWork and check Hardware. |
+| EVON-SRV-007 | The API port is busy. Check ownership before stopping anything. |
+| EVON-SRV-008 | Wait for critical memory pressure to clear. |
+| EVON-SRV-009 | Check free disk space and write access. |
+| EVON-SRV-010 | The worker exited early. Check the exit status and local log. |
+| EVON-SRV-011 | No response within ten minutes. Check the last launch stage. |
+| EVON-SRV-012 | Check the background job, Login Items & Extensions and its local log. |
+| EVON-SRV-013 | Setup was interrupted. Resume verified files. |
+| EVON-SRV-014 | Review the streaming answer check. |
+| EVON-SRV-015 | Review the agent tool check. |
+| EVON-SRV-016 | Check file preparation, network access and integrity verification. |
+| EVON-SRV-017 | Refresh Settings and check active requests before restarting. |
+| EVON-SRV-018 | Unexpected startup failure. Include the incident ID in a bug report. |
+| EVON-SRV-019 | Check the local startup report and engine identity. |
+| EVON-SRV-020 | Another setup is active or the reviewed configuration has changed. |
+| EVON-SRV-021 | Check the local endpoint and owner key privately. |
+
+**Copy diagnostic** works offline. **Report issue…** shows exactly what you can copy. Opening the GitHub form needs a network connection. No diagnostic data is included in the URL. Paste the reviewed text into the optional startup field and add reproduction steps. GitHub issues are public. Never paste credentials, launch links, unedited logs, personal paths or conversation contents.
+
+For local inspection, the default state folder is `~/.evoninfer`. Older installations may use `~/.nanoagent`. The foreground worker writes `setup-engine.log` and the login service appends to `background-server.log`. A preflight failure may create neither file. Compare modification times with the attempt before drawing conclusions from an older log. A process exit code alone cannot establish an out-of-memory failure.

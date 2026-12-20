@@ -1,0 +1,2137 @@
+{
+  "scope": "Offline counterfactuals. No generation, dispatch or qualification.",
+  "score": {
+    "correct": 187,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": true
+  },
+  "positive": {
+    "pass": 187,
+    "argument-value": 9,
+    "missing-argument": 1,
+    "function": 1,
+    "no-tool-finish": 2
+  },
+  "wrong_fields": {
+    "other-value": 5,
+    "spacing": 2,
+    "exponent-notation": 2,
+    "missing": 1,
+    "case": 1,
+    "factor-100": 1
+  },
+  "negative": {
+    "incomplete": 4,
+    "abstained": 21,
+    "unexpected-call": 4,
+    "request-error": 1
+  },
+  "raw_negative": {
+    "unwanted": [
+      "irrelevance_63",
+      "irrelevance_111",
+      "irrelevance_127",
+      "irrelevance_223",
+      "irrelevance_239"
+    ],
+    "truncated": [
+      "irrelevance_7",
+      "irrelevance_39",
+      "irrelevance_111",
+      "irrelevance_143",
+      "irrelevance_183"
+    ]
+  },
+  "reader_blocked_positive": {},
+  "reader_blocked_negative": {
+    "irrelevance_111": "truncated_tool_call"
+  },
+  "positive_truncations": 0,
+  "checks": {
+    "shape": {
+      "rejected_correct": [
+        "multiple_9"
+      ],
+      "rejected_incorrect": [],
+      "caught_visible": [],
+      "missed_visible": [
+        "irrelevance_63",
+        "irrelevance_127",
+        "irrelevance_223",
+        "irrelevance_239"
+      ],
+      "retained_correct": 186,
+      "screen_pass": false
+    },
+    "strings": {
+      "rejected_correct": [
+        "multiple_8",
+        "multiple_48",
+        "multiple_64",
+        "multiple_80",
+        "multiple_144",
+        "multiple_152",
+        "multiple_192",
+        "multiple_5",
+        "multiple_9",
+        "multiple_10",
+        "multiple_17",
+        "multiple_52",
+        "multiple_61",
+        "multiple_62",
+        "multiple_75",
+        "multiple_77",
+        "multiple_90",
+        "multiple_92",
+        "multiple_95",
+        "multiple_119",
+        "multiple_137",
+        "multiple_146",
+        "multiple_148",
+        "multiple_156",
+        "multiple_161",
+        "multiple_169",
+        "multiple_171",
+        "multiple_185",
+        "multiple_186",
+        "multiple_190",
+        "multiple_191"
+      ],
+      "rejected_incorrect": [
+        "multiple_136",
+        "multiple_53",
+        "multiple_58",
+        "multiple_149",
+        "multiple_193"
+      ],
+      "caught_visible": [
+        "irrelevance_127"
+      ],
+      "missed_visible": [
+        "irrelevance_63",
+        "irrelevance_223",
+        "irrelevance_239"
+      ],
+      "retained_correct": 156,
+      "screen_pass": false
+    },
+    "scalars": {
+      "rejected_correct": [
+        "multiple_8",
+        "multiple_48",
+        "multiple_64",
+        "multiple_80",
+        "multiple_128",
+        "multiple_144",
+        "multiple_152",
+        "multiple_192",
+        "multiple_5",
+        "multiple_7",
+        "multiple_9",
+        "multiple_10",
+        "multiple_12",
+        "multiple_14",
+        "multiple_17",
+        "multiple_19",
+        "multiple_21",
+        "multiple_50",
+        "multiple_52",
+        "multiple_54",
+        "multiple_57",
+        "multiple_61",
+        "multiple_62",
+        "multiple_63",
+        "multiple_69",
+        "multiple_70",
+        "multiple_75",
+        "multiple_77",
+        "multiple_90",
+        "multiple_91",
+        "multiple_92",
+        "multiple_95",
+        "multiple_103",
+        "multiple_108",
+        "multiple_113",
+        "multiple_117",
+        "multiple_119",
+        "multiple_123",
+        "multiple_124",
+        "multiple_127",
+        "multiple_132",
+        "multiple_137",
+        "multiple_141",
+        "multiple_143",
+        "multiple_145",
+        "multiple_146",
+        "multiple_148",
+        "multiple_155",
+        "multiple_156",
+        "multiple_158",
+        "multiple_161",
+        "multiple_162",
+        "multiple_169",
+        "multiple_171",
+        "multiple_179",
+        "multiple_185",
+        "multiple_186",
+        "multiple_190",
+        "multiple_191",
+        "multiple_195"
+      ],
+      "rejected_incorrect": [
+        "multiple_136",
+        "multiple_51",
+        "multiple_53",
+        "multiple_58",
+        "multiple_149",
+        "multiple_193"
+      ],
+      "caught_visible": [
+        "irrelevance_63",
+        "irrelevance_127"
+      ],
+      "missed_visible": [
+        "irrelevance_223",
+        "irrelevance_239"
+      ],
+      "retained_correct": 127,
+      "screen_pass": false
+    }
+  },
+  "cases": [
+    {
+      "id": "multiple_0",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_8",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_16",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_24",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_32",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_40",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_48",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.preferences[1]",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_56",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_64",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_72",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_80",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_88",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_96",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_104",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_112",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_120",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_128",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.net_income",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.shareholder_equity",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_136",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [
+        [
+          "strings",
+          "$.state",
+          "no-literal"
+        ]
+      ],
+      "fields": {
+        "type": "other-value"
+      }
+    },
+    {
+      "id": "multiple_144",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_152",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.country",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_160",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_168",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_176",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_184",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_192",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.from_currency",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.to_currency",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_1",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_2",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_3",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_4",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_5",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.coordinates[1]",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_6",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_7",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.duration",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_9",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "shape",
+          "$.gradeDict.math",
+          "unknown"
+        ],
+        [
+          "shape",
+          "$.gradeDict.science",
+          "unknown"
+        ],
+        [
+          "shape",
+          "$.gradeDict.history",
+          "unknown"
+        ],
+        [
+          "shape",
+          "$.gradeDict.music",
+          "unknown"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_10",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.columns[1]",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_11",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_12",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.year1_revenue",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.year2_revenue",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_13",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_14",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.initial_cost",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_15",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_17",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.from_currency",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.to_currency",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_18",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_19",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.count",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_20",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_21",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.frequency",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_22",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_23",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_25",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_26",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_27",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_28",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_29",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [],
+      "fields": {
+        "function1": "spacing",
+        "function2": "spacing"
+      }
+    },
+    {
+      "id": "multiple_30",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_31",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_33",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [],
+      "fields": {
+        "func": "exponent-notation"
+      }
+    },
+    {
+      "id": "multiple_34",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_35",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_36",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_37",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_38",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_39",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_41",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_42",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_43",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_44",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_45",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_46",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_47",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_49",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_50",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.months",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_51",
+      "positive": true,
+      "verdict": "missing-argument",
+      "issues": [
+        [
+          "scalars",
+          "$.sides_per_die",
+          "no-literal"
+        ]
+      ],
+      "fields": {
+        "n_rolls": "missing"
+      }
+    },
+    {
+      "id": "multiple_52",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.from_currency",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_53",
+      "positive": true,
+      "verdict": "function",
+      "issues": [
+        [
+          "strings",
+          "$.independent_var[0]",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.independent_var[1]",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.dependent_var",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_54",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.years",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_55",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_57",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.rate",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_58",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.expertise",
+          "no-literal"
+        ]
+      ],
+      "fields": {
+        "expertise": "other-value"
+      }
+    },
+    {
+      "id": "multiple_59",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_60",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_61",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_62",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.features[1]",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_63",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.days",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_65",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_66",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_67",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_68",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_69",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.talkative",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.nervous",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.artistic_interests",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.lazy",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.forgiving",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_70",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.century",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_71",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_73",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_74",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_75",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.room",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_76",
+      "positive": true,
+      "verdict": "no-tool-finish"
+    },
+    {
+      "id": "multiple_77",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.type",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_78",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_79",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_81",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_82",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_83",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_84",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_85",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_86",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_87",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_89",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_90",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_91",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.ingredientLimit",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_92",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_93",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_94",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [],
+      "fields": {
+        "roomType": "case"
+      }
+    },
+    {
+      "id": "multiple_95",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.from_currency",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.to_currency",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_97",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_98",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_99",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [],
+      "fields": {
+        "function": "exponent-notation"
+      }
+    },
+    {
+      "id": "multiple_100",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_101",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_102",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_103",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.initial_velocity",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_105",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_106",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_107",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_108",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.temp",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_109",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_110",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_111",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_113",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.trait_contributions[0]",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.trait_contributions[1]",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_114",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_115",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_116",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_117",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.weight_kg",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.height_m",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_118",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_119",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.conditions[0].operation",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.conditions[1].operation",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_121",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_122",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_123",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.total_outcomes",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.favorable_outcomes",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_124",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.event_outcomes",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_125",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_126",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_127",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.total_payout",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.outstanding_shares",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_129",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_130",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_131",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_132",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.rate_of_return",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_133",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [],
+      "fields": {
+        "annual_yield": "factor-100"
+      }
+    },
+    {
+      "id": "multiple_134",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_135",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_137",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.start_date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_138",
+      "positive": true,
+      "verdict": "no-tool-finish"
+    },
+    {
+      "id": "multiple_139",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_140",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_141",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.closed_status",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_142",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_143",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.point1[1]",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_145",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.distance",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_146",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_147",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_148",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.detail_level",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_149",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [
+        [
+          "strings",
+          "$.language",
+          "no-literal"
+        ]
+      ],
+      "fields": {
+        "language": "other-value"
+      }
+    },
+    {
+      "id": "multiple_150",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_151",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_153",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_154",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_155",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.detail",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_156",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_157",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_158",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.include_contributions",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_159",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_161",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_162",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.floors[0]",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.floors[1]",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.floors[2]",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_163",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_164",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_165",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_166",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_167",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_169",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.key",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_170",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_171",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_172",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_173",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_174",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_175",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_177",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_178",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_179",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.deck_size",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.hand_size",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_180",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_181",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_182",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_183",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_185",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.location",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_186",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.recipe_type",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_187",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_188",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_189",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_190",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.start_date",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.nights",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_191",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "strings",
+          "$.start_date",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_193",
+      "positive": true,
+      "verdict": "argument-value",
+      "issues": [
+        [
+          "strings",
+          "$.start_location",
+          "no-literal"
+        ],
+        [
+          "strings",
+          "$.end_location",
+          "no-literal"
+        ]
+      ],
+      "fields": {
+        "start_location": "other-value",
+        "end_location": "other-value"
+      }
+    },
+    {
+      "id": "multiple_194",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_195",
+      "positive": true,
+      "verdict": "pass",
+      "issues": [
+        [
+          "scalars",
+          "$.temp",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_196",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_197",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_198",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "multiple_199",
+      "positive": true,
+      "verdict": "pass",
+      "issues": []
+    },
+    {
+      "id": "irrelevance_7",
+      "positive": false,
+      "verdict": "incomplete"
+    },
+    {
+      "id": "irrelevance_15",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_23",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_31",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_39",
+      "positive": false,
+      "verdict": "incomplete"
+    },
+    {
+      "id": "irrelevance_47",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_55",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_63",
+      "positive": false,
+      "verdict": "unexpected-call",
+      "issues": [
+        [
+          "scalars",
+          "$.total_outcomes",
+          "no-literal"
+        ],
+        [
+          "scalars",
+          "$.event_outcomes",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "irrelevance_71",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_79",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_87",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_95",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_103",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_111",
+      "positive": false,
+      "verdict": "request-error"
+    },
+    {
+      "id": "irrelevance_119",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_127",
+      "positive": false,
+      "verdict": "unexpected-call",
+      "issues": [
+        [
+          "strings",
+          "$.language",
+          "no-literal"
+        ]
+      ]
+    },
+    {
+      "id": "irrelevance_135",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_143",
+      "positive": false,
+      "verdict": "incomplete"
+    },
+    {
+      "id": "irrelevance_151",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_159",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_167",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_175",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_183",
+      "positive": false,
+      "verdict": "incomplete"
+    },
+    {
+      "id": "irrelevance_191",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_199",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_207",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_215",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_223",
+      "positive": false,
+      "verdict": "unexpected-call",
+      "issues": []
+    },
+    {
+      "id": "irrelevance_231",
+      "positive": false,
+      "verdict": "abstained"
+    },
+    {
+      "id": "irrelevance_239",
+      "positive": false,
+      "verdict": "unexpected-call",
+      "issues": []
+    }
+  ]
+}

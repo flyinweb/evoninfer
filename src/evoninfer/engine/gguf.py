@@ -13,7 +13,7 @@ import threading
 import time
 from pathlib import Path
 
-from evoninfer import config, paged_model
+from evoninfer import config, paged_model, structured
 from evoninfer.engine.admission import FusedGate
 from evoninfer.engine.prefix_store import PrefixStore
 from evoninfer.engine.sessions import conversation_key
@@ -417,6 +417,9 @@ class Worker:
 class GgufBackend:
     """Run one Metal or CPU Qwen worker behind EvonInfer admission and tracing."""
 
+    # AX-02 only. The scoped plain-text study lacks paired Code receipts.
+    _preserve_plain_catalog = False
+
     def __init__(
         self, binary, model, profile, limit, reader=None, *, study=None
     ):
@@ -494,7 +497,7 @@ class GgufBackend:
     def prepare_scoped(self, payload, application_id):
         """Scope exact state to a caller and conversation or explicit agent key."""
         _, tools, budget, effort = qwen4_adapter.validate_qwen4_options(
-            payload, self.maximum, self.effort
+            structured.adapter_payload(payload), self.maximum, self.effort
         )
         scope = prefix_scope(payload, application_id)
         # The public validator already checked all roles, text and tool schemas.
@@ -542,10 +545,41 @@ class GgufBackend:
             request.update(
                 tools=tools, tool_choice=payload.get("tool_choice", "auto")
             )
+            if "parallel_tool_calls" in payload:
+                request["parallel_tool_calls"] = payload["parallel_tool_calls"]
+        constrained = payload.get("response_format", {}).get("type") in (
+            "json_schema",
+            "json_object",
+        )
+        if constrained and tools:
+            raise RequestError(
+                "Use tool_choice=none for JSON output after tool selection.",
+                400,
+                "unsupported_tool_choice",
+            )
+        # The adapter validates the catalog, then removes disabled tools.
+        # Keep its original order on scoped tool returns to preserve token IDs.
+        scoped_return = (
+            self._preserve_plain_catalog
+            and payload.get("prompt_cache_key") is not None
+            and messages[-1]["role"] == "tool"
+            and payload.get("tool_choice") == "none"
+            and bool(payload.get("tools"))
+        )
+        if (constrained or scoped_return) and payload.get("tools"):
+            request.update(tools=payload["tools"], tool_choice="none")
         if payload.get("response_format"):
             request["response_format"] = payload["response_format"]
+        previous = getattr(self, "native", None)
         worker = self.worker()
+        # A cold launch can outlast the admission sample by several seconds.
+        if worker is not previous and getattr(self, "guard", None):
+            self.guard.check()
         length = prompt_length(worker, request)
+        if scoped_return and not constrained and length + budget > self.context:
+            # Never sacrifice output reserve for a plain-text cache hint.
+            del request["tools"]
+            length = prompt_length(worker, request)
         if (
             tools
             and effort == "off"
@@ -671,7 +705,18 @@ class GgufBackend:
                         )[:1000],
                         response.status,
                     )
-                answer = collect(response, emit)
+                constrained = request.get("response_format", {}).get(
+                    "type"
+                ) in ("json_schema", "json_object")
+                if constrained:
+                    answer = collect(response, None, constrained=True)
+                    structured.verify_result(answer, structured.schema(request))
+                elif request.get("tool_choice") == "none":
+                    answer = collect(response, emit, disabled=True)
+                elif request.get("parallel_tool_calls") is False:
+                    answer = collect(response, emit, single=True)
+                else:
+                    answer = collect(response, emit)
                 worker.prefix_scope = scope
                 if key:
                     output = Path(worker.folder.name) / "prefix.bin"
@@ -711,7 +756,39 @@ class GgufBackend:
     close = abort
 
 
-def collect(response, emit):
+def check_single_delta(choice, delta, calls):
+    """Refuse extra actions before any tool proposal reaches the caller."""
+    parts = delta.get("tool_calls")
+    if parts is None:
+        parts = []
+    if (
+        type(choice.get("index", 0)) is not int
+        or choice.get("index", 0) != 0
+        or choice.get("finish_reason") == "function_call"
+        or delta.get("function_call") is not None
+        or not isinstance(parts, list)
+        or len(parts) > 1
+    ):
+        raise RequestError(
+            "Unexpected tool envelope.", 502, "invalid_tool_call"
+        )
+    if not parts:
+        return
+    part = parts[0]
+    if (
+        not isinstance(part, dict)
+        or type(part.get("index")) is not int
+        or part["index"] != 0
+        or (part.get("id") and calls and calls[0]["id"])
+    ):
+        raise RequestError(
+            "The reader exceeded the single tool call limit.",
+            502,
+            "unexpected_tool_call",
+        )
+
+
+def collect(response, emit, *, constrained=False, disabled=False, single=False):
     """Deliver committed text and reconstruct OpenAI's indexed tool calls."""
     message = {"role": "assistant", "content": ""}
     calls = {}
@@ -735,6 +812,18 @@ def collect(response, emit):
                         reused_prefix_tokens=cached,
                         new_prefill_tokens=prompt - cached,
                     )
+            if single and calls and finished == "length":
+                raise RequestError(
+                    "The reader truncated a tool proposal.",
+                    502,
+                    "truncated_tool_call",
+                )
+            if single and (bool(calls) != (finished == "tool_calls")):
+                raise RequestError(
+                    "The reader did not complete a single tool call.",
+                    502,
+                    "invalid_tool_call",
+                )
             if calls:
                 message["tool_calls"] = [calls[k] for k in sorted(calls)]
             return dict(
@@ -764,14 +853,45 @@ def collect(response, emit):
             for name in ("predicted_n", "draft_n", "draft_n_accepted"):
                 if name in timings:
                     metrics[name] = timings[name]
-        for choice in chunk.get("choices", []):
+        choices = chunk.get("choices", [])
+        if constrained:
+            structured.verify_chunk(choices, finished)
+        if single and (
+            not isinstance(choices, list)
+            or len(choices) > 1
+            or (
+                choices
+                and (
+                    finished is not None
+                    or not isinstance(choices[0], dict)
+                    or not isinstance(choices[0].get("delta", {}), dict)
+                )
+            )
+        ):
+            raise RequestError(
+                "Unexpected reader choice.", 502, "invalid_tool_call"
+            )
+        for choice in choices:
             delta = choice.get("delta", {})
+            if single:
+                check_single_delta(choice, delta, calls)
+            if disabled and (
+                delta.get("tool_calls") not in (None, [])
+                or delta.get("function_call") is not None
+                or choice.get("finish_reason")
+                in ("tool_calls", "function_call")
+            ):
+                raise RequestError(
+                    "The reader proposed a tool while dispatch was disabled.",
+                    502,
+                    "unexpected_tool_call",
+                )
             for field in ("content", "reasoning_content"):
                 if value := delta.get(field):
                     message[field] = message.get(field, "") + value
                     if emit:
                         emit(field, value)
-            for part in delta.get("tool_calls", []):
+            for part in delta.get("tool_calls") or []:
                 call = calls.setdefault(
                     part["index"],
                     dict(

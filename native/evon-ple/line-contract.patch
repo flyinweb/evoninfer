@@ -1,0 +1,53 @@
+--- a/common/parsers/qwen3-coder.cpp
++++ b/common/parsers/qwen3-coder.cpp
+@@ -1,2 +1,7 @@
+ #include "parsers.h"
++
++#include <chrono>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
+ 
+@@ -80,2 +85,8 @@
+ 
++    // AX-05 lab overlay. Both arms render identical chat templates.
++    const char * log_path = std::getenv("EVON_LINE_LOG");
++    const char * mode = std::getenv("EVON_LINE_BIND");
++    const bool bind_lines = mode && std::strcmp(mode, "1") == 0;
++    const auto started = std::chrono::steady_clock::now();
++    int matched = 0;
+     data.parser = build_chat_peg_parser(inputs.specials, [&](common_chat_peg_builder & p) {
+@@ -139,2 +150,22 @@
+                         arg_value = arg_string;
++                        // Only translate these two reviewed single-line schemas. Keep the
++                        // original PEG extraction and leave other strings unconstrained.
++                        if (log_path && function.contains("parameters") &&
++                            function.at("parameters").contains("properties")) {
++                            const auto & props = function.at("parameters").at("properties");
++                            if (props.contains(param.name) && props.at(param.name).contains("pattern")) {
++                                const auto & pattern = props.at(param.name).at("pattern");
++                                if (pattern == R"rx(^[^ \t\r\n][^\r\n]*$)rx") {
++                                    ++matched;
++                                    if (bind_lines) {
++                                        arg_value = p.gbnf(arg_string, R"gbnf("\n" [^ \x09\r\n] [^\r\n]* "\n</parameter>\n")gbnf");
++                                    }
++                                } else if (pattern == R"rx(^    [^ \t\r\n][^\r\n]*$)rx") {
++                                    ++matched;
++                                    if (bind_lines) {
++                                        arg_value = p.gbnf(arg_string, R"gbnf("\n    " [^ \x09\r\n] [^\r\n]* "\n</parameter>\n")gbnf");
++                                    }
++                                }
++                            }
++                        }
+                     } else {
+@@ -210,2 +241,10 @@
+ 
++    if (matched && log_path && include_grammar) {
++        const auto elapsed = std::chrono::steady_clock::now() - started;
++        if (auto * fp = std::fopen(log_path, "a")) {
++            const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count();
++            std::fprintf(fp, "%d %d %lld\n", int(bind_lines), matched, static_cast<long long>(ns));
++            std::fclose(fp);
++        }
++    }
+     return data;

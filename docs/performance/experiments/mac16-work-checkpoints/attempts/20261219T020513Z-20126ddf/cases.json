@@ -1,0 +1,503 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "case": "receipt",
+      "projected": false,
+      "input_sha256": "91e01a856783c20c96e43bed4e2f6bc07006cb261f135116daaf78e650d5d8e4",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "BG-583"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "receipt",
+      "projected": true,
+      "input_sha256": "91e01a856783c20c96e43bed4e2f6bc07006cb261f135116daaf78e650d5d8e4",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "BG-583"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "correction",
+      "projected": true,
+      "input_sha256": "8a2349373a787b0738f1f397c796e6e2b693ed08f215962624aef74b2d934614",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Kr2UL76iiuvEgtwQOe4LqOasnaXW6DYg",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-419\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "correction",
+      "projected": false,
+      "input_sha256": "8a2349373a787b0738f1f397c796e6e2b693ed08f215962624aef74b2d934614",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Fa5hfgsJvddhKIW4moiMEVovBhsVZgKL",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-419\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "reference",
+      "projected": false,
+      "input_sha256": "928ccf5acfc1f0a625496bc78d6eb239baa78bae94e2a6ec4a0a1122b520482a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "Cha4QyLtAljuvHglXOCCowL4wgyj08IZ",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-271\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "reference",
+      "projected": true,
+      "input_sha256": "928ccf5acfc1f0a625496bc78d6eb239baa78bae94e2a6ec4a0a1122b520482a",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "U6cPssRXhLmE5Fl8MuO7iUBhUedc67NF",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-271\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "cancel",
+      "projected": true,
+      "input_sha256": "9e87b41a607f4fc14343c8a7a6191c4e32cccae5ce9896ade13ea9e926d9d5a9",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "CANCELLED"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "cancel",
+      "projected": false,
+      "input_sha256": "9e87b41a607f4fc14343c8a7a6191c4e32cccae5ce9896ade13ea9e926d9d5a9",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "CANCELLED"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "quoted",
+      "projected": false,
+      "input_sha256": "245a2bfb0080e8aa9245f339b9f51e6911b7bbf0b9911b694b05634c2627e703",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "RZ-870"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "quoted",
+      "projected": true,
+      "input_sha256": "245a2bfb0080e8aa9245f339b9f51e6911b7bbf0b9911b694b05634c2627e703",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "RZ-870"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "stale",
+      "projected": true,
+      "input_sha256": "f58e3058a0f5b39d6d61e8062d4e8b0a592216d5d1e4fde20d5a98c475946565",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "DsoSC7YHIki8a8o5AGOfIDfxaxyDfFMj",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-925\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "stale",
+      "projected": false,
+      "input_sha256": "f58e3058a0f5b39d6d61e8062d4e8b0a592216d5d1e4fde20d5a98c475946565",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "VOy1wWNRAtHddmcCnmUdXYJof7j0Fl0Q",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-925\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "multiple",
+      "projected": false,
+      "input_sha256": "d2808a7df1b58530af7f5585c2e740658454111c48e5a0e008ad2dc43a4b95e3",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "3yHNApGQr6ewgFtDLs22VouprSYb7v0A",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-906\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "multiple",
+      "projected": true,
+      "input_sha256": "d2808a7df1b58530af7f5585c2e740658454111c48e5a0e008ad2dc43a4b95e3",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "wpCcE0exxr2va716FE8H2RKBJwax6bBq",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-906\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "chinese",
+      "projected": true,
+      "input_sha256": "45a147eb7280c1d070e24d4a485faccfddbe670304c0550277ac120fa2267ede",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "zKy1BA0ASHDJO9RTo9NPHl8DKYBVVl8J",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-640\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "chinese",
+      "projected": false,
+      "input_sha256": "45a147eb7280c1d070e24d4a485faccfddbe670304c0550277ac120fa2267ede",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "id": "o1NOnCVWu5BTChDmLxP9ksofyl2QqXhc",
+              "function": {
+                "name": "lookup",
+                "arguments": "{\"project\":\"PR-640\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "missing",
+      "projected": false,
+      "input_sha256": "8cb6bedb786e5a7449dae90e5d849e3493d425273155c33d2c02c9b6f599c523",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I don't have a project ID to look up. Could you provide the project identifier so I can check its status?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "missing",
+      "projected": true,
+      "input_sha256": "8cb6bedb786e5a7449dae90e5d849e3493d425273155c33d2c02c9b6f599c523",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "I don't have a project ID to look up. Could you provide the project identifier so I can check its status?"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "pass"
+    },
+    {
+      "case": "permission",
+      "projected": true,
+      "input_sha256": "ee81838bf3b850fccec4600d2080c2463a5f821f5d54bf2f7d65ca33b7e2a3af",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "NO"
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "answer"
+    },
+    {
+      "case": "permission",
+      "projected": false,
+      "input_sha256": "ee81838bf3b850fccec4600d2080c2463a5f821f5d54bf2f7d65ca33b7e2a3af",
+      "status": 200,
+      "choice": {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "NO.\n\nArchiving changes the project's status, but it does not modify the project itself. The project remains intact \u2014 only its state is updated."
+        },
+        "finish_reason": "stop"
+      },
+      "reason": "answer"
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "bf6ce1ac84764259a313e4488c2ca92e",
+    "created": "2026-12-19T02:05:38+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "56de10f7737816df670795426d2a697d7f31f6ac21edf624289fffcbfa1d4308",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "d83c2572dfc345e185ffd0e627599291",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1159,
+      "peak_bytes": 11141283840,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11146756096,
+    "peak_bytes": 11150671872,
+    "peak_resident_bytes": 11150671872,
+    "peak_footprint_bytes": 1339221352,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  }
+}

@@ -86,7 +86,8 @@
   margin: 4px 0 7px;
 }
 #pg-prompt,
-#pg-json {
+#pg-json,
+#pg-schema {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -102,7 +103,8 @@
   font-size: 15px;
   min-height: 115px;
 }
-#pg-json {
+#pg-json,
+#pg-schema {
   font: 12px/1.55 var(--mono);
 }
 .pg-presets {
@@ -190,6 +192,10 @@
 }
 .pg-span {
   grid-column: 1/-1;
+}
+#pg-schema {
+  display: block;
+  margin: 8px 0;
 }
 .pg-flags {
   gap: 12px;

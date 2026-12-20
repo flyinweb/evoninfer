@@ -1,0 +1,295 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "cold": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "d03f3f3cb7acf7cd9678f58ee10e7a754da88ad3bc2e7fe70edc7abed86b264b",
+          "reserve": 4096,
+          "first_visible_s": 62.745951334014535,
+          "finish": "tool_calls",
+          "wall_s": 62.746199334040284,
+          "done": true,
+          "prompt": 27502,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 61.993887,
+          "decode_s": 0.717336,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "vBqhJFdK1ViatLmEh9fEmrOT9tCSCYsE",
+              "function": {
+                "name": "read_ci_run",
+                "arguments": "{\"ticket\":\"CI-94217\"}"
+              }
+            }
+          ]
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "851467828bcba30000389d86dad23b1b29a4269ee0767d45d1e9438f4f7805ac",
+          "reserve": 4096,
+          "first_visible_s": 0.2932385001331568,
+          "finish": "stop",
+          "wall_s": 0.7371000004932284,
+          "done": true,
+          "prompt": 27567,
+          "output": 21,
+          "cached": 27534,
+          "prefill_s": 0.25548,
+          "decode_s": 0.443457,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "parts": []
+        },
+        {
+          "step": "short",
+          "input_sha256": "17bd2bf398538620bfc95aafe600b0c39367b6f4c1f632dc16329c0a877d98df",
+          "reserve": 4096,
+          "first_visible_s": 3.3220277493819594,
+          "finish": "tool_calls",
+          "wall_s": 3.3222040832042694,
+          "done": true,
+          "prompt": 28611,
+          "output": 33,
+          "cached": 27587,
+          "prefill_s": 2.554349,
+          "decode_s": 0.747263,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "2mU0oTXkGSZWAcvpw3drg6O9O1HjX7O7",
+              "function": {
+                "name": "read_ci_run",
+                "arguments": "{\"ticket\":\"CI-75391\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "request_started": 5533628546122000,
+      "observation": {
+        "status": "passed",
+        "receipt": "c3e4167b5735"
+      }
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "d511c6b6ac500dab71b5fdf16fee900251f29e85b635e7d586fd30b3ab15f327",
+          "reserve": 4096,
+          "first_visible_s": 63.943699416704476,
+          "finish": "tool_calls",
+          "wall_s": 63.943965333513916,
+          "done": true,
+          "prompt": 27502,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 62.266774,
+          "decode_s": 1.6407729999999998,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "7lkbbBnEFjINFZyTNmGVoxlylToSHQwR",
+              "function": {
+                "name": "replace_line",
+                "arguments": "{\"path\":\"services/billing/enforce.py\",\"old\":\"return amount > 8371\",\"new\":\"return amount >= 8371\"}"
+              }
+            }
+          ]
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "38bce3f0febf900554228dc6e9fe9d36a21012a8e8723bd9f7253b24ab7fd3c8",
+          "reserve": 4096,
+          "first_visible_s": 0.30172183364629745,
+          "finish": "stop",
+          "wall_s": 0.856170417740941,
+          "done": true,
+          "prompt": 27605,
+          "output": 24,
+          "cached": 27569,
+          "prefill_s": 0.257139,
+          "decode_s": 0.5564669999999999,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "parts": []
+        },
+        {
+          "step": "short",
+          "input_sha256": "f1be7e7f1ba53960da4fff70589d3b0819b64f93b6117fb0cac2e4ee21dfdec8",
+          "reserve": 4096,
+          "first_visible_s": 4.139037167653441,
+          "finish": "tool_calls",
+          "wall_s": 4.139213209040463,
+          "done": true,
+          "prompt": 28652,
+          "output": 68,
+          "cached": 27628,
+          "prefill_s": 2.5363249999999997,
+          "decode_s": 1.55373,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "nxra6BHPBcg6gtNncZCROm4Sz8ZNyjqz",
+              "function": {
+                "name": "replace_line",
+                "arguments": "{\"path\":\"services/billing/refund.py\",\"old\":\"return amount < 4297\",\"new\":\"return amount <= 4297\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "request_started": 5533695469966500,
+      "observation": {
+        "status": "fixed",
+        "receipt": "b886685ff490"
+      }
+    }
+  ],
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "variant": "stock",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "c0652fa8ae734467b09ad17d5e67d8f0",
+    "created": "2026-12-19T19:27:37+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "da0f322ee0a31ff5cc62c802e1dc26840e24bfd84e30eaf18472ea81d7a8071f",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "cf39b644c0994f41ba53fcdf6db2a858",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 4115,
+      "peak_bytes": 11539578880,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "primer": {
+    "input_sha256": "48bd2c077d62ee0f5d2440e8afff3bf2a471d27fd68b9a8ebc222f7fa575cd22",
+    "reserve": 4096,
+    "first_visible_s": 57.785200292244554,
+    "finish": "stop",
+    "wall_s": 57.81622404232621,
+    "done": true,
+    "prompt": 27841,
+    "output": 2,
+    "cached": 0,
+    "prefill_s": 57.758858999999994,
+    "decode_s": 0.029868,
+    "proposed": null,
+    "accepted": null,
+    "text": "READY",
+    "parts": []
+  },
+  "primer_finished": 5533628546121000,
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11662524416,
+    "peak_bytes": 11673157632,
+    "peak_resident_bytes": 11673157632,
+    "last_budget_check": {
+      "phase": "resident",
+      "measured_bytes": 11662131200,
+      "startup_bytes": 0
+    },
+    "peak_footprint_bytes": 1483007672,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "metal_sha256": "20092800c5a9baf3b537107935a0a9a79b63dea2994edf2af470e8df2d11af2c"
+}

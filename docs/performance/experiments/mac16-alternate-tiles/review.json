@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. All four jobs passed at zero initial cache hits. Agent cold prefill 47.351178 to 44.476562 s. Code cold prefill 46.671581 to 48.531288 s. Pooled prefill change -1.08%, combined API wall change -1.09%.",
+  "limits": "One order, same stock IQ1_S weights on a physical 96 GiB M2 Max with simulated 16 GiB selection and a real 12 GiB guard. OS file cache not controlled. Shader bit equality is limited to synthetic panels. No signed artifact, physical 16 GB or production uplift claim.",
+  "lesson": "The larger staging allocation removes one barrier per K step but failed to establish an end-to-end gain under the frozen rule. Keep this module isolated.",
+  "next": "Measure eligible shapes directly with hardware counters or a low-overhead command trace. Check that the chosen specializations actually run before further retuning. Keep the first prompt uncached.",
+  "attempts": {
+    "20261219T131251Z-64d87de2": "21fc93082f38b911f15a62276b28082b1877dfd96eb4d05a07322b31f3a0760e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-alternate-tiles/attempts/20261219T131251Z-64d87de2/cases.json": "768be3a0e528a148978adace1aa5d4a53e6f832999840a918c0848a9043cb4b6",
+    "docs/performance/experiments/mac16-alternate-tiles/audit.json": "f7f1118d5eaf8ce9a43a1850fc3b5fedb453d3267f115c50d3ee845bc43c3ad8"
+  },
+  "claims": []
+}

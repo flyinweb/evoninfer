@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-04/05. After the HTTP default fix both buffered native reader interruptions returned HTTP 502 and server_error. Both streams ended in explicit errors without partial content or completion. The same API admitted four different following requests and returned four exact typed results. Four confirmed exits after content, five reader starts including startup, eight requests with eight executions and no replay. Peak 11,572,609,024 bytes.",
+  "limits": "One matched isolated API run per revision with synthetic tool histories and no live tools. Simulated 16 GiB selection on a 96 GiB M2 Max, 12 GiB accounting limit. No forced loss of the API itself, host-wide load test, native 16 GiB Mac or signed distribution evidence.",
+  "lesson": "Keep default client and service error codes distinct. Preserve specific schema, context and queue codes. Subsequent requests can restart the child on demand without reissuing the interrupted action. These checks cannot qualify autonomous selection or claim speed.",
+  "next": "AX-01/05. Use disjoint paired capability tests to separate missing operands and mismatched operations from unnecessary calls. Keep the independent abstention failures blocking promotion. Qualify API process death separately on the exact signed artifact.",
+  "attempts": {
+    "20261220T001024Z-931c6fc4": "ff1c7a758c4341210b8a93bf6f12c97c3c6f74131a57b070f94b9f7fbbb0aad9"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-guarded-exit-code/attempts/20261220T001024Z-931c6fc4/cases.json": "08ca71b998a83c09cd4c792cb3edd1953ff395bbe91e4c085bbabacd7637f42b",
+    "docs/performance/experiments/mac16-guarded-exit-code/audit.json": "cc6416f6cdace317431fbfaee1ca66335db195cd0272d8a3d0f3c12043f2aafe"
+  },
+  "claims": []
+}

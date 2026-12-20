@@ -1,0 +1,16 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. Matched all 44 shared input digests. All eight jobs passed with zero first-request cache hits. Agent second order prefill 45.818860 to 46.355598 s. Code second order prefill 47.375320 to 49.051192 s. Pooled prefill changes -3.82% then +2.37%. API wall changes -3.70% then +2.02%.",
+  "limits": "Two orders, one machine, uncontrolled OS cache and thermal state. Stock IQ1_S differs from the expert-refit accuracy study. Simulated 16 GiB selection and real 12 GiB guard on a 96 GiB M2 Max. No physical 16 GB, cross-machine or signed artifact qualification.",
+  "lesson": "The first-order gain did not meet the same threshold in reverse. Never pool across a failed order. Keep the module out of the product.",
+  "next": "Test alternating panels at the original width under a fresh prospective plan to isolate synchronization savings.",
+  "attempts": {
+    "20261219T130815Z-f34b0658": "ef2f31d616ec4d3f477b3d03129e2390f3a128ae2f95c3d3793d3296ab730327"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-wide-tiles-reverse/attempts/20261219T130815Z-f34b0658/cases.json": "d11a0884d17a7c99b4c66a29c7b5b134f9b5a792ddf4555782e893c07b76d9d8",
+    "docs/performance/experiments/mac16-wide-tiles-reverse/audit.json": "0fde5fdf37de76c72ad60435959b7a27d2184b309e55cf60d22c0bc156f4ca9d",
+    "docs/performance/experiments/mac16-wide-tiles/audit.json": "7f04fa19865966674f35b13e79e9d9d3d933ae1bbd3cea4250c377c9677b3749"
+  },
+  "claims": []
+}

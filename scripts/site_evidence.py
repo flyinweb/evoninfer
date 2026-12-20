@@ -20,7 +20,7 @@ import release_surfaces
 import site_editorial
 import site_mac_matrix
 import site_metadata
-from desktop_updates import BUILD, NAMESPACE, RELEASE
+from desktop_updates import BUILD, NAMESPACE, RELEASE, release_highlights
 from desktop_updates import PUBLIC as UPDATE_KEY
 from perf_journal import check as check_journal
 from release_qualification import (
@@ -568,6 +568,17 @@ def check_feed(record, image=None):
         != record["tag"][1:]
     ):
         raise ValueError("The signed feed points to a different app version")
+    if version(record["tag"]) >= version("v0.8.0"):
+        notes = item.findall("description")
+        if (
+            len(notes) != 1
+            or len(notes[0])
+            or notes[0].get(f"{{{NAMESPACE}}}descriptionFormat") != "plain-text"
+            or notes[0].text != release_highlights(record["tag"][1:])
+        ):
+            raise ValueError(
+                "The signed update preview does not match the release"
+            )
     asset = item.find("enclosure")
     url = f"https://github.com/flyinweb/evoninfer/releases/download/{record['tag']}/{record['image']}"
     if (

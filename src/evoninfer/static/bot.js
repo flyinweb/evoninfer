@@ -16,6 +16,10 @@ const outcomes = {
   model_error: 'Model error',
   http_error: 'Request failed',
 };
+function activityLabel(call) {
+  const status = outcomes[call.outcome] || call.route.split('/').pop();
+  return call.purpose === 'compaction' ? `History summary · ${status}` : status;
+}
 function activity(s) {
   const info = s.bot || {};
   return html`<h2>Model activity</h2>
@@ -32,7 +36,7 @@ function activity(s) {
     ${
       info.calls?.length
         ? html`<ol class="bot-calls">
-            ${info.calls.slice(0, 8).map((c) => html`<li><b>${outcomes[c.outcome] || c.route.split('/').pop()}</b><span>HTTP ${c.status} · ${(c.elapsed_ms / 1000).toFixed(2)} s</span>${c.request_id ? html`<code>${c.request_id}</code>` : ''}</li>`)}
+            ${info.calls.slice(0, 40).map((c) => html`<li><b>${activityLabel(c)}</b><span>HTTP ${c.status} · ${(c.elapsed_ms / 1000).toFixed(2)} s</span>${c.request_id ? html`<code>${c.request_id}</code>` : ''}</li>`)}
           </ol>`
         : html`<p class="sub">
             ${info.recording ? 'Completed model calls appear here as you work.' : 'Timing recording is off.'}

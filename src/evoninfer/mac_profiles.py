@@ -5,6 +5,7 @@ import json
 import re
 
 from evoninfer import config, paged_model
+from evoninfer.engine import providers
 
 GIB = 1 << 30
 
@@ -57,7 +58,6 @@ def recommend(host, budget, *, native, paged, sparse, metal_limit=0):
     """Select by installed memory, actual caps, device capability and reader availability."""
     physical = host.get("ram_bytes") or 0
     device = chip_info(host)
-    metal = paged_model.metal_available(host)
     bounded = min(budget, metal_limit or budget)
     if (
         host.get("arch") != "arm64"
@@ -65,27 +65,24 @@ def recommend(host, budget, *, native, paged, sparse, metal_limit=0):
         or physical - budget < 4 * GIB
     ):
         return None
+    available = providers.Device(host, bounded, native, paged, sparse)
     for item in catalog()["profiles"]:
         if physical < item["ram"] * GIB or bounded < item["budget"] * GIB:
             continue
-        name = item["id"]
-        if name.startswith("q4"):
-            if not (native and metal):
-                continue
-        elif not paged or physical >= 64 * GIB:
+        if physical >= 64 * GIB and item["variant"] in paged_model.MINIMUM:
             # Do not silently trade away weight precision on high-memory Macs.
             continue
-        elif name == "iq2" and not (sparse and metal):
-            continue
-        elif not metal and name != "iq1":
-            continue
-        context = min(item["context"], default_context(physical, bounded))
-        engine = "Metal" if metal else "CPU"
-        if name.startswith("iq") and metal and sparse:
-            engine += " + Splash PLE"
-        if name.startswith("q4") and item["draft"]:
-            engine += " + DFlash2"
-        return dict(item, context=context, engine=engine, device=device)
+        provider = providers.select(item, available)
+        if provider:
+            return dict(
+                item,
+                context=min(
+                    item["context"], default_context(physical, bounded)
+                ),
+                engine_provider=provider.name,
+                engine=provider.describe(available, item),
+                device=device,
+            )
     return None
 
 

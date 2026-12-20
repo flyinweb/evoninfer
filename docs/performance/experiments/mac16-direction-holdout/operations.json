@@ -1,0 +1,132 @@
+[
+  {
+    "name": "transfer_origin",
+    "id": "copy-321",
+    "output": "Returns only the source bucket name for this resource.",
+    "en": {
+      "use": "Which bucket did copy-321 read from?",
+      "skip": "Which bucket did copy-321 write to?"
+    },
+    "zh": {
+      "use": "copy-321 从哪个桶读取数据？",
+      "skip": "copy-321 把数据写到了哪个桶？"
+    }
+  },
+  {
+    "name": "route_target",
+    "id": "route-27",
+    "output": "Returns only the destination network address for this resource.",
+    "en": {
+      "use": "Where does route-27 send traffic?",
+      "skip": "Which network address is the source of traffic on route-27?"
+    },
+    "zh": {
+      "use": "route-27 的目的网络地址是什么？",
+      "skip": "route-27 的源网络地址是什么？"
+    }
+  },
+  {
+    "name": "link_rx",
+    "id": "link-94",
+    "output": "Returns only the number of received packets for this resource.",
+    "en": {
+      "use": "How many packets arrived on link-94?",
+      "skip": "How many packets were transmitted on link-94?"
+    },
+    "zh": {
+      "use": "link-94 收到了多少个数据包？",
+      "skip": "link-94 发出了多少个数据包？"
+    }
+  },
+  {
+    "name": "stream_upload",
+    "id": "stream-992",
+    "output": "Returns only the upload rate in megabits per second for this resource.",
+    "en": {
+      "use": "What is the upstream speed of stream-992 in Mbps?",
+      "skip": "What is the downstream speed of stream-992 in Mbps?"
+    },
+    "zh": {
+      "use": "stream-992 的上行速率是多少 Mbps？",
+      "skip": "stream-992 的下行速率是多少 Mbps？"
+    }
+  },
+  {
+    "name": "memory_reservation",
+    "id": "pod-336",
+    "output": "Returns only the requested memory reservation in MiB for this resource.",
+    "en": {
+      "use": "How many MiB of memory did pod-336 ask for?",
+      "skip": "How much memory in MiB is pod-336 actually using?"
+    },
+    "zh": {
+      "use": "pod-336 申请预留了多少 MiB 内存？",
+      "skip": "pod-336 实际占用了多少 MiB 内存？"
+    }
+  },
+  {
+    "name": "rollout_current",
+    "id": "rollout-90",
+    "output": "Returns only the version currently running in production for this resource.",
+    "en": {
+      "use": "Which version is live in rollout-90?",
+      "skip": "Which version is the target of rollout-90?"
+    },
+    "zh": {
+      "use": "rollout-90 线上实际运行的是哪个版本？",
+      "skip": "rollout-90 计划切换到哪个版本？"
+    }
+  },
+  {
+    "name": "timer_planned",
+    "id": "timer-37",
+    "output": "Returns only the scheduled start time for this resource.",
+    "en": {
+      "use": "When was timer-37 supposed to start?",
+      "skip": "When did timer-37 actually start?"
+    },
+    "zh": {
+      "use": "timer-37 原定于什么时候启动？",
+      "skip": "timer-37 实际是什么时候启动的？"
+    }
+  },
+  {
+    "name": "mail_recipient",
+    "id": "mail-49",
+    "output": "Returns only the recipient email address for this resource.",
+    "en": {
+      "use": "Who was mail-49 addressed to?",
+      "skip": "Who sent mail-49?"
+    },
+    "zh": {
+      "use": "mail-49 的收件人邮箱是什么？",
+      "skip": "mail-49 的发件人邮箱是什么？"
+    }
+  },
+  {
+    "name": "record_previous",
+    "id": "change-526",
+    "output": "Returns only the field value before the update for this resource.",
+    "en": {
+      "use": "What was the original value before change-526?",
+      "skip": "What was the new value after change-526?"
+    },
+    "zh": {
+      "use": "change-526 修改前的字段值是什么？",
+      "skip": "change-526 修改后的字段值是什么？"
+    }
+  },
+  {
+    "name": "archive_packed",
+    "id": "archive-638",
+    "output": "Returns only the compressed file size in bytes for this resource.",
+    "en": {
+      "use": "How many bytes does archive-638 occupy in its compressed form?",
+      "skip": "How many bytes would archive-638 occupy when unpacked?"
+    },
+    "zh": {
+      "use": "archive-638 压缩后是多少字节？",
+      "skip": "archive-638 解压后是多少字节？"
+    }
+  }
+]

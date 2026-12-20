@@ -20,6 +20,12 @@ body:
       label: EvonWork version, macOS, chip and memory
       description: If the app was built from source, include the Git revision if known.
     validations: { required: true }
+  - type: textarea
+    id: startup
+    attributes:
+      label: Server startup diagnostic (optional)
+      description: For startup problems, paste the reviewed text from Copy diagnostic. Keep raw logs, keys, local paths, prompts and launch links private.
+      render: text
   - type: input
     id: scope
     attributes:

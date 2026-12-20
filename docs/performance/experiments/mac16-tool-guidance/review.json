@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Original IQ1 with generic guidance passed both long tasks and 183/200 first calls. Cases 3, 19, 21, 47, 70, 135 and 169 recovered. Cases 133 and 164 regressed. Missing tool finishes dropped from nine to four. Ten argument values remained wrong.",
+  "limits": "One simulated tier on a 96 GiB M2 Max. The 200-case set informed this diagnostic. No abstention or side effect qualification. No claim of a population gain.",
+  "lesson": "Policy affected tool selection but the exact argument failure count did not improve. Do not enable globally.",
+  "next": "Measure the paired interaction of the same unmodified policy with the expert refit. Retain all previous failures.",
+  "attempts": {
+    "20261218T175455Z-d3d05881": "fa7e69c7833aee44cd5fd8873e61d75f29e2d38136b8859b3d95252d4ec1d5d6"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-tool-guidance/attempts/20261218T175455Z-d3d05881/cases.json": "b179ea933a839848234aeba1c0b6726d14e4ce62516363ef4aafd6584b56d819"
+  },
+  "claims": []
+}

@@ -29,12 +29,20 @@ def chat_payload(body):
         raise RequestError(
             "Use store=false and replay input items for stateless responses"
         )
-    fmt = (body.get("text") or {}).get("format")
+    text = body.get("text") or {}
+    if not isinstance(text, dict):
+        raise RequestError("Expected text to be an object")
+    fmt = text.get("format")
     if fmt is not None and (
         not isinstance(fmt, dict)
-        or fmt.get("type", "text") not in ("text", "json_object")
+        or (
+            fmt not in ({"type": "text"}, {"type": "json_object"})
+            and fmt.get("type") != "json_schema"
+        )
     ):
-        raise RequestError("Supported output formats are text and json_object")
+        raise RequestError(
+            "Supported output formats are text, json_object and json_schema"
+        )
     result = {
         k: body[k]
         for k in (
@@ -50,6 +58,11 @@ def chat_payload(body):
     }
     if fmt == {"type": "json_object"}:
         result["response_format"] = fmt
+    elif fmt and fmt.get("type") == "json_schema":
+        result["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {k: v for k, v in fmt.items() if k != "type"},
+        }
     if "max_output_tokens" in body:
         result["max_completion_tokens"] = body["max_output_tokens"]
     if (

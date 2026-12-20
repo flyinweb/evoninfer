@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "AX-01 and AX-05. Identical initial actions, 4/4 per arm. Unrestricted final text completed 3/4 jobs. The repeat Agent receipt was fenced and failed before recall. Strict native JSON Schema completed 4/4, including exact receipts and unquoted recall. Each arm abstained with exact text on 2/2 independent negative tasks. Zero raw unwanted actions, intercepted calls, missing positives, false blocks, truncations or retries. Agent receipt reuse stayed at 27741 tokens and Code at 27876. Peak across both guards and 10 ms samples was 10.571 GiB or less.",
+  "limits": "A 96 GiB M2 Max simulating 16 GiB with a 12 GiB engine guard. IQ1_S source build. Two positive tasks repeated with larger observations, two independent negatives, one order. No signed artifact or physical 16 GiB evidence. The UI suite ran during parts of the candidate. Wall times are descriptive. No paired Agent rate after a failed control and no BFCL or 30 tok/s qualification.",
+  "lesson": "Constrain the final receipt independently of automatic selection. The schema exposes only two strings. Exact result grading and recall check meaning separately. Preserve tool definitions with dispatch disabled. Keep the explicit API option. Do not infer a schema for all text or promote a new cache policy.",
+  "next": "AX-05 and AX-01. Expand to unseen edit positions and long observations with varied receipt types, wrong-value traps, truncation and independent abstentions. Compare native grammar and validation-only providers separately. Include a larger held-out tool cohort and physical 16 GiB evidence before any default change.",
+  "attempts": {
+    "20261219T094950Z-27fc33ad": "ec2779a914fe6a877b90536da07eb6e952de4e9aeda1c35fa6fb7f1c8769fc82"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-receipts/attempts/20261219T094950Z-27fc33ad/cases.json": "02c1d7574b1db539a126c4fc7663c2a295b2c0e7567934f5a6466dc7cdfab509"
+  },
+  "claims": []
+}

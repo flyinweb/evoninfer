@@ -9,8 +9,10 @@ import queue
 import threading
 import uuid
 
-from evoninfer import config, keys, responses, telemetry
+from evoninfer import config, keys, responses, structured, telemetry
 from evoninfer.http import Handler, LoopbackServer, RequestError
+from evoninfer.peer import check_peer
+from evoninfer.stream_wait import wait_for_frame
 from evoninfer.streaming import GenerationFrames
 from evoninfer.usage import PERIODS, Usage
 from evoninfer.vendor import qwen4_adapter
@@ -51,7 +53,9 @@ def _normalize(payload):
     ):
         raise RequestError("nanoattention_options must be an object")
     # Validate public options before allocating/evicting a conversation slot.
-    qwen4_adapter.validate_qwen4_options(payload, 2**31 - 1)
+    qwen4_adapter.validate_qwen4_options(
+        structured.adapter_payload(payload), 2**31 - 1
+    )
 
 
 class ApiHandler(Handler):
@@ -362,8 +366,23 @@ class ApiHandler(Handler):
             if getattr(self, "stream_started", False):
                 self.close_connection = True
                 with contextlib.suppress(OSError):
+                    error = {
+                        "message": "Inference interrupted",
+                        "type": "server_error",
+                    }
+                    public_errors = {
+                        "structured_output_invalid": "Generated answer violated the requested JSON contract.",
+                        "structured_output_refused": "The model declined the structured answer.",
+                    }
+                    code = m.data["error"]
+                    if code in public_errors:
+                        error.update(code=code, message=public_errors[code])
                     self.wfile.write(
-                        b'event: error\ndata: {"error":{"message":"Inference interrupted","type":"server_error"}}\n\ndata: [DONE]\n\n'
+                        b"event: error\ndata: "
+                        + json.dumps(
+                            {"error": error}, separators=(",", ":")
+                        ).encode()
+                        + b"\n\ndata: [DONE]\n\n"
                     )
             else:
                 with contextlib.suppress(OSError):
@@ -409,6 +428,7 @@ class ApiHandler(Handler):
         else:
             payload = body
         _normalize(payload)
+        root = structured.schema(payload)
         if self.headers.get("X-EvonInfer-Fit-Output") == "1":
             options = payload.get("nanoattention_options", {})
             if not isinstance(options, dict):
@@ -452,6 +472,8 @@ class ApiHandler(Handler):
                 "Local inference queue is full", 429, "queue_full"
             )
         try:
+            # A reset while queued must not replace another user's warm state.
+            check_peer(self.connection)
             self.server.usage.mark(
                 self.connection, self.application_id or "owner", "generating"
             )
@@ -466,9 +488,11 @@ class ApiHandler(Handler):
                     plan = backend.prepare(payload)
             m.data["prepare_ms"] = round(m.ms() - tick, 3)
             if payload.get("stream"):
-                self._stream(backend, plan, route, body, m, headers)
+                self._stream(backend, plan, route, body, m, headers, root)
             else:
                 result = m.execute(backend, plan)
+                if root is not None:
+                    structured.verify_result(result, root)
                 m.attach(result)
                 output = (
                     responses.response(result, body)
@@ -486,7 +510,7 @@ class ApiHandler(Handler):
                 self.connection, self.application_id or "owner"
             )
 
-    def _stream(self, backend, plan, route, body, m, headers):
+    def _stream(self, backend, plan, route, body, m, headers, root):
         self.send_response(200)
         for k, v in {
             **headers,
@@ -500,7 +524,7 @@ class ApiHandler(Handler):
         self.stream_started = True
         results = queue.SimpleQueue()
         frames = GenerationFrames(route, body, m.enabled)
-        if hasattr(backend, "stream_plan"):
+        if root is None and hasattr(backend, "stream_plan"):
             plan = backend.stream_plan(
                 plan, lambda field, text: results.put(("delta", (field, text)))
             )
@@ -527,7 +551,13 @@ class ApiHandler(Handler):
         try:
             while not finished:
                 try:
-                    kind, value = results.get(timeout=2)
+                    # Strict output stays buffered until verification. Detect
+                    # resets during that silence without sending more events.
+                    kind, value = (
+                        wait_for_frame(results, self.connection)
+                        if root is not None
+                        else results.get(timeout=2)
+                    )
                 except queue.Empty:
                     deliver([b": processing\n\n"])
                     continue
@@ -537,6 +567,8 @@ class ApiHandler(Handler):
                     finished = True
                     if kind == "error":
                         raise value
+                    if root is not None:
+                        structured.verify_result(value, root)
                     m.attach(value)
                     with m.span("delivery"):
                         deliver(frames.finish(value), mark=True)

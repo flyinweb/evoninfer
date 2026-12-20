@@ -95,7 +95,9 @@ def effective_limit(requested_mib, physical):
 class MemoryGuard:
     """Keep the API alive while unloading an over-budget or idle native worker."""
 
-    def __init__(self, backend, limit, idle_seconds=0):
+    def __init__(
+        self, backend, limit, idle_seconds=0, *, startup_cache_bytes=0
+    ):
         self.backend = backend
         self.limit = limit
         self.idle_seconds = idle_seconds
@@ -105,6 +107,9 @@ class MemoryGuard:
         self.last_active = time.monotonic()
         self.blocked = False
         self.weight_bytes = 0
+        self.startup_cache_bytes = startup_cache_bytes
+        self.last_budget_check = None
+        self._sample_lock = threading.Lock()
         self.peak_resident = 0
         self.peak_footprint = 0
         self.stop_event = threading.Event()
@@ -125,7 +130,11 @@ class MemoryGuard:
                 503,
                 "memory_pressure",
             )
-        if self.blocked or (
+        if self.blocked:
+            raise self.budget_error()
+        if getattr(self.backend, "include_resident", False):
+            self._check_paged()
+        elif (
             self.backend.native is None
             and self.weight_bytes + (footprint(os.getpid()) or 0) > self.limit
         ):
@@ -133,38 +142,82 @@ class MemoryGuard:
             raise self.budget_error()
         self.last_active = time.monotonic()
 
-    def sample(self):
-        transport = self.backend.native
-        proc = getattr(transport, "process", None)
-        pid = proc.pid if proc and proc.poll() is None else None
-        count_resident = getattr(self.backend, "include_resident", False)
-        if count_resident:
-            host, host_rss = usage_bytes(os.getpid())
-            native, worker_rss = usage_bytes(pid)
-        else:
-            host = footprint(os.getpid())
-            native = footprint(pid)
-        metal = (
-            self.backend.memory.get("metal_allocated_bytes", 0) if pid else 0
+    def _check_paged(self):
+        """Recheck one serial permit, including work queued before a launch."""
+        proc, total = self._sample()
+        # Cold launch maps the first shard and any draft. The separate PLE
+        # reservation includes reader scratch and lookahead. Once live, use
+        # the worker's measured charge, including retained state, exactly once.
+        reserve = 0 if proc else self.weight_bytes + self.startup_cache_bytes
+        self.last_budget_check = dict(
+            phase="resident" if proc else "cold",
+            measured_bytes=total,
+            startup_bytes=reserve,
         )
-        if host is not None:
-            self.last_total = host + max(native or 0, metal)
-            if count_resident:
-                # Reclaimable, clean mappings may count towards RSS without
-                # being charged to phys_footprint. Budget for both measures.
-                resident = (host_rss or 0) + (worker_rss or 0)
-                self.peak_resident = max(self.peak_resident, resident)
-                self.peak_footprint = max(self.peak_footprint, self.last_total)
-                self.last_total = max(self.last_total, resident)
-            self.peak = max(self.peak, self.last_total)
-        return proc if pid else None
+        if total is None and sys.platform == "darwin":
+            raise RequestError(
+                "Could not measure engine memory. Retry after the worker settles.",
+                503,
+                "memory_unavailable",
+            )
+        if self.blocked:
+            raise self.budget_error()
+        needed = (total or 0) + reserve
+        if needed > self.limit:
+            phase = "The active engine" if proc else "Starting the engine"
+            raise RequestError(
+                f"{phase} requires at least {(needed + MIB - 1) // MIB:,} MiB "
+                f"with a {self.limit // MIB:,} MiB limit. "
+                "Free memory and retry, or review the engine budget in Settings.",
+                503,
+                "memory_budget",
+            )
+
+    def sample(self):
+        """Return the observed live worker, preserving the diagnostic API."""
+        return self._sample()[0]
+
+    def _sample(self):
+        # The watcher and request thread can sample different workers. Keep
+        # each decision paired with its own PID and charge, including failures.
+        with self._sample_lock:
+            transport = self.backend.native
+            proc = getattr(transport, "process", None)
+            pid = proc.pid if proc and proc.poll() is None else None
+            resident = None
+            if getattr(self.backend, "include_resident", False):
+                host, host_rss = usage_bytes(os.getpid())
+                native, worker_rss = usage_bytes(pid) if pid else (0, 0)
+                if None in (host, host_rss, native, worker_rss):
+                    self.last_total = None
+                    return proc if pid else None, None
+                resident = host_rss + worker_rss
+            else:
+                host = footprint(os.getpid())
+                native = footprint(pid)
+            metal = (
+                self.backend.memory.get("metal_allocated_bytes", 0)
+                if pid
+                else 0
+            )
+            total = None
+            if host is not None:
+                total = host + max(native or 0, metal)
+                if resident is not None:
+                    # Clean mappings may be resident without a footprint charge.
+                    self.peak_resident = max(self.peak_resident, resident)
+                    self.peak_footprint = max(self.peak_footprint, total)
+                    total = max(total, resident)
+                self.peak = max(self.peak, total)
+            self.last_total = total
+            return proc if pid else None, total
 
     def _watch(self):
         while not self.stop_event.wait(0.25):
-            proc = self.sample()
+            proc, total = self._sample()
             if not proc:
                 continue
-            if self.last_total is not None and self.last_total > self.limit:
+            if total is not None and total > self.limit:
                 self.blocked = True
                 self.last_reason = "memory_budget"
                 # Only stop the captured worker; the request owner performs protocol cleanup.
@@ -192,6 +245,7 @@ class MemoryGuard:
             **(
                 {
                     "peak_resident_bytes": self.peak_resident,
+                    "last_budget_check": self.last_budget_check,
                     "peak_footprint_bytes": self.peak_footprint,
                 }
                 if getattr(self.backend, "include_resident", False)

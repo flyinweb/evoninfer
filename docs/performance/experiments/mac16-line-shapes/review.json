@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-01 and AX-05. Observation and binding each passed 5/5 jobs. Each produced 3/3 exact positive operations with verified receipt and recall, 0/2 unwanted API-visible attempts on read-only controls, zero application blocks, zero missing positive actions and zero truncations. Each arm recorded 16 Code parser builds with two shape matches and none for Agent. Peak guard accounting stayed below 10.54 GiB. No improvement over observation.",
+  "limits": "Four new Code fixtures and one reused CI control per arm. Both arms received the same declared patterns. The parser trace proves matching and flag selection, not whether any sampled token was prevented. One fixed order on a 96 GiB M2 Max simulating 16 GiB with a 12 GiB guard. No physical, signed, broad accuracy or throughput inference.",
+  "lesson": "The observation arm already produced correct arguments for both edits. The design isolates the incremental effect of native binding given declared patterns. It cannot attribute previous failures to the absence of patterns because the task operands also changed. Keep the overlay private. Never trim or repair generated arguments.",
+  "next": "AX-02. Log exact common-prefix tokens, available recurrent checkpoint positions and selected reuse at request admission before testing a fixed-cap placement change. For AX-01 use an independently graded multi-tool workload containing genuine competing tools before considering any default change.",
+  "attempts": {
+    "20261219T082327Z-1e100acc": "5bd381ce8649fda803a036dead85a92f246c1bd89f6e2f1afce513331e5351c5"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-line-shapes/attempts/20261219T082327Z-1e100acc/cases.json": "1f6f2440874f7d3f62d4acb7d5fd12b57bd5ea19718499464d9a4672f069155c"
+  },
+  "claims": []
+}

@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. The staged reader mapped both reconstructed shards. Initial Agent and Code calls completed in 42.636 and 42.115 s at zero prefix hits. The 493 ms Code recall returned no host CPU interval, so admission failed and both incremental histories were skipped. The reader closed before marker verification.",
+  "limits": "Partial service diagnostic only. No confirmed matrix dispatch or valid paired speed result. Missing counters do not establish high CPU load or an engine failure.",
+  "lesson": "Reject the attempt. Do not impute an idle host or salvage the first two readings. The host aggregate returned no usable interval during the short recall.",
+  "next": "Measure processor tick deltas without the aggregate host cache. Retain the same duration and busy ceiling and record dispatch even when a later admission check fails.",
+  "attempts": {
+    "20261219T201823Z-24d01e94": "4802b7a3fa4442fba729ab26fd75bd1858cee455982cd1845d5caade33e749ba"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-guarded-mma/attempts/20261219T201823Z-24d01e94/cases.json": "8e7b3ca3be2fe906dab3b96d1b9d083feabed97eedbe30df0cb72249318e2004"
+  },
+  "claims": []
+}

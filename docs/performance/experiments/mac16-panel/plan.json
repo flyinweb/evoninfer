@@ -1,0 +1,20 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-projection-panel-v1",
+  "baseline": "Pinned GGML Metal half operands and FP32 accumulation with on-demand dequantization per 64x32 tile. Use exact byte slices from the refitted IQ1 pack and deterministic FP32 activations.",
+  "change": "Expand one aligned dense projection into transient tiled FP16 weights and activations per batch. Compare barrier-free 32x16 and 32x32 per-SIMD-group products. Charge all three GPU dispatches per projection.",
+  "hypothesis": "Reusing one expansion across the token tiles may outweigh added unified-memory traffic, especially for the largest Q4_K and Q5_K attention inputs.",
+  "metric": "GPU milliseconds for all dispatches per projection in one command buffer, 3 warmups and 3 mirrored triples (6 measurements per arm). Require every FP32 result to equal baseline bitwise and the guard region to remain intact. Log transient workspace bytes. No end-to-end claim.",
+  "controls": "Reference 96 GiB M2 Max, no inference worker, full K and output widths for 7 generation projection shapes at both 2048 and 1024 input rows. One locked refit, no disk or CPU time charged, no model activation and no routed tensors. Never persist expanded weights.",
+  "decision_rule": "For each shape independently require the same candidate to lower median GPU time by at least 10 percent and win at least 5 of 6 pairs at both sizes within 56 MiB additional workspace. Reject any parity failure or memory pressure. Require a separate integrated cold and warm comparison before changing routing.",
+  "inputs": {
+    "runner": "scripts/prefill_panel.py",
+    "render": "scripts/check_thin_metal.py",
+    "source": "native/evon-ple/prefill_panel.metal",
+    "probe": "tests/metal/prefill_panel.swift",
+    "reader": "scripts/build_paged_reader.py",
+    "pack": ".build/mixed/expert/evon-00001-of-00002.gguf",
+    "archive": ".build/reader/llama-60caf033b86575d49e4f8455c4f793d60fab9217.tar.gz"
+  },
+  "command": [".venv/bin/python", "-u", "scripts/prefill_panel.py", "{output}"]
+}

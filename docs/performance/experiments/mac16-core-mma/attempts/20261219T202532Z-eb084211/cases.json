@@ -1,0 +1,627 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "width": 2048,
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "cold": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.0052365828305483,
+              "host_busy_fraction": 0.14279766860949206,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.009492457844317,
+              "host_busy_fraction": 0.1274468971261974,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.002566959708929,
+              "host_busy_fraction": 0.24895746455379486,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 46.13579312432557,
+          "finish": "tool_calls",
+          "wall_s": 46.14194595720619,
+          "done": true,
+          "prompt": 27703,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 45.418578000000004,
+          "decode_s": 0.693292,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "wioiXI2tgh9mh5AsXEC2dK8FlSw6gP0i",
+              "function": {
+                "name": "read_ci_run",
+                "arguments": "{\"ticket\":\"CI-94217\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 46.143231166526675,
+            "host_busy_fraction": 0.22326423463383727,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "a63e776ed5799d036c03155e525f243c10fa5deeffe4700c3a3d72c071594f5e",
+          "reserve": 4096,
+          "first_visible_s": 0.28190870862454176,
+          "finish": "stop",
+          "wall_s": 0.7786042084917426,
+          "done": true,
+          "prompt": 27768,
+          "output": 21,
+          "cached": 27735,
+          "prefill_s": 0.24632099999999998,
+          "decode_s": 0.496222,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.7791164591908455,
+            "host_busy_fraction": 0.3825431034482759,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "c453c0cce03c8ef60a635befcdfb2d61beb741e90ddeeb0e138eb50a768a28f1",
+          "reserve": 4096,
+          "first_visible_s": 0.3434399161487818,
+          "finish": "stop",
+          "wall_s": 0.5610909583047032,
+          "done": true,
+          "prompt": 27822,
+          "output": 10,
+          "cached": 27788,
+          "prefill_s": 0.319827,
+          "decode_s": 0.216815,
+          "proposed": null,
+          "accepted": null,
+          "text": "fdffaa4d888e",
+          "parts": [],
+          "host": {
+            "wall_s": 0.5615404583513737,
+            "host_busy_fraction": 0.34575260804769004,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "fdffaa4d888e"
+        }
+      ],
+      "request_started": 5537148126908916
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.0026722494512796,
+              "host_busy_fraction": 0.1719532554257095,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0005617504939437,
+              "host_busy_fraction": 0.12186978297161932,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0063271252438426,
+              "host_busy_fraction": 0.2139883430474604,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 48.22230291739106,
+          "finish": "tool_calls",
+          "wall_s": 48.2224285826087,
+          "done": true,
+          "prompt": 27761,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 46.489483,
+          "decode_s": 1.71204,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "efd44Ass2OkzKD1cU2lH3W36l3orDwzN",
+              "function": {
+                "name": "replace_line",
+                "arguments": "{\"path\":\"services/billing/enforce.py\",\"old\":\"return amount > 8371\",\"new\":\"return amount >= 8371\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 48.223430540412664,
+            "host_busy_fraction": 0.22527282175645247,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "a6052819b44c0e427f6615e1d15f2a1c82ec4a31b13b9083d69889effdca8ebf",
+          "reserve": 4096,
+          "first_visible_s": 0.28177962452173233,
+          "finish": "stop",
+          "wall_s": 0.771040334366262,
+          "done": true,
+          "prompt": 27864,
+          "output": 24,
+          "cached": 27828,
+          "prefill_s": 0.25712999999999997,
+          "decode_s": 0.488811,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.7713891249150038,
+            "host_busy_fraction": 0.16502732240437157,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "379a70a2c0a60e2384cb91ada2d074a6a7430a6dbf753c9dae65e500b2cd2ffe",
+          "reserve": 4096,
+          "first_visible_s": 0.2455536676570773,
+          "finish": "stop",
+          "wall_s": 0.49344858434051275,
+          "done": true,
+          "prompt": 27921,
+          "output": 13,
+          "cached": 27887,
+          "prefill_s": 0.22901,
+          "decode_s": 0.247268,
+          "proposed": null,
+          "accepted": null,
+          "text": "c170969b0b48",
+          "parts": [],
+          "host": {
+            "wall_s": 0.4937355425208807,
+            "host_busy_fraction": 0.14309764309764306,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "c170969b0b48"
+        }
+      ],
+      "request_started": 5537201689596416
+    }
+  ],
+  "warm": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.0010388335213065,
+              "host_busy_fraction": 0.126619306310071,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.004269750788808,
+              "host_busy_fraction": 0.21193158114309552,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0102060828357935,
+              "host_busy_fraction": 0.2072968490878938,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "d03f3f3cb7acf7cd9678f58ee10e7a754da88ad3bc2e7fe70edc7abed86b264b",
+          "reserve": 4096,
+          "first_visible_s": 47.054815917275846,
+          "finish": "tool_calls",
+          "wall_s": 47.05490500014275,
+          "done": true,
+          "prompt": 27502,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 46.311995,
+          "decode_s": 0.718885,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "rL5Tyh4ytFl6RCjxRyBFgxsBsQ0HuQeZ",
+              "function": {
+                "name": "read_ci_run",
+                "arguments": "{\"ticket\":\"CI-94217\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 47.05540595948696,
+            "host_busy_fraction": 0.2371047957371225,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "49b62ff8e67954ff4b6d072e8e895b76bf573dc326328adebf89526fd0704883",
+          "reserve": 4096,
+          "first_visible_s": 0.22278499975800514,
+          "finish": "stop",
+          "wall_s": 0.6331227906048298,
+          "done": true,
+          "prompt": 27567,
+          "output": 21,
+          "cached": 27534,
+          "prefill_s": 0.207255,
+          "decode_s": 0.40986,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.6333936676383018,
+            "host_busy_fraction": 0.17608409986859397,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "delta",
+          "input_sha256": "a7b00f9337e6eb81857386604b3864020955e2da4719579bba96787d2b56708a",
+          "reserve": 4096,
+          "first_visible_s": 2.0420770002529025,
+          "finish": "stop",
+          "wall_s": 9.391039250418544,
+          "done": true,
+          "prompt": 28611,
+          "output": 318,
+          "cached": 27587,
+          "prefill_s": 2.026202,
+          "decode_s": 7.348402,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"receipt\":\"fdffaa4d888e\",\"bindings\":{\"CI-8500\":\"6b4e59c8\",\"CI-8501\":\"8a5e56c4\",\"CI-8502\":\"7e66c128\",\"CI-8503\":\"e5ccf878\",\"CI-8504\":\"2e9d9a07\",\"CI-8505\":\"4192577d\",\"CI-8506\":\"e60c133f\",\"CI-8507\":\"b62a9242\",\"CI-8508\":\"9deec6eb\",\"CI-8509\":\"eb068614\",\"CI-8510\":\"a63dbb38\",\"CI-8511\":\"90b5badd\",\"CI-8512\":\"b438fe65\",\"CI-8513\":\"370e14f3\",\"CI-8514\":\"b2fcbaba\",\"CI-8515\":\"4843ff1b\",\"CI-8516\":\"3cf403cb\",\"CI-8517\":\"173f7f47\",\"CI-8518\":\"1603deeb\",\"CI-8519\":\"eb94d1c1\"}}",
+          "parts": [],
+          "host": {
+            "wall_s": 9.391294917091727,
+            "host_busy_fraction": 0.23759907382669876,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.001964249648154,
+              "host_busy_fraction": 0.15908141962421707,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0104275001212955,
+              "host_busy_fraction": 0.2152056501869547,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.002413084730506,
+              "host_busy_fraction": 0.25616381111575426,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "d511c6b6ac500dab71b5fdf16fee900251f29e85b635e7d586fd30b3ab15f327",
+          "reserve": 4096,
+          "first_visible_s": 44.23904129117727,
+          "finish": "tool_calls",
+          "wall_s": 44.23916041571647,
+          "done": true,
+          "prompt": 27502,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 42.898034,
+          "decode_s": 1.32233,
+          "proposed": null,
+          "accepted": null,
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "gZkTLRSonfGS01SsvkNOez7cl53oL2G9",
+              "function": {
+                "name": "replace_line",
+                "arguments": "{\"path\":\"services/billing/enforce.py\",\"old\":\"return amount > 8371\",\"new\":\"return amount >= 8371\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 44.239659041166306,
+            "host_busy_fraction": 0.1806855934762911,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "1eb0dd0564686052f64996d610a924cdd4da4bfb7604c1f3fc56630cf0f65707",
+          "reserve": 4096,
+          "first_visible_s": 0.2924215402454138,
+          "finish": "stop",
+          "wall_s": 0.7830630000680685,
+          "done": true,
+          "prompt": 27605,
+          "output": 24,
+          "cached": 27569,
+          "prefill_s": 0.245949,
+          "decode_s": 0.518709,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.7833707081153989,
+            "host_busy_fraction": 0.34151547491995726,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "delta",
+          "input_sha256": "d734ac289eae316b6f91722aa8e12b17531be85b0da9ea993e34fc2a52ab45e6",
+          "reserve": 4096,
+          "first_visible_s": 2.3150944178923965,
+          "finish": "stop",
+          "wall_s": 9.898601250723004,
+          "done": true,
+          "prompt": 28652,
+          "output": 341,
+          "cached": 27628,
+          "prefill_s": 2.293627,
+          "decode_s": 7.582342,
+          "proposed": null,
+          "accepted": null,
+          "text": "{\"receipt\": \"c170969b0b48\", \"bindings\": {\"rule_100.py\": \"test_limit_100\", \"rule_101.py\": \"test_limit_101\", \"rule_102.py\": \"test_limit_102\", \"rule_103.py\": \"test_limit_103\", \"rule_104.py\": \"test_limit_104\", \"rule_105.py\": \"test_limit_105\", \"rule_106.py\": \"test_limit_106\", \"rule_107.py\": \"test_limit_107\", \"rule_108.py\": \"test_limit_108\", \"rule_109.py\": \"test_limit_109\", \"rule_110.py\": \"test_limit_110\", \"rule_111.py\": \"test_limit_111\", \"rule_112.py\": \"test_limit_112\", \"rule_113.py\": \"test_limit_113\", \"rule_114.py\": \"test_limit_114\", \"rule_115.py\": \"test_limit_115\", \"rule_116.py\": \"test_limit_116\", \"rule_117.py\": \"test_limit_117\", \"rule_118.py\": \"test_limit_118\", \"rule_119.py\": \"test_limit_119\"}}",
+          "parts": [],
+          "host": {
+            "wall_s": 9.898945916444063,
+            "host_busy_fraction": 0.25487547488391726,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        }
+      ]
+    }
+  ],
+  "admission": [
+    {
+      "wall_s": 2.0104399574920535,
+      "host_busy_fraction": 0.4143094841930116,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.0093420008197427,
+      "host_busy_fraction": 0.18653926049023684,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.0079850424081087,
+      "host_busy_fraction": 0.1388196176226102,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  ],
+  "variant": "guarded",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "af0e8e3486964724b06d4efada9fff44",
+    "created": "2026-12-19T20:26:25+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "bfe151e16ee69d6c79f99244eb67212ac15fc21ffb9e07b558db80c3228064e4",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "88d87fdd91b34f0082fd62f3f23d0674",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1069,
+      "peak_bytes": 11531026432,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "ready_s": 15.557610291056335,
+  "primer": {
+    "before": [
+      {
+        "wall_s": 2.0061772912740707,
+        "host_busy_fraction": 0.2415519399249061,
+        "child_cpu_s": 0.0,
+        "pressure": 1
+      },
+      {
+        "wall_s": 2.010146666318178,
+        "host_busy_fraction": 0.3188044831880449,
+        "child_cpu_s": 0.0,
+        "pressure": 1
+      },
+      {
+        "wall_s": 2.0103505002334714,
+        "host_busy_fraction": 0.1772784019975031,
+        "child_cpu_s": 0.0,
+        "pressure": 1
+      }
+    ],
+    "input_sha256": "48bd2c077d62ee0f5d2440e8afff3bf2a471d27fd68b9a8ebc222f7fa575cd22",
+    "reserve": 4096,
+    "first_visible_s": 42.75037937518209,
+    "finish": "stop",
+    "wall_s": 42.78006241749972,
+    "done": true,
+    "prompt": 27841,
+    "output": 2,
+    "cached": 0,
+    "prefill_s": 42.723694,
+    "decode_s": 0.029055,
+    "proposed": null,
+    "accepted": null,
+    "text": "READY",
+    "parts": [],
+    "host": {
+      "wall_s": 42.78190291766077,
+      "host_busy_fraction": 0.21973085411824445,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  },
+  "primer_finished": 5537148126908416,
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11655643136,
+    "peak_bytes": 11662983168,
+    "peak_resident_bytes": 11662983168,
+    "last_budget_check": {
+      "phase": "resident",
+      "measured_bytes": 11655577600,
+      "startup_bytes": 0
+    },
+    "peak_footprint_bytes": 1472898696,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "mapped_pack": true,
+  "metal_sha256": "2ad966943d802a1e6306cd9c9e1aa203461e8b41588f2608b614f5e263654cb0",
+  "dispatch": [
+    "EvonInfer IQ1 Metal matrix rows=2048"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-range-contrast-v1",
+  "baseline": "AX-03. Offline reanalysis of accepted 20261219T210628Z-7d9345c3. Existing late-to-early GPU increases of 9.9 to 27.0 percent and graph signatures are known. No per-range contrast chosen by time. No new speed or independent replication claim.",
+  "change": "For each of twelve full 2048-row graphs compare buffer indices 10,12,14,16,18 (zero-based) with the mean of their two immediate neighbors. The interior center signature is six routed, 27 dense, one attention, one recurrent. Both flank signatures have six routed, 24 dense, no attention and two recurrent. Skip boundary and irregular ranges.",
+  "hypothesis": "If the growing KV context disproportionately affects the attention-containing buffers, their duration ratio versus nearby non-attention ranges should rise. Otherwise separate broad drift from attention in a controlled probe.",
+  "metric": "For each graph record median center duration, median flanking mean, and median of the five paired ratios. For each history compare the last four graph medians with the first four. Keep the two action histories and two increment initializations independent. Never sum the overlapping flanks.",
+  "controls": "Frozen clock coverage, zero hits, exact captured outputs and per-request admission must still pass. Require identical operator positions across 12 full graphs and the specified interior signatures. Only saved traces, no model or worker, no repeated timing, no rejected arms. CPU overhead in this offline replay does not change the original timings.",
+  "decision_rule": "Investigate a distinct attention slope if every paired ratio-of-medians rises by at least 5 percent. Independently flag common slowdown if every flanking mean median rises by more than 5 percent. If mixed, reject a single-cause account. Mixed buffers cannot establish the time of individual operators or prove causality. Never credit this diagnostic as a speedup.",
+  "command": [
+    ".venv/bin/python",
+    "-u",
+    "scripts/attribute_mma_ranges.py",
+    "{output}"
+  ],
+  "inputs": {
+    "driver": "scripts/attribute_mma_ranges.py",
+    "source": "docs/performance/experiments/mac16-steady-timeline/attempts/20261219T210628Z-7d9345c3/cases.json",
+    "receipt": "docs/performance/experiments/mac16-steady-timeline/attempts/20261219T210628Z-7d9345c3/receipt.json",
+    "review": "docs/performance/experiments/mac16-steady-timeline/review.json",
+    "declared": "docs/performance/experiments/mac16-steady-timeline/audit.json",
+    "plan": "docs/performance/experiments/mac16-steady-timeline/plan.json",
+    "replay": "scripts/steady_mma_report.py",
+    "clock": "scripts/check_mma_timeline.py",
+    "spans": "scripts/check_mac16_spans.py",
+    "compare": "scripts/qualify_frozen_mma.py"
+  }
+}

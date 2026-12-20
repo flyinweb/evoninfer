@@ -1,0 +1,51 @@
+{
+  "scores": {
+    "serial": {
+      "positive": 15,
+      "negative": 8,
+      "failures": {
+        "irrelevance_2": "incomplete",
+        "irrelevance_18": "incomplete",
+        "irrelevance_50": "incomplete",
+        "irrelevance_66": "unexpected-call",
+        "irrelevance_130": "incomplete",
+        "irrelevance_146": "incomplete",
+        "irrelevance_226": "unexpected-call"
+      },
+      "unwanted": [
+        "irrelevance_66",
+        "irrelevance_226"
+      ],
+      "truncated": [
+        "irrelevance_2",
+        "irrelevance_18",
+        "irrelevance_50",
+        "irrelevance_130",
+        "irrelevance_146"
+      ],
+      "wall_s": 80.40648370888084,
+      "reviews_calling_on_negatives": []
+    },
+    "routed": {
+      "positive": 11,
+      "negative": 15,
+      "failures": {
+        "simple_python_158": "request-error",
+        "simple_python_184": "no-tool-finish",
+        "simple_python_288": "no-tool-finish",
+        "simple_python_340": "request-error"
+      },
+      "unwanted": [],
+      "truncated": [],
+      "wall_s": 101.72493378818035,
+      "reviews_calling_on_negatives": []
+    }
+  },
+  "lost_positive": [
+    "simple_python_158",
+    "simple_python_184",
+    "simple_python_288",
+    "simple_python_340"
+  ],
+  "advance": false
+}

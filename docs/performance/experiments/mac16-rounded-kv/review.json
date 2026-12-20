@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-03. All 42 sparse attention probes matched bitwise with intact guards and exact one-live-row values. Stripe 2 lowered median GPU time at 2048 rows from 70.688 to 66.578 ms, winning six pairs. At 1024 rows it rose from 82.764 to 84.546 ms, winning two pairs. Neither stripe passed both sizes.",
+  "limits": "Synthetic F16 on M2 Max. The 1024 control was unusually slow and varied from 73.32 to 92.28 ms. Host CPU was 41.3 percent busy. No causal speed inference across runs, hardware tiers or full models.",
+  "lesson": "The shared write preserved parity but neither stripe cleared 10 percent. Keep shared staging as a research control only.",
+  "next": "Test disallowing contraction for the rescale/add boundary without a staging barrier. Keep exact outputs and reject load-unstable timing.",
+  "attempts": {
+    "20261219T163456Z-64414974": "8e3cbddcd91fbb0d7bd030143dc225a422c4780dfb759bfa5616ddfaa968ec9b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-rounded-kv/attempts/20261219T163456Z-64414974/cases.json": "851eca368b5970e64ac1703e5eca978e7f80e056e862825ace8c08f8d8b16f32"
+  },
+  "claims": []
+}

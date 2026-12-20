@@ -117,7 +117,7 @@ function readiness(p, o) {
     ${p.choice.kernel === 'recirculation' ? html`<p>Experimental · Two passes per token. Slower replies, no disk prefix reuse and no proven quality gain. Choose Automatic to switch back.</p>` : ''}
     ${p.prefill?.compact ? html`<p>Compact prefill · Joined prompt tails · ${p.prefill.persist ? 'Private disk prefix reuse on' : 'Disk prefix reuse off'}. Repeated tasks can skip matching instructions and tool definitions.</p>` : ''}
     ${p.prefill?.join_tail && !p.prefill.compact ? html`<p>Joined prompt tails only. This reader lacks compact prefill.</p>` : ''}
-    ${p.blocks.map((msg) => html`<p>${msg}</p>`)}
+    ${p.blocks.map((msg, i) => html`<p>${msg} <code>${p.block_codes?.[i]}</code></p>`)}
     ${
       score
         ? html`<p>
@@ -768,6 +768,11 @@ function watch(s, ux) {
     try {
       const result = await ux.api('setup/job');
       if (result.job) s.setup.job = result.job;
+      if (result.job?.diagnostic && result.job.choice.intent === 'serve')
+        (s.localSummary ??= {}).startup = {
+          state: 'failed',
+          diagnostic: result.job.diagnostic,
+        };
       if (result.job?.selfcheck) {
         const r = result.job.selfcheck;
         s.setup.data.reports = [
@@ -792,10 +797,15 @@ export async function open(s, ux) {
     paint(s, ux);
     return;
   }
+  const review = s.reviewRequested;
+  s.reviewRequested = false;
   const same = old.data?.endpoint === data.endpoint;
   const job = data.job;
-  const saved =
-    same && old.choice ? old.choice : job?.choice || data.last_ready?.choice;
+  const saved = review
+    ? data.saved_choice
+    : same && old.choice
+      ? old.choice
+      : job?.choice || data.last_ready?.choice;
   const selected = data.recommended;
   const choice = saved
     ? { ...saved }
@@ -821,7 +831,8 @@ export async function open(s, ux) {
     choice,
     job,
     step:
-      job?.state === 'running' || (job && (!same || old.step === 'progress'))
+      job?.state === 'running' ||
+      (!review && job && (!same || old.step === 'progress'))
         ? 'progress'
         : 'choose',
   };

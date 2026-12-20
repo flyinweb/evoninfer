@@ -24,6 +24,7 @@ from aiohttp import (
 from evoninfer import bot_brand, work_access
 from evoninfer.bot import WORKSPACE_PROTOCOL, binding
 from evoninfer.config import STANDARD_BOT_CONTEXT, validate_secret
+from evoninfer.work_history import checkpoint_history
 
 LIMIT = 300 * 1024**2  # Matches the Harness document upload limit.
 STATIC = Path(__file__).parent / "static"
@@ -116,7 +117,7 @@ def work_request(messages):
     return ""
 
 
-def focus_work_tools(payload):
+def focus_work_tools(payload, *, compacting=False):
     """Route explicit Work requests using only the active preset's actual tools."""
     messages = payload.get("messages")
     if (
@@ -134,7 +135,8 @@ def focus_work_tools(payload):
     computer = "computer_use" in available
     if not (browser or computer):
         return
-    request = work_request(messages)
+    # The last message on a compaction request is the summarizer directive.
+    request = work_request(messages[:-1] if compacting else messages)
     signed_in = re.search(
         r"\b(?:browser|chrome|safari|edge|firefox)\b|浏览器", request, re.I
     ) and re.search(r"\b(?:signed|logged)[ -]in\b|已(?:经)?登录", request, re.I)
@@ -323,7 +325,7 @@ def repeated_browser_read(payload):
     return bool(observations[0]) and observations[0] == observations[1]
 
 
-def reply_budget(payload, maximum):
+def reply_budget(payload, maximum, *, compacting=False):
     """Keep both OpenAI token-limit spellings consistent across legacy retries."""
     fields = [
         k for k in ("max_completion_tokens", "max_tokens") if k in payload
@@ -341,7 +343,9 @@ def reply_budget(payload, maximum):
     budget = min(budget, maximum)
     # Pi estimates the tool catalog before applying the local chat template.
     # Its small positive estimates can leave a tool call without its arguments.
-    if payload.get("tools") and budget < min(maximum, 1024):
+    # A compactor retains the catalog for prefix reuse, but only writes text.
+    # Preserve its configured limit even when it is smaller than a tool call.
+    if not compacting and payload.get("tools") and budget < min(maximum, 1024):
         budget = maximum
     payload.update(dict.fromkeys(fields, budget))
     return fields, budget
@@ -358,12 +362,14 @@ class BotGateway:
         *,
         context=None,
         prefix_workspace=None,
+        project_checkpoints=False,
     ):
         self.connection = connection
         self.endpoint, self.key = connection.credentials()
         self.model = model
         self.maximum = maximum
         self.context = context
+        self.project_checkpoints = project_checkpoints
         self.control = secrets.token_urlsafe(32)
         self.model_token = secrets.token_urlsafe(32)
         self.instance = secrets.token_hex(8)
@@ -592,6 +598,7 @@ class BotGateway:
             self.endpoint
         ).hostname in {"localhost", "127.0.0.1", "::1"}
         fitted = None
+        compacting = False
         if path == "/v1/chat/completions":
             try:
                 payload = json.loads(body)
@@ -604,14 +611,29 @@ class BotGateway:
             ):
                 return access_reply(self.model, refusal, payload.get("stream"))
             if local_qwen and isinstance(payload, dict):
-                fitted = reply_budget(payload, self.maximum)
+                compacting = req.headers.get("X-EvonWork-Compaction") == "1"
+                if (
+                    self.project_checkpoints
+                    and self.context
+                    and self.context >= STANDARD_BOT_CONTEXT
+                    and payload.get("tools")
+                ):
+                    history = payload.get("messages")
+                    projected = checkpoint_history(
+                        history, req.headers.get("X-EvonWork-Checkpoints")
+                    )
+                    if projected is not history:
+                        payload["messages"] = projected
+                fitted = reply_budget(
+                    payload, self.maximum, compacting=compacting
+                )
                 if payload.get("tools") and repeated_browser_read(payload):
                     payload.pop("tools")
                     payload.pop("tool_choice", None)
                 if payload.get("tools"):
                     # Preserve the engine's tool-trained reasoning profile.
                     describe_functions(payload["tools"])
-                    focus_work_tools(payload)
+                    focus_work_tools(payload, compacting=compacting)
                 else:
                     # A direct Chat or title request needs a visible answer.
                     payload.setdefault("reasoning_effort", "off")
@@ -695,6 +717,11 @@ class BotGateway:
                         self.calls.appendleft(
                             {
                                 "route": path,
+                                **(
+                                    {"purpose": "compaction"}
+                                    if compacting
+                                    else {}
+                                ),
                                 "status": remote.status,
                                 "outcome": outcome,
                                 "request_id": remote.headers.get(

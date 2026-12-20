@@ -1,0 +1,450 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "rows": [
+    {
+      "index": 0,
+      "input_sha256": "94175b8b7b70dee9cc5dca789581c754b5f9a9e558615fdf3aa354746c4f5773",
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-EWGVIhBNGHxIJJoluIAzIZRrp0vIzDra\", \"created\": 1797748884, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"ticket\\\": \\\"CI-5821\\\"\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 17, \"prompt_tokens\": 2532, \"total_tokens\": 2549, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 0.273012, \"prefill_seconds\": 3.004022, \"predicted_n\": 17, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 2532}}",
+      "after": {
+        "live": true,
+        "starts": 1,
+        "failures": 0,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11646337024,
+          "peak_bytes": 11646337024,
+          "peak_resident_bytes": 11646337024,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11540774912,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1456301728,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "prefix": {
+        "writes": 1,
+        "reads": 0,
+        "failures": 0,
+        "write_bytes": 130648904,
+        "read_bytes": 0,
+        "enabled": true,
+        "compact": true,
+        "joined_tail": true,
+        "fused_gate": false
+      },
+      "mask": [
+        1024,
+        2048
+      ],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "index": 1,
+      "input_sha256": "3edda0b7f1f1a27d6fa00509f8a89caa6a2989ae334d3fe32704e9ce388648e7",
+      "unload": {
+        "unloaded": true
+      },
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-GX8F5V9ux46TJKPIdEWMkm81B1mOVOEa\", \"created\": 1797748889, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"ticket\\\": \\\"CI-5824\\\"\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 17, \"prompt_tokens\": 2532, \"total_tokens\": 2549, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 0.27773000000000003, \"prefill_seconds\": 3.2433769999999997, \"predicted_n\": 17, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 2532}}",
+      "after": {
+        "live": true,
+        "starts": 2,
+        "failures": 0,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11639750656,
+          "peak_bytes": 11646844928,
+          "peak_resident_bytes": 11646844928,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11385176064,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1456793248,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "prefix": {
+        "writes": 2,
+        "reads": 0,
+        "failures": 0,
+        "write_bytes": 261297808,
+        "read_bytes": 0,
+        "enabled": true,
+        "compact": true,
+        "joined_tail": true,
+        "fused_gate": false
+      },
+      "mask": [],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "index": 2,
+      "input_sha256": "406a20687501f3d040339807be37c155405af067c5b6a0ba97f4c1e5dceacb7f",
+      "unload": {
+        "unloaded": true
+      },
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-CiaVQxsaNC9fVNcdN8sIeCqVcrtYtIvV\", \"created\": 1797748890, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"ticket\\\": \\\"CI-5827\\\"\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 17, \"prompt_tokens\": 2532, \"total_tokens\": 2549, \"prompt_tokens_details\": {\"cached_tokens\": 2514}}, \"nanoattention\": {\"decode_seconds\": 0.26717799999999997, \"prefill_seconds\": 0.125096, \"predicted_n\": 17, \"reused_prefix_tokens\": 2514, \"new_prefill_tokens\": 18}}",
+      "after": {
+        "live": true,
+        "starts": 3,
+        "failures": 0,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11495817216,
+          "peak_bytes": 11646844928,
+          "peak_resident_bytes": 11646844928,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11387142144,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1456793248,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "prefix": {
+        "writes": 2,
+        "reads": 1,
+        "failures": 0,
+        "write_bytes": 261297808,
+        "read_bytes": 130648904,
+        "enabled": true,
+        "compact": true,
+        "joined_tail": true,
+        "fused_gate": false
+      },
+      "mask": [
+        1024,
+        2048
+      ],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "index": 3,
+      "input_sha256": "090003e68c078118258d01c55efa815420b3fdfeab58ca1c22dcf8a01141aac5",
+      "unload": {
+        "unloaded": true
+      },
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-CKihFaTsDxeUJGiaDKQ9qpxoAHAPA3VZ\", \"created\": 1797748892, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"ticket\\\": \\\"CI-5830\\\"\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 17, \"prompt_tokens\": 2532, \"total_tokens\": 2549, \"prompt_tokens_details\": {\"cached_tokens\": 2514}}, \"nanoattention\": {\"decode_seconds\": 0.265959, \"prefill_seconds\": 0.129623, \"predicted_n\": 17, \"reused_prefix_tokens\": 2514, \"new_prefill_tokens\": 18}}",
+      "after": {
+        "live": true,
+        "starts": 4,
+        "failures": 0,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11496423424,
+          "peak_bytes": 11646844928,
+          "peak_resident_bytes": 11646844928,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11387879424,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1456793248,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "prefix": {
+        "writes": 2,
+        "reads": 2,
+        "failures": 0,
+        "write_bytes": 261297808,
+        "read_bytes": 261297808,
+        "enabled": true,
+        "compact": true,
+        "joined_tail": true,
+        "fused_gate": false
+      },
+      "mask": [],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    },
+    {
+      "index": 4,
+      "input_sha256": "44624e6893fdaebe3561bc62f9c99ff2cae8b88f5f6d32f51bbc4d719706ad9d",
+      "unload": {
+        "unloaded": true
+      },
+      "status": 200,
+      "wire": "{\"id\": \"chatcmpl-oezENhwhGObMm1fkojGITC2itT9NtLTB\", \"created\": 1797748896, \"object\": \"chat.completion\", \"model\": \"qwen4-35b-a3b\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\n  \\\"ticket\\\": \\\"CI-5833\\\"\\n}\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"completion_tokens\": 17, \"prompt_tokens\": 2532, \"total_tokens\": 2549, \"prompt_tokens_details\": {\"cached_tokens\": 0}}, \"nanoattention\": {\"decode_seconds\": 0.280806, \"prefill_seconds\": 2.934843, \"predicted_n\": 17, \"reused_prefix_tokens\": 0, \"new_prefill_tokens\": 2532}}",
+      "after": {
+        "live": true,
+        "starts": 5,
+        "failures": 0,
+        "guard": {
+          "limit_bytes": 12884901888,
+          "accounted_bytes": 11643994112,
+          "peak_bytes": 11646844928,
+          "peak_resident_bytes": 11646844928,
+          "last_budget_check": {
+            "phase": "resident",
+            "measured_bytes": 11388649472,
+            "startup_bytes": 0
+          },
+          "peak_footprint_bytes": 1456793248,
+          "blocked": false,
+          "last_unload": null,
+          "idle_seconds": 900
+        }
+      },
+      "prefix": {
+        "writes": 3,
+        "reads": 2,
+        "failures": 0,
+        "write_bytes": 391946712,
+        "read_bytes": 261297808,
+        "enabled": true,
+        "compact": true,
+        "joined_tail": true,
+        "fused_gate": false
+      },
+      "mask": [
+        1024,
+        2048
+      ],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c"
+    }
+  ],
+  "admission": [
+    {
+      "wall_s": 2.0104631669819355,
+      "host_busy_fraction": 0.12873754152823924,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.007836834527552,
+      "host_busy_fraction": 0.12302576891105566,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.010484166443348,
+      "host_busy_fraction": 0.2684647302904565,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  ],
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "7ed8b7facd124c33ba413d0529c91b8a",
+    "created": "2026-12-20T06:41:20+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "879a1f740e148ca1c0a5bfe2a54c95f749219a389e16e9cf08e6721fff17082d",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "66e4cd983691401d8533dbb8b7271158",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1044,
+      "peak_bytes": 11539152896,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "initial": {
+    "live": true,
+    "starts": 1,
+    "failures": 0,
+    "guard": {
+      "limit_bytes": 12884901888,
+      "accounted_bytes": 11540185088,
+      "peak_bytes": 11540185088,
+      "peak_resident_bytes": 11540185088,
+      "last_budget_check": {
+        "phase": "resident",
+        "measured_bytes": 11538677760,
+        "startup_bytes": 0
+      },
+      "peak_footprint_bytes": 1349478000,
+      "blocked": false,
+      "last_unload": null,
+      "idle_seconds": 900
+    }
+  },
+  "calibration": {
+    "lines": [
+      "{\"simd\":32,\"threads\":384,\"ram\":103079215104,\"unified\":true,\"apple7\":true,\"gpu\":\"Apple M2 Max\",\"working_set\":83494174720}",
+      "1024 32 9 4194304 9.749777163392537e-08 3.871510006384186e-08 true true true",
+      "1024 64 12 4194304 1.0687304652368113e-07 7.473759910758177e-08 true true true",
+      "1024 2080 18 4194304 9.749777163392537e-08 7.281998267089749e-08 true true true",
+      "2048 32 9 8388608 9.749777163392537e-08 6.73965891650011e-08 true true true",
+      "2048 64 12 8388608 9.749777163392537e-08 7.43737851513984e-08 true true true",
+      "2048 2080 18 8388608 9.749777163392537e-08 7.279649031255811e-08 true true true",
+      "2048 0 1 75.74875000864267 0.0 0.0 0 true true",
+      "2048 1 8 27.860875241458416 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 2 1 70.58400008827448 0.0 0.0 0 true true",
+      "2048 3 8 27.578916400671005 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 4 8 30.478875152766705 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 5 1 70.59991639107466 0.0 0.0 0 true true",
+      "2048 6 1 69.13837511092424 0.0 0.0 0 true true",
+      "2048 7 8 28.41162495315075 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 8 8 29.833374544978142 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 9 1 69.19750012457371 0.0 0.0 0 true true",
+      "2048 10 1 69.14033368229866 0.0 0.0 0 true true",
+      "2048 11 8 28.772500343620777 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 12 8 27.997249737381935 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 13 1 69.09462437033653 0.0 0.0 0 true true",
+      "1024 0 1 36.49470768868923 0.0 0.0 0 true true",
+      "1024 1 8 14.455749653279781 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 2 1 35.21041665226221 0.0 0.0 0 true true",
+      "1024 3 8 14.454124495387077 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 4 8 14.483749866485596 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 5 1 35.20841617137194 0.0 0.0 0 true true",
+      "1024 6 1 35.1156247779727 0.0 0.0 0 true true",
+      "1024 7 8 14.63816687464714 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 8 8 14.41625040024519 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 9 1 35.14162544161081 0.0 0.0 0 true true",
+      "1024 10 1 35.0775420665741 0.0 0.0 0 true true",
+      "1024 11 8 14.438833110034466 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 12 8 15.365875326097012 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 13 1 38.36804162710905 0.0 0.0 0 true true"
+    ],
+    "choice": {
+      "device": {
+        "simd": 32,
+        "threads": 384,
+        "ram": 103079215104,
+        "unified": true,
+        "apple7": true,
+        "gpu": "Apple M2 Max",
+        "working_set": 83494174720
+      },
+      "widths": {
+        "2048": {
+          "vector_ms": 69.16891690343618,
+          "matrix_ms": 28.592062648385763,
+          "ratio": 0.41336577075945746,
+          "wins": 6,
+          "stable": true,
+          "enabled": true
+        },
+        "1024": {
+          "vector_ms": 35.175020806491375,
+          "matrix_ms": 14.468937180936337,
+          "ratio": 0.4113412543672516,
+          "wins": 6,
+          "stable": true,
+          "enabled": true
+        }
+      },
+      "rows": [
+        1024,
+        2048
+      ],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c",
+      "reason": "Local crossover passed"
+    }
+  },
+  "launches": [
+    {
+      "pressure": 1,
+      "mask": "EVON_MMA_ROWS=1024,2048",
+      "gpu": "EVON_MMA_GPU=Apple M2 Max"
+    },
+    {
+      "pressure": 2,
+      "mask": "EVON_MMA_ROWS=",
+      "gpu": "EVON_MMA_GPU=Apple M2 Max"
+    },
+    {
+      "pressure": 1,
+      "mask": "EVON_MMA_ROWS=1024,2048",
+      "gpu": "EVON_MMA_GPU=Apple M2 Max"
+    },
+    {
+      "pressure": null,
+      "mask": "EVON_MMA_ROWS=",
+      "gpu": "EVON_MMA_GPU=Apple M2 Max"
+    },
+    {
+      "pressure": 1,
+      "mask": "EVON_MMA_ROWS=1024,2048",
+      "gpu": "EVON_MMA_GPU=Apple M2 Max"
+    }
+  ]
+}

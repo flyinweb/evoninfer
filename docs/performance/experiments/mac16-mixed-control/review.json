@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "Original IQ1_S passed both long tasks and 178/200 first calls under the 12 GiB guard. Ten values differed, nine replies lacked a tool finish, one selected the wrong function, one made multiple calls and one omitted an argument.",
+  "limits": "96 GiB M2 Max with simulated 16 GiB routing. This strict BFCL multiple rubric is not an official BFCL score or production task completion.",
+  "lesson": "The corrected first slice scored 23/25, yet another 20 cases failed outside that slice. Never use the slice to qualify a model.",
+  "next": "Compare the same 200 requests against both weight packs and separate recovered calls from newly broken ones.",
+  "attempts": {
+    "20261218T172557Z-ae88efe4": "f709a18ed5902fda70dd36c972e5143567757924b52b852e4ddd3d8019a2e264"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mixed-control/attempts/20261218T172557Z-ae88efe4/cases.json": "b3240695d218940380df7b16acfaa1fc71fa31b4deb3b8e3f772cc7623eb7129"
+  },
+  "claims": []
+}

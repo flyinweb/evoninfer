@@ -1,0 +1,38 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "width": 2048,
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "cold": [],
+  "warm": [],
+  "admission": [
+    {
+      "wall_s": 2.010508625768125,
+      "host_busy_fraction": 0.1655574043261231,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.0048854583874345,
+      "host_busy_fraction": 0.1756138160632542,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.010299458168447,
+      "host_busy_fraction": 0.13834648940589944,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  ],
+  "variant": "guarded",
+  "dispatch": [],
+  "error": "ValueError worker startup failed"
+}

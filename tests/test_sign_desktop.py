@@ -82,6 +82,20 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
     resources = app / "Contents/Resources"
     engine = resources / "local-engine"
     (engine / "bin").mkdir(parents=True)
+    from evoninfer.engine import metal_route
+
+    reader = engine / "libexec/llama"
+    reader.mkdir(parents=True)
+    assets = {}
+    for name in metal_route.ASSETS:
+        data = (
+            b"shader" if name.endswith(".metal") else bytes.fromhex("cffaedfe")
+        )
+        (reader / name).write_bytes(data)
+        assets[name] = hashlib.sha256(data).hexdigest()
+    (reader / metal_route.MARKER).write_text(
+        json.dumps(dict(assets=assets, shader=metal_route.SHADER))
+    )
     native = engine / "bin/nano"
     native.write_bytes(bytes.fromhex("cffaedfe") + b"native")
     host = resources / "evoninfer-client-host"
@@ -106,6 +120,8 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
 
     def run(args):
         calls.append(args)
+        if args[-1] == reader / "evon-metal-check":
+            args[-1].write_bytes(b"signed helper")
         if args[-1] == native:
             native.write_bytes(native.read_bytes() + b"signed")
         if args[-1] == app and "--sign" in args:
@@ -115,6 +131,7 @@ def test_inside_out_signing_scopes_jit_and_refreshes_updated_binary(
             )
 
     signing.sign_app(app, "team", tmp_path, run)
+    metal_route._verify(reader)
     assert any(
         command[-1] == helper and "--sign" in command for command in calls
     )

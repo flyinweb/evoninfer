@@ -59,6 +59,92 @@ Install [Pi](https://github.com/earendil-works/pi) and run `uv run --locked evon
 
 ## JSON delivery
 
+### Strict structured answers
+
+In **Server → Playground → Request options**, select **JSON Schema · strict**
+under **Output format**. Edit **Output schema** or use the included receipt
+example with **Agent tool**. Send the request, then select **Return fixture
+result**. The inspector shows the automatic tool request and the constrained
+answer request as separate calls. Reopen the same session to continue with
+its saved schema.
+
+Use a separate answer turn when an agent needs a machine-readable receipt.
+Allow automatic tool selection on the action turn. After the tool owner
+executes or declines the operation, append its actual result. On the answer
+turn, set `tool_choice` to `none` when sending tools. Keep the definitions
+unchanged on the GGUF reader to preserve the shared prompt prefix.
+Never use the reported status as proof of a write without checking the
+tool owner's record.
+
+The following example uses the Python SDK's [structured output request
+formats](https://developers.openai.com/api/docs/guides/structured-outputs).
+Both calls are independent examples. Choose one route.
+
+```python
+import json
+
+contract = {
+    "name": "operation_result",
+    "strict": True,
+    "schema": {
+        "type": "object",
+        "properties": {
+            "status": {"type": "string"},
+            "receipt": {"type": "string"},
+        },
+        "required": ["status", "receipt"],
+        "additionalProperties": False,
+    },
+}
+instruction = (
+    "Copy these fields exactly as JSON: status=passed, receipt=r-demo."
+)
+chat = client.chat.completions.create(
+    model="qwen4-35b-a3b",
+    messages=[{"role": "user", "content": instruction}],
+    response_format={"type": "json_schema", "json_schema": contract},
+)
+if chat.choices[0].finish_reason == "stop":
+    result = json.loads(chat.choices[0].message.content)
+
+response = client.responses.create(
+    model="qwen4-35b-a3b",
+    input=instruction,
+    store=False,
+    text={"format": {"type": "json_schema", **contract}},
+)
+if response.status == "completed":
+    result = json.loads(response.output_text)
+```
+
+- Every object is closed and requires every declared property. The root
+  must be an object. Nested objects, homogeneous arrays, string enums,
+  strings, integers, numbers, booleans, null and descriptions are supported.
+  Use integer literals for integer fields. The limits are eight schema
+  levels, 128 schema nodes, 128 choices per enum and 32,768 characters in
+  the ASCII-escaped contract. Unsupported keywords, including references,
+  fail before inference with `invalid_json_schema`. A strict schema and
+  enabled tools in one request return `unsupported_tool_choice`.
+- GGUF sends the schema to the native grammar decoder. The Metal worker
+  receives the schema as an instruction and verifies the generated answer
+  before delivery. Both reject a malformed completed answer, duplicate
+  keys, nonfinite numbers, unexpected tool calls and mismatched fields.
+  Strict mode accepts a single answer. It rejects extra choices and
+  legacy function calls, including on truncated turns. After a native
+  finish event, only metadata can follow. Strict mode never removes
+  fences, fills missing fields or retries.
+- A completed contract violation returns HTTP 502 with
+  `structured_output_invalid`, or an SSE error after streaming starts.
+  A provider refusal in an answer or a stream delta produces
+  `structured_output_refused`, even alongside valid JSON. The server
+  withholds the refusal text and the unverified answer. Track refusals
+  separately from schema violations and token limits.
+  Streaming holds the answer until verification. A token limit produces
+  `length` in Chat or `incomplete` in Responses. Discard partial output,
+  even when it looks like JSON. Check values against the source separately.
+
+### JSON object mode and free text
+
 Chat accepts `response_format={"type":"json_object"}`. Stateless Responses accepts `text.format` with the same type. The server validates a completed text answer in this mode. For a natural-language instruction requesting bare JSON, a single Markdown fence around valid JSON can be removed. After an existing tool observation, a malformed final JSON answer or an exact duplicate tool call can trigger one model repair within the remaining output budget. The repair uses the existing observation without executing tools. A syntactically valid but factually incorrect answer remains a model error. Timings and usage cover both attempts. Numerical retry and JSON repair counts are visible in recorded requests.
 
 ## Per-call performance

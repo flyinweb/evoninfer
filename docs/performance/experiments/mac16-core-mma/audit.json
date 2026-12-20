@@ -1,0 +1,67 @@
+{
+  "width": 2048,
+  "peak_bytes": 11662983168,
+  "service_ready_s": 15.557610291056335,
+  "cold": {
+    "agent": {
+      "wall_s": 47.481641124002635,
+      "first_s": 46.14194595720619,
+      "follow_s": 1.3396951667964458,
+      "tokens": 64,
+      "prompt": 27703,
+      "prefill_s": 45.418578000000004,
+      "first_visible_s": 46.13579312432557
+    },
+    "code": {
+      "wall_s": 49.486917501315475,
+      "first_s": 48.2224285826087,
+      "follow_s": 1.2644889187067747,
+      "tokens": 105,
+      "prompt": 27761,
+      "prefill_s": 46.489483,
+      "first_visible_s": 48.22230291739106
+    }
+  },
+  "cold_pass": false,
+  "warm": {
+    "agent": {
+      "prompt": 28611,
+      "cached": 27587,
+      "new_input": 1024,
+      "output": 318,
+      "wall_s": 9.391039250418544,
+      "prefill_s": 2.026202,
+      "first_visible_s": 2.0420770002529025,
+      "output_per_s": 33.86206696834189,
+      "decode_per_s": 43.138630684603264
+    },
+    "code": {
+      "prompt": 28652,
+      "cached": 27628,
+      "new_input": 1024,
+      "output": 341,
+      "wall_s": 9.898601250723004,
+      "prefill_s": 2.293627,
+      "first_visible_s": 2.3150944178923965,
+      "output_per_s": 34.449311712106095,
+      "decode_per_s": 44.841026690697944
+    }
+  },
+  "warm_pass": true,
+  "product_qualified": false,
+  "matching_frozen": false,
+  "first_request_ratios": {
+    "agent": 1.0896968409300885,
+    "code": 1.1621915292369598
+  },
+  "host_busy": {
+    "cold_agent": 0.22326423463383727,
+    "cold_code": 0.22527282175645247,
+    "warm_agent": 0.2371047957371225,
+    "warm_code": 0.1806855934762911
+  },
+  "dispatch": [
+    "EvonInfer IQ1 Metal matrix rows=2048"
+  ],
+  "repeat_pass": false
+}

@@ -1,0 +1,15 @@
+{
+  "decision": "reject",
+  "observation": "AX-01/02/03/05. The 51913e7c Metal image and refit reproduced all action, receipt and incremental bytes. Agent and Code took 48.553 and 50.189 s, 14.66% and 20.96% slower than the frozen reading. Zero cached input. Prefill consumed 47.876 and 48.616 s. The 1K deltas sustained 34.36 and 34.24 output tok/s. First calls passed 187/200, with 21/30 complete abstentions. Five raw unwanted proposals include one rejected truncated proposal. Five truncations in total. No tool dispatched. Peak 10.89 GiB.",
+  "limits": "One complete service on the 96 GiB M2 Max with a simulated selector and a real 12 GiB guard. CPU busy averaged 25.32% over verification, warmup, requests and both cohorts, compared to 14.44% over the older short study. The durations differ and CPU load cannot establish a cause. No physical 16 GB or signed qualification.",
+  "lesson": "Reject rollout. The positive floor and long-output incremental floor pass. Timing misses both the frozen tolerance and absolute challenge. Almost all extra latency is in prefill. The earlier stock byte mismatch remains. The first-turn policy still allows unintended proposals in the isolated environment.",
+  "next": "Measure guarded dispatch and offline reconstructed weights with per-request load and evidence of both mapped files. Separately require a pre-generation relevance check on matched requests before enabling automatic action selection.",
+  "attempts": {
+    "20261219T200338Z-e61636d7": "618b6196cc2dc1f24b26adcdf644abd4a0c1a5830a6237de5670a225f774ef1d"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-frozen-mma/attempts/20261219T200338Z-e61636d7/cases.json": "f40c18fc8291ec739ed4c10ca2bcf048664ade4247aff69982ad1ac3cf67e02b",
+    "docs/performance/experiments/mac16-frozen-mma/audit.json": "351c294080fd71b60db1ad0571963aa6ddb1b78ee051fc8bd79c02a45804463b"
+  },
+  "claims": []
+}

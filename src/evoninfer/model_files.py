@@ -286,7 +286,28 @@ def verified_local_snapshot(store, variant, library=None):
         raise MissingSnapshot(
             f"Prepare {variant} in Server > Model setup. No complete local snapshot was found."
         )
-    for item in pack["files"]:
+    files = pack["files"]
+    if (
+        variant == "GGUF UD-IQ1_S"
+        and len(files) == 2
+        and not any(item["verified"] for item in files)
+    ):
+        # Only the first check of this split model needs a second read buffer.
+        # Never expose a partial pair or use SQLite from the worker threads.
+        def verify(item):
+            return verify_file(folder / item["path"], item, lambda: None)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            signatures = list(pool.map(verify, files))
+        for item, signature in zip(files, signatures, strict=True):
+            if signature != _signature(folder / item["path"]):
+                raise ValueError(
+                    "Model files changed during verification. Retry setup."
+                )
+            receipts[item["digest"]] = signature
+        store.set("setup_file_receipts", receipts)
+        return folder
+    for item in files:
         if not item["verified"]:
             receipts[item["digest"]] = verify_file(
                 folder / item["path"], item, lambda: None

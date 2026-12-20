@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-01. One native response and two private JSON proposals per request, 96 observations. Native calls passed 16/16 positives and were unsolicited on 14/16 negatives. Typed and record-bound proposals each passed 14/16 positives, falsely refused two and proposed one unwanted call on 16 negatives. Their output strings matched in all 32 pairs. No truncations, invalid replies, blocks, executions, retries or errors. Median HTTP seconds were 1.791 native, 0.941 typed and 0.645 bound. Peak accounting reached 10.77 GiB.",
+  "limits": "One private source build on a 96 GiB M2 Max simulating 16 GiB with a 12 GiB guard. Eight synthetic read-only operations in English and Chinese with two source rows each. Native versus structured changes both the prompt and output interface. Bound was faster in 22/22 pairs when typed ran first but only 5/10 in the reverse order. Shared worker state and ordering confound timing. No 32K, physical 16 GiB, production or signed artifact claim.",
+  "lesson": "Reject automatic routing. The bound grammar excluded mixed rows but the typed arm already copied every field correctly once it chose to act. Both refused the supported Chinese minimum-temperature and English assignee requests and proposed departure information for a Chinese arrival question. Grounding cannot establish applicability. Keep the 184/200 BFCL diagnostic unchanged.",
+  "next": "AX-09 next. Inspect how reservations for cold prefill, retained checkpoints and returning requests share the engine cap. Exercise overlapping admissions with simulated pressure and no live model. For AX-01 separately test capability selection on unseen tasks with independent record references. Do not tune on these cases or attribute order-dependent latency to schema compilation.",
+  "attempts": {
+    "20261219T064952Z-0d0d9c7a": "febeffb4432a29c418448427133e3a7c7945351ed3633265ccdf11ccd21057b7"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-typed-arguments/attempts/20261219T064952Z-0d0d9c7a/cases.json": "ee10fdae19182a5534a12b7a66471e4695ff6356bac9035e7db5da13fa38f38d"
+  },
+  "claims": []
+}

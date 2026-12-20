@@ -1,0 +1,88 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "rows": [
+    {
+      "mode": "corrupt",
+      "spawned": false,
+      "ready": false,
+      "admitted": false,
+      "unchanged_length": true,
+      "rejected": "digest",
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 38764544,
+        "peak_bytes": 38764544,
+        "peak_resident_bytes": 38764544,
+        "last_budget_check": null,
+        "peak_footprint_bytes": 26935728,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "pressure": 1
+    },
+    {
+      "mode": "substitution",
+      "spawned": true,
+      "ready": true,
+      "admitted": false,
+      "different_inode": true,
+      "mapped": [
+        true,
+        true
+      ],
+      "mapped_original_table": false,
+      "rejected": "mapping",
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 4273717248,
+        "peak_bytes": 11357683712,
+        "peak_resident_bytes": 11357683712,
+        "last_budget_check": null,
+        "peak_footprint_bytes": 1171563928,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "reaped": true,
+      "socket_removed": true,
+      "pressure": 1
+    },
+    {
+      "mode": "restore",
+      "spawned": true,
+      "ready": true,
+      "admitted": true,
+      "mapped": [
+        true,
+        true
+      ],
+      "guard": {
+        "limit_bytes": 12884901888,
+        "accounted_bytes": 11354832896,
+        "peak_bytes": 11354832896,
+        "peak_resident_bytes": 11354832896,
+        "last_budget_check": null,
+        "peak_footprint_bytes": 1168729568,
+        "blocked": false,
+        "last_unload": null,
+        "idle_seconds": 0
+      },
+      "reaped": true,
+      "socket_removed": true,
+      "pressure": 1
+    }
+  ],
+  "events": [
+    "table_verified",
+    "expert_verified",
+    "published"
+  ]
+}

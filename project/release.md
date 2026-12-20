@@ -15,6 +15,14 @@ Complete this checklist for the exact revision and hardware named in the technic
 - [ ] Developer ID sign, notarize, staple and validate on a clean second Mac before public distribution.
 - [ ] Publish the tagged source and signed artifacts only after maintainer authorization.
 
+## Before signing
+
+Run `make ui-lint` before building the distribution image. It starts with
+the locked console formatter used by the browser job. Check the same source
+revision again after any fix. Run the signed gallery when Work requests have
+drained. A restart must return a successful response and a new runtime ID.
+Never discard an active request to take a screenshot.
+
 ## Checks on a release tag
 
 The Git tag identifies the client source used for signing. The installer digest,

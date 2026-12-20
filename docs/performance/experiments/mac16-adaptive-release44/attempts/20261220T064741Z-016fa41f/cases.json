@@ -1,0 +1,714 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "simulated_ram": true,
+  "width": 2048,
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "cold": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.010166250169277,
+              "host_busy_fraction": 0.15339966832504148,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.000485165975988,
+              "host_busy_fraction": 0.1428571428571429,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.007137166336179,
+              "host_busy_fraction": 0.14511434511434507,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 40.99860412534326,
+          "finish": "tool_calls",
+          "wall_s": 40.99870308395475,
+          "done": true,
+          "prompt": 27703,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 40.25786,
+          "decode_s": 0.719186,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "",
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "aKx9ubmQoA5vvoqtNjKrxyMbz9vV6VRg",
+              "function": {
+                "name": "read_ci_run",
+                "arguments": "{\"ticket\":\"CI-94217\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 40.99931124970317,
+            "host_busy_fraction": 0.1660048465595536,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "8077a179daee4c1af7bee379ee4ca34c153ec8e302818c9960c3e686cce897d0",
+          "reserve": 4096,
+          "first_visible_s": 0.2428980004042387,
+          "finish": "stop",
+          "wall_s": 0.6953061250969768,
+          "done": true,
+          "prompt": 27768,
+          "output": 21,
+          "cached": 27735,
+          "prefill_s": 0.227759,
+          "decode_s": 0.451841,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.6955980006605387,
+            "host_busy_fraction": 0.27557160048134777,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "bc444de5e04df13984642f7adc6369b0640ad104e87e367888e63ad879e5d608",
+          "reserve": 4096,
+          "first_visible_s": 0.2700648745521903,
+          "finish": "stop",
+          "wall_s": 0.4610605416819453,
+          "done": true,
+          "prompt": 27822,
+          "output": 10,
+          "cached": 27788,
+          "prefill_s": 0.250798,
+          "decode_s": 0.190446,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "fdffaa4d888e",
+          "text": "fdffaa4d888e",
+          "parts": [],
+          "host": {
+            "wall_s": 0.461390083655715,
+            "host_busy_fraction": 0.16455696202531644,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "fdffaa4d888e"
+        }
+      ],
+      "request_started": 5574471582527875
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.010490749962628,
+              "host_busy_fraction": 0.14072229140722292,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.008167457766831,
+              "host_busy_fraction": 0.17096505823627284,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0066591668874025,
+              "host_busy_fraction": 0.15749999999999997,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 45.99189591687173,
+          "finish": "tool_calls",
+          "wall_s": 45.99200441688299,
+          "done": true,
+          "prompt": 27761,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 44.543274,
+          "decode_s": 1.418901,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "",
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "G2z2ylmG9k2vaRn5ZOm2mJDf9JeCJSI5",
+              "function": {
+                "name": "replace_line",
+                "arguments": "{\"path\":\"services/billing/enforce.py\",\"old\":\"return amount > 8371\",\"new\":\"return amount >= 8371\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 45.992733291350305,
+            "host_busy_fraction": 0.32036325914062647,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "b04daa70596a20bb4908dba4a8d9c29ed99e25a9e60953e940362c55a9128ab8",
+          "reserve": 4096,
+          "first_visible_s": 0.2273255418986082,
+          "finish": "stop",
+          "wall_s": 0.6993118328973651,
+          "done": true,
+          "prompt": 27864,
+          "output": 24,
+          "cached": 27828,
+          "prefill_s": 0.21182800000000002,
+          "decode_s": 0.47153100000000003,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.699591875076294,
+            "host_busy_fraction": 0.2313253012048193,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "9c20699917cf10add3022dd494e1edbde1c6019a7e9cc9acd852d47a9876cd8d",
+          "reserve": 4096,
+          "first_visible_s": 0.24549350049346685,
+          "finish": "stop",
+          "wall_s": 0.4968302911147475,
+          "done": true,
+          "prompt": 27921,
+          "output": 13,
+          "cached": 27887,
+          "prefill_s": 0.229751,
+          "decode_s": 0.25085599999999997,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "c170969b0b48",
+          "text": "c170969b0b48",
+          "parts": [],
+          "host": {
+            "wall_s": 0.4971237499266863,
+            "host_busy_fraction": 0.23271500843170323,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          },
+          "answer": "c170969b0b48"
+        }
+      ],
+      "request_started": 5574519801912083
+    }
+  ],
+  "warm": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.0005653742700815,
+              "host_busy_fraction": 0.22906197654941374,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0027379589155316,
+              "host_busy_fraction": 0.21147403685092125,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.003879375755787,
+              "host_busy_fraction": 0.300418410041841,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "d03f3f3cb7acf7cd9678f58ee10e7a754da88ad3bc2e7fe70edc7abed86b264b",
+          "reserve": 4096,
+          "first_visible_s": 42.20065233390778,
+          "finish": "tool_calls",
+          "wall_s": 42.20075675006956,
+          "done": true,
+          "prompt": 27502,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 41.540164,
+          "decode_s": 0.6363,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "",
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "RB7XBDE5p8gFld3GO7FJhodAMAnTLHhr",
+              "function": {
+                "name": "read_ci_run",
+                "arguments": "{\"ticket\":\"CI-94217\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 42.20106412563473,
+            "host_busy_fraction": 0.24594423069295146,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "a4e3c8801addb8d50f07d01e64d581487ecba9e37d173f9d33e272cbf1f21797",
+          "reserve": 4096,
+          "first_visible_s": 0.23000125028192997,
+          "finish": "stop",
+          "wall_s": 0.658465082757175,
+          "done": true,
+          "prompt": 27567,
+          "output": 21,
+          "cached": 27534,
+          "prefill_s": 0.21391200000000002,
+          "decode_s": 0.428012,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "text": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.6587760839611292,
+            "host_busy_fraction": 0.14810126582278482,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "delta",
+          "input_sha256": "6b15b4ebe35cdd637cc9a8b1368e076101327001229a9ba5ce43e455a0a55633",
+          "reserve": 4096,
+          "first_visible_s": 2.058965750038624,
+          "finish": "stop",
+          "wall_s": 9.383461125195026,
+          "done": true,
+          "prompt": 28611,
+          "output": 318,
+          "cached": 27587,
+          "prefill_s": 2.042904,
+          "decode_s": 7.323837999999999,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "{\"receipt\":\"fdffaa4d888e\",\"bindings\":{\"CI-8500\":\"6b4e59c8\",\"CI-8501\":\"8a5e56c4\",\"CI-8502\":\"7e66c128\",\"CI-8503\":\"e5ccf878\",\"CI-8504\":\"2e9d9a07\",\"CI-8505\":\"4192577d\",\"CI-8506\":\"e60c133f\",\"CI-8507\":\"b62a9242\",\"CI-8508\":\"9deec6eb\",\"CI-8509\":\"eb068614\",\"CI-8510\":\"a63dbb38\",\"CI-8511\":\"90b5badd\",\"CI-8512\":\"b438fe65\",\"CI-8513\":\"370e14f3\",\"CI-8514\":\"b2fcbaba\",\"CI-8515\":\"4843ff1b\",\"CI-8516\":\"3cf403cb\",\"CI-8517\":\"173f7f47\",\"CI-8518\":\"1603deeb\",\"CI-8519\":\"eb94d1c1\"}}",
+          "text": "{\"receipt\":\"fdffaa4d888e\",\"bindings\":{\"CI-8500\":\"6b4e59c8\",\"CI-8501\":\"8a5e56c4\",\"CI-8502\":\"7e66c128\",\"CI-8503\":\"e5ccf878\",\"CI-8504\":\"2e9d9a07\",\"CI-8505\":\"4192577d\",\"CI-8506\":\"e60c133f\",\"CI-8507\":\"b62a9242\",\"CI-8508\":\"9deec6eb\",\"CI-8509\":\"eb068614\",\"CI-8510\":\"a63dbb38\",\"CI-8511\":\"90b5badd\",\"CI-8512\":\"b438fe65\",\"CI-8513\":\"370e14f3\",\"CI-8514\":\"b2fcbaba\",\"CI-8515\":\"4843ff1b\",\"CI-8516\":\"3cf403cb\",\"CI-8517\":\"173f7f47\",\"CI-8518\":\"1603deeb\",\"CI-8519\":\"eb94d1c1\"}}",
+          "parts": [],
+          "host": {
+            "wall_s": 9.383745750412345,
+            "host_busy_fraction": 0.18952618453865333,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "before": [
+            {
+              "wall_s": 2.0052243331447244,
+              "host_busy_fraction": 0.15634095634095635,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0021236669272184,
+              "host_busy_fraction": 0.09766277128547585,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            },
+            {
+              "wall_s": 2.0012520840391517,
+              "host_busy_fraction": 0.10291666666666666,
+              "child_cpu_s": 0.0,
+              "pressure": 1
+            }
+          ],
+          "input_sha256": "d511c6b6ac500dab71b5fdf16fee900251f29e85b635e7d586fd30b3ab15f327",
+          "reserve": 4096,
+          "first_visible_s": 40.5220744991675,
+          "finish": "tool_calls",
+          "wall_s": 40.52216812502593,
+          "done": true,
+          "prompt": 27502,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 39.132159,
+          "decode_s": 1.354782,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "",
+          "text": "",
+          "parts": [
+            {
+              "type": "function",
+              "id": "PVosw7IkjqBdsawiGAfYUpjc4lIFlXdS",
+              "function": {
+                "name": "replace_line",
+                "arguments": "{\"path\":\"services/billing/enforce.py\",\"old\":\"return amount > 8371\",\"new\":\"return amount >= 8371\"}"
+              }
+            }
+          ],
+          "host": {
+            "wall_s": 40.522881750017405,
+            "host_busy_fraction": 0.11393709551094444,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "bf3578413b809b5a4506d24a96dd2ed0a1d257b3e89f843b9736d7d0c6228eac",
+          "reserve": 4096,
+          "first_visible_s": 0.2097537498921156,
+          "finish": "stop",
+          "wall_s": 0.6932047922164202,
+          "done": true,
+          "prompt": 27605,
+          "output": 24,
+          "cached": 27569,
+          "prefill_s": 0.194248,
+          "decode_s": 0.482888,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "text": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}",
+          "parts": [],
+          "host": {
+            "wall_s": 0.6934972079470754,
+            "host_busy_fraction": 0.08752997601918466,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        },
+        {
+          "step": "delta",
+          "input_sha256": "182cb95c79847fa8911ecb97f577fb6908a92c4f856ccfa5b445130edfa20584",
+          "reserve": 4096,
+          "first_visible_s": 1.8998999577015638,
+          "finish": "stop",
+          "wall_s": 8.94376645796001,
+          "done": true,
+          "prompt": 28652,
+          "output": 341,
+          "cached": 27628,
+          "prefill_s": 1.883327,
+          "decode_s": 7.0431040000000005,
+          "proposed": null,
+          "accepted": null,
+          "wire_text": "{\"receipt\": \"c170969b0b48\", \"bindings\": {\"rule_100.py\": \"test_limit_100\", \"rule_101.py\": \"test_limit_101\", \"rule_102.py\": \"test_limit_102\", \"rule_103.py\": \"test_limit_103\", \"rule_104.py\": \"test_limit_104\", \"rule_105.py\": \"test_limit_105\", \"rule_106.py\": \"test_limit_106\", \"rule_107.py\": \"test_limit_107\", \"rule_108.py\": \"test_limit_108\", \"rule_109.py\": \"test_limit_109\", \"rule_110.py\": \"test_limit_110\", \"rule_111.py\": \"test_limit_111\", \"rule_112.py\": \"test_limit_112\", \"rule_113.py\": \"test_limit_113\", \"rule_114.py\": \"test_limit_114\", \"rule_115.py\": \"test_limit_115\", \"rule_116.py\": \"test_limit_116\", \"rule_117.py\": \"test_limit_117\", \"rule_118.py\": \"test_limit_118\", \"rule_119.py\": \"test_limit_119\"}}",
+          "text": "{\"receipt\": \"c170969b0b48\", \"bindings\": {\"rule_100.py\": \"test_limit_100\", \"rule_101.py\": \"test_limit_101\", \"rule_102.py\": \"test_limit_102\", \"rule_103.py\": \"test_limit_103\", \"rule_104.py\": \"test_limit_104\", \"rule_105.py\": \"test_limit_105\", \"rule_106.py\": \"test_limit_106\", \"rule_107.py\": \"test_limit_107\", \"rule_108.py\": \"test_limit_108\", \"rule_109.py\": \"test_limit_109\", \"rule_110.py\": \"test_limit_110\", \"rule_111.py\": \"test_limit_111\", \"rule_112.py\": \"test_limit_112\", \"rule_113.py\": \"test_limit_113\", \"rule_114.py\": \"test_limit_114\", \"rule_115.py\": \"test_limit_115\", \"rule_116.py\": \"test_limit_116\", \"rule_117.py\": \"test_limit_117\", \"rule_118.py\": \"test_limit_118\", \"rule_119.py\": \"test_limit_119\"}}",
+          "parts": [],
+          "host": {
+            "wall_s": 8.944072416052222,
+            "host_busy_fraction": 0.0853966177707185,
+            "child_cpu_s": 0.0,
+            "pressure": 1
+          }
+        }
+      ]
+    }
+  ],
+  "admission": [
+    {
+      "wall_s": 2.005353749729693,
+      "host_busy_fraction": 0.13928273561301086,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.0104993749409914,
+      "host_busy_fraction": 0.12116182572614109,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    },
+    {
+      "wall_s": 2.008930000476539,
+      "host_busy_fraction": 0.13851913477537436,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  ],
+  "variant": "guarded",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "09ae609d50fc45fd874582e393fea509",
+    "created": "2026-12-20T06:48:34+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "879a1f740e148ca1c0a5bfe2a54c95f749219a389e16e9cf08e6721fff17082d",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "10a9223eb8e54465934114d8ebc81b4e",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1021,
+      "peak_bytes": 11536351232,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "ready_s": 17.66909879166633,
+  "primer": {
+    "before": [
+      {
+        "wall_s": 2.0104111256077886,
+        "host_busy_fraction": 0.14737718567860114,
+        "child_cpu_s": 0.0,
+        "pressure": 1
+      },
+      {
+        "wall_s": 2.006761291064322,
+        "host_busy_fraction": 0.22176079734219267,
+        "child_cpu_s": 0.0,
+        "pressure": 1
+      },
+      {
+        "wall_s": 2.008779457770288,
+        "host_busy_fraction": 0.13543830494391362,
+        "child_cpu_s": 0.0,
+        "pressure": 1
+      }
+    ],
+    "input_sha256": "48bd2c077d62ee0f5d2440e8afff3bf2a471d27fd68b9a8ebc222f7fa575cd22",
+    "reserve": 4096,
+    "first_visible_s": 37.27859437465668,
+    "finish": "stop",
+    "wall_s": 37.302299957722425,
+    "done": true,
+    "prompt": 27841,
+    "output": 2,
+    "cached": 0,
+    "prefill_s": 37.250964999999994,
+    "decode_s": 0.023353000000000002,
+    "proposed": null,
+    "accepted": null,
+    "wire_text": "READY",
+    "text": "READY",
+    "parts": [],
+    "host": {
+      "wall_s": 37.30328412447125,
+      "host_busy_fraction": 0.15161824611665697,
+      "child_cpu_s": 0.0,
+      "pressure": 1
+    }
+  },
+  "primer_finished": 5574471582527333,
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11659509760,
+    "peak_bytes": 11663310848,
+    "peak_resident_bytes": 11663310848,
+    "last_budget_check": {
+      "phase": "resident",
+      "measured_bytes": 11659427840,
+      "startup_bytes": 0
+    },
+    "peak_footprint_bytes": 1472521840,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "mapped_pack": true,
+  "metal_sha256": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c",
+  "dispatch": [
+    "EvonInfer IQ1 Metal matrix rows=2048"
+  ],
+  "calibration": {
+    "lines": [
+      "{\"working_set\":83494174720,\"unified\":true,\"apple7\":true,\"ram\":103079215104,\"simd\":32,\"gpu\":\"Apple M2 Max\",\"threads\":384}",
+      "1024 32 9 4194304 9.749777163392537e-08 3.871510006384186e-08 true true true",
+      "1024 64 12 4194304 1.0687304652368113e-07 7.473759910758177e-08 true true true",
+      "1024 2080 18 4194304 9.749777163392537e-08 7.281998267089749e-08 true true true",
+      "2048 32 9 8388608 9.749777163392537e-08 6.73965891650011e-08 true true true",
+      "2048 64 12 8388608 9.749777163392537e-08 7.43737851513984e-08 true true true",
+      "2048 2080 18 8388608 9.749777163392537e-08 7.279649031255811e-08 true true true",
+      "2048 0 1 71.71545829623938 0.0 0.0 0 true true",
+      "2048 1 8 27.890625409781933 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 2 1 69.24854218959808 0.0 0.0 0 true true",
+      "2048 3 8 27.71100029349327 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 4 8 28.35866715759039 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 5 1 69.238749332726 0.0 0.0 0 true true",
+      "2048 6 1 70.74999995529652 0.0 0.0 0 true true",
+      "2048 7 8 28.37625052779913 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 8 8 27.656291611492634 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 9 1 69.88587509840727 0.0 0.0 0 true true",
+      "2048 10 1 70.16558386385441 0.0 0.0 0 true true",
+      "2048 11 8 29.00124993175268 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 12 8 27.820083312690258 2.60770320892334e-08 1.0292918854017409e-07 8123080 true true",
+      "2048 13 1 71.92949950695038 0.0 0.0 0 true true",
+      "1024 0 1 35.402292385697365 0.0 0.0 0 true true",
+      "1024 1 8 14.356166124343872 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 2 1 35.7872499153018 0.0 0.0 0 true true",
+      "1024 3 8 14.42587561905384 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 4 8 16.381874680519104 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 5 1 35.46870872378349 0.0 0.0 0 true true",
+      "1024 6 1 35.45991610735655 0.0 0.0 0 true true",
+      "1024 7 8 15.446499921381474 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 8 8 14.36724979430437 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 9 1 35.186249762773514 0.0 0.0 0 true true",
+      "1024 10 1 35.09008418768644 0.0 0.0 0 true true",
+      "1024 11 8 14.341499656438828 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 12 8 14.427000656723976 1.0151416063308716e-07 3.7187590104117657e-07 4114784 true true",
+      "1024 13 1 35.20699962973595 0.0 0.0 0 true true"
+    ],
+    "choice": {
+      "device": {
+        "working_set": 83494174720,
+        "unified": true,
+        "apple7": true,
+        "ram": 103079215104,
+        "simd": 32,
+        "gpu": "Apple M2 Max",
+        "threads": 384
+      },
+      "widths": {
+        "2048": {
+          "vector_ms": 70.02572948113084,
+          "matrix_ms": 28.089375235140324,
+          "ratio": 0.40112934835915276,
+          "wins": 6,
+          "stable": true,
+          "enabled": true
+        },
+        "1024": {
+          "vector_ms": 35.33345786854625,
+          "matrix_ms": 14.426438137888908,
+          "ratio": 0.40829397993144867,
+          "wins": 6,
+          "stable": true,
+          "enabled": true
+        }
+      },
+      "rows": [
+        1024,
+        2048
+      ],
+      "module": "c470e4cdee62d1f0cbf90eca7e4b37cfaa818777c7a0615cd28ebed9bf74fb0c",
+      "reason": "Local crossover passed"
+    }
+  }
+}

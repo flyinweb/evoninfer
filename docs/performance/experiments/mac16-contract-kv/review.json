@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03. All 42 dispatches passed exact comparison, single-row oracle and bounds checks. With stripe four, median GPU time fell from 70.719 to 60.436 ms at 2048 rows and 36.772 to 30.098 ms at 1024. Both comparisons won 6/6 pairs. Maximum-to-minimum control ratios were 1.087 and 1.185. Host CPU busy fraction was 0.3404.",
+  "limits": "One synthetic sparse F16 attention diagnostic on M2 Max. No actual model prompts, cold request timings, tool outcomes, physical 16 GiB qualification or signed application trial. No claim about untested masks or other compilers.",
+  "lesson": "Advance only stripe four to private integration. The scoped contraction setting retained reference rounding without staging the scaled output. Do not treat the isolated GPU latency reduction as a full prompt gain.",
+  "next": "Bind a private module to the exact sparse route. Check a real single-mask dispatch and the reference result over full 32K Agent and Code tasks before timing two independent orders. Keep the stock route for all other inputs and for decode. Require independent tool qualification before promotion.",
+  "attempts": {
+    "20261219T163551Z-2734a0f3": "27078169165a57b44b71bf15a50fc876a10865e985f1d049df2ca7cec72b876d"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-contract-kv/attempts/20261219T163551Z-2734a0f3/cases.json": "9444f1025705348b6b5e78fc28bf52a092092edf98c0e3f6677f301c1e269d44",
+    "docs/performance/experiments/mac16-contract-kv/audit.json": "dbb75c3c60c46568448eee5aac4d992de703a0e052d8a70d4b038d297fe66253"
+  },
+  "claims": []
+}

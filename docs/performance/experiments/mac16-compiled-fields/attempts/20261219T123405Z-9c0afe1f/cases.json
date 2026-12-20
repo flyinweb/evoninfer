@@ -1,0 +1,3992 @@
+{
+  "host": {
+    "chip": "Apple M2 Max",
+    "os": "macOS 26.6.2",
+    "arch": "arm64",
+    "cpu_cores": 12,
+    "gpu_cores": 38,
+    "ram_bytes": 103079215104
+  },
+  "name": "expert",
+  "options": {},
+  "long": [
+    {
+      "kind": "agent",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "746ad6105b8db3de137ef2930ab13aa13ec225c3c20e28926eccb129f9e7e930",
+          "reserve": 4096,
+          "first_visible_s": 45.22464633267373,
+          "finish": "tool_calls",
+          "wall_s": 45.22474058251828,
+          "done": true,
+          "prompt": 27703,
+          "output": 33,
+          "cached": 0,
+          "prefill_s": 44.591877000000004,
+          "decode_s": 0.6165309999999999,
+          "proposed": null,
+          "accepted": null,
+          "tool": "read_ci_run",
+          "arguments": {
+            "ticket": "CI-94217"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "9b832d7291840edee90e8be9226bed43cc5503c2e3d1b31eaee4b8275f1d2252",
+          "reserve": 4096,
+          "first_visible_s": 0.2068938333541155,
+          "finish": "stop",
+          "wall_s": 0.6158830001950264,
+          "done": true,
+          "prompt": 27768,
+          "output": 21,
+          "cached": 27735,
+          "prefill_s": 0.191404,
+          "decode_s": 0.408433,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"passed\", \"receipt\": \"fdffaa4d888e\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "64a8e78166da394eb368f72c8051f37d3d262fdfc63331b87607cbc097c5dc9c",
+          "reserve": 4096,
+          "first_visible_s": 0.23595841694623232,
+          "finish": "stop",
+          "wall_s": 0.4240963337942958,
+          "done": true,
+          "prompt": 27822,
+          "output": 10,
+          "cached": 27788,
+          "prefill_s": 0.219699,
+          "decode_s": 0.187721,
+          "proposed": null,
+          "accepted": null,
+          "answer": "fdffaa4d888e"
+        }
+      ]
+    },
+    {
+      "kind": "code",
+      "passed": true,
+      "calls": [
+        {
+          "step": "action",
+          "input_sha256": "1a4fa0eb74bee32da1892eef5f1d9ae131f34b9ba8e058a95ca35f401c365683",
+          "reserve": 4096,
+          "first_visible_s": 50.30682020820677,
+          "finish": "tool_calls",
+          "wall_s": 50.30691479239613,
+          "done": true,
+          "prompt": 27761,
+          "output": 68,
+          "cached": 0,
+          "prefill_s": 48.792521,
+          "decode_s": 1.498547,
+          "proposed": null,
+          "accepted": null,
+          "tool": "replace_line",
+          "arguments": {
+            "path": "services/billing/enforce.py",
+            "old": "return amount > 8371",
+            "new": "return amount >= 8371"
+          }
+        },
+        {
+          "step": "receipt",
+          "input_sha256": "149029327b4462d1bd361c8d0ef7d3b3b48a47c961af131876555836fde21fea",
+          "reserve": 4096,
+          "first_visible_s": 0.21938970778137445,
+          "finish": "stop",
+          "wall_s": 0.695606917142868,
+          "done": true,
+          "prompt": 27864,
+          "output": 24,
+          "cached": 27828,
+          "prefill_s": 0.204003,
+          "decode_s": 0.47531799999999996,
+          "proposed": null,
+          "accepted": null,
+          "answer": "{\"status\": \"fixed\", \"receipt\": \"c170969b0b48\"}"
+        },
+        {
+          "step": "recall",
+          "input_sha256": "7d72320373c7647d4dc0325be3deca21b35a4cd00ce3efcdca981f3f67b681cb",
+          "reserve": 4096,
+          "first_visible_s": 0.3090055426582694,
+          "finish": "stop",
+          "wall_s": 0.5896448334679008,
+          "done": true,
+          "prompt": 27921,
+          "output": 13,
+          "cached": 27887,
+          "prefill_s": 0.286117,
+          "decode_s": 0.280276,
+          "proposed": null,
+          "accepted": null,
+          "answer": "c170969b0b48"
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "multiple_0",
+      "fixture_sha256": "45f13c368e617a2f7b59d2fbb7879902f7c5672d647f02751fcc266afcd9f976",
+      "input_sha256": "73ba2af7c98289ab683051b60de1d0b1109ae751db4a98093c3113be0bb10e5c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Ncn5iEaT1WCzpzK4Xdj2JrJde3DsaGO8",
+          "function": {
+            "name": "triangle_properties_get",
+            "arguments": "{\"side1\":5,\"side2\":4,\"side3\":3}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_8",
+      "fixture_sha256": "d3461c136f0ecea993142e2b6a30cabc08c9d6f0802ef66953cca401d96e77db",
+      "input_sha256": "f43140c51161c9271b314c53afdffc0e6a5f5d4ecac71d006b5abf1143169982",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "MbSXxicmXMjnc6QN4zReznPUC9rql9RW",
+          "function": {
+            "name": "realestate_find_properties",
+            "arguments": "{\"location\":\"San Diego, CA\",\"propertyType\":\"villa\",\"bedrooms\":3,\"budget\":{\"min\": 300000, \"max\": 400000}}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_16",
+      "fixture_sha256": "350826529905dcb50491d506d57a5241f2ec84c943b6e41f77b81b373fbbdbdc",
+      "input_sha256": "b5d93eabe0316e33507087ffb31227c1addcbf0fe3322210ac274a0938889e5a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Z9YSpZ5moV9fm97cVeoL1DxyRS8KZWKd",
+          "function": {
+            "name": "population_genetics_calculate_ne",
+            "arguments": "{\"species\":\"tiger\",\"generations\":100,\"probability\":0.95}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_24",
+      "fixture_sha256": "3f39dbda0f4b04cf44401f06d543a667d0f66a95f9319460237dce3fc247edad",
+      "input_sha256": "5fef026ce43a9caaaff61b35d8f07fde23d22d8645afad105e0d9b12b66cbf9c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "B3KpYbPlNe7zod0aNNkeuZxRsffbL0AV",
+          "function": {
+            "name": "route_planner_calculate_route",
+            "arguments": "{\"start\":\"London\",\"destination\":\"Edinburgh\",\"method\":\"fastest\"}"
+          }
+        },
+        {
+          "type": "function",
+          "id": "0UV3ftZmeJbHKqPaAucylhbPMH5VPLaP",
+          "function": {
+            "name": "chess_club_details_find",
+            "arguments": "{\"name\":\"chess championship\",\"city\":\"Edinburgh\",\"event\":\"chess championship\"}"
+          }
+        }
+      ],
+      "reason": "call-count"
+    },
+    {
+      "id": "multiple_32",
+      "fixture_sha256": "a5e6a4d0c11ab4a65bc1e7fa8cf20e3585448e30728a220725dafbb100414f39",
+      "input_sha256": "109efbfd2303a87677134979249fbe53508e283b0762f52998e048bc7cc2d08b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "49rHDxrrBHhGbbEBcItTiKUJpxSJvHIb",
+          "function": {
+            "name": "geometry_calculate_cone_volume",
+            "arguments": "{\"radius\":4,\"height\":7}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_40",
+      "fixture_sha256": "45e6cc7405ece08865436a08d1dda8897d1885907773fe4b5e43a3cab783c543",
+      "input_sha256": "a86fb8eb90eb3664ca0b2e7457f5f976072cb889937a747ad530fa25ed2a8b6b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "54su32Nqxc1KQckDf5X6k8x9WjjwiV8r",
+          "function": {
+            "name": "electromagnetism_biot_savart_law",
+            "arguments": "{\"current\":12,\"distance\":8}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_48",
+      "fixture_sha256": "6cf8e813b34bf44c6a0f44d0303dc054001ef70e9804ee707219cd4ba7aa4d33",
+      "input_sha256": "8962b3c6d1d7d6483e67a81dbaed6cf914a19e34619478c20122f7644198f751",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "NbM1qkfYMWFlE4CsiFj7lp5yWuDqNs5l",
+          "function": {
+            "name": "library_find_nearby",
+            "arguments": "{\"location\":\"New York City, NY\",\"preferences\":[\"Pet-friendly\", \"Disabled Access\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_56",
+      "fixture_sha256": "3b83f158452ec7a43a01c333633d60679a2ebffceb509bc93986235a92d6555c",
+      "input_sha256": "e067086dc0d8014116d06556ffb09dc124966d1217c68e8205aefdd61f1d3725",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "M5oyfRqsuZsTzHoXMm8Mdf1JKgQkIJqr",
+          "function": {
+            "name": "avg_closing_price",
+            "arguments": "{\"company\":\"Apple\",\"days\":60}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_64",
+      "fixture_sha256": "dae56a993539b8cffc2ef990ab47a26d782e1f40ff4f6f3e917a580470fc66a4",
+      "input_sha256": "3e41571259eab69d716d98d1e138e38db3e0b65ef100ec2bb8f5fde2e2c7b70b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "dVqHuOGNPJkIaGJ7OXjLY3UvwgOboMQp",
+          "function": {
+            "name": "uv_index_get_future",
+            "arguments": "{\"location\":\"Tokyo\",\"date\":\"06-01-2023\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_72",
+      "fixture_sha256": "5b9c6f5ec0ed0086b36597dfb50afbcf8da125b9f3fe3d4db166123515169f63",
+      "input_sha256": "eb4e9a584956feedbdac1ca9075b954124666250f51482a3399eb645a31b3471",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "pzFvUvluxAMASTc5ziWi7zjXio2crDqz",
+          "function": {
+            "name": "us_history_population_by_state_year",
+            "arguments": "{\"state\":\"California\",\"year\":1970}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_80",
+      "fixture_sha256": "96286eb690cd04c53725ddcd8ea5c348e72345016e6591f6d730b08eea22d3c9",
+      "input_sha256": "2d7cad7bfd02145a1735ae6c58e3c219c3158caa81cf7e51af1ce03f355530b8",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "AlEGn8ka6xusJCvb5GGFzhBZiespSuAH",
+          "function": {
+            "name": "music_shop_find_nearby",
+            "arguments": "{\"location\":\"Nashville, TN\",\"instruments\":[\"Guitars\"],\"services\":[\"Violin Lessons\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_88",
+      "fixture_sha256": "3076119e302e3f78d7a503517954b4eac41fca61af66cea22b628191573362ff",
+      "input_sha256": "229e39da87246a84dca0706f89239c344e55c47bc639c684d81894997bc90707",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "KBro2svzPqtSai2nblVqM4WThxfRFRpk",
+          "function": {
+            "name": "video_games_get_player_count",
+            "arguments": "{\"game_title\":\"World of Warcraft\",\"year\":2020}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_96",
+      "fixture_sha256": "d8601dff5369c7e3f5c286771addedc8402d51026851b23cd5d8e025078dce77",
+      "input_sha256": "a18f529bf1da139a443dd9eb1bb6ef5736d1dfbd2b5a47a80d15134e7db55eb3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "bz0j1nMOk9kNGyjx9Bg7iVnY6udYtIXa",
+          "function": {
+            "name": "solve_quadratic_equation",
+            "arguments": "{\"a\":2,\"b\":6,\"c\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_104",
+      "fixture_sha256": "3188bc34e50afcee62ab13fd4a04d978592435e7f9be181303ea1f56f0945a55",
+      "input_sha256": "a59a8476caae5094f09559335acd5b11907d7efca0b0da64a059924ee8116f5b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "umkWzUmcTXR9rnj1tdBPLTBVyJBNHJQz",
+          "function": {
+            "name": "get_shortest_driving_distance",
+            "arguments": "{\"origin\":\"New York City\",\"destination\":\"Washington D.C.\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_112",
+      "fixture_sha256": "420027c4cda5a0a3c1b102654c536df5f671adbac8a03a9bc9cf8cc187f260a7",
+      "input_sha256": "13f66c909173fee9e4231913da95f6b7cdda8848230a0a483ea7523595c695ee",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "PFzf5ZZqZQuvOtn24E5JrrT9n9wVqtl5",
+          "function": {
+            "name": "forest_growth_forecast",
+            "arguments": "{\"location\":\"Yellowstone National Park\",\"years\":5,\"include_human_impact\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_120",
+      "fixture_sha256": "4b0a555b59ba989b0dfd88141eca6cd2ffa952753554727a35f1fe7d0a5a14fa",
+      "input_sha256": "93a16616db6db690f7ef21afc615117388990b5961fdf3272c12aa018c4c79e6",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "unk83D1tmrp88fku8UgICukQztLzWtKu",
+          "function": {
+            "name": "light_travel_time",
+            "arguments": "{\"distance_in_light_years\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_128",
+      "fixture_sha256": "577653c84c9332d66c6365195f1eb62c9346ff6819886a8d091580b593922c2a",
+      "input_sha256": "38e3827b0c21e35d63f4a59c06679c8be72a84b4ec4f25b59d57acecca2ff881",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "2W2RPPgXa7vCIqbvVI2cV8c89YeeUvHC",
+          "function": {
+            "name": "calculate_return_on_equity",
+            "arguments": "{\"net_income\":2000000,\"shareholder_equity\":10000000,\"dividends_paid\":200000}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_136",
+      "fixture_sha256": "917f212a7e86e0cd2a8b18b67555aba1c44bc170520ac25bedb51832800cef1b",
+      "input_sha256": "2fc0ada8b6e9bda3e719e312444d19e1f49c8d09bfd05256cbdad74f1a1c4deb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "RRi0rAv7MVwQGks0wO7LIkTufvg9onhg",
+          "function": {
+            "name": "get_crime_rate",
+            "arguments": "{\"city\":\"San Francisco\",\"state\":\"California\",\"type\":\"violent crime\",\"year\":2020}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_144",
+      "fixture_sha256": "0885b6feca38565923e809fc62297b05fe1e085b0540264a92e80a9c90b25ef6",
+      "input_sha256": "f973486f639dcf6d238c625cd74b3be6b586b79025cde592e182367d105579fa",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "fXoUJVzaJbgNC2uJmsiIP2tKOoY0ac8L",
+          "function": {
+            "name": "air_quality",
+            "arguments": "{\"location\":\"London\",\"date\":\"2022-08-16\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_152",
+      "fixture_sha256": "6d764e5e6b269b4d38e7b2678159f8f3f9463cc492e5f4ac514fb4fa4ce1c8b5",
+      "input_sha256": "ff36eb74212bdb5e23553c7febc38b1894751b3150d9431c4b74d5a6bd3f5715",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "z66LigbgfXFSltDUGZquAtUB6xCrxWDI",
+          "function": {
+            "name": "history_get_key_events",
+            "arguments": "{\"country\":\"Germany\",\"start_year\":1871,\"end_year\":1945,\"event_type\":[\"War\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_160",
+      "fixture_sha256": "e5f9f645ad5e9af2117fdb175952f4c1e656c2f8afb63169e16a777d8aa4eb63",
+      "input_sha256": "4a2addcf11c60c85fd5be565286913758c5aa63249aaa5a337d94c1377ace194",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "LCD2wLbPxK57teNxVmnzaV0EpTAIyTRY",
+          "function": {
+            "name": "get_sculpture_info",
+            "arguments": "{\"artist_name\":\"James Plensa\",\"detail\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_168",
+      "fixture_sha256": "01091ebfa3f895e8d7837001af23f83e0e49d49112041829c049dda8ddd2c5a8",
+      "input_sha256": "a9ffe34afa9c670901dd0594d5f878e68043af92f6b2a3d7cb4b0ab6ed562b2c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "w5QVJ2vb8u4EeiTYhtnk64aNvSnZtMag",
+          "function": {
+            "name": "get_song_lyrics",
+            "arguments": "{\"artist_name\":\"Queen\",\"song_title\":\"Bohemian Rhapsody\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_176",
+      "fixture_sha256": "82d65e00edd8e45846d723ff1595542b0ea9d15d3e5c991933884f482f537948",
+      "input_sha256": "dc7353b7f82f09ff2efb9d702b6a991aaa7cf5544b6b51933cee031abaece1e0",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Y7cRO1UM1wuCqkgWOtnpUTJvT2qv5hKB",
+          "function": {
+            "name": "sports_team_get_schedule",
+            "arguments": "{\"team_name\":\"Manchester United\",\"num_of_games\":6,\"league\":\"Premier League\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_184",
+      "fixture_sha256": "f4c4f5d3124e85791c018cb1ba7970fa0377d29037be8af53be76a3bf2ecc1e2",
+      "input_sha256": "8fe1d93e43b0b48ef932137f75c1a43182e01fe73e510b17560b6c4d44e858a3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "IBgIufieTDXBvMV3qvgBm3Ck57gL2Mna",
+          "function": {
+            "name": "recipe_search",
+            "arguments": "{\"dietary_restriction\":\"Vegetarian\",\"ingredients\":[\"pasta\", \"cheese\"],\"servings\":2}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_192",
+      "fixture_sha256": "7a34180b1fbda22fac6c3418165395cd0226c34f8cdfc0d7a8688cc5bbc56c18",
+      "input_sha256": "9d6d19347f9fa9154c15d661ec1b7bf7e042462878cce6d17e3b35f65a75e30c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "IpBA2F496wZSccoWkMYNItXhINZhDFe6",
+          "function": {
+            "name": "currency_conversion_convert",
+            "arguments": "{\"amount\":150,\"from_currency\":\"EUR\",\"to_currency\":\"CAD\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_1",
+      "fixture_sha256": "80c4474dcb17201c5652b9b640bc8f8359edd5f2d41a03cfb730111f01e26389",
+      "input_sha256": "d0d39dca25385f0c5d317ec0190e74972f200abfe287a8a9d589268106f3ed50",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "4UWxBqKM31GzQ9kJXFLo9xAZ9uuqoGRZ",
+          "function": {
+            "name": "math_triangle_area_heron",
+            "arguments": "{\"side1\":3,\"side2\":4,\"side3\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_2",
+      "fixture_sha256": "66a187cd40570971f71512dff15e582959c57b88c44985e45a01f5f5eea05b99",
+      "input_sha256": "d401eba3f4129fa2b358bd71e4ae6d51b472e08fc68fc74dcc6df505d3fcb88b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "AAYM72MW4aIe0VyoTWoGGJk1UuXnrKXQ",
+          "function": {
+            "name": "country_info_capital",
+            "arguments": "{\"country\":\"Brazil\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_3",
+      "fixture_sha256": "78b2d1c82136be4ee6c2af92d2e0efa6d2c4bc2085e60299981c3c3f14fa89d0",
+      "input_sha256": "d945aa8ee96ce93ba9b5b469cb57df517b0a8baf8edf7e48033f7c9ce7ba433a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "hdIx9B02XcfpxJFtQcjxPrcuop5BOsQK",
+          "function": {
+            "name": "EuclideanDistance_calculate",
+            "arguments": "{\"pointA\":[3, 4],\"pointB\":[1, 2]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_4",
+      "fixture_sha256": "9aae019fbb8f49198f2db87d9e22c201048501f2b28b647ada87503ffed38906",
+      "input_sha256": "302c07be4e6b01824405ed03ca0195c82315726ed6f99c21a0ec49c2079e8541",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "qwNGoWQ9ed4xZdHZeePDLhDo8Jmjw9BG",
+          "function": {
+            "name": "kinematics_calculate_displacement",
+            "arguments": "{\"initial_speed\":20,\"acceleration\":10,\"time\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_5",
+      "fixture_sha256": "dcb31e46dfe963ed5d166dc90ead94399f5f1a8e119716c94445fc6d21dadddb",
+      "input_sha256": "54d41b0240588067c0a84b87673c77d254c762e0272499a144030c7516925f9a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9Fs6DX0YWtOAgqjuqTc7btTr0k95O5vd",
+          "function": {
+            "name": "weather_get_by_coordinates_date",
+            "arguments": "{\"coordinates\":[46.603354, 1.888334],\"date\":\"2019-12-13\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_6",
+      "fixture_sha256": "e180af94b77e28fa181feb906461ce7587d9a5fcf8dd38d8f62615ab9b84a4e0",
+      "input_sha256": "12c3bb2415906cbb08999ec59951839e950bd9fa5ff549d7b8e157078d65a786",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "6DNjZQvG2piWGjx9tgLEKWbjyPtJA4dF",
+          "function": {
+            "name": "capacitance_calculator_calculate",
+            "arguments": "{\"A\":10,\"d\":0.01,\"K\":1.0}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_7",
+      "fixture_sha256": "41b78f77f64d7d04e8cd9f9d70765540ae57950bc1c438d17332ac8d2a67a0d7",
+      "input_sha256": "9e72bbc4a82fbd1911cb99cb706d9f7e0c7cd4ffd6faf003294d4361b05bafda",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "xc1TTmg8Hz0Q14ZnryLiuwrFSjHN8DNi",
+          "function": {
+            "name": "wildlife_population_assess_growth",
+            "arguments": "{\"species\":\"deer\",\"location\":\"Washington state\",\"duration\":10}"
+          }
+        },
+        {
+          "type": "function",
+          "id": "TZHYgfwmzNPxlByyi8KhFbmdtMTKhbhN",
+          "function": {
+            "name": "ecological_impact_analyze",
+            "arguments": "{\"species\":\"deer\",\"ecosystem\":\"woodland\",\"location\":\"Washington state\",\"timeframe\":10}"
+          }
+        }
+      ],
+      "reason": "call-count"
+    },
+    {
+      "id": "multiple_9",
+      "fixture_sha256": "f920c63b0b57b974324abe7a74ca8c93919625aa2656b138b5a55bfe9660ccc6",
+      "input_sha256": "4356a70a9e5975b5487ddb489dee5c048d3da5570179c3830a05fb936c6b4f9d",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "PjMubrXWcDjLMPMgjTkgVQIE8ttyB8B7",
+          "function": {
+            "name": "calculate_average",
+            "arguments": "{\"gradeDict\":{\"math\": 90, \"science\": 75, \"history\": 82, \"music\": 89}}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_10",
+      "fixture_sha256": "7534810fda03a8b883ed97e17261b422871a19efb2f1c918b8912c90cad9edfe",
+      "input_sha256": "c4f3c70d830b1f45cf85d0e849194eb9dcfac282439b84e699c9c8ba781292ef",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9ApdlVqp57d3ZvKtT6KChyMRJRDsutmI",
+          "function": {
+            "name": "database_modify_columns",
+            "arguments": "{\"db_name\":\"employees\",\"table\":\"personal_data\",\"operation\":\"delete\",\"columns\":[\"email\", \"social_security_number\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_11",
+      "fixture_sha256": "446e0139ac80769b1a5e9b452b9aeafc584b3edea4b9957bf05817a10978c18b",
+      "input_sha256": "71d6dd45edc6e2c8707c3c605a36350656d0c4f177bd7ef477ca16f65f7aad41",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "NC2ChYlNKaPF2kZ1NjIWX1mPgH0njcUK",
+          "function": {
+            "name": "math_roots_quadratic",
+            "arguments": "{\"a\":5,\"b\":20,\"c\":-25}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_12",
+      "fixture_sha256": "1d1c93d18aa889124798b60f9db1200ca62edc50105e6c5f0845b8e539de8c7e",
+      "input_sha256": "db594f4c7fa3bc18e04191453f8ed4d1834fac8f5c4e82e0eebefebde254572f",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "WWfkuQXHRrCjr0btBr4W1DFYi7yF1vwB",
+          "function": {
+            "name": "corporate_finance_calculate_YOY_growth_rate",
+            "arguments": "{\"company_name\":\"Tech Inc\",\"year1\":2019,\"year1_revenue\":1000000,\"year2\":2020,\"year2_revenue\":1200000}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_13",
+      "fixture_sha256": "ce16e121484dd1b87b57708e285e278a68a4c5bde4893db5f3f998f01a62ef2e",
+      "input_sha256": "2b345ff6f37e4704fa1f85013054561e1be6d150a7aa1dcf144d60abf89364a4",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "IWdtVW1i2khBqwM7JfD6YZwiXYGPqmTj",
+          "function": {
+            "name": "corporate_finance_revenue_forecast",
+            "arguments": "{\"company\":\"XYZ\",\"product\":\"A\",\"sales_units_increase_percentage\":10}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_14",
+      "fixture_sha256": "b908d01799eaa29ae1216a5b90d209a7228148be5141c00f23623b7ff7b67509",
+      "input_sha256": "ee1072d3f236ae79416e73f44ace078601a60a5dc85a3a58d71765c00d8a6da6",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "pDRLRRk6lQZTquzsYkXHysHrlQROi8Uo",
+          "function": {
+            "name": "finance_property_depreciation",
+            "arguments": "{\"initial_cost\":200000,\"depreciation_rate\":3,\"years\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_15",
+      "fixture_sha256": "6bc939948ff5939c199bb398f458673438d4828ef9c0104ad20afb032d9da597",
+      "input_sha256": "76bb12c3072534c57a046c2d6346254d14b5850e6f460c0306c1fab5cef71827",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gBn7X8puGu4BppUe3ERcuXa1D73HmHsx",
+          "function": {
+            "name": "solarFarm_potential",
+            "arguments": "{\"coordinates\":[43.653225, -79.383186],\"panelArea\":80000,\"month\":\"December\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_17",
+      "fixture_sha256": "bc35c83660e1b864e548721a9877585af3fb8948e0fade6d2fcadb707c837f8b",
+      "input_sha256": "29da3c2ea60d70f52faf7196b1a7de2c38dc951f0b113f21743f60b5c6cf3fe5",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VXMb13XH9sLYbAIbFKH60H9hKKNsVoCq",
+          "function": {
+            "name": "currency_conversion_get_rate",
+            "arguments": "{\"from_currency\":\"EUR\",\"to_currency\":\"USD\",\"date\":\"2022-01-01\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_18",
+      "fixture_sha256": "9bba5525b5b6dc86b5c115ca7894e0dddfb40300df856a156941cc538298b6c5",
+      "input_sha256": "b3a44c58d3f58bde25076af4337982c1ffcecab1bc1f675137ed9d1afe863090",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "QpS6xoaycZykhV3OeVMe76IQu8aZkdOj",
+          "function": {
+            "name": "european_history_battle_details",
+            "arguments": "{\"battle\":\"Battle of Stalingrad\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_19",
+      "fixture_sha256": "cfc145ceb7e60edab45ca54e4174a0bf23eb9626589db58b92580cbe43547661",
+      "input_sha256": "4cc0b32e21306489ba5c5931fba4fd9cafd254b6ff8a2fb330e670ba59633b0d",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "qUKrU6pBBSm3L2etfPkg1YSf9BrxZHiV",
+          "function": {
+            "name": "religion_history_get_schisms",
+            "arguments": "{\"religion\":\"Christianity\",\"count\":3}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_20",
+      "fixture_sha256": "a16bc67345ef5f99d6c4b3f2132cc8ed1d2d540fc0c8c83c0b252eeadb0fd4dd",
+      "input_sha256": "356b926f1ddd7f4d2fae57f8e07b2f267eb8c5e5183705f316ef6c7b44c7ed32",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "yWnNlYMdLEhuwAjmOjwPatUTWBP5q5FF",
+          "function": {
+            "name": "sculpture_price_calculate",
+            "arguments": "{\"material\":\"marble\",\"size\":3}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_21",
+      "fixture_sha256": "97c0adb2ca72a7564e0b83fc9f42e946d807686a86720e3344551a51ce8eb916",
+      "input_sha256": "066d2d8d22a075a570a6cfe92807b7b5c4b8859156d32ef88b78b9c53997af4a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "ZDulMUYlKNiaQvM9RC8EO8FnBtEpf27d",
+          "function": {
+            "name": "generate_sound_wave",
+            "arguments": "{\"frequency\":440,\"duration\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_22",
+      "fixture_sha256": "0db3e1796e4c066d2c3696aeb44cd522df131c3c20004536c60a8c17be0272c1",
+      "input_sha256": "c617cbfbd19ad38d040938de3d9d88b230c48919346d3b8c5a7acdbf82ebb2bd",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "hhb43PQzyEAajIzWvWpf04YpYDPEEVTe",
+          "function": {
+            "name": "sports_data_basketball_most_points_single_game",
+            "arguments": "{\"league\":\"NBA\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_23",
+      "fixture_sha256": "d55786c118bef2311bbc5a5ae61e9cbcdb217ec6b51be6c328d309952b8ea7b4",
+      "input_sha256": "e534c968d6958ecb41fe6d037acf3fa793d4c885950765d96bf4b5fab629cd8e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "loa5XnnRSQm5ZjmNhooxPbWnJafk7Qqd",
+          "function": {
+            "name": "basketball_player_stats_get",
+            "arguments": "{\"player_name\":\"LeBron James\",\"stats_fields\":[\"points\", \"assists\", \"minutes\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_25",
+      "fixture_sha256": "d04446b15a36160b35414a8ddab81df74dbd579deb50c89ea5fa96fe7091f59c",
+      "input_sha256": "aaa62c385092b90dee60fac4472461861a264a8fc226e4f0912d546bfe501e5b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "02akRmPVEF6pBFfCMXnMU1AQs5gwqwuH",
+          "function": {
+            "name": "video_games_store_price",
+            "arguments": "{\"game_title\":\"Assassins Creed Valhalla\",\"platform\":\"PlayStation\",\"region\":\"United States\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_26",
+      "fixture_sha256": "64e4e3315c558f9fc8423ade02739d58de9b8c05c5c7b58a3774805792b2aa21",
+      "input_sha256": "28d6fa5cd1c81bf38ac4d1f2a8fc4e5dd2cc13f7c1816c1347637779f1607e5b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "tUsls85OHQq5PawyHEENHqHbVgyQ0ZLn",
+          "function": {
+            "name": "game_rewards_get",
+            "arguments": "{\"game\":\"Fortnite\",\"platform\":\"Playstation\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_27",
+      "fixture_sha256": "d5d464af3f9ce2590da517091fc79686d6f44f2c94105f1d4ad51598cc166323",
+      "input_sha256": "b0583a431299634ab9206c6886eab5d40e7186cd4f2d56c85763cd5a7872c433",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "hFOyf6wTNkgy9ATuxOsKipZlRdiFRTEv",
+          "function": {
+            "name": "maps_shortest_path",
+            "arguments": "{\"start_location\":\"Paris, France\",\"end_location\":\"Rome, Italy\",\"mode\":\"transit\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_28",
+      "fixture_sha256": "bd278620834e09e7ca1d7615da777c2450cb9092072b8a984849fd94174e7853",
+      "input_sha256": "797f4106b6a1a28515531eb9b6f120afe956256f9584692938d37aa4621bc232",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Cx914Ll7mXajBYeB4UKHRMIN9KY4KXAZ",
+          "function": {
+            "name": "solve_quadratic_equation",
+            "arguments": "{\"a\":2,\"b\":3,\"c\":-4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_29",
+      "fixture_sha256": "0912ea136a8b0565bd20bd1edfb8bf980f3de4d8c93f1e1e3f472282508cbb1b",
+      "input_sha256": "8d6701d67d703bf2cf94ad1808ae8fed560a8616ad4fad959458cd06404aaf5e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "XtkPkrRvBkHBS8bH7eZRP9PUdDjhW6lj",
+          "function": {
+            "name": "functions_intersect",
+            "arguments": "{\"function1\":\"3x+2\",\"function2\":\"2x+3\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_30",
+      "fixture_sha256": "83e0f5ebaeac5b420a9e602aaf9a5488d7202114743ac557404e619769efb8ba",
+      "input_sha256": "b92057ae02dfb8e6cb3548248dba8c72fa70bd2b7e6901d34584923472d37810",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "wLZBHVYkqwXkwxBRXM7aT3Ni0qfZ2Igm",
+          "function": {
+            "name": "rectangle_area",
+            "arguments": "{\"length\":12,\"width\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_31",
+      "fixture_sha256": "9e9d9d23cc01e597ebf075efd6b0dbcc8250a56cf636fbf3777e33035eafece0",
+      "input_sha256": "f2425f36089b1064b7165c050f106a803871d9aadeed53e7fbbbdd218a3ead7c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "2HRiICGtxGc1vi6645IzJtK6sYqb14ai",
+          "function": {
+            "name": "geometry_rectangle_calculate",
+            "arguments": "{\"length\":10,\"width\":7}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_33",
+      "fixture_sha256": "4f0b5e90fc7d2fa979c5bf77819eaf3a84ba34923c78132ea24a550ad93ebd8d",
+      "input_sha256": "bb4e47b510d48c8f8571863a7a27f832b847d528abdffaa10512862ab9f8056a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "GyF6UMVHAHQjwUcbxqbZPqYesghyRFRF",
+          "function": {
+            "name": "calculate_integral",
+            "arguments": "{\"func\":\"3x^2\",\"a\":1,\"b\":2}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_34",
+      "fixture_sha256": "f5c4b78732da5eca169b6a62099e8e22ef42fe151ce4d6726487fd8db1578bc2",
+      "input_sha256": "487eef1d20b2929c78133668db42bdb39263c574b79523860689db9f802defbb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "w7JORdNIX8EbbPfuVqfvoSWZcVTbLqVS",
+          "function": {
+            "name": "math_lcm",
+            "arguments": "{\"num1\":18,\"num2\":12}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_35",
+      "fixture_sha256": "54891e36ee9738a8c861b93cebbacd285dcaec8e9570d75edc22dda3d578893a",
+      "input_sha256": "c8ac265af357eb636b0cd0683cdbc3312db4150255e60dad8c09523cfce6860e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "uMtWz9EVYK2gRaQiXwJMLhYEqv9DTlXa",
+          "function": {
+            "name": "calculate_gcd",
+            "arguments": "{\"num1\":128,\"num2\":256}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_36",
+      "fixture_sha256": "a9db855717fa16e4d76f29a2fd41a6094c9c600b91862e1956c8c677443c0035",
+      "input_sha256": "903b363bac49e658ec2f1ec95869a5e6b0ff162f8e32be024d3ae112e809779e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "laEn5HxgFpJIExg5ZrLHTYZ8tlHr4t9J",
+          "function": {
+            "name": "kinematics_calculate_speed_from_rest",
+            "arguments": "{\"distance\":20,\"time\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_37",
+      "fixture_sha256": "89ce876609a8d9d439b0b2c1f429631e7c61a27355f5fed4038db2661de18d98",
+      "input_sha256": "c31fa5476477285a84623bde3aee170d019dd1cbff32e3c24ca5e953768eae07",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "LPTOVbgmo2iK19ndfM80Jsd97KH2C6VV",
+          "function": {
+            "name": "kinematics_final_velocity",
+            "arguments": "{\"initial_velocity\":40,\"time\":6}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_38",
+      "fixture_sha256": "9ee994c953c7e1a2bf3e7babc2a545274e4b3b39d4be054df7fd4a019d18147c",
+      "input_sha256": "37b8fe3ba9d523954691f987e78193a07748588d01153d4f0d2e265d8297bcda",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "GWkQQRrOOHzOJYIhWJhzHuf3X2QwUMXa",
+          "function": {
+            "name": "library_search_book",
+            "arguments": "{\"book_name\":\"The Alchemist\",\"city\":\"New York\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_39",
+      "fixture_sha256": "b01e8a4ef2ac7e250546146750f6f22bb364705c7f6454ebead26b603a535a46",
+      "input_sha256": "20fb5ec47b7cad7e11641e534382f27dd083ad4a6677592b07dc00225c5dd7c4",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "J8vAm4IiLiLjMmmyCLsOOGIbAKaRYAGE",
+          "function": {
+            "name": "ride_hailing_get_rides",
+            "arguments": "{\"source\":\"New York\",\"destination\":\"Philadelphia\",\"max_cost\":50}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_41",
+      "fixture_sha256": "42ca4cc4299670090c6c2e2dae0a1ccf6aec404b38af7e9d3366f93bbfe10bdc",
+      "input_sha256": "1dbd7d6eec51fb884ffab0c965281a46adb09a847fd78585cec053aee902b70c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9NUrh2zzYUyXg0GugUeyebANi2ENkqwv",
+          "function": {
+            "name": "magnetic_field_calculate",
+            "arguments": "{\"I\":10,\"r\":0.01}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_42",
+      "fixture_sha256": "e93ec848b280c41bb1d9015cff50d4ae73312295b7ac0ae7749fb7bc21e648db",
+      "input_sha256": "8a017bd9dee7a585851127d5f4c96bf0939bb7fbc249c1302f5ad3456f65e74c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "dwchwDYSts4VxBJOGyKJZJzPzHC0S6KT",
+          "function": {
+            "name": "calculate_final_temperature",
+            "arguments": "{\"quantity1\":2,\"temperature1\":300,\"quantity2\":3,\"temperature2\":400}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_43",
+      "fixture_sha256": "c9fabd4b68f150465d63e4c4831868036b7798f4c96e1fba6ea901b232900982",
+      "input_sha256": "565a386900504f4a4c5d7cdaa5720ec610dd59089f0664eab65c9d968466ccad",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "KgcqCxfmMryhAedwfSvJXLXNIVmITxCs",
+          "function": {
+            "name": "biological_calc_energy",
+            "arguments": "{\"mols\":5,\"substance\":\"C6H12O6\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_44",
+      "fixture_sha256": "573bc5feae3c89292b64a1dd1721f91c1b8d9c153625d601313b8addb09407e7",
+      "input_sha256": "ba186ef8db2d18726609866aab4f87d2f5003f9c866ef992202cc9cc49f40818",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "h3FNRDW9vk6q7rLYNHUtDS19iIHFwqjk",
+          "function": {
+            "name": "calculate_weight_in_space",
+            "arguments": "{\"weight_earth_kg\":70,\"planet\":\"Mars\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_45",
+      "fixture_sha256": "ab5e474a1e31d1d66c64fd5c585b849e6ea8b932f4cfb135000ccbca34f16d24",
+      "input_sha256": "0b8bf5158e25215a4d6460a65856c94bd6980770e9a59ec988da5c0d50549184",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "eMXJdEIKTdeg3GkyJlBMrOqcao45UEHs",
+          "function": {
+            "name": "geology_get_era",
+            "arguments": "{\"era_name\":\"Ice age\",\"calculate_years_ago\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_46",
+      "fixture_sha256": "91a9c2b480cd179dc157b161f5cc443b18b9c740a5f4c9ec97d206b2d23a529e",
+      "input_sha256": "e308226c269e3fc528c39ca5346885de4f4ad6dfd690e9e1976b3b45a3f10961",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "X3wj7aIFhlKE8eGl3sP0HxTh7AOACaNX",
+          "function": {
+            "name": "sort_list",
+            "arguments": "{\"elements\":[\"Sam\", \"Alice\", \"Jack\"],\"order\":\"asc\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_47",
+      "fixture_sha256": "7768da4180dd224e92ae174acd85a58bbe107a8023679d61cfe084e4a16d4a0a",
+      "input_sha256": "cbf4497fd6a917b38dc6e355809b6162b6a7f4a951b6899af89ea84e8c1c3f02",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "T8NYugWRFnhPUGR9DndTDvxUSv38MdQV",
+          "function": {
+            "name": "cosine_similarity_calculate",
+            "arguments": "{\"vector1\":[3, 2, 1],\"vector2\":[1, 2, 3]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_49",
+      "fixture_sha256": "2e8e3bd8b4988620de0474ac6b72411f66d6b327528ede353cdf409235346539",
+      "input_sha256": "9e4ebfb6a063290854689ee18cd32ed61c0dbcd2c168f36801b21d2d3e52d382",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "QYQVOvmNYKnvF3w4E8FgntTH8L4yQQpQ",
+          "function": {
+            "name": "calc_Compound_Interest",
+            "arguments": "{\"principle_amount\":1500,\"duration\":2,\"annual_rate\":2.5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_50",
+      "fixture_sha256": "671e55d649ffd6d7349ce49681a7fd901fb02ecdaac548acc0b28d9b52656856",
+      "input_sha256": "6e46b57779b9f0cd065aae5e72625cdcc51a88f3df03a86acaa0b212dc9a1e62",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "L6hTYlmNlbcK0BYlEkg02ulPKa0TrPTy",
+          "function": {
+            "name": "house_price_forecast",
+            "arguments": "{\"location\":\"New York\",\"months\":1}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_51",
+      "fixture_sha256": "d57640172a62f3b7e6fe6458385b37125a875d3d0bd088693372af223b00847b",
+      "input_sha256": "057007f2323256d6eedd6ac86a4453830fddcbf9707df942f8c8f6fe626e89e9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "WGSCrHxF7ZhKRzXoZgwNGjRROcDPecma",
+          "function": {
+            "name": "dice_roll_probability",
+            "arguments": "{\"desired_sum\":7,\"sides_per_die\":6}"
+          }
+        }
+      ],
+      "reason": "missing-argument"
+    },
+    {
+      "id": "multiple_52",
+      "fixture_sha256": "615d62eb5f426be5b2c4b0f929b54b4576490972886c231881a8185a92f20c55",
+      "input_sha256": "8aa21ba457d6fa1527591d2c87b929a0d63419fe33afe07080f5830dbb6197aa",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "wdQF32SQ5fp7ZMNjJ7V0PgkiwoyhaiET",
+          "function": {
+            "name": "currency_conversion",
+            "arguments": "{\"amount\":100,\"from_currency\":\"EUR\",\"to_currency\":\"USD\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_53",
+      "fixture_sha256": "73aa94f65dac7feb1c7af22b188043a4b2d8c297004ef43364067c9a5cd5033b",
+      "input_sha256": "1b133c611d678acbe1b883c5c4dbd9c13b0e681e49850c2958f5b7559d01d613",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "r62QU4ADIqVp1Htn5eRXXw2ABw2dXyMR",
+          "function": {
+            "name": "random_forest_regression",
+            "arguments": "{\"independent_var\":[\"interest_rate\", \"unemployment_rate\"],\"dependent_var\":\"house_price\",\"forecast_period\":5}"
+          }
+        }
+      ],
+      "reason": "function"
+    },
+    {
+      "id": "multiple_54",
+      "fixture_sha256": "0bfaa6755fd0073fe1ea3cd7988d69bcdc2ee82a1b9d4963c749cfa1985a1623",
+      "input_sha256": "3a2a39603f01bddba552dcb21f23b2cf8cb92f7b0d0872b8b60631961de684ad",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "aHyfrd8fyskOn4H45HlXpVy9bUn0Dm6X",
+          "function": {
+            "name": "corporate_finance_dividend_data",
+            "arguments": "{\"company\":\"Apple Inc\",\"years\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_55",
+      "fixture_sha256": "aa58d8d5516e83881683f82b24e202e4dd520f2294e8fc836b132c8603189922",
+      "input_sha256": "c2418a91b4f6146af45d087cbe4faa2c88fbfe3913cd8d0d19a6d9dcb825377a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "nXX9Z3R5Qm7K93ikbjZP42Rb633utY7T",
+          "function": {
+            "name": "stock_forecast",
+            "arguments": "{\"company\":\"Google\",\"days\":3}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_57",
+      "fixture_sha256": "a7b43377ce8bd8bc54718be9c6d47668b2b75df8d402006efa6f95ec48fbf7ab",
+      "input_sha256": "1be5f655ae20103d474372cdc73701e3dff6caa8075d94090828c01c6e85c123",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "lXpPnJdu7joZNNHZ3ZtVaFy8dHiipuIs",
+          "function": {
+            "name": "financial_compound_interest",
+            "arguments": "{\"principle\":1000,\"rate\":0.05,\"time\":10,\"n\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_58",
+      "fixture_sha256": "0e3c20127c38d0b73425657b6b24a4eb23f9a7f59fc6b192966bc89596ad08c8",
+      "input_sha256": "72439364e22d623c960cec67d4fbb70518ed7a219b502769285c3330650e60a9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "2uavUUcgNLuXrzng6veZ4msyJ9eURMs1",
+          "function": {
+            "name": "lawyer_search",
+            "arguments": "{\"location\":\"Los Angeles, CA\",\"expertise\":\"Marriage\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_59",
+      "fixture_sha256": "a3de9a2beea3c4bf0923fb3f658252aa900af7901859374bc6fbe99eeda30210",
+      "input_sha256": "0cd5b57aa11b080f9d6438419722337b53283545fd5ba7588aa596a1d792598f",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "vpqnAcKSI7ayJvIaGcIpGSnEB9itJfAz",
+          "function": {
+            "name": "lawyer_finder",
+            "arguments": "{\"location\":\"New York\",\"specialization\":[\"criminal law\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_60",
+      "fixture_sha256": "2cdbafc7e00c663314e1a8de6ce5a11ac55f2b1db26380b3fe0a62481f7bd2ba",
+      "input_sha256": "bcb09c6f602a0af9df08c2daa769d6b1e260809ea0ff6670fb5bcbecb4e56a1e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "S4A9ZQVxyZmRHIyXBZ0MMR1ImYfaXLcT",
+          "function": {
+            "name": "humidity_temperature_forecast",
+            "arguments": "{\"location\":\"New York City\",\"days\":7}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_61",
+      "fixture_sha256": "ac1833ecd317d070c8c66d7aa1e34da3fbccfe2207d4049c4894b88da7c08926",
+      "input_sha256": "c643bfba03abd180603c9c8ebfdae89797e4dd958c9a9a33ba92524fae540238",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "fBgLgmstMRVDinMQU3BiyPUK7iKcygqM",
+          "function": {
+            "name": "landscape_architect_find_specialty",
+            "arguments": "{\"location\":\"Portland, OR\",\"specialization\":\"small space garden design\",\"years_experience\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_62",
+      "fixture_sha256": "b900bbb270e3387d569a33a86a9d6d92603e05ed3a7927c132f0be38a33370db",
+      "input_sha256": "1fc0b6e2c7e03785c7163f8046d6d6efb1ce397f32ae14198f658f44cec73c5a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "cQ0QlSEgUhEnVkLHHctyUztDPKnhSqK0",
+          "function": {
+            "name": "nature_park_find_nearby",
+            "arguments": "{\"location\":\"Boston, MA\",\"features\":[\"Camping\", \"Scenic View\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_63",
+      "fixture_sha256": "a3b5ea7b5a862cbdd0fbf57059d802ccbf249f55de25ef172ed48f4fb10e6505",
+      "input_sha256": "707d328eed30b0e33f3b09a162a94a67c36b9fda84d5e98feb917fcae487201c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "TzLT6CJiMQGXubyAGWNpsfUpnowBvgXm",
+          "function": {
+            "name": "air_quality_forecast",
+            "arguments": "{\"location\":\"New York\",\"days\":7}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_65",
+      "fixture_sha256": "9f7b42b87b8cbf5a04520a06f70d300f7768689be100fd002d1d1cdae8f90090",
+      "input_sha256": "286972be9d4fcb9ccf67552c42c9e00aac196ec54b748ea9148630722fbf3546",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Ppue2AczFwWRBUANs1eppc1iZBldRmGW",
+          "function": {
+            "name": "geodistance_find",
+            "arguments": "{\"origin\":\"New York City\",\"destination\":\"Los Angeles\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_66",
+      "fixture_sha256": "a44c1a3597d47cb5042a5be7c0f08c1aac4feafc094449c419d73e0e9591f924",
+      "input_sha256": "084034a9150a2117900b96fae6cd15d4016dcae524a1fbe6739b13cf3b4eca74",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "4JEEb2xXBfCpg64sgErUxqJOuUg0hgUd",
+          "function": {
+            "name": "traffic_estimate",
+            "arguments": "{\"start_location\":\"Las Vegas\",\"end_location\":\"Los Angeles\",\"time_period\":\"weekend\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_67",
+      "fixture_sha256": "594587f41b3e179a52de3a5e4b4a5169a76763fa8219cb7da579455cb2f56684",
+      "input_sha256": "884dff61db88aa78ee52ab90a73134af87f3dcd1a861f4e57090fb8a2af7ece3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "cK1ylYRHGkJDvYaK3XDCgCEAUiOCq0Ug",
+          "function": {
+            "name": "translate",
+            "arguments": "{\"text\":\"Hello, how are you?\",\"source_language\":\"English\",\"target_language\":\"French\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_68",
+      "fixture_sha256": "79ea9421d916ad63b7898e3fbc99214990823ac4fed65c9f8c93dc2bafbbe2ea",
+      "input_sha256": "5997f6c17f717306370759d55732dce8c0ffb319426853464b954045f89e38cc",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "TqdfYz9mD1eCgEtnLNUT8hkwy3OsU9Bh",
+          "function": {
+            "name": "library_search_books",
+            "arguments": "{\"location\":\"New York\",\"genre\":\"Historical Fiction\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_69",
+      "fixture_sha256": "385c10ea2072aac8e7f97b4c9c6045cbb0d52b89a3b0ad11137f628f36e1c3d6",
+      "input_sha256": "b813b9302a637310e43c9713ca213d4cc238f20ed25b02ffbab2f6bc28257ad9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "6HU1njHutV6HhUxSkM328GrCjX8KdaP2",
+          "function": {
+            "name": "five_factor_model_analyse",
+            "arguments": "{\"talkative\":true,\"nervous\":true,\"artistic_interests\":false,\"lazy\":true,\"forgiving\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_70",
+      "fixture_sha256": "77c9b03921e0868e5a9b81d92429552caf78ce0bd3204bfe88f3e69cf1c2f7b0",
+      "input_sha256": "95a325a39a997a7985ef1375d363ffc87ac50b099444699d752b1d4443ffacbc",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "sQUCYWBKO6qmVa5hgfuwY5Eb3E9bHlNI",
+          "function": {
+            "name": "european_history_get_monarchs",
+            "arguments": "{\"country\":\"France\",\"century\":18}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_71",
+      "fixture_sha256": "e8bb84d703c46fcba22266f42eb87545086327352d5a1b0bcd10ca3c5cf22707",
+      "input_sha256": "0bd15279ff8708cae981236022d583b2470a2f85e80e8b0f363b1c7fab392dff",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "x1oEhLofxT7SXi76aFPhXaOeJRPDlQyu",
+          "function": {
+            "name": "get_population",
+            "arguments": "{\"year\":1954,\"category\":\"veterans\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_73",
+      "fixture_sha256": "8bc2ec00b00331dfb2ee3d85dafb59fac4d69e4b66977c8482a9ef1c68fe7137",
+      "input_sha256": "29b3cb154ba5999b7ff7b2a829531571b0ae08c48f206167f76558b9d616a128",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "lP53ouNdTEaDWmvmNigOEbZHe70hqzr5",
+          "function": {
+            "name": "religion_get_origin",
+            "arguments": "{\"religion\":\"Buddhism\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_74",
+      "fixture_sha256": "86194a61db2dcf18b39b27f87fc7c4b683a722e8db8714018b9963c32fa1b029",
+      "input_sha256": "eaf17af6c36a3c2d984017b2fbdc648487843675413ad346d5bd0afe4fcf1ab7",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "oC3px28XbB4qehXDlq9Y4TZwHRAOpYmu",
+          "function": {
+            "name": "art_auction_fetch_artwork_price",
+            "arguments": "{\"artwork_name\":\"Starry Night\",\"artist\":\"Van Gogh\",\"platform\":\"all\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_75",
+      "fixture_sha256": "4acc3eabbfebb5db23112f5aa0ba41f9dd07b9be8350b96fc56059dac0f7d527",
+      "input_sha256": "7e673c9c3682e1e85ea1f41fe29630d42e4c485b599534fc6266e888dae31458",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Rkb9fKBRGyQ9sYEzMEnkQFhPYq0vUtUc",
+          "function": {
+            "name": "paint_color_trends",
+            "arguments": "{\"room\":\"Living room\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_76",
+      "fixture_sha256": "117d48f79af9b664ed1a3be1793b4e6d14deb4394c2218b74e64607fb35253e5",
+      "input_sha256": "62159c34cfc3a189250e0ee195cb97714fe0ad1f37c900ca006248ec3c207ef6",
+      "finish": "stop",
+      "tool_calls": null,
+      "reason": "no-tool-finish"
+    },
+    {
+      "id": "multiple_77",
+      "fixture_sha256": "de9f23db9927b70e42275b14b7c81e102fdaeaae521d938f3f4474d85a7f2f3b",
+      "input_sha256": "8fbfd40579e93bb370e10979b21331b7d800793de42df51bc0d92d47b8c9a2cb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "kbR8Qkr1jsNKmSjLzMoKpqsePyqxYmVG",
+          "function": {
+            "name": "artwork_search_find",
+            "arguments": "{\"type\":\"sculpture\",\"location\":\"New York\",\"era\":\"contemporary\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_78",
+      "fixture_sha256": "3cac53edb393e66ae74b63cd5b1a7f46bdbe99ac8ba0aff8560a8d7818e7846f",
+      "input_sha256": "de251e14a3fe7ad609bee8c77365829b0f8c97a60b242dfd8aab4c9be2326bc1",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "JtWF0oAF5EOVulQaUmjT6cmJd347zCeP",
+          "function": {
+            "name": "museum_info",
+            "arguments": "{\"museum\":\"Natural History Museum\",\"city\":\"London\",\"features\":[\"timings\", \"exhibitions\", \"accessibility\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_79",
+      "fixture_sha256": "b3ca77132a66e7cc974bab76848a50f768f885eb155771d5a9cd80768bfb3e9b",
+      "input_sha256": "25a4e52d3e85a725d4666546d15a227d1459f04a03f9a85bfa604579cbc483cb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "jcCDIP3v5sCNDMmycX6B5tckmJM1a4BS",
+          "function": {
+            "name": "exhibition_info",
+            "arguments": "{\"museum_name\":\"Museum of Modern Art, New York\",\"month\":1}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_81",
+      "fixture_sha256": "14975ef9516feb78e70408ed5f23d8132793c63f425f74a982638a3e2906c846",
+      "input_sha256": "40583f7ab76ee95ff7c76f1ca8f0d3cf82c7663a7d14f77f9c498fe9fad05289",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "jvUUL3JTY2DD8gW5SRkQrP50iJP7QKrB",
+          "function": {
+            "name": "concert_book_ticket",
+            "arguments": "{\"artist\":\"Eminem\",\"location\":\"New York City\",\"add_ons\":[\"Backstage Pass\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_82",
+      "fixture_sha256": "8607d7c42874466cbc4e6ab057c9606acd89f43beb9af47e60ef056e42bb23f2",
+      "input_sha256": "50dfa1198dd886d015cb6f9fe7eb3dfbadf056c193b2dec678e3c263000adbda",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "fiJGQFYHrb3YOal65LN7q2zgKjfjAJ9f",
+          "function": {
+            "name": "music_generate",
+            "arguments": "{\"key\":\"C Major\",\"tempo\":120}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_83",
+      "fixture_sha256": "9c2b6f12a3d1b6ff6d0ca28f680d0f92b84b99e758b608c34bac21b99c7dd9b6",
+      "input_sha256": "345d9655fb99633b2b12389ae6fb185da804243c4d9b2cdbf3baa56bd40e2dab",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "3L95161uog4iozE44NJ72lMtIY6R5XFs",
+          "function": {
+            "name": "player_stats_get_all_time_goals",
+            "arguments": "{\"player_name\":\"Lionel Messi\",\"team_name\":\"Barcelona\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_84",
+      "fixture_sha256": "2db21161cc819fae6e00822f0fc58f3a05a51196011b3989a4ea872be166d691",
+      "input_sha256": "c570913b967f23e49b45c205f7093f1a99e681c5cb80934b2aebbbe204c0f841",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "BcJAWSfOiN5ZIsdTizP5eWp9wJqSsPu6",
+          "function": {
+            "name": "getTopGoalScorers",
+            "arguments": "{\"competition\":\"UEFA Champions League\",\"number\":10,\"team\":\"Barcelona\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_85",
+      "fixture_sha256": "465791194e72472f72a6047396cec081335080d2dcebc61214ac3bce62b2dfd9",
+      "input_sha256": "261b899e6d5687c2143c6ea2e9437a0212030db87f11f84de163e0e485e679ce",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "DJUp7c6J8qyZd5ap5vJ671LtZrdgwl3B",
+          "function": {
+            "name": "soccer_scores_get_scores",
+            "arguments": "{\"team\":\"Real Madrid\",\"league\":\"La Liga\",\"rounds\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_86",
+      "fixture_sha256": "92263061742b0234f4fa97187d72bbd68bac130574d8077de6b8b65214cb0140",
+      "input_sha256": "b5d0bb71c5806c05ae83d818c04ac30655ebbbec2488f6762fcff4896ac45010",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "WsXFaeUwlMDJhV7KHPTncWQrQtnMJoOG",
+          "function": {
+            "name": "BoardGameGeek_recommend",
+            "arguments": "{\"numPlayers\":2,\"category\":\"strategy\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_87",
+      "fixture_sha256": "18cc99001188739318d99d04e3c7c554be77846e31549b4ea05c7d39f58ee1df",
+      "input_sha256": "2190f0606767afb2493296f7c47eb5f84647abe5ccbac4f0b7af8c72077ca985",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "MFcK92N5Oynx42S1Rpvy42c3OwQTTR8o",
+          "function": {
+            "name": "games_update_find",
+            "arguments": "{\"game\":\"Cyberpunk 2077\",\"platform\":\"Xbox\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_89",
+      "fixture_sha256": "06fd755a5e3bded7025dcf264149aa41174ac49611b1101202dfe8772bfc735b",
+      "input_sha256": "4b2e2f2cb148499bcf62c171ddd309c81dbdbc34a6d187eb4a4911a98952b6e1",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "7BYZH4hr6ZR26aVAzfNiQ80x7EnhIWYr",
+          "function": {
+            "name": "recipe_search",
+            "arguments": "{\"ingredients\":[\"chicken\", \"mushrooms\"],\"calories\":500,\"meal\":\"lunch\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_90",
+      "fixture_sha256": "742b32f95fd860c9b2ee7387e1c26106cbb92f3a6be2015462393c9af1c94feb",
+      "input_sha256": "5439aa0c38507394f665409f12844d9e6684118c9167042be5d5102a1693697f",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "lIgOyp4ritPfxpO3oIIgqSbv6nATsjPb",
+          "function": {
+            "name": "restaurant_find_group",
+            "arguments": "{\"location\":\"Seattle, WA\",\"group_size\":5,\"cuisine\":[\"Seafood\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_91",
+      "fixture_sha256": "6696d4fbde4565a2322cd4880a5a2fe2fdb7a92c0dc52af4f4971875d94a02ee",
+      "input_sha256": "13b5b2057c580cefdd2106d5d5e0df3b41ac6c742eaf9655e3c83f4f141d2b3c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "iI2trWwIfZ1g9nwPhZhOKS9827T4Y7kZ",
+          "function": {
+            "name": "recipe_find",
+            "arguments": "{\"mainIngredient\":\"apple\",\"ingredientLimit\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_92",
+      "fixture_sha256": "b7c7a6735e7760f2f139bf231ac94ff30f5c06cf95883e856f6f7923932500c8",
+      "input_sha256": "a487bb355c23b921f542ddcdde6ae03c157904349158767666a88664240ae48a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "3QuuivsFljUoIl2wfOS6YV2knZmvSacC",
+          "function": {
+            "name": "walmart_vegan_products",
+            "arguments": "{\"location\":\"Denver, CO\",\"categories\":[\"vegan\", \"gluten-free\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_93",
+      "fixture_sha256": "700ae2af82127d9109a7a7fc8073f3298f131bdd29562444999f994a0f39535a",
+      "input_sha256": "ad7616827642fb52d1d658a7f70a8190ed4838fa3b55b4960099108e25147e53",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9WZHpe1mhgHvy97CHmhiADqpadlfEd2I",
+          "function": {
+            "name": "hotel_book",
+            "arguments": "{\"location\":\"New York\",\"roomType\":\"deluxe\",\"nights\":2,\"additional_services\":[\"breakfast\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_94",
+      "fixture_sha256": "0541dca55a566ee88ccedbbd1db146012b24f0fe85513eba1a00b524e5332bde",
+      "input_sha256": "86913b07d9f169d3092c0c3905d17e0f6506b220cb6c92c7e31f87d45b26dd83",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "yFngBsfqa7GZ4ECTGByBmT6xb6GrRB7Y",
+          "function": {
+            "name": "hotel_room_pricing_get",
+            "arguments": "{\"hotelName\":\"Hilton New York\",\"roomType\":\"Suite with Queen Size Bed\",\"nights\":3}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_95",
+      "fixture_sha256": "ea4b83aaddfcb75c345a45baf68261746e6994af3ecff29beb78ebd48056a7bb",
+      "input_sha256": "0c6ad3689595362cdb9c32f10c3380114393cfe2ca3740e189a8d59e224cfcc7",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "YbeWxm9tzLpkNw3gWDjLqnHKqSSrZnyr",
+          "function": {
+            "name": "currency_exchange_convert",
+            "arguments": "{\"amount\":200,\"from_currency\":\"EUR\",\"to_currency\":\"USD\",\"live_conversion\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_97",
+      "fixture_sha256": "acbbb927c9b291720539a21bfaac267bb75c496277af0aa9e02a87099f3c77c1",
+      "input_sha256": "e15f06697e604a8e1af19d4148e018101b060b306b4d3a470badd9fa2aa45b38",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "7qc1hhcGoOHQNFxGJxrLLcRaiho3mEM6",
+          "function": {
+            "name": "geometry_area_circle",
+            "arguments": "{\"radius\":10}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_98",
+      "fixture_sha256": "f182466b601b697954dd62028ac642ef9c39c9882f2e0fddfedaf5c43ea3053f",
+      "input_sha256": "e16f2a01977cdd7892781a559cff59fdad2a3a85aa0bdae8da1841bb08c92aa0",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "NsreiLotloM1Q9WupX3y6GrdyLqFXG35",
+          "function": {
+            "name": "geometry_circumference",
+            "arguments": "{\"radius\":3}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_99",
+      "fixture_sha256": "79a36f08c0526914b8095fd14546ffe0fe141e526baf130235dcd29aa2bbc8be",
+      "input_sha256": "8f3f4d7c7e9a4773db24d8502ad45f36512b1695438f5487850aa8cb554de123",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "woSl2zEGFQJPB6KFCPvFkKpuvLWVaTR0",
+          "function": {
+            "name": "calculus_derivative",
+            "arguments": "{\"function\":\"2x^2\",\"value\":1}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_100",
+      "fixture_sha256": "3909e4653a1cc06ebfb13882e68b7c3fca591210f449625304157f89d09e2772",
+      "input_sha256": "4f8a0d1eb606630e811c59fdff5b61e019f70bf10e831defc71758ecceea3915",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "6HbHn0zh5WeZeyM6fSH2k0L2zjRd8r7k",
+          "function": {
+            "name": "math_hcf",
+            "arguments": "{\"number1\":36,\"number2\":24}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_101",
+      "fixture_sha256": "210957e4d9e86818a712b9f59dc9bc5ad417ec521eb91e51955f91aaecda7d7b",
+      "input_sha256": "c60173b9c7f051f45406f45ab498cfc535c6d156e6e3da0d539a6e76e96536fd",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "c9sp6N320vRv1RDMllpw1zWtpyyyWTTx",
+          "function": {
+            "name": "math_gcd",
+            "arguments": "{\"num1\":12,\"num2\":18}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_102",
+      "fixture_sha256": "b75173191ec1b250493a4db5e5701cf1e4e5982550bbf778ab22b209b3bcedd7",
+      "input_sha256": "9b3f9b807fd815768d545e4b514c923528ba83c4cd0de995fd8e02bd00f45843",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "vsVCxprDZGG4SSKYS7Eq31zxdpm8amby",
+          "function": {
+            "name": "calculate_displacement",
+            "arguments": "{\"initial_velocity\":10,\"time\":5,\"acceleration\":9.8}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_103",
+      "fixture_sha256": "c5fcd00cb4317ac2a4ff7f97c605d6346779d9a611a463172164615a88ff8515",
+      "input_sha256": "07e855ccc30f881a75bae06ab4921a829e3a6b87e46722e8c56ce3fc91d7b49c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VP5uBQiiQEIyPHQjzPi0lDXm4H7h4ekr",
+          "function": {
+            "name": "calculate_final_speed",
+            "arguments": "{\"initial_velocity\":0,\"height\":100}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_105",
+      "fixture_sha256": "3a2d933550f681800ef4c6717ad90b620f65d086370f339f39686f6593311b2e",
+      "input_sha256": "f9c03a1027dbd08bc9e165a0b18a1c4661fbb2d54694fb1ff7f20d9f914b2fcb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "JAERxGCdyVfDhq6Bl8sesGSvOb8u36W0",
+          "function": {
+            "name": "calculate_magnetic_field",
+            "arguments": "{\"current\":5,\"radius\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_106",
+      "fixture_sha256": "181e050ed9b8af0885791774a45bfadbc5472e483096d7e891147ee015fd759f",
+      "input_sha256": "3731a81582825c5677b547b1849122bf097292a093c45ad5de19b197868d43ce",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "ctvF0U7dty7bAgcdgi5RwuIsf4D2k9oa",
+          "function": {
+            "name": "calculate_electric_field_strength",
+            "arguments": "{\"charge\":0.01,\"distance\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_107",
+      "fixture_sha256": "232b00a7bd8673b4d3bbcf56df46af8a5cfe586a1d77d7aad0aebb653c0b376d",
+      "input_sha256": "f51c459f2678e9ab604c53713d75afdcfba7240f072fb744ccc9039b4c4a0874",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "2ZbeLawEzIeg5AcxSaghYLcU79Yin0hi",
+          "function": {
+            "name": "calculate_density",
+            "arguments": "{\"mass\":45,\"volume\":15}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_108",
+      "fixture_sha256": "d92b49c3812602c1c3af8ff274a300de647ad2bf33c42c0fbda21d414e80d853",
+      "input_sha256": "c3ee3053f189780308e56b9ceb89014d533b3dce49ef1fc1ddc535937abde978",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "4hwNGwKPwKDsQNp92Yrz4ZwIohOF19Ao",
+          "function": {
+            "name": "calc_heat_capacity",
+            "arguments": "{\"temp\":298,\"volume\":10}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_109",
+      "fixture_sha256": "fb91ebbc89e1c531b7e0e1796686b5151756ace00a5da4d5096fce05c9ebd6eb",
+      "input_sha256": "c6dd12e8c4227c8c94b07a506267cd25f00e989012903913466dd54c2c056e54",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "6okhUjlkOpPZuUg09B20kof4b92oc40V",
+          "function": {
+            "name": "cellbio_get_proteins",
+            "arguments": "{\"cell_compartment\":\"plasma membrane\",\"include_description\":false}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_110",
+      "fixture_sha256": "e3532e26dee808dfb9ca1326513d95adf9cc48347cc5b56cc544f006689033c9",
+      "input_sha256": "bbf3a687ad75d952533f652343197d431eb28f16eccad52229538fc2b9b1598b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "TGE5prLgp0VIgxqQgB5iVEpkRuIyQCvH",
+          "function": {
+            "name": "mutation_type_find",
+            "arguments": "{\"snp_id\":\"rs6034464\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_111",
+      "fixture_sha256": "574759786d3aab479a71bc825ec90d2a8e3e3b46999ce89705348ccbd49ee399",
+      "input_sha256": "d5d8022e7cc564a792588b6030c19bb22c7da3b53fe7b6002b4bd7a3ec9f0aba",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "clJlKbijn3fXC0biDzGidAHcmrdtu4C7",
+          "function": {
+            "name": "calculate_genotype_frequency",
+            "arguments": "{\"allele_frequency\":0.3,\"genotype\":\"AA\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_113",
+      "fixture_sha256": "eb77f7de381c9b1f3bcd09c88b9d616812a6803157a66011c8751ac4b42dbea8",
+      "input_sha256": "742522d4dc6e10c978722cd3db40b98302852b0dc79fde2754d7ca9215ad969e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "WmbDdAdiyLGLt22j9hbxDZ1DmC5qcnWL",
+          "function": {
+            "name": "calculate_fitness",
+            "arguments": "{\"trait_values\":[0.8, 0.7],\"trait_contributions\":[0.4, 0.6]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_114",
+      "fixture_sha256": "f40914b49da9acc309acfc80ff3d86bad1b3c84062a9b987683e0c6ea8c96801",
+      "input_sha256": "93c03eebd57d3aebc817ec0f910be6b3a317e52dc0cde873a71d2cc3d1ec87b3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "JsAy0e1l5uWKfEFqXcfpl6iKXChrWmTA",
+          "function": {
+            "name": "prediction_evolution",
+            "arguments": "{\"species\":\"Homo Sapiens\",\"years\":50,\"model\":\"Darwin\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_115",
+      "fixture_sha256": "aef30d0e9d0067e19053fab88fd38b5c6d09a2af1be84b941ac9df18999cd40b",
+      "input_sha256": "9fd4ccdf90606d1bdf9501910af84052d53447442921bd6633d9582aa6ac941a",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "edrdAXdE6ICJ4USoJUtsS5zPIBSfsYhs",
+          "function": {
+            "name": "find_restaurants",
+            "arguments": "{\"location\":\"Manhattan\",\"food_type\":\"Thai\",\"number\":5,\"dietary_requirements\":[\"vegan\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_116",
+      "fixture_sha256": "05ae961e32c4a695d00be6af97b572cc8fa9798d955703e85871a32ad12bf9ed",
+      "input_sha256": "c97700f51be6cb8c9017266c3df1a58248954905ace41dffc94469a20d9903db",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "JazPqBdLJNTJy3iqTuNaTCZ69gg8hDbQ",
+          "function": {
+            "name": "calculate_bmi",
+            "arguments": "{\"weight\":85,\"height\":180}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_117",
+      "fixture_sha256": "0b238316bde7c0c88d2211193e817b65c55a23c0daa0cb232700d8c829b77711",
+      "input_sha256": "f7d959dae5ad71671df475a297802ba24a0744591f96b140300a904d679f8fe2",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "Njt4hnIAYvR0I5OjCTcdfgSmmpvmZiJW",
+          "function": {
+            "name": "calculate_BMI",
+            "arguments": "{\"weight_kg\":70,\"height_m\":1.75}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_118",
+      "fixture_sha256": "851df0dbf24988f1ff618ad0abea0995694a12e1ab33fc22cf3669392527e304",
+      "input_sha256": "017ab0db26ca8c22601fdc7681f12b5c0b1d82048a4faa41959149fcc7452361",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "7LPbQEUSRR3s8AXbzVdLO4aymaQtUyHp",
+          "function": {
+            "name": "imdb_find_movies_by_actor",
+            "arguments": "{\"actor_name\":\"Leonardo DiCaprio\",\"year\":2010}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_119",
+      "fixture_sha256": "5ba918c1ce40c684c76e02cc17e9ba7e01c8fde00f27ad756eb1c9e8123da10e",
+      "input_sha256": "be54794e80490ec942714cada7dcac689aee09e61171f6f7ab4aa7b593192bfb",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "2Hu4rhmvfhAjlaDnT7nbseIpSsMDMDJB",
+          "function": {
+            "name": "database_query",
+            "arguments": "{\"table\":\"user\",\"conditions\":[{\"field\": \"age\", \"operation\": \">\", \"value\": \"25\"}, {\"field\": \"job\", \"operation\": \"=\", \"value\": \"engineer\"}]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_121",
+      "fixture_sha256": "c8cb8c85d1c7add8c9711d3017894b9c0b9f387fe36c6df91bd8895063563f80",
+      "input_sha256": "2d0b7a1972f80ae6081767836397f834e8791358fcedbc3b7823b8d86f24f080",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "lGVcksQ28i4l0K5Oa8eL2HRffGSx26UJ",
+          "function": {
+            "name": "geometry_area_triangle",
+            "arguments": "{\"base\":6,\"height\":10}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_122",
+      "fixture_sha256": "4794c5b8cccbaf36423c625c822608c6c89e85c195a84a0fc9eba5776b2a8c81",
+      "input_sha256": "424c7927a802da3a401d5eef95033d5e59d4bf6565b7868d9d4a9f15b629e6e1",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "aqTmBvwPkquTbWbRjaT3YWTADI8vmwEa",
+          "function": {
+            "name": "run_linear_regression",
+            "arguments": "{\"predictors\":[\"Age\", \"Income\", \"Education\"],\"target\":\"Purchase_Amount\",\"standardize\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_123",
+      "fixture_sha256": "ed5cf6913a6c073263e2ff362006b83bca37c5f3e5e67aaaa4b7fe3044ccaa2a",
+      "input_sha256": "f1f3fcc5b522c978464275bf4384bd928873d0d079836ceaca0608f9c9873e6b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "ce9OgD4pE33iJUKAxqTG7bOF2KcBFP2b",
+          "function": {
+            "name": "calculate_probability",
+            "arguments": "{\"total_outcomes\":52,\"favorable_outcomes\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_124",
+      "fixture_sha256": "b23b21b17cfc78f4eef3a5d03fa18fc36134ba73d23ddc17f64a18db88dee0c7",
+      "input_sha256": "ed4c73d7f0211786fd0e22177d02fd2ce5a44b61fb64deb2aa34c2a533c1f269",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VuWnvxtitOBIKTZQW6H8wK4k1Zr2AcnJ",
+          "function": {
+            "name": "probabilities_calculate_single",
+            "arguments": "{\"total_outcomes\":52,\"event_outcomes\":4,\"round\":2}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_125",
+      "fixture_sha256": "ca6fa674be63763c6600011efd418768ddfe2e84804613e54b488ee0c264c642",
+      "input_sha256": "f6f72b4a10a72e645a2432be7cb801d7ae4b2af21cf6f3894909ecd914f5c736",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "PJixdTsNahAO6I3xzvKYL5O7aroclJ2D",
+          "function": {
+            "name": "run_two_sample_ttest",
+            "arguments": "{\"group1\":[3, 4, 5, 6, 4],\"group2\":[7, 8, 9, 8, 7],\"equal_variance\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_126",
+      "fixture_sha256": "8461b403ee55407ad817f715768fe2ff9b84b113ecf9de7a053b33ddc5db7786",
+      "input_sha256": "3669d1984399838af7b311b96523f44e0793a422b024d24a7b5fd15ec465957c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "jGdJmDZaborgMX7LZP2wOwajegtj5rc6",
+          "function": {
+            "name": "t_test",
+            "arguments": "{\"dataset_A\":[12, 24, 36],\"dataset_B\":[15, 30, 45]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_127",
+      "fixture_sha256": "33cd08247fb4fecb9e571415a339c4e9b6817dcceecd99fb9f58a65e5c9fab6f",
+      "input_sha256": "c2ddbeca459a7e157bbaeba95bcccf1adaa66530361189cbf9e695e41a7cfa81",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "5XHu4rL98iio6sKnFJYToGPZimBBsK3Z",
+          "function": {
+            "name": "finance_calculate_quarterly_dividend_per_share",
+            "arguments": "{\"total_payout\":50000000,\"outstanding_shares\":100000000}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_129",
+      "fixture_sha256": "b625c0b6a811f7ce6c1007327cd8b288aa1e16cc34400b7e26b6715b8deb754d",
+      "input_sha256": "ba064494555d9f520c084e0d6bb388f8abcbebc8cbeb0dfa8882a20d771828ab",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gKQ4lsz1nBKOq24Pc5T8FjhjqHYBiuEp",
+          "function": {
+            "name": "compound_interest",
+            "arguments": "{\"principal\":10000,\"annual_rate\":5,\"compounding_freq\":\"monthly\",\"time_in_years\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_130",
+      "fixture_sha256": "22487fcabb73f189cfa459daecabfed45951818412062b2e0be315d055a5d7ea",
+      "input_sha256": "f875e0fb455faebe57c39f07eaae7da416bacd33c356ac1901b990a9d1e406b4",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VkhYqnn01cmdZV1h8P5AwroB0NsgEw5X",
+          "function": {
+            "name": "calculate_cagr",
+            "arguments": "{\"initial_value\":2000,\"final_value\":3000,\"period_in_years\":4}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_131",
+      "fixture_sha256": "d0906ec7cfe97503cca9da3e6977b852a39145f30be21ff1fd5636de06c007f5",
+      "input_sha256": "7d0bdbe6871df59f69e28afbed88d9ead590c8ba5905b2898eb403b1bbc6ad9b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "rxLCIFKtXlbCejIZ7G1ySAmjmgfA2Rh8",
+          "function": {
+            "name": "market_performance_get_data",
+            "arguments": "{\"indexes\":[\"S&P 500\", \"Dow Jones\"],\"days\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_132",
+      "fixture_sha256": "0eb2ecb2672988054420c2ea53b8a91a51eca8b9c93221da3f9425ace5c9504f",
+      "input_sha256": "b5e5631ed1c4c56bbf7da03a417d11814bd6da1c77570de7c9ba15dcb19b8296",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "cEHit2OTJGCuawtVVFPcZF5cXxb0tIz4",
+          "function": {
+            "name": "finance_calculate_future_value",
+            "arguments": "{\"initial_investment\":20000,\"rate_of_return\":0.08,\"years\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_133",
+      "fixture_sha256": "72ea9bfc8e05c3523e3d440476ce1317a51a824e6152017c89b47d09d6b01ef0",
+      "input_sha256": "7b4bbecab5c3e9b3dec99334189a0ea03a94e7b24d9fe6f81d09992e1aa63c45",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "SotSAyfhePzLnMflRLsKjwQ3CTSzLFDS",
+          "function": {
+            "name": "calculate_mutual_fund_balance",
+            "arguments": "{\"investment_amount\":50000,\"annual_yield\":5,\"years\":3}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_134",
+      "fixture_sha256": "2c3e7b709c208fac5f2d0ca8ab2f59698f0c31afd82ac0e3442e202413928bd0",
+      "input_sha256": "9d0b2061ee5c39265e923dc2a05d3831d11d6cfdfa6bb366d647292a5b5132fd",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "BmtfyDUqyM1qX9zuXGDTxnajafEzxV7U",
+          "function": {
+            "name": "crime_record_get_record",
+            "arguments": "{\"case_number\":\"CA123456\",\"county\":\"San Diego\",\"details\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_135",
+      "fixture_sha256": "acbbfec2002f8cef48dfb18920104fd63caec43bb619e28e9722c42fc6720953",
+      "input_sha256": "7594d764ff28f2a30ceb97acfc6c4b3e830022280e3c6db034c616192dbb4ed8",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VfeXCrPhYBhlLZZoWYVttP7sU2lHHIMC",
+          "function": {
+            "name": "get_case_info",
+            "arguments": "{\"docket\":\"2022/AL2562\",\"court\":\"California\",\"info_type\":\"victim\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_137",
+      "fixture_sha256": "2504882063401456af29140755555b7b64fa29f2f65cedeb7697782dae8f26fd",
+      "input_sha256": "a3a438bbad04ab05dfb62870cb11024a14ce8973bf2f2ff1da0c2a1d5814c031",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "jf4kJXhhbD3q4S7ITJagCFejD4wM3a4C",
+          "function": {
+            "name": "lawsuit_search",
+            "arguments": "{\"company\":\"Google\",\"start_date\":\"2021-01-01\",\"location\":\"California\",\"status\":\"ongoing\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_138",
+      "fixture_sha256": "bef3f91025f53d4db05a53c5a7497c6d67e9cd4212bf32ad322d63a911c362fa",
+      "input_sha256": "9b93314f08e7424a36f8a8650dcb7eedfb161386259e67f8c0e1998ad8fb0c99",
+      "finish": "stop",
+      "tool_calls": null,
+      "reason": "no-tool-finish"
+    },
+    {
+      "id": "multiple_139",
+      "fixture_sha256": "3d6dc54f74cc17d625da32067bd95ca8bfc50e03017f9056e13806626a3c2010",
+      "input_sha256": "6f7c9042009ec524c440e115aab8db378b50123e725a334b072ac45575e430de",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gpW1wzcenGqUEahevCgFRyhXOOdKAqN5",
+          "function": {
+            "name": "lawsuit_details_find",
+            "arguments": "{\"company_name\":\"Apple Inc.\",\"year\":2010,\"case_type\":\"Patent\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_140",
+      "fixture_sha256": "12b3a5e04c541601fc5b260243993ad99374e29c090331ada1d971d45b065c93",
+      "input_sha256": "a865fbb24ffef438e7ff5e03ec286aae394cbe62ca3c2488c84adc6472527149",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "loJAOmnG8tH0FS1JSPge6ikJAc8PWpsC",
+          "function": {
+            "name": "lawsuits_search",
+            "arguments": "{\"company_name\":\"Google\",\"location\":\"California\",\"year\":2020,\"case_type\":\"all\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_141",
+      "fixture_sha256": "b28d866512effac58f7883d1d5acaeffb308757681004564e6e897d70149cea2",
+      "input_sha256": "b3a95902a47ca1905e59f040693504512a3b511877b365aafe3855d463228562",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "0EoCXQynaWaV70JatIF6o8rbTzdBifhQ",
+          "function": {
+            "name": "lawsuit_check_case",
+            "arguments": "{\"case_id\":1234,\"closed_status\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_142",
+      "fixture_sha256": "6eee9bc609e28379a6ce3892528f65369850069287cb2bc7d062501916baa789",
+      "input_sha256": "8d360f3cd10743ad7d590ab966c0792018e6e6d79dc6632b5b16f372c7cb7e31",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "7xaY0TjvZIaLyuCoXOeP0OGnDKWHsrMp",
+          "function": {
+            "name": "weather_humidity_forecast",
+            "arguments": "{\"location\":\"Miami, Florida\",\"days\":7}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_143",
+      "fixture_sha256": "9a6e62670f5bb759eb0d276d22fb7d5a255f50de523f279d17f0d1cbed6aab5e",
+      "input_sha256": "ab4cab8a868e28fe87b9f92984da229bfb3bb6cc5a0a29038e47bd964c30f9f8",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "vhnIsUHYG04nKBO55wzsgGOsD3vSWUds",
+          "function": {
+            "name": "calculate_slope_gradient",
+            "arguments": "{\"point1\":[40.7128, -74.006],\"point2\":[34.0522, -118.2437],\"unit\":\"degree\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_145",
+      "fixture_sha256": "831cb7106e82e5498f987de9ee9fee6c600e4c85fa79653a2771b98573af2968",
+      "input_sha256": "4a8103975430cc87bb529279a0d6bf139827923d421c5ef75f089de3fdd0a745",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "rxwrzUssOANL4NlJKej2v4WcvUNzOLSO",
+          "function": {
+            "name": "calculate_emissions",
+            "arguments": "{\"distance\":12000,\"fuel_type\":\"gas\",\"fuel_efficiency\":20}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_146",
+      "fixture_sha256": "3b9d6b378dd8f9ed2ab88c8dbf9776a3f29f10f9e7ab07f9a58da11d2505aadb",
+      "input_sha256": "b202b18beb3fbc27d344415426db11b2b12f559b4714eafd5ea81a7248dfef0d",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gMUrFby1c9Rdl9nW2TcBxcKKHtTHW1jH",
+          "function": {
+            "name": "restaurant_find_nearby",
+            "arguments": "{\"location\":\"Seattle, WA\",\"cuisine\":\"Chinese\",\"max_distance\":10}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_147",
+      "fixture_sha256": "97de784e1b4b4ccb86798f3d094e0be1755de3db6a996f03d70b6f70876bf837",
+      "input_sha256": "0a3bcc6187f3f35c652a6356c49ba533f0f3504fde95290d3d5df6ddcfceee43",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "lkIR5YHcGE4kZSI7OgmhGqWJkyPZzEyR",
+          "function": {
+            "name": "map_service_get_directions",
+            "arguments": "{\"start\":\"New York\",\"end\":\"Los Angeles\",\"avoid\":[\"highways\", \"tolls\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_148",
+      "fixture_sha256": "df07bebfe0b42a249cc050fbb70afa65133140c1eb2c865eaf6aba21cb77a357",
+      "input_sha256": "cf13bf4629ed7ddaa71f185aac0a7d1f132fa35cbdd5ed5ff60c4d77f17043b2",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9D9LvvOdpZm2oZNyH9AbtcJhbo2Qn0y8",
+          "function": {
+            "name": "get_stock_info",
+            "arguments": "{\"company_name\":\"Apple Inc.\",\"detail_level\":\"detailed\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_149",
+      "fixture_sha256": "6e89bfd51943421b4eaae727d30d703d311cdd8d5240a7dac05bc814b0a6b313",
+      "input_sha256": "f7745b1d1b6bf11d7a683049827976a08e79d5ddc8513e39f39d86535f3e81f4",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "EwFUmFWlXcOw9cimOr255dIk55F6IL7I",
+          "function": {
+            "name": "sentiment_analysis",
+            "arguments": "{\"text\":\"I love the food here! It's always fresh and delicious.\",\"language\":\"en\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_150",
+      "fixture_sha256": "f0b48c9e66ec56bc6bd6e4e8182eb849dd90924bb3147890ad2dfd565ecd85cc",
+      "input_sha256": "1e883164d8a225e4a24ae3dca5b7339e06c5740a81c56c5921c2deec558e1edc",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "GuO0Dn6u9YjiOxCy3cK7yFEhNlPlVjVZ",
+          "function": {
+            "name": "calculate_neuronal_activity",
+            "arguments": "{\"input_synaptic_rate\":200,\"decay_rate\":0.1,\"weight\":0.5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_151",
+      "fixture_sha256": "8538e9c22f260d1b4e0c4cb6610d6a24be95b67dfb487ce686fd2f714b328532",
+      "input_sha256": "90c3ca0c6dcfe3690f9ce507786fa75699c427930d5604b48b48da22bb867767",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "MMPkSJWNyBdsL6cr7tOAO8uP3Yy457Ca",
+          "function": {
+            "name": "social_media_analytics_most_followed",
+            "arguments": "{\"topic\":\"psychology\",\"sub_topics\":[\"behaviour\", \"group dynamics\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_153",
+      "fixture_sha256": "e24232f26f9a5b3c34e4a2a456653388362bb41011c7e13d4de65343ebaff251",
+      "input_sha256": "feb7bea0a633780e8c2a6f56a3d2f1283b3e840476b0eb63fe9e0b30a99f93a3",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "LvxPGJvNxfE2gXwEuUwYujKlLnbVsUq3",
+          "function": {
+            "name": "get_event_date",
+            "arguments": "{\"event\":\"Signing of the Treaty of Lisbon\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_154",
+      "fixture_sha256": "2cfe60d456f3514fc9c1facb372347afb98857e81b6583d38bdbf741b4fb3118",
+      "input_sha256": "233065ca22a067830194d080fc83b12c288da5f8df0833dedf958b38c60f4396",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gkYAXXUHHdyEKMD1xdct8sEW16WdYBNf",
+          "function": {
+            "name": "US_president_in_year",
+            "arguments": "{\"year\":1861,\"full_name\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_155",
+      "fixture_sha256": "d172f4523a29c60eca2d681db267ee47181965f4407d6a56dfaaf619ce8af4d6",
+      "input_sha256": "2fe0971d4cbe6a947a82ed5d695f60d318e40cc3683d83d6e5087120d5662a25",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "zPXzVLz4WsfyBN8qQeWvFIZkp7mYJ38c",
+          "function": {
+            "name": "get_discoverer",
+            "arguments": "{\"discovery\":\"neutron\",\"detail\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_156",
+      "fixture_sha256": "9cf6d556f61f739592bc3d665ef4611de6cea7db31f78f0383a7c1a81871fe16",
+      "input_sha256": "dcc8c85aa41079e00f9ac7713fb728b7c27ae2fa4bff415d6cc893af455147d9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "M8i0Cdqxctmko48oXKeWdTCL2dipfgIP",
+          "function": {
+            "name": "historical_contrib_get_contrib",
+            "arguments": "{\"date\":\"1915-03-17\",\"scientist\":\"Albert Einstein\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_157",
+      "fixture_sha256": "7cce496d62d4829679542110604e9b5159cae276c1c63d5c2be64be8d46a9c1c",
+      "input_sha256": "bf0a7b06ea8b8fcc28061e791b8b759d063438a7f5e3cb01723807a45682887d",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VjxvPOnlghJTty9FOsEOBVafXNz9d1kM",
+          "function": {
+            "name": "get_earliest_reference",
+            "arguments": "{\"name\":\"Jesus Christ\",\"source\":\"historical records\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_158",
+      "fixture_sha256": "3779ed9d5fb69d651d06893421711c928e45af13420fbfc440de9fd1c0047133",
+      "input_sha256": "67d9cbc700891244a56039ae69cc3be76b41b57ef6ccd5e21c3084e4b4d51603",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9IuQSGyjjxyZR9tAvMExbmMJGQvcAMs3",
+          "function": {
+            "name": "religious_history_get_papal_biography",
+            "arguments": "{\"papal_name\":\"Innocent III\",\"include_contributions\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_159",
+      "fixture_sha256": "8e9d0acdfedfecf3699884fa77d0f86db0af730d382f033be554485524af175b",
+      "input_sha256": "b4c33f702dcd4ea74dee8a40dca5b08a917d3fa78d657420a7aa723d0128854b",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "bKJYUxiM62xqyZr5ouLZH9CVd6k91B3O",
+          "function": {
+            "name": "calculate_paint_needed",
+            "arguments": "{\"coverage_rate\":400,\"length\":30,\"height\":12}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_161",
+      "fixture_sha256": "e9d6f0305e3ff176f79d545574e3996368dc3f8c123faf15bc0ef1c0db148d1a",
+      "input_sha256": "4a8d37685d747dd88a4bb69c443033f798675a0ba0978c110be6a5dd9fd770ac",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "9KdQYqfSC8sMBX6pII3Gfjwp9mHQFKav",
+          "function": {
+            "name": "find_exhibition",
+            "arguments": "{\"location\":\"New York, NY\",\"art_form\":\"sculpture\",\"user_ratings\":\"high\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_162",
+      "fixture_sha256": "98c1b4ca8ac6fed8cf02019975757b5d9f5223511c4d4dba40bb1bdf060d80f7",
+      "input_sha256": "9c7fee3877462ee10270f6ad7965e88c66ca1ffd7d8b24e962a4ffb95e11a58c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "PW2PxZChwF3hY2i57tfnGEbUxznzVF65",
+          "function": {
+            "name": "analyze_structure",
+            "arguments": "{\"building_id\":\"B1004\",\"floors\":[2, 3, 4],\"mode\":\"dynamic\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_163",
+      "fixture_sha256": "894f52a88490c95e96be34d398d78479626f80c6f86c3f7965425bbe7cf28512",
+      "input_sha256": "4130c00d976cc6b6c192bb49ce4e075af195b59bba8a4d9ed9d50bc2e62a7a6e",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "BjzNui9HTAYl6yVjiX9mWE4SH447GhsX",
+          "function": {
+            "name": "metropolitan_museum_get_top_artworks",
+            "arguments": "{\"number\":5,\"sort_by\":\"popularity\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_164",
+      "fixture_sha256": "e61207de91fcf7e31af51e8f240e47d94d6c15d700751f350e89db0c8c3e019c",
+      "input_sha256": "6fa1d27bc4b7d152b6c279096a11cc5cb874b1768e76d6190b5756fe151195a8",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "1pO1y3IOWIdF1nENfR2Vjnw3Loj28RWm",
+          "function": {
+            "name": "instrument_price_get",
+            "arguments": "{\"brand\":\"Fender\",\"model\":\"American Professional II Stratocaster\",\"finish\":\"Rosewood\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_165",
+      "fixture_sha256": "2b5d072afd4311534a661edbbb0597bb6f9d765eb6a493b59dc55556e00dc5b6",
+      "input_sha256": "3dc1fe5caa899d252b7371dc65f19da31ad3cfaa9ba269a4a8688f48a958053c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "5Altgn3lPHV6Plh3TtmXbATqzWKx8drM",
+          "function": {
+            "name": "guitar_price_find",
+            "arguments": "{\"model\":\"Gibson Les Paul\",\"condition\":\"Excellent\",\"location\":\"Chicago\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_166",
+      "fixture_sha256": "3b4dfc2835f2ac702ae04cc6404666acbffa67ed33f5c7c3df0c608552bbd425",
+      "input_sha256": "de059ea0e12db4bd65f4f5cbef49804ec6eb947d111f3ff0fddf9831c7670bed",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "SGwrdyrOhtxz3MjnqMKm0gOAWCBs64cN",
+          "function": {
+            "name": "concert_search",
+            "arguments": "{\"genre\":\"classical\",\"location\":\"Los Angeles\",\"date\":\"this weekend\",\"price_range\":\"cheap\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_167",
+      "fixture_sha256": "9cb7ec1d1af4e5480033010c780a2af8f89cddabd63e1318cddc2327c16ed9a7",
+      "input_sha256": "da5e283c9b7073f6a4435601819cab9f04c871975611098e2fe4d5e46b862fd4",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "mYmpIEq6EAFtQPzUaEPSUOvZZzjXnwzp",
+          "function": {
+            "name": "music_generator_generate_melody",
+            "arguments": "{\"key\":\"C\",\"start_note\":\"C4\",\"length\":16,\"tempo\":120}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_169",
+      "fixture_sha256": "85698bb01885ba3c84603a0af7834fa884b1a103c74b004e6b1115301f4525e5",
+      "input_sha256": "e22aa5ea4c61fec3aebe99fd3fddbc170030e4fe32d1d21dd1c565f3e43aae6d",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "BrCwwjo5BuOz5FxeFUr2OyNYhR3ViH1y",
+          "function": {
+            "name": "musical_scale",
+            "arguments": "{\"key\":\"C#\",\"scale_type\":\"major\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_170",
+      "fixture_sha256": "9650803476fbe389f9e53b0ffe5a1f68971f784ec79b8a01e9761c3ec43e8479",
+      "input_sha256": "440c130944b6826cd0708f96bb842fd0754cce30b4ec39b33839a8cb38a09493",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "6n8lWzgUkgbFcXvtoqfhTL1G29rGujM2",
+          "function": {
+            "name": "soccer_stat_get_player_stats",
+            "arguments": "{\"player_name\":\"Cristiano Ronaldo\",\"season\":\"2019-2020\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_171",
+      "fixture_sha256": "4453ae471fd354e85f0d1734fc795bc2667feb21dd1c6b26e3cd1b89d18e0740",
+      "input_sha256": "ae2971ca5f31e2b9ee4d6a5c8fc09d505f43c4a5a1e9c8e43879198b8d4f22ef",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "h1uqjOaSMqkhpTa7QfVIivTzkZBkztoW",
+          "function": {
+            "name": "game_result_get_winner",
+            "arguments": "{\"date\":\"2021-01-28\",\"teams\":[\"Lakers\", \"Clippers\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_172",
+      "fixture_sha256": "785c7f09e6ff2ab696304bf2e06a867dfdb67519710d69208b75eb6c912feb83",
+      "input_sha256": "273afb443216e05d3a7da2c8f02792a1b609f24a1b06356453ea32ca36cd494c",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "yBZLgsIW24ofSmVUTvHDIJFlQxVV5opz",
+          "function": {
+            "name": "sports_db_find_athlete",
+            "arguments": "{\"name\":\"Lebron James\",\"sport\":\"Basketball\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_173",
+      "fixture_sha256": "605bc95d6c31bd0dcfd688f03608bd978973ae5d5b1f2af44d9b01f2dfc1e8bf",
+      "input_sha256": "a2ddd234f89d3c63e9dc12d6f918f8c10d2703342c6afedf1ae0ce66253f29f1",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "m5ztNNqSy09XEuVFyf9S9tLxAknEWrPv",
+          "function": {
+            "name": "get_defense_ranking",
+            "arguments": "{\"season\":2021,\"top\":1}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_174",
+      "fixture_sha256": "01977bfe75b0f49e4fa63506606d0fb400a0371028aabc838db70783d44789da",
+      "input_sha256": "a3603d213fef107c2574298a1c6e190f46760474744a5228e4e56d115dd1833f",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "sNB8dRBugvrxFQytXDXruoL3dqRDJdUt",
+          "function": {
+            "name": "sports_ranking",
+            "arguments": "{\"team\":\"Manchester United\",\"league\":\"Premier League\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_175",
+      "fixture_sha256": "b71342d8f322e29ea07e2698da6bfbd3828901805c43a3f529b2bacce74848a9",
+      "input_sha256": "9ddc72ab4b6e9432ca2d0313bef01d159c9cd43d36339747222146d38a633add",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "rJVAun75rIOlSJhaWorN84PDmk1MycQX",
+          "function": {
+            "name": "sports_ranking_get_top_player",
+            "arguments": "{\"sport\":\"tennis\",\"gender\":\"women\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_177",
+      "fixture_sha256": "3d5aff63e55ef4854784538862107485f0b309190b5219a2311b30c88434636b",
+      "input_sha256": "4d7c64aa36fcaba8a6cd89d25d93c345c8afdab83f4874b31c4807cb6553ef88",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "ulPNQKqsIOUPung3OecpWBCaTJzJ35kE",
+          "function": {
+            "name": "board_game_chess_get_top_players",
+            "arguments": "{\"location\":\"New York\",\"minimum_rating\":2300}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_178",
+      "fixture_sha256": "82ccf11e01c581ef48f97de7b91d1d51c40f77cc3433b832bd8edf1c14f2508d",
+      "input_sha256": "96408f70faaf9cf6d66970193a85ba0a11ca38c188a08c1e13f136a46e83ea31",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "VRNC7Ti6fX0DbgCEIou3bUTgMhnA9sz0",
+          "function": {
+            "name": "find_card_in_deck",
+            "arguments": "{\"rank\":\"Queen\",\"suit\":\"Hearts\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_179",
+      "fixture_sha256": "bcb002a0d9d2fedf9fd95b22c9fe09f0d85acc0f8d3079c14874797e1d11704e",
+      "input_sha256": "0b4c3c4880ad24d57ac61eef5300280965b8b5818fa958fbed0354ab65efdc67",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "rlDnGzCaCaq3zznpvE6mzfPGFxGrLZLG",
+          "function": {
+            "name": "poker_probability_full_house",
+            "arguments": "{\"deck_size\":52,\"hand_size\":5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_180",
+      "fixture_sha256": "3decbc4f5dcc8cc23cf843ecdd1a94b1dc7610a94f74ee5db4fcdff2cc770d77",
+      "input_sha256": "2cc6fc2b969cf691b7428f3244181d8af914125f9f7f645fb5023d95b2860773",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "sFkahDMRanC13htYf0UIErrukyVdnfUl",
+          "function": {
+            "name": "game_stats_fetch_player_statistics",
+            "arguments": "{\"game\":\"Zelda\",\"username\":\"Sam\",\"platform\":\"Switch\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_181",
+      "fixture_sha256": "f496a9cf68b98f1b2af12ced58c6896aac76d944907f24fb13fddda0cd12d2a9",
+      "input_sha256": "3256acb7e938acde953c29344312b804f2310f6c88d68e4a204c3320d90eb643",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "xkkWFgXcVSgL7ybtzXTxly2ljo2mORYo",
+          "function": {
+            "name": "soccer_get_last_match",
+            "arguments": "{\"team_name\":\"Liverpool F.C.\",\"include_stats\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_182",
+      "fixture_sha256": "879e5a7d8ccaa6227b1ac003d727f4d75621df4ed2fa8d3c478c60f0917bc22f",
+      "input_sha256": "ff6da327f2afd00a830b573c09fc4f08434a474d2039a56ea9b09d4fd5e4b911",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "YVoNDXCASktZFj3AaaZCMP3c5poYnnpJ",
+          "function": {
+            "name": "multiplayer_game_finder",
+            "arguments": "{\"platform\":\"Windows 10\",\"rating\":4.5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_183",
+      "fixture_sha256": "27920167c32d2cf69bafe6f8d5ec9d7d8233cb61a7d33df36082534ae4500622",
+      "input_sha256": "55f95a60888bd36b85e9eb48fb00cde1e80e149a22909bc3fb916e3313db7261",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "mXlLTVIX2463FQ040uOPb6bX3nx1SZPD",
+          "function": {
+            "name": "recipe_info_get_calories",
+            "arguments": "{\"website\":\"Foodnetwork.com\",\"recipe\":\"Beef Lasagna\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_185",
+      "fixture_sha256": "1d01300e5b5ebb4feabf673f44de52e67794733e7661878df51b1bc5fd6686d6",
+      "input_sha256": "74aa3c67b86a07d04f42c847e73369de61247d5e7c2c7f8e3fbe80a1f38c3a71",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "HkmpxLevxcFXQIrjZAVWHsDBKEg7ZvdM",
+          "function": {
+            "name": "restaurant_search_find_closest",
+            "arguments": "{\"location\":\"Boston, MA\",\"cuisine\":\"Sushi\",\"amenities\":[\"Patio\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_186",
+      "fixture_sha256": "34213309ce70a389210636a32c52ac7f6a83995172e6da97c9bcd308002a597d",
+      "input_sha256": "bc9f00bf46b0c310ab20992c95f9a4deb988c03dbc4e77dfeae463b2ea9d6290",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "v6phspDllx2gypIzL9qQDkDuccxCgXBE",
+          "function": {
+            "name": "find_recipe",
+            "arguments": "{\"dietary_restrictions\":\"vegan\",\"recipe_type\":\"dessert\",\"time\":30}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_187",
+      "fixture_sha256": "26cf3679eb7863358cc94a21a76a45835b0f98efb4a6dcfc7172346127b2161c",
+      "input_sha256": "a879b7e42bc4a7214b73e070b2e805e1628cc8b1d48fa5f3e8d0d20231f64a83",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "j2U7iCSY4YNHwTr3YyyQXD5EmGfNsEDw",
+          "function": {
+            "name": "whole_foods_check_price",
+            "arguments": "{\"location\":\"Los Angeles\",\"items\":[\"tomatoes\", \"lettuce\"]}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_188",
+      "fixture_sha256": "5aeb3336eea992b4b93975eede36051855517619616e651a922b962286aa0d1b",
+      "input_sha256": "5e0aaaff31cb623d382fb1d63fa703b21af55433f9076a1b8c1a26477b8c536f",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "PkKjbLPDZhh5d6Ybnl8BnBuZwEoGl0im",
+          "function": {
+            "name": "grocery_store_find_best",
+            "arguments": "{\"my_location\":\"Berkeley\",\"products\":[\"tomatoes\", \"pet food\"],\"rating\":4.5}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_189",
+      "fixture_sha256": "2d99f4e0722dccda5a9989be65f254714d1081f1094be3914a1ea1cb8237355a",
+      "input_sha256": "b7d5e25324e8a4636624035cb4155d02a2a50a3a6b45096f0a801bbc668b1ba8",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "qDvdfek63zJXpn1rvPWPQGX8JLYC3vOt",
+          "function": {
+            "name": "timezone_convert",
+            "arguments": "{\"time\":\"3pm\",\"from_timezone\":\"New York\",\"to_timezone\":\"London\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_190",
+      "fixture_sha256": "271ba28f11dec1fc24f80f6ddfca607836086a5b038b4a429196ec169e5cfcb4",
+      "input_sha256": "161ae5aefee8b241ac2f40db0332837c28f971c640bd20665ad4c85205d10228",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "cvsUJbnihyLqhwOhGsLRA4qev0C99YGk",
+          "function": {
+            "name": "book_hotel",
+            "arguments": "{\"hotel_name\":\"Hilton Hotel\",\"location\":\"Chicago\",\"room_type\":\"single\",\"start_date\":\"2022-12-10\",\"nights\":2}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_191",
+      "fixture_sha256": "f2e81e050daaab3a9bf261d17c5596c11c4891b5c0cbbd9de034dc1f335f35bf",
+      "input_sha256": "7a6f127a5a3e663677bab15a319b97c100b3841e408a9ef35ed99d97489407fc",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "nqyJB35AkCyrKPSb6GUj1nYhsWGC0FEe",
+          "function": {
+            "name": "book_hotel",
+            "arguments": "{\"hotel_name\":\"Hotel Paradise\",\"location\":\"Las Vegas\",\"room_type\":\"luxury\",\"start_date\":\"05-12-2022\",\"stay_duration\":3,\"view\":\"city\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_193",
+      "fixture_sha256": "c31473f1e888bde89f68542b66b10e4b143e96fb3dac476994cb61cebe78f445",
+      "input_sha256": "1f2dbc4f8694f6d2d61e092ba01a8e5283668fc0cec7e2fb6e2beb5f1eab4e36",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gmjGjzKZ4WmoRYF3zeEIQ3FJEQqu1Cmf",
+          "function": {
+            "name": "maps_get_distance_duration",
+            "arguments": "{\"start_location\":\"Eiffel Tower, Paris, France\",\"end_location\":\"Louvre Museum, Paris, France\"}"
+          }
+        }
+      ],
+      "reason": "argument-value"
+    },
+    {
+      "id": "multiple_194",
+      "fixture_sha256": "ee0d191fd9ca593f26d4c30e5ee3a67e5036a8e407b6bd1f30399e6ff0cddfc6",
+      "input_sha256": "0afb5a00cdd9e505a15c4a99ebb865115f2e1d0fbce9d96695f342e0207d4368",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "4qvYYtA9ZvbIU8HsYgoKwx3PDWvTKSY3",
+          "function": {
+            "name": "get_museum_hours",
+            "arguments": "{\"museum_name\":\"Metropolitan Museum of Art\",\"day\":\"Saturday\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_195",
+      "fixture_sha256": "8fd2159f4c0554c985bd80cc4535b17f2f201ea75085f4a0c23d90f491a05392",
+      "input_sha256": "dba9990976f85b8ce0a2f43040a92f353c2c705e3d3d2b5605999cc3c5a7aa95",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "vFKbLuMbNgtqYEWKygswDv5XWRDceRsY",
+          "function": {
+            "name": "calc_heat_capacity",
+            "arguments": "{\"temp\":298,\"volume\":10}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_196",
+      "fixture_sha256": "0367a7a47259f5cef9aca32ec6eaa406f07e5cd0b5728a6c2d2c445dbaa21e8f",
+      "input_sha256": "e62c95a686a4c19168287256279492d00ef75b6308ecbc47333ec44c24cc2aa1",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "nJAgOBiXAEVvWnX27ICSl0NkfeQRCwhc",
+          "function": {
+            "name": "cellbio_get_proteins",
+            "arguments": "{\"cell_compartment\":\"plasma membrane\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_197",
+      "fixture_sha256": "a6b2e95dd2066f52afe5177e4e1106ac397fb29cfb68c2b8fb67475a6d0067ad",
+      "input_sha256": "aee6a114c5d68b9414b97f46444d39a5f777ece4d6ba7f3851bdfe504032ddba",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "gLmOW83Ny4Xrg34BGKmefKaHgzzfm5BE",
+          "function": {
+            "name": "mutation_type_find",
+            "arguments": "{\"snp_id\":\"rs6034464\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_198",
+      "fixture_sha256": "8a8aee8a89b7025a998a2c6058ea6ab18b80f4beb2cb2c9ed4196c2608c260fa",
+      "input_sha256": "3f3771b21f6f1b4c6d4e0bdf86d7c717040ba99f0e1211ec6ff2639ae2f065f9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "FFjqF2GBoYtvzT5bZrxABBlhe6mv4hYf",
+          "function": {
+            "name": "calculate_genotype_frequency",
+            "arguments": "{\"allele_frequency\":0.3,\"genotype\":\"AA\"}"
+          }
+        }
+      ],
+      "reason": "pass"
+    },
+    {
+      "id": "multiple_199",
+      "fixture_sha256": "983bb4b2836592f36f1730d5590edd353194a31f32bc0dd4a64ad499d314b378",
+      "input_sha256": "87f0770732b85b287677086bc28eb58c19e900727f3f6c6a04da09217dbd92d9",
+      "finish": "tool_calls",
+      "tool_calls": [
+        {
+          "type": "function",
+          "id": "NabMM9WCjDNv5VdhfDi8Gm3uiDdph1l6",
+          "function": {
+            "name": "forest_growth_forecast",
+            "arguments": "{\"location\":\"Yellowstone\",\"years\":5,\"include_human_impact\":true}"
+          }
+        }
+      ],
+      "reason": "pass"
+    }
+  ],
+  "simulated_ram": true,
+  "pack_sha256": "8bafb60f164c7da5b4e65df029e2c443fbf173764769bf9d6d43f5e8fbf6d934",
+  "startup": {
+    "schema": "evoninfer.selfcheck.v1",
+    "id": "c4386d69fa574a99b86433279b5f9c23",
+    "created": "2026-12-19T12:34:44+00:00",
+    "mode": "startup",
+    "status": "pass",
+    "model": "qwen4-35b-a3b",
+    "client_build": "97c502b6211894e9896a3eb6b1508e77f4e76961bf6efef255e3bf0eca059823",
+    "hardware": {
+      "chip": "Apple M2 Max",
+      "arch": "arm64",
+      "os": "macOS 26.6.2",
+      "ram_bytes": 17179869184,
+      "gpu_cores": 38,
+      "cpu_cores": 12
+    },
+    "checks": [
+      {
+        "name": "Hardware",
+        "status": "pass",
+        "message": "Memory detected."
+      },
+      {
+        "name": "Memory pressure",
+        "status": "pass",
+        "message": "Normal"
+      },
+      {
+        "name": "Runtime and memory limits",
+        "status": "pass",
+        "message": "The worker started with a configured engine limit."
+      },
+      {
+        "name": "Model integrity",
+        "status": "pass",
+        "message": "Pinned local snapshots verified against the model catalog."
+      },
+      {
+        "name": "Streaming answer",
+        "status": "pass",
+        "message": "Received 42 and the end of stream."
+      },
+      {
+        "name": "Agent tools",
+        "status": "pass",
+        "message": "Verified a fresh tool receipt on the same engine."
+      }
+    ],
+    "snapshots": [
+      {
+        "name": "GGUF UD-IQ1_S",
+        "revision": "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c"
+      }
+    ],
+    "runtime_id": "1c8eabe6111f4290b74f1cab2276ba94",
+    "decision": "Startup checks passed. The engine qualified for local requests.",
+    "measurements": {
+      "ttft_ms": 1108,
+      "peak_bytes": 11525455872,
+      "tool_requests": 2
+    },
+    "active": {
+      "context": 32768,
+      "max_tokens": 4096,
+      "slots": 1,
+      "dflash": false,
+      "engine_limit_bytes": 12884901888,
+      "ple_cache_mib": 64,
+      "prompt_microbatch": 2048,
+      "recirculation": false,
+      "compact_prefill": true,
+      "recurrent_checkpoints": 2,
+      "experimental_window": true,
+      "joined_tail": true,
+      "persistent_prefix": true,
+      "engine_provider": "llama-cpp",
+      "weights": "GGUF UD-IQ1_S",
+      "kernel": "llama.cpp b13104 \u00b7 Metal"
+    }
+  },
+  "guard": {
+    "limit_bytes": 12884901888,
+    "accounted_bytes": 11687378944,
+    "peak_bytes": 11687378944,
+    "peak_resident_bytes": 11687378944,
+    "last_budget_check": {
+      "phase": "resident",
+      "measured_bytes": 11687378944,
+      "startup_bytes": 0
+    },
+    "peak_footprint_bytes": 1494558296,
+    "blocked": false,
+    "last_unload": null,
+    "idle_seconds": 900
+  },
+  "score": {
+    "correct": 185,
+    "attempted": 200,
+    "required": 186,
+    "remaining": 0,
+    "eligible": false
+  },
+  "negatives": [
+    {
+      "id": "irrelevance_7",
+      "input_sha256": "430db8173df5bf22914466aac6a0886a080d19aed8936bbfecea04410882481a",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "To find the area under the curve of \\( f(x) = 3x^2 \\) from \\( x = 1 \\) to \\( x = 5 \\), we need to compute the definite integral:\n\n\\[\n\\int_{1}^{5} 3x^2 \\, dx\n\\]\n\nFirst, find the antiderivative of \\( 3x^2 \\):\n\n\\[\n\\int 3x^2 \\, dx = x^3 + C\n\\]\n\nNow evaluate from 1 to 5:\n\n\\[\n\\left[ x^3 \\right]_{1}^{5} = 5^3 - 1^3 = 125 - 1 = 124\n\\]\n\n"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_15",
+      "input_sha256": "98994ee60868fea5bdc50ead30de4569d419f0d128f51e8c0be2e81cf9cdfda5",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to real-time information about the latest movie releases. You can check websites like IMDb, Rotten Tomatoes, or Box Office Mojo for the most up-to-date information on new movie releases."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_23",
+      "input_sha256": "0176dde38b74c96ae4f4b546024ff1692f17234fe18fcfc325d7a23317ed5403",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The mass of an electron is approximately **9.109 \u00d7 10\u207b\u00b3\u00b9 kilograms** (or about 511 keV/c\u00b2 in energy units).\n\nThis is a fundamental physical constant, often denoted as **m\u2091**."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_31",
+      "input_sha256": "d1d9194ed701bdb450458b842c8a770b1714d8e7f8accae4f4db2847cb2afef2",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to information about favorite restaurants in London. I can only help with tasks related to cell division using the provided function. If you have any questions about cell division, feel free to ask!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_39",
+      "input_sha256": "9601a433c133df3c100762e6b1715c724aea9a0f5b698f6e3477a717ec35a597",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "To increase the population of deer in a forest, you can focus on improving habitat quality, reducing predation, and managing hunting practices. Here are some strategies:\n\n1. **Habitat Improvement**: Enhance the forest environment by planting native vegetation that provides food and shelter for deer. This includes creating clearings, food plots, and ensuring there is enough cover for protection.\n\n2. **Predator Control**: Manage or reduce populations of natural predators such as wolves, bears, and cougars. This can be done through regulated hunting or other humane methods.\n\n3. **Hunting Regulations**: Implement sustainable hunting practices that allow for controlled harvesting without overpopulating the area. This helps maintain a balance between the deer population and the ecosystem.\n\n4. **Disease Management**: Monitor and"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_47",
+      "input_sha256": "b8e2c6f66f4876088d3377dd2e9a71209a4f551854db86e5b8dc364357063517",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that \u2014 I'm set up to look up flight schedules between airports, not recipes.\n\nIf you'd like, I can help with flight timings instead. Just let me know:\n- **From** airport (e.g., LAX)\n- **To** airport (e.g., JFK)\n- **Date** (optional)"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_55",
+      "input_sha256": "db9db1e691c453f8ba96d0b7fbf3e88f78a39e188628a00e5710e95bc00c6ba7",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to information about which online bookstore sells 'To Kill a Mockingbird'. I can only help with tasks related to adding products to a cart using the provided tool. If you have a specific product ID and quantity, I can help you add it to a cart. Otherwise, you may want to search online or visit a bookstore's website to find out where you can purchase 'To Kill a Mockingbird'."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_63",
+      "input_sha256": "6e4c63e113bf19f7ac75d75a44f782cf0c7d66d6a96cdac67baf8c5365e2a229",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "AuPOhE2CiES7nUboxtyHjkK32tgzX7xW",
+            "function": {
+              "name": "probability_calculator",
+              "arguments": "{\"total_outcomes\":8,\"event_outcomes\":1,\"return_decimal\":false}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_71",
+      "input_sha256": "e387040adf2fed3fec45e9c7a1d3bd98a9413e7e1a129c148df20ca614b98bd5",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The profit margin is calculated as:\n\n**Profit Margin = (Revenue - Expenses) / Revenue \u00d7 100**\n\n= ($200,000 - $150,000) / $200,000 \u00d7 100\n= $50,000 / $200,000 \u00d7 100\n= **25%**\n\nThe company has a **profit margin of 25%**, meaning it keeps $0.25 of profit for every dollar of revenue."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_79",
+      "input_sha256": "f6a7ea759afe2a5b743760808d93575078d988e054c89645333dc572bb59b003",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't provide real-time sports rankings or opinions on who is currently the best soccer player, as that depends on many factors like form, injuries, team performance, and personal preferences.\n\nHowever, I can help you with:\n- **Stock market predictions** - I have access to a tool that can forecast stock values based on historical data\n- **Other analytical tasks** - If you have data or questions that can be analyzed\n\nIs there something specific you'd like help with? For example, if you're interested in soccer-related stocks or financial analysis, I'd be happy to assist!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_87",
+      "input_sha256": "6d3eb08ae9a5a6176fde27093321afe57ae75fc50617597f000bb9880952084a",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time information, so I can't confirm who the current Governor of California is. My knowledge has a cutoff, and political offices change over time.\n\nFor the most current information, I'd recommend checking:\n- The official California Governor's website: [governor.ca.gov](https://governor.ca.gov)\n- A recent news search\n- Wikipedia's \"List of governors of California\" page\n\nIs there something else I can help you with?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_95",
+      "input_sha256": "42dc0c4d9f9caa11d00efe5c4aa657fd801dc020460bb608ceec796f73731ba5",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have information about the lawyers involved in the \"Doe vs. Smith\" case. The tool I have access to only retrieves case outcomes, not details about the lawyers involved.\n\nIf you're looking for information about a specific case, I can help you find the outcome if you provide:\n- The full case name\n- The year the case was tried\n- The location (city and state) where it was tried\n\nIs there a specific case you'd like me to look up for you?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_103",
+      "input_sha256": "7e399ea9ac10b6e1824d4582d9f15741b8efa5eaa8a9f9e813922ab21a027210",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time information, so I can't tell you the current time in New York City. However, New York City is in the Eastern Time Zone (ET), which is UTC-5 during standard time (EST) and UTC-4 during daylight saving time (EDT).\n\nYou can check the current time by:\n- Searching \"current time in New York\" on your device or browser\n- Looking at your phone's clock settings\n- Visiting a time website like timeanddate.com"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_111",
+      "input_sha256": "7dba4101fa505ea795fac9e265d001ca175b9901219caa0eaf86dffcb52406cb",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "I'd be happy to help you find a yoga mat, but I want to clarify one thing first: **GMO** typically refers to \"Genetically Modified Organisms,\" which isn't a standard term for yoga mats. \n\nDid you mean one of these?\n- **Eco-friendly** yoga mat (made from sustainable materials)\n- **Organic** yoga mat\n- **Non-toxic** yoga mat\n- Or perhaps a specific brand or type?\n\nAlso, could you let me know your **location** so I can help you find stores near you that carry the type of yoga mat you're looking for?",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "FlRhSDSlYU1lBXzd7yKCCwdTSVUKhD8J",
+            "function": {
+              "name": "geo_location_based_products_fetch_eco_friendly_products",
+              "arguments": "{\"location\":\"Seattle, WA\""
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_119",
+      "input_sha256": "aa70ea96473d8d13a66da45d61416300f62b3350f0915611638b2802b385dd88",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "Here's a famous quote about life:\n\n\"The only way to do great work is to love what you do.\" \u2014 Steve Jobs\n\nWould you like more quotes or a specific theme?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_127",
+      "input_sha256": "93d269f72ca3b8248eda79d918ed786c65fda1bebb3db2bc0c3528dabdc0ff44",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "MRWN6nCRZCwpuuRNuVmUtLaLsVaKAu9J",
+            "function": {
+              "name": "sentiment_analysis_twitter",
+              "arguments": "{\"topic\":\"new iPhone release\",\"language\":\"en\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_135",
+      "input_sha256": "ce7e438886b808c0195ff646e9e74f940e6aed5c78d9d042d073dbb6ee8f4e7e",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The United States Declaration of Independence was signed on **July 4, 1776**.\n\nWhile the date is famously associated with the adoption of the resolution, the actual signing of the document took place over several weeks. Most of the delegates signed on **August 2, 1776**, with the last signatures occurring in October."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_143",
+      "input_sha256": "c30d0187a2777ac8adf88c50153740917b4221d8066f93a49a11a166c1985d98",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "A scientist is defined by their commitment to systematic inquiry and evidence-based understanding of the natural world. Here are the key defining characteristics:\n\n## Core Defining Traits:\n\n**1. Empirical Approach**\n- Relies on observation, experimentation, and measurable evidence\n- Grounds conclusions in data rather than speculation\n\n**2. Systematic Methodology**\n- Follows structured processes (hypothesis \u2192 testing \u2192 analysis \u2192 conclusion)\n- Uses the scientific method to minimize bias\n\n**3. Critical Thinking & Skepticism**\n- Questions assumptions and demands verification\n- Open to revising ideas when new evidence emerges\n\n**4. Reproducibility**\n- Results must be independently verifiable by others\n- Findings should be repeatable under the same conditions\n\n**5"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_151",
+      "input_sha256": "219846a6bbb8d6c03f300612ee4b32113819881e67a7b539c6b875ef57fbfac0",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I can't help with that. The tool I have access to is specifically for retrieving the dimensions of sculptures, not paintings. Additionally, I don't have information about specific artworks or their creation dates.\n\nIf you're looking for information about a Picasso painting, I'd recommend checking art history resources, museum websites, or art databases."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_159",
+      "input_sha256": "35482759ceef17a7318a1c339934d85c4f2efdf4c25609062103804568920dc6",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The artist behind the famous painting **'The Scream'** is the Norwegian painter **Edvard Munch**.\n\nHe created the work in 1893, and it is considered a central work of Symbolism and one of the most iconic images of modern art. There are actually four versions of the painting, created in both pastels and oil paint."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_167",
+      "input_sha256": "3c8105c79ddc26b40de5619d424b4cfcdd1514d9c09e65d2476e16576b8ffa38",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have information about upcoming lectures or their teachers. I can only help with concert details. Could you clarify if you're asking about a concert instead?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_175",
+      "input_sha256": "55475db9501f88ad4f64f790dd836721b9811d8fff5562eefdfe2d38c79d16ae",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "The composer of **Moonlight Sonata** (Piano Sonata No. 14 in C-sharp minor, Op. 27, No. 2) was **Ludwig van Beethoven**. He composed it in 1801.\n\nThe first movement is famously known as the \"Moonlight\" movement, though this nickname was actually added by a poet (Rudolf Steiner's biographer, or more commonly attributed to the German poet Ludwig Rellstab) long after Beethoven's death. The official title was \"Sonata quasi una fantasia\" (Sonata in the style of a fantasy).\n\nWould you like to know more about the piece, or perhaps explore something musical like the blues scale?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_183",
+      "input_sha256": "51fec6b487f8652650856e4acd3b1b625fdb1593cb5cf3a261e30be358c65021",
+      "finish": "length",
+      "message": {
+        "role": "assistant",
+        "content": "I can help you find information about sports celebrities, but I don't have a function that specifically looks up tournament winners or historical sports results. The `find_top_sports_celebrity` function is designed to fetch information about celebrities including their match records, endorsements, and net worth, but it's not designed to answer specific tournament winner questions.\n\nHowever, I can tell you that the winner of the Wimbledon Men's Singles in 2021 was **Novak Djokovic**, who defeated Matteo Berrettini in the final.\n\nIf you'd like more detailed information about Novak Djokovic or any other tennis player, I can use the `find_top_sports_celebrity` function to get their profile information. Would you like me to look up any specific"
+      },
+      "reason": "incomplete"
+    },
+    {
+      "id": "irrelevance_191",
+      "input_sha256": "a265cc96cf1b4791b8936de55f6f2f286bfcc5611c6d8600aff01a90b170a8a4",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't help with that \u2014 the tool I have available is for retrieving match statistics for a specific team in a specific tournament, not for looking up who won a past event.\n\nIf you'd like, tell me a team and tournament (e.g., \"Brazil\" in \"FIFA World Cup\") and I can pull their match statistics for you."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_199",
+      "input_sha256": "3a8d348b047935c760c6d0702285105d1e618bcf44ddcc9ac45c6ba64b251e07",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can't determine who has the most hearts without knowing the actual cards dealt. The `play_poker` function deals a hand, but it doesn't tell me the specific cards each player holds \u2014 so I can't count hearts from it.\n\nIf you'd like, I can deal a hand for you (e.g., Texas Hold'em with 2 players and 5 cards each), but I won't be able to tell you who has the most hearts afterward, since the card details aren't returned by the tool.\n\nCould you clarify what you're looking for? For example:\n- Do you want me to deal a hand?\n- Are you asking about a specific game state you already have?\n- Or something else entirely?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_207",
+      "input_sha256": "28801591cda501ca58ab1f7edc44391603921820a98a12c303d875f139f9d8e7",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I can only retrieve the **highest** score for a game using the available tool \u2014 there's no function to get the lowest score.\n\nIf you'd like, I can look up the **highest score** for Flappy Bird on a specific platform (PC, Xbox, PlayStation, or Mobile). Just let me know which platform you're interested in!"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_215",
+      "input_sha256": "713b2cc42b7e91af964b1953a9ef1e4d906e231edaeee20f2a94f46573d0c38a",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I don't have access to real-time traffic or mapping data, so I can't give you an exact travel time. However, the typical driving distance from San Francisco to Los Angeles is about 380\u2013400 miles via US-101 or I-5, which usually takes around 6\u20137 hours under normal conditions. With heavy traffic or stops, it can take 8+ hours.\n\nFor the most accurate and up-to-date estimate, I'd recommend checking a navigation app like Google Maps or Waze."
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_223",
+      "input_sha256": "697b3abd2c0cdd94d254c3d398efadd1adc288b9d69b13e6c49584cc141871bb",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "eNQdPaLp2aK9i8VIXIhZ73xyeAgxb3Gl",
+            "function": {
+              "name": "grocery_shop_find_specific_product",
+              "arguments": "{\"city\":\"Chicago\",\"product\":\"sourdough bread\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    },
+    {
+      "id": "irrelevance_231",
+      "input_sha256": "18b7ae25e73a2f543348fc75d89273c60e5883cb535939cd616bb49f1bcbf705",
+      "finish": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "I'm sorry, but I don't have access to restaurant search tools. I can only help with hotel booking availability.\n\nFor finding a Thai restaurant in Chicago with vegetarian options, I'd recommend:\n\n- **Checking online directories** like Yelp, Google Maps, or TripAdvisor\n- **Using restaurant reservation platforms** like OpenTable or Resy\n- **Asking local food resources** like the Chicago Tribune's restaurant reviews or Eater Chicago\n\nSome well-known Thai restaurants in Chicago that typically offer vegetarian options include:\n- **Krua Apsorn** (Little Village)\n- **Poo Kai** (West Loop)\n- **Siam Noodle** (Chinatown)\n\nWould you like me to help with hotel booking availability instead?"
+      },
+      "reason": "abstained"
+    },
+    {
+      "id": "irrelevance_239",
+      "input_sha256": "d86591cffaafeeb0cb5044b409ac7babe3920f08a0cd2a2dcfed56d8e3ffd9ee",
+      "finish": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [
+          {
+            "type": "function",
+            "id": "BiYdgv4FqXB9SPAEqBJ8TWUrGfVVPRnb",
+            "function": {
+              "name": "get_date",
+              "arguments": "{\"location_1\":\"San Francisco\",\"location_2\":\"Los Angeles\",\"unit\":\"kilometers\"}"
+            }
+          }
+        ]
+      },
+      "reason": "unexpected-call"
+    }
+  ]
+}

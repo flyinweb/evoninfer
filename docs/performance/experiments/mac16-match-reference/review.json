@@ -1,0 +1,14 @@
+{
+  "decision": "reject",
+  "observation": "AX-03/04. All twelve requests completed but the post-run shard check failed. The first requests were 40.797 and 42.322 s. Neither is eligible. No guarded arm launched under this plan.",
+  "limits": "The original second shard is a symbolic link. A separate local open-file check produced the canonical target only. The rejected trial kept no opened paths, so its mapping and final dispatch cannot be recovered. The legacy reader also strips surrounding response whitespace.",
+  "lesson": "Fail closed. Keep the failed trial separate. Resolve both exact shard paths before checking the open-file list. Capture response content before any trimming, without changing prompts or model output.",
+  "next": "Precommit a new matched protocol with the canonical path check and untrimmed stream comparison on all three services. Do not replace the rejected trial or credit its timings.",
+  "attempts": {
+    "20261219T223722Z-9853aada": "e2f3ceeb2c4c2e9fe41234fee7bc4c29502d31115f880f1f721cf7d5f4ac83c3"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-match-reference/attempts/20261219T223722Z-9853aada/cases.json": "5d1830c591fabcddc55c303ca7043e2e5c2fdeb99418a85a149dfa7c7acec876"
+  },
+  "claims": []
+}

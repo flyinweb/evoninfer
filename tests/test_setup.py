@@ -296,6 +296,8 @@ def test_failed_agent_check_never_marks_ready(system, monkeypatch):
     )
     receipt = s.status()["selfcheck"]
     assert receipt["status"] == "fail"
+    assert receipt["startup_code"] == "EVON-SRV-015"
+    assert receipt["incident"] == s.status()["diagnostic"]["incident"]
     checks = {item["name"]: item["status"] for item in receipt["checks"]}
     assert (
         checks["Streaming answer"] == "pass" and checks["Agent tools"] == "fail"
@@ -592,7 +594,11 @@ def test_start_saved_requires_verified_local_weights(library, monkeypatch):
         store,
         Connection("http://127.0.0.1:18767/v1", "local-test-key-for-start"),
     )
-    assert engine.start_saved() == {"review_required": True}
+    review = engine.start_saved()
+    assert (
+        review["review_required"]
+        and review["diagnostic"]["code"] == "EVON-SRV-001"
+    )
     store.set(
         "setup_last_ready", {"choice": {"intent": "serve", "variant": "MLX Q4"}}
     )
@@ -607,7 +613,11 @@ def test_start_saved_requires_verified_local_weights(library, monkeypatch):
     monkeypatch.setattr(
         setup_runtime, "installation", lambda: {"dependencies": False}
     )
-    assert engine.start_saved() == {"review_required": True}
+    review = engine.start_saved()
+    assert (
+        review["review_required"]
+        and review["diagnostic"]["code"] == "EVON-SRV-002"
+    )
     plan["download"] = 0
     monkeypatch.setattr(engine, "start", lambda value: value)
     assert engine.start_saved() == {"choice": plan["choice"], "token": "frozen"}

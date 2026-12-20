@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-03. One complete instrumented service passed all 12 scored steps with the same typed fields, generated text, calls and token counts as the guarded control. At zero hits after a separate primer the Agent and Code first requests took 43.060 and 44.632 s. The long 1024-token increments reached 35.01 and 36.01 output tok/s. Across four uncached histories, Metal bulk intervals covered 99.64 to 99.75 percent of prefill, with 16.1 to 19.4 ms of additional registration-to-start time. Zero charged reader bytes read and zero page-ins. Last-four versus first-four 2048-row GPU medians increased by 27.0%, 9.9%, 14.3% and 20.4%.",
+  "limits": "Diagnostic only. This is a separate instrumented binary with the same frozen shader and a 12 GiB guard on a 96 GiB M2 Max. GPU spans may contain stalls, queued work or contention and do not quantify ALU utilization. No physical 16 GiB, stability or signed qualification. Two earlier host-load rejections remain recorded.",
+  "lesson": "Deprioritize additional SSD prefetch on this warmed host. Removing every interval outside the bulk GPU envelopes cannot meet 40 s here. The consistent slope justifies separating increasing context work from frequency and resource effects.",
+  "next": "Compare fixed geometry with growing versus fixed KV length at the same batch positions. Record actual active widths and use interleaved orders to control for drift. Preserve the tagged shader, request band, negative controls and non-instrumented promotion gate.",
+  "attempts": {
+    "20261219T210628Z-7d9345c3": "c10bb2c8502fe069ea99d549da0af04c529cc6b549baa724fed76d815c4647ed"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-steady-timeline/attempts/20261219T210628Z-7d9345c3/cases.json": "f2f65abb7dd2cc3c1e40436395864aa7308ec6e4d319f3378aaaffbec57b08db",
+    "docs/performance/experiments/mac16-steady-timeline/audit.json": "fe4e49c96556a37a991e00ece69905bd163339da4302a9c31c88d1c8db0077f5"
+  },
+  "claims": []
+}

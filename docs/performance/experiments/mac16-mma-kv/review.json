@@ -1,0 +1,14 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03. Across six mirrored pairs per size, the eight-head matrix kernel reduced median GPU time from 69.443 to 27.807 ms at 2048 rows and from 36.011 to 14.785 ms at 1024. All 12 pairs won. Maximum absolute error 1.02e-7, relative L2 below 3.72e-7. Guards and single-position checks passed. Host CPU 16.38 percent. Stock spread below 1.05.",
+  "limits": "Synthetic sparse F16 attention, M2 Max only. Reassociation changes float bits. No model, API, physical 16 GiB or installer results.",
+  "lesson": "Advance only to a guarded full-reader trial. Preserve the stock fallback for all other geometries and decode.",
+  "next": "Compare full tasks after independent warmup with zero hits on measured requests. Require all arguments and receipts, a strict 40 second cold-request bound, and both exact 1024-token updates over 30 output tok/s.",
+  "attempts": {
+    "20261219T181910Z-ec180a30": "d605a4229ca17ac187aa5136ee3986d4e713fa727b0e7c699b80caf63e6d009d"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-mma-kv/attempts/20261219T181910Z-ec180a30/cases.json": "a29c1120042c8f0658b8c00c35eac1187850c32dcddbb7537ea63a509b697c19"
+  },
+  "claims": []
+}

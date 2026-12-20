@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-02/03. At 4096, both cold tasks passed their action, receipt and recall checks. First request durations were 51.978 s for Agent and 55.900 s for Code. Process ready took 17.057 s and launch through the first Agent action took 69.035 s. Verified increments were 1024 new tokens after 27587 and 27628 hits. The 360 and 341 output tokens delivered 34.416 and 32.928 output tokens per API second. Peak sampled charge was 10.937 GiB.",
+  "limits": "Single source process on a 96 GiB M2 Max, simulated 16 GiB selection, real 12 GiB guard. 32K window including 4096 reserved tokens. Cold means no prefix reuse. Fresh verification metadata, uncontrolled file cache, temperature and host load. Other CPU tests overlapped the control. No signed, physical 16 GB, steady-state percentile or new BFCL claim.",
+  "lesson": "The exact 1K turns pass separately but launch and both cold requests miss 40 seconds. Retain the full inputs and separate the cost of model verification from prefill. Do not infer a speedup from different host load.",
+  "next": "Isolate first-run verification and minimize full-context Metal compute. Repeat with matched load before promotion. Keep the negative tool gate closed.",
+  "attempts": {
+    "20261219T133308Z-d334cea8": "393cbacf4f00c6545af6b22cf6d984393d808e69d96fb805b07567d4d0e75881"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-delta-4096/attempts/20261219T133308Z-d334cea8/cases.json": "edb6338e609730d037b72d21d95f96d4bd1d651f3f67c3d03ed3cc8a50792b8e",
+    "docs/performance/experiments/mac16-delta-4096/audit.json": "db30a4f7858eb53d8ea52088fadd375a62599e03459c8fccc56ab2a53e74c47a"
+  },
+  "claims": []
+}

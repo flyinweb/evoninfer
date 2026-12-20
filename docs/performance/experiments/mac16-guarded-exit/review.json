@@ -1,0 +1,17 @@
+{
+  "decision": "iterate",
+  "observation": "AX-04/05. Four actual mid-generation reader exits after nonempty content produced two HTTP 502 errors and two explicit terminal stream errors with no partial receipts. All four different next requests returned exact typed results on one replacement each. Eight requests, eight executions. Peak 11,571,052,544 bytes. Both buffered 502 replies incorrectly assigned the client code invalid_request.",
+  "limits": "One disposable API and four reader replacements on a 96 GiB M2 Max with simulated 16 GiB selection. Short post-tool histories only. No full API process death, hardware, speed or signed qualification.",
+  "lesson": "The fail-closed and recovery contract passed. The default HTTP error code misattributes a reader outage to client input. Do not promote this interface. Preserve the measured HTTP implementation and replay grader verbatim for comparison after the fix.",
+  "next": "AX-05. Correct the default server-side error code without changing explicit validation errors. Repeat the isolated reader exit matrix against the same source and weights. Require both buffered failures to identify a server error.",
+  "attempts": {
+    "20261220T000745Z-dcd4d6d6": "e3f5a472f9966e8650e71a5b90de4b173ba211a795b5d7f6e63656570df15d8b"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-guarded-exit/attempts/20261220T000745Z-dcd4d6d6/cases.json": "4c896b3a41015d450cb345d46ba65822a6fdffd546ec2371830eb8291492dc68",
+    "docs/performance/experiments/mac16-guarded-exit/audit.json": "9544acf6c4c1c4aaa3f34cf6429388e35cdc6ce82941f27a3e4398bf9aaa9bbb",
+    "docs/performance/experiments/mac16-guarded-exit/sources/http.py.txt": "765a9be88a6b069aeb0870e3a58ae9ac172a365ad66b559e3e97aba9660351bd",
+    "docs/performance/experiments/mac16-guarded-exit/sources/check_guarded_recovery.py.txt": "68e5990f2e98a60e9de13edf99d02c0d171f69d2ed2ca4eb53bc5e0020d550ea"
+  },
+  "claims": []
+}

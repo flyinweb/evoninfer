@@ -1,0 +1,15 @@
+{
+  "decision": "retain-observation",
+  "observation": "AX-09/05. One guarded API held an active strict response and fifteen waiting requests. The seventeenth received 429 queue_full with Retry-After 1. After simulated critical pressure, the active receipt was exact and all fifteen queued requests returned 503 memory_pressure before generation. The watcher unloaded at idle. One oversized startup reservation returned 503 memory_budget without starting a reader. Two overlapping valid requests then shared one new reader and returned both exact receipts. Three executions, nineteen permit releases, zero outstanding. Peak guard accounting was 11,574,214,656 bytes.",
+  "limits": "Real HTTP clients, native admission, Metal reader and watcher on the 96 GiB M2 Max. Simulated 16 GiB selection and injected pressure signal and cold reservation in the disposable API process. No actual system pressure or excess memory allocation. One barrier-controlled sequence with synthetic histories. No speed, physical 16 GiB or signed installer qualification.",
+  "lesson": "Retain the queue and watcher behavior under this fault sequence. The request waiting at admission needs a fresh pressure check when its turn begins. A separate backend test double had lost the class-level catalog policy and failed before its launch guard assertion. Use the actual backend class in that fixture and cover pressure, missing telemetry and a one-byte excess before tokenization.",
+  "next": "AX-01/05. Return to typed host resource admission on fresh paired reads. Keep an independent unmodified client answer and the host reason. AX-09 still needs a physical 16 GiB device and a signed artifact before any shipping claim.",
+  "attempts": {
+    "20261220T010811Z-82673857": "e99a778eb10bcd93635aad326c920b27312d6919b17dcac0f141e4b7e0e8963e"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-guarded-pressure/attempts/20261220T010811Z-82673857/cases.json": "11e3387f6458113d8e17072844120e6138345cb346fe21659fc4e88234a3738b",
+    "docs/performance/experiments/mac16-guarded-pressure/audit.json": "b80ad08aaed19c39632bac22f75cc4ef1671d2d80a1d42c0f11cfbc00839a913"
+  },
+  "claims": []
+}

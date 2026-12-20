@@ -1,0 +1,37 @@
+{
+  "origin": "prospective",
+  "workload": "mac16-phase-budget-v1",
+  "baseline": "AX-12 and AX-03. Offline reanalysis of four known source ledgers. The IQ1 control, expert refit, guidance control and guided refit contain the same cold Agent and Code requests and graded tool interactions. The prior single example already suggests a large cold share.",
+  "change": "Reconcile server phase counters against each API wall duration, then compute the time budget left for the initial prefill at 30 actual output tokens/s. No timing rerun or kernel change.",
+  "hypothesis": "Cold prefill dominates each task across these observed arms. Even eliminating decode alone cannot bring these traces to the target.",
+  "metric": "For each task separately retain every arm. Report cold prefill, two later prefills, all decode, unassigned wall time, follow-up time, token counts and cold share. Derive the maximum cold duration, minimum speedup and input rate at unchanged other costs. A nonpositive budget means prefill alone cannot suffice.",
+  "controls": "Use all eight tasks from the four reviewed ledgers, the original three-turn grader, 96 GiB M2 Max with simulated 16 GiB and real 12 GiB guard. Require zero first hits and two cache reuses, identical first request fingerprints per task, complete timings and nonnegative residuals. Later requests contain run-specific receipt and call metadata. Do not pool arms or infer causality.",
+  "decision_rule": "If every initial prefill consumes over 90% of API wall time and exceeds the full target time, prioritize nested cold-path instrumentation over decode tuning for this workload. Flag cases where further phases must improve too. Missing subphase spans cannot justify ranking individual operators. No public claim, BFCL regrade or change to shipping defaults.",
+  "inputs": {
+    "analyzer": "scripts/analyze_mac16_phases.py",
+    "grader": "scripts/check_agent_32k.py",
+    "fixture": "scripts/agent_32k_cases.py",
+    "journal": "scripts/perf_journal.py",
+    "mixed-control": "docs/performance/experiments/mac16-mixed-control/attempts/20261218T172557Z-ae88efe4/cases.json",
+    "mixed-control-review": "docs/performance/experiments/mac16-mixed-control/review.json",
+    "mixed-control-receipt": "docs/performance/experiments/mac16-mixed-control/attempts/20261218T172557Z-ae88efe4/receipt.json",
+    "mixed-control-plan": "docs/performance/experiments/mac16-mixed-control/plan.json",
+    "mixed-expert": "docs/performance/experiments/mac16-mixed-expert/attempts/20261218T174510Z-1a783a85/cases.json",
+    "mixed-expert-review": "docs/performance/experiments/mac16-mixed-expert/review.json",
+    "mixed-expert-receipt": "docs/performance/experiments/mac16-mixed-expert/attempts/20261218T174510Z-1a783a85/receipt.json",
+    "mixed-expert-plan": "docs/performance/experiments/mac16-mixed-expert/plan.json",
+    "tool-guidance": "docs/performance/experiments/mac16-tool-guidance/attempts/20261218T175455Z-d3d05881/cases.json",
+    "tool-guidance-review": "docs/performance/experiments/mac16-tool-guidance/review.json",
+    "tool-guidance-receipt": "docs/performance/experiments/mac16-tool-guidance/attempts/20261218T175455Z-d3d05881/receipt.json",
+    "tool-guidance-plan": "docs/performance/experiments/mac16-tool-guidance/plan.json",
+    "expert-guidance": "docs/performance/experiments/mac16-expert-guidance/attempts/20261218T180429Z-689ca311/cases.json",
+    "expert-guidance-review": "docs/performance/experiments/mac16-expert-guidance/review.json",
+    "expert-guidance-receipt": "docs/performance/experiments/mac16-expert-guidance/attempts/20261218T180429Z-689ca311/receipt.json",
+    "expert-guidance-plan": "docs/performance/experiments/mac16-expert-guidance/plan.json"
+  },
+  "command": [
+    ".venv/bin/python",
+    "scripts/analyze_mac16_phases.py",
+    "{output}"
+  ]
+}

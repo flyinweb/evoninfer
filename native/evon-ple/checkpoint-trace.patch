@@ -1,0 +1,50 @@
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -1,3 +1,5 @@
+ #include "server-context.h"
++#include <cstdio>
++#include <cstdlib>
+ #include <atomic>
+ #include <thread>
+@@ -4045,4 +4047,7 @@
+                         // keep track how many tokens we can reuse from the previous state
+                         int n_past = 0;
++                        // AX-02: no tokens, task IDs, file paths or message bytes in the trace.
++                        int evon_common = -1;
++                        int64_t evon_selected = -1;
+ 
+                         // empty prompt passed -> release the slot and send empty response
+@@ -4113,4 +4118,5 @@
+                                 // reuse any previously computed tokens that are common with the new prompt
+                                 n_past = slot.prompt.tokens.get_common_prefix(input_tokens);
++                                evon_common = n_past;
+ 
+                                 // the children start from the shared prefix, do not go past it
+@@ -4198,4 +4204,5 @@
+                             // number of cached tokens shared with the new prompt, before any checkpoint is restored
+                             const int n_prefix = n_past;
++                            const auto * evon_trace = std::getenv("EVON_CHECKPOINT_TRACE");
+ 
+                             // ref: https://github.com/ggml-org/llama.cpp/pull/24110
+@@ -4281,5 +4288,21 @@
+                                 pos_next = reuse.pos_next;
+                                 n_past   = reuse.n_past;
++                                if (reuse.ckpt) {
++                                    evon_selected = reuse.ckpt->n_tokens;
++                                }
++                            }
++
++                            if (evon_trace && slot.task->params.evon_agent_anchor) {
++                                if (auto * file = std::fopen(evon_trace, "a")) {
++                                    std::fprintf(file, "%d %d %d %lld %d", int(slot.task->n_tokens()),
++                                                 evon_common, n_prefix, static_cast<long long>(evon_selected), n_past);
++                                    for (const auto & ckpt : slot.prompt.checkpoints) {
++                                        std::fprintf(file, " %lld:%d:%d", static_cast<long long>(ckpt->n_tokens),
++                                                     int(ckpt->pos_min), int(ckpt->pos_max));
++                                    }
++                                    std::fputc('\n', file);
++                                    std::fclose(file);
++                                }
+                             }
+ 
+                             {

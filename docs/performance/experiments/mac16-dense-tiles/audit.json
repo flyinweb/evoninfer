@@ -1,0 +1,57 @@
+{
+  "arms": {
+    "base": {
+      "jobs": {
+        "agent": {
+          "wall_s": 44.848495999351144,
+          "first_s": 43.862671417184174,
+          "follow_s": 0.9858245821669698,
+          "tokens": 64,
+          "prompt": 27703,
+          "cold_s": 43.24608,
+          "tok_s": 1.4270266722194191
+        },
+        "code": {
+          "wall_s": 48.16622608434409,
+          "first_s": 47.057975582778454,
+          "follow_s": 1.1082505015656352,
+          "tokens": 105,
+          "prompt": 27761,
+          "cold_s": 45.626642999999994,
+          "tok_s": 2.1799507359396197
+        }
+      },
+      "peak_bytes": 11279433728
+    },
+    "dense": {
+      "jobs": {
+        "agent": {
+          "wall_s": 48.62576691713184,
+          "first_s": 47.45153050031513,
+          "follow_s": 1.1742364168167114,
+          "tokens": 64,
+          "prompt": 27703,
+          "cold_s": 46.757449,
+          "tok_s": 1.3161746139463253
+        },
+        "code": {
+          "wall_s": 50.404167333617806,
+          "first_s": 49.192606166005135,
+          "follow_s": 1.2115611676126719,
+          "tokens": 105,
+          "prompt": 27761,
+          "cold_s": 47.867084999999996,
+          "tok_s": 2.0831610867613457
+        }
+      },
+      "peak_bytes": 11282808832
+    }
+  },
+  "journal_eligible": false,
+  "untracked_sources": [
+    "scripts/estimate_qwen4_prefill.py"
+  ],
+  "pooled_prefill_reduction": -0.06471964406896813,
+  "pooled_wall_reduction": -0.06466946341722002,
+  "advance_to_reverse_order": false
+}
