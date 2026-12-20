@@ -150,12 +150,13 @@ ${p.raw}</textarea>`
                       autocapitalize="off"
                       aria-describedby="pg-schema-note"
                     >
-${p.outputSchema}</textarea
-                    >
+${p.outputSchema}</textarea>
                     <small class="pg-help" id="pg-schema-note"
-                      >${p.agent
-                        ? 'Applies after you return the tool result. '
-                        : ''}Require
+                      >${
+                        p.agent
+                          ? 'Applies after you return the tool result. '
+                          : ''
+                      }Require
                       every field and set additionalProperties to false. Answers
                       appear after validation.</small
                     >
