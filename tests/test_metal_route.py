@@ -305,3 +305,83 @@ def test_observer_accepts_the_explicit_empty_record(tmp_path, monkeypatch):
     monkeypatch.setenv("AX09_CAPTURE", str(capture))
     assert service.worker() is backend
     assert json.loads(capture.read_text())["choice"]["rows"] == []
+
+
+def test_provider_registration_uses_staged_build_only(tmp_path, monkeypatch):
+    from evoninfer import config, launcher
+    from evoninfer.engine import providers
+
+    monkeypatch.setattr(config, "paged_dir", lambda _: tmp_path)
+    monkeypatch.setattr(providers, "REGISTRY", dict(providers.REGISTRY))
+    monkeypatch.setattr(providers, "PAGED", route.ORIGINAL)
+    monkeypatch.setenv("EVON_MMA_GPU", "unverified")
+    monkeypatch.setenv("EVON_MMA_ROWS", "1024,2048")
+    from evoninfer import cli
+
+    monkeypatch.setattr(cli, "main", lambda: providers.PAGED)
+    assert launcher.main() is route.ORIGINAL
+    assert "EVON_MMA_ROWS" not in os.environ
+    assert "EVON_MMA_GPU" not in os.environ
+    (tmp_path / route.MARKER).touch()
+    staged = launcher.main()
+    assert staged.build is route._build
+    assert providers.REGISTRY[staged.name] is staged
+    assert launcher.main().build is route._build
+
+
+def test_registration_closes_guard_and_backend_on_failure(monkeypatch):
+    backend = Mock()
+    monkeypatch.setattr(
+        route, "ORIGINAL", Mock(build=Mock(return_value=backend))
+    )
+    monkeypatch.setattr(
+        route, "configure", Mock(side_effect=RuntimeError("offline"))
+    )
+    with pytest.raises(RuntimeError, match="offline"):
+        route._build(None, {}, {}, 12 * GIB)
+    backend.guard.close.assert_called_once_with()
+    backend.close.assert_called_once_with()
+
+
+def test_future_device_must_pass_the_same_probe(sample):
+    host = dict(sample["host"], chip="Apple M99")
+    lines = sample["attempts"][0]["lines"]
+    with pytest.raises(ValueError):
+        route.grade(lines, host)
+    lines[0] = json.dumps(dict(json.loads(lines[0]), gpu=host["chip"]))
+    assert all(
+        v["enabled"] for v in route.grade(lines, host)["widths"].values()
+    )
+
+
+def test_coverage_never_counts_simulated_memory_as_physical(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import metal_coverage
+
+    cells = metal_coverage.coverage()["catalog"]
+    assert len(cells) == len(list(mac_profiles.profiles()))
+    (reference,) = [
+        r for r in cells if r["chip"] == "M2 Max" and r["ram_gib"] == 96
+    ]
+    assert any(p["attempt"] == ATTEMPT.name for p in reference["probes"])
+    for row in cells:
+        for item in row["probes"] + row["service_attempts"]:
+            assert item["ram_bytes"] == row["ram_gib"] << 30
+            assert item["chip"] == "Apple " + row["chip"]
+            if item["status"] != "complete":
+                assert not {"votes", "repeat_pass", "cold_pass"} & item.keys()
+
+
+def test_service_replay_and_admission_are_independent(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import measure_adaptive_mma as service
+
+    folder = STUDY.with_name("mac16-adaptive-stability")
+    result = service.audit(folder / "attempts/20261220T051711Z-1ce03d72")
+    assert result == json.loads((folder / "audit.json").read_text())
+    assert result["matched_stream"] and result["repeat_pass"]
+    assert result["warm_pass"] and not result["cold_pass"]
+    assert not result["product_qualified"]
+    rejected = STUDY.with_name("mac16-adaptive-replay")
+    with pytest.raises(ValueError, match="busy admission"):
+        service.audit(rejected / "attempts/20261220T051239Z-3c5506e5")

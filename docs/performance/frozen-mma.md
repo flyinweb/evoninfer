@@ -770,3 +770,90 @@ This is a source-only startup boundary. It needs integration with supervised
 restart, real 16 GB hardware and signed application validation. It does not
 monitor post-admission writes or make a user-writable model store immutable.
 Replay the receipt and mutation tests with `make perf-frozen-diagnostics-lint`.
+
+### Device-calibrated Metal candidate
+
+AX-03/09 · 2026-12-20 UTC. The previous table describes the frozen
+reader. Preserve its shader, exact name check and original controls for
+reproduction. The [separate build](../../scripts/build_adaptive_mma.py)
+uses the same shader with a [device-bound guard](../../native/evon-ple/adaptive_mma.h).
+A chip name identifies the GPU that was tested. It grants no acceleration
+by itself.
+
+1. Resolve the weight format and draft from available readers, physical
+   memory, the engine budget and the Metal cap. With both readers and the
+   usual 75% budget, the catalog routes 16 GB to IQ1, 32 GB to IQ2 and
+   64/96 GB to Q4 with DFlash2. Check the full [catalog](../../src/evoninfer/data/mac-hardware.json)
+   for intermediate capacities. Keep explicit CPU, batching, edit and
+   draft choices. Avoid a silent precision reduction for a faster shader.
+2. The staged IQ1 32K cold reader requires at least 12 GiB for the engine,
+   4 GiB outside it, 64 MiB of sparse rows and a 2,048-token microbatch.
+   Model setup exposes this path under **Read a codebase**. The automatic
+   32K choice follows the same memory checks. IQ2 has its own 32K reader
+   and does not run this IQ1 kernel.
+3. At worker creation, verify the helper, reader, module and two shader
+   files against the staged manifest. Probe the local GPU in a separate
+   process before loading the model. Check unified memory, Metal family,
+   SIMD width, thread capacity, working set, memory pressure and the
+   identity of the actual device. A timeout, bad numerics or missing
+   capability leaves the vector path selected.
+4. Compare the scalar oracle, sparse padding and singleton behavior on six
+   grids. Bound maximum absolute error at 2e-5 and relative L2 at 5e-5.
+   Vote separately for 1,024 and 2,048 rows. Each size requires five of
+   six wins, a matrix/vector median time ratio at most 0.70 and a
+   maximum/minimum ratio at most 1.20 for both methods. Recheck the live
+   pipeline and sparse geometry before dispatch. An invalid pipeline
+   disables further matrix attempts in the worker.
+5. The [adapter](../../src/evoninfer/engine/metal_route.py) records the
+   decision under `metal_calibration` in the backend profile. Partition
+   saved prefixes by device, OS build and chosen widths. The setup receipt
+   also binds the selected calibration manifest. No user environment
+   variables are required.
+
+#### Evidence and limits
+
+On the 38-core, 96 GiB M2 Max, [three independent probes](experiments/mac-adaptive-mma/audit.json)
+selected both sizes. All 18 grids and 36 timed pairs passed. The
+[case record](experiments/mac-adaptive-mma/attempts/20261220T050912Z-018a71fe/cases.json)
+contains both warmups and every measured dispatch. These microbenchmarks
+do not predict total request speed.
+
+The [first service attempt](experiments/mac16-adaptive-service/review.json)
+failed in the observer before inference. The [next attempt](experiments/mac16-adaptive-replay/review.json)
+was rejected during recall at 78.05% host CPU utilization, above the
+60% per-request limit. Both remain in the denominator of attempted runs.
+
+Run `make perf-frozen-diagnostics-lint` for host routing, archived checks
+and failure injection. Run `uv run --locked python scripts/metal_coverage.py`
+to list each catalog entry with observed physical GPU, RAM, OS build,
+module and attempt status. Empty lists mean no physical evidence. A
+simulated 16 GiB service on a 96 GiB machine stays in the 96 GiB row.
+
+For a fresh Mac build, prepare the pinned paged reader and run
+`uv run --locked python scripts/build_adaptive_mma.py` once in a clean
+checkout. The destination is private to the study. Use the committed
+[calibration protocol](experiments/mac-adaptive-mma/plan.json) and a new
+journal attempt for each machine. Only the calibration protocol is
+portable across chips. The historical full-service comparison deliberately
+requires the original M2 Max. Use an independently registered physical
+service control for each new device and budget. Keep signed distribution,
+sustained mixed traffic and tool safety as separate checks.
+
+The [independent stability run](experiments/mac16-adaptive-stability/audit.json)
+completed on a fresh worker. Both widths passed calibration. The runtime
+logged 2,048-row matrix execution. All 12 graded streams matched the
+guarded control. Peak accounted memory was 10.86 GiB under a real 12 GiB
+guard with simulated 16 GiB selection.
+
+| Workload | Zero-hit input | Prefill | First complete action | Exact 1,024-token addition |
+| --- | ---: | ---: | ---: | ---: |
+| Agent | 27,703 | 41.29 s | 42.07 s | 318 outputs in 8.61 s, 36.93 tok/s |
+| Code | 27,761 | 41.38 s | 42.82 s | 341 outputs in 9.79 s, 34.84 tok/s |
+
+The 32,768-token window reserves 4,096 output tokens. Exclude startup
+and a separate primer from these cold actions. Both actions stayed within
+5% of the frozen clocks and missed the 40 s target. The incremental
+histories have independent owners and include new-input processing in
+the rate. Their initial 27,502-token calls took 42.05 and 47.36 s.
+See [all requests](experiments/mac16-adaptive-stability/attempts/20261220T051711Z-1ce03d72/cases.json).
+One complete run cannot establish a tail-latency guarantee.

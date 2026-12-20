@@ -145,6 +145,7 @@ def overview(store, *, overrides=None):
         paged_metal=metal,
         sparse_rows=sparse,
         reader_features=runtime_info.get("reader_features", {}),
+        adaptive_mma=runtime_info.get("adaptive_mma"),
         reference=reference,
         kernels=runtime.kernel_profiles(reference),
         runtime_minimum=runtime_info["minimum"],
@@ -254,6 +255,23 @@ def review(store, conn, request, facts=None):
     draft_name = paged_model.DRAFT if paged else "DFlash2"
     kernel = request.get("kernel", "auto")
     features = facts.get("reader_features", {})
+    # An explicit 32K window in Automatic follows the same admission checks
+    # as the use-case cards. Keep manual readers and smaller windows intact.
+    if (
+        facts.get("adaptive_mma")
+        and paged
+        and kernel == "auto"
+        and request.get("context") == paged_model.LONG_CONTEXT
+        and request.get("slots", WORKLOADS[workload]) == 1
+        and not draft
+        and "prompt_batch" not in request
+    ):
+        task = workload if workload in ("edit", "long") else "repo"
+        for card in scenarios:
+            recipe = card["recipe"]
+            if recipe["workload"] == task and not card["unavailable"]:
+                kernel = recipe["kernel"]
+                break
     recurrence = kernel == "recirculation"
     if recurrence and not (
         intent == "serve"
@@ -593,7 +611,21 @@ def review(store, conn, request, facts=None):
         and route["draft"] == draft
         else None
     )
+    binding = {}
+    if (
+        kernel == paged_model.COLD_MODE
+        and selected_reader
+        and prefill
+        and facts.get("adaptive_mma")
+    ):
+        binding["adaptive_mma"] = facts["adaptive_mma"]
+        notes.append(
+            "At startup, this Mac checks Metal accuracy and speed separately for "
+            "1,024 and 2,048 rows. Each size uses the vector path if its check "
+            "fails or memory pressure is high. The weights stay the same."
+        )
     key = dict(
+        **binding,
         engine_provider=provider,
         choice=choice,
         url=url,
@@ -617,6 +649,7 @@ def review(store, conn, request, facts=None):
     )
     stamp = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
     launch_key = {
+        **binding,
         # Existing installations already bind the original reader in "kernel".
         # Only a new specialization needs an additional identity to invalidate
         # a previous trial. Preserve verified v0.7 startup fingerprints.

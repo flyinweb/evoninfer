@@ -40,7 +40,9 @@ is available to maintainers only. The [reader admission trial](../docs/performan
 rejected a damaged table before spawn and a healthy replacement mapping
 before admission. Rollback succeeded. Verify supervised restart next.
 The [chip routing matrix](../docs/performance/frozen-mma.md#m-series-dispatch-and-qualification)
-limits matrix dispatch to M2 Max. Sustained operation, physical 16 GB,
+limits the frozen reader to M2 Max. A [separate device-calibrated reader](../docs/performance/frozen-mma.md#device-calibrated-metal-candidate)
+checks the local GPU at each launch and admits each IQ1 width independently.
+Sustained operation, physical 16 GB,
 other device families and signed installer checks remain open.
 
 ## What the system optimizes

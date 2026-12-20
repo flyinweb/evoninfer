@@ -17,6 +17,31 @@ from evoninfer import config, datasets, evaluation, hardware, paged_model
 from evoninfer.client import Client
 
 
+def _adaptive_identity(reader):
+    """Bind the preview to the manifest. The worker verifies each file at launch."""
+    from evoninfer.engine import metal_route
+
+    marker = reader.with_name(metal_route.MARKER)
+    try:
+        if marker.is_symlink() or not marker.is_file():
+            return None
+        with marker.open("rb") as stream:
+            raw = stream.read(4096)
+        if len(raw) >= 4096:
+            return None
+        manifest = json.loads(raw)
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get("shader") != metal_route.SHADER
+            or not isinstance(manifest.get("assets"), dict)
+            or set(manifest["assets"]) != set(metal_route.ASSETS)
+        ):
+            return None
+        return hashlib.sha256(raw).hexdigest()
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
 def installation():
     """Locate the engine paired with this client, including a packaged Mac app."""
     frozen = getattr(sys, "frozen", False)
@@ -107,6 +132,7 @@ def installation():
         available=available,
         sparse_rows=reader.with_name("evon-ple-v1").is_file(),
         reader_features=paged_model.capabilities(reader),
+        adaptive_mma=_adaptive_identity(reader),
         gguf_available=bool(
             command
             and os.access(reader, os.X_OK)
