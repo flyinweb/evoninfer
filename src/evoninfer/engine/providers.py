@@ -65,7 +65,18 @@ def _build_paged(args, profile, host, total):
     if args.qwen4_m2max_bundle or args.agent_profile != "default":
         raise ValueError("Select Automatic for disk-backed Qwen4 inference.")
     variant = getattr(args, "gguf_variant", None) or paged_model.VARIANT
-    model, _ = paged_model.files(args.gguf, variant)
+    release = getattr(args, "gguf_release", None)
+    if release:
+        from pathlib import Path
+
+        from evoninfer import frozen_pack, weight_channels
+
+        weight_channels.entry(release)
+        if variant != paged_model.VARIANT or Path(args.gguf).name != release:
+            raise ValueError("The IQ1 release does not match the model folder.")
+        model = Path(args.gguf) / frozen_pack.FIRST
+    else:
+        model, _ = paged_model.files(args.gguf, variant)
     binary = config.paged_dir(config.build_dir()) / "llama-server"
     draft = None
     if getattr(args, "gguf_draft", None):
@@ -88,7 +99,19 @@ def _build_paged(args, profile, host, total):
         raise ValueError(
             "For Metal GGUF, lower the engine limit to the Metal limit or raise the Metal limit."
         )
-    backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
+    if release and (
+        not reader.metal or not reader.row_mib or reader.feedback or draft
+    ):
+        raise ValueError(
+            "Signed IQ1 needs Metal with sparse rows and no draft or recirculation."
+        )
+    if release:
+        from evoninfer.engine.signed_iq1 import SignedIQ1
+
+        backend = SignedIQ1(binary, model, profile, total, reader=reader)
+        backend.weight_release = release
+    else:
+        backend = gguf.GgufBackend(binary, model, profile, total, reader=reader)
     guard = MemoryGuard(
         backend,
         total,
@@ -109,6 +132,7 @@ def _build_paged(args, profile, host, total):
         engine_limit_bytes=total,
         prefix_requested=backend.prefix_requested,
         gguf_variant=variant,
+        weight_release=release,
         ple_cache_mib=reader.row_mib,
         prompt_microbatch=reader.microbatch,
         recirculation=bool(reader.feedback),

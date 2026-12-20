@@ -162,6 +162,8 @@ def _retry(operation, check, position=None, reduce_range=None):
 
 
 def _open(url, start, end):
+    if not isinstance(url, str):
+        return url.open(start, end)
     headers = {
         "Accept-Encoding": "identity",
         "User-Agent": "evoninfer-setup/0.1",

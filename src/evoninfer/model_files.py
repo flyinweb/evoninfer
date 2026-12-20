@@ -125,13 +125,23 @@ def _shared_shards(spec, file, library, source_folder):
 
 
 def inventory(
-    name, receipts, *, library=None, source_folder=None, install_dir=None
+    name,
+    receipts,
+    *,
+    library=None,
+    source_folder=None,
+    install_dir=None,
+    spec=None,
 ):
     """Price a single snapshot, distinguishing size matches from verified data."""
-    spec = catalog()[name]
-    base, folder, sources = _snapshot_paths(
-        name, library, source_folder, install_dir
-    )
+    if spec is None:
+        spec = catalog()[name]
+        base, folder, sources = _snapshot_paths(
+            name, library, source_folder, install_dir
+        )
+    else:
+        base = folder = install_dir
+        sources = [source_folder] if source_folder else []
     roots = [folder, *sources]
 
     def usable(path, file):
@@ -190,7 +200,7 @@ def inventory(
             ),
             None,
         )
-        if source is None:
+        if source is None and name in catalog():
             source = next(
                 (
                     path
@@ -426,6 +436,10 @@ def _prepare_files(
                 copy.unlink(missing_ok=True)
                 try:
                     try:
+                        if snapshot.get("release"):
+                            raise OSError(
+                                "Private model files cannot be linked"
+                            )
                         os.link(source.resolve(), copy)
                     except OSError:
                         with source.open("rb") as src, copy.open("xb") as out:
@@ -444,6 +458,12 @@ def _prepare_files(
                 "HF_ENDPOINT", "https://huggingface.co"
             ).rstrip("/")
             url = f"{endpoint}/{snapshot['repository']}/resolve/{snapshot['revision']}/{urllib.parse.quote(rel)}"
+            if snapshot.get("release"):
+                from evoninfer import weight_channels, weight_install
+
+                url = weight_install.Sources(
+                    weight_channels.entry(snapshot["release"]), file
+                )
             staging = model_transfer.download(
                 network,
                 workers,

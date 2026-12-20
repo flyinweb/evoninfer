@@ -168,6 +168,30 @@ def read_plan(study, *, execution=False):
                         )
                 else:
                     plan["inputs"][key] = source.relative_to(ROOT).as_posix()
+    # Release 0.9 changes how signed weights reach the reader. Only the
+    # enumerated pre-upgrade receipts can use the archived 0.8 service.
+    if study.parent.resolve() == (
+        ROOT / STUDIES
+    ).resolve() and study.name.startswith("mac16-"):
+        archive = ROOT / "docs/performance/archives/weights-080"
+        manifest = load(archive / "manifest.json")
+        if study.name in manifest["plans"]:
+            if sha(study / "plan.json") != manifest["plans"][study.name]:
+                raise ValueError("Historical IQ1 plan changed")
+            for key, name in plan["inputs"].items():
+                digest = manifest["files"].get(name)
+                if digest is None:
+                    continue
+                source = archive / (Path(name).name + ".txt")
+                if sha(source) != digest:
+                    raise ValueError("Historical IQ1 service source changed")
+                if execution:
+                    if sha(ROOT / name) != digest:
+                        raise ValueError(
+                            "Register a new plan for the changed IQ1 service"
+                        )
+                else:
+                    plan["inputs"][key] = source.relative_to(ROOT).as_posix()
     return plan
 
 
