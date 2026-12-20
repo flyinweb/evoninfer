@@ -11,7 +11,6 @@ from check_mma_profile import audit as audit_profile
 from check_stable_mac16 import audit as audit_stable
 from perf_journal import load, read_plan, read_receipt, sha
 
-
 COLD_LIMIT_S = 44.0
 
 
