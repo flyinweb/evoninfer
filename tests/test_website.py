@@ -488,6 +488,13 @@ def test_mobile_site_touch_history_and_screenshot_size(
             expect(
                 page.get_by_role("link", name="Explore the source")
             ).to_have_attribute("href", "https://github.com/flyinweb/evoninfer")
+            sources = page.locator("#start .model-sources")
+            sources.locator("summary").tap()
+            expect(sources.locator("a")).to_have_count(4)
+            expect(sources.locator("code")).to_be_visible()
+            assert sources.evaluate(
+                "(box) => box.scrollWidth <= box.clientWidth + 1"
+            )
             assert not errors
         finally:
             browser.close()
@@ -696,6 +703,20 @@ def test_mac_downloads_use_one_versioned_github_release():
     assert "Apple silicon · macOS 15 or later" in setup
     assert "select existing weights" in setup
     assert "Build from source" in setup
+    assert "Server → Model setup" in setup
+    assert "Download and start" in setup
+    assert "Model storage and existing weights" in setup
+    assert "~/.evoninfer/models/snapshots/" in setup
+    catalog = json.loads(
+        (ROOT / "src/evoninfer/data/setup-files.json").read_text()
+    )
+    for name in ("GGUF UD-IQ1_S", "GGUF UD-IQ2_XXS", "MLX Q4", "DFlash2"):
+        spec = catalog[name]
+        folder = Path(spec["files"][0]["path"]).parent
+        url = f"https://huggingface.co/{spec['repository']}/tree/{spec['revision']}"
+        if folder.parts:
+            url += f"/{folder.as_posix()}"
+        assert f'href="{url}"' in setup
 
 
 @pytest.mark.browser

@@ -1,6 +1,6 @@
 # Set up Qwen4 on a Mac
 
-[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.7.0.
+[Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.8.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.
 

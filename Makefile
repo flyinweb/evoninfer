@@ -4,11 +4,15 @@ PYTHON ?= python3
 setup:
 	uv sync --locked --extra inference
 
-.PHONY: ui-web-lint ui-lint
+.PHONY: ui-format-lint ui-web-lint ui-lint
+ui-format-lint:
+	npm ci --prefix desktop --no-audit --no-fund
+	desktop/node_modules/.bin/prettier --check 'src/evoninfer/static/*.{css,html,js}'
+
 ui-web-lint:
 	uv run --locked pytest -q tests/test_console_layout.py tests/test_setup_browser.py
 
-ui-lint: ui-web-lint
+ui-lint: ui-format-lint ui-web-lint
 ifeq ($(shell uname -s),Darwin)
 ui-lint: desktop-toolbar-test
 endif

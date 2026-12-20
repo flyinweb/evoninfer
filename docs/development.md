@@ -163,7 +163,7 @@ In the initial six-run pilot, the 50 ms sampler missed the native child in two c
 
 Write a short headline and two or three concrete benefits in
 `desktop/updates/<version>.txt`. The build embeds the same plain text in
-the signed app and update feed. Open Software Updates → What’s New to read
+the signed app and update feed. Open Software Update Settings… → What’s New… to read
 it offline. A new background discovery requests alert permission and can
 display one notification per build. If alerts are unavailable, the active
 window displays a clickable banner. Disable notifications separately from

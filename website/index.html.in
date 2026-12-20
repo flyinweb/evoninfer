@@ -1512,10 +1512,10 @@
                 Preview 2 or later, choose EvonWork → Check for Updates…
               </li>
               <li>
-                <strong>Connect a model.</strong> In EvonInfer, choose Model
-                setup to download Qwen or select existing weights. The wizard
-                resumes interrupted downloads and lets you choose up to eight
-                connections.
+                <strong>Download Qwen in the app.</strong> Open Server → Model
+                setup, choose Prepare and start, then Review configuration →
+                Download and start. Download from Hugging Face or select existing weights.
+                EvonWork verifies the files and tests the engine.
               </li>
               <li>
                 <strong>Give it a real task.</strong> Open Work and ask EvonBot
@@ -1531,6 +1531,25 @@
                 >Hardware requirements</a
               >
             </p>
+            <details class="source-build model-sources">
+              <summary>Where do the model files come from?</summary>
+              <p>
+                The GitHub installer contains the app and engine. Model setup
+                downloads only the files you need, with up to eight connections
+                and support for interrupted downloads. Check the exact versions
+                on Hugging Face for
+                <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ1_S">IQ1_S</a>,
+                <a href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/UD-IQ2_XXS">IQ2_XXS</a>,
+                <a href="https://huggingface.co/mlx-community/Qwen4-35B-A3B-4bit/tree/8f55c0174eea7d6ee46ccaefdc1b59b219800209">MLX Q4</a> and
+                <a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7">DFlash2</a>.
+              </p>
+              <p>
+                The default folder is <code>~/.evoninfer/models/snapshots/</code>.
+                Expand <strong>Model storage and existing weights</strong>. Set
+                <strong>Install library</strong> to an external SSD, or point
+                <strong>Reuse weights from</strong> to a complete local copy. Once verified, local chat works offline.
+              </p>
+            </details>
             <details class="source-build">
               <summary>Build from source</summary>
               <div class="terminal-head">
