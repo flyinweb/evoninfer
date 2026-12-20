@@ -164,7 +164,8 @@ structured-lint:
 		tests/test_mac16_receipts.py tests/test_mac16_nested.py tests/test_mac16_catalog.py \
 		tests/test_mac16_split.py tests/test_split_tool_protocol.py \
 		tests/test_guarded_recovery.py tests/test_guarded_exit.py tests/test_result_binding.py \
-		tests/test_registered_read.py tests/test_scoped_reads.py tests/test_guarded_applicability.py
+		tests/test_registered_read.py tests/test_scoped_reads.py tests/test_guarded_applicability.py \
+		tests/test_guarded_results.py
 
 lint: site-lint structured-lint
 	uv run --locked ruff check
@@ -209,4 +210,4 @@ perf-frozen-diagnostics-lint:
 	uv run --locked pytest -q tests/test_mma_oracle.py tests/test_steady_mma_report.py \
 		tests/test_mma_match.py tests/test_mma_ranges.py tests/test_mma_locality.py tests/test_mma_timeline.py \
 		tests/test_mac16_spans.py tests/test_frozen_mma.py tests/test_guarded_pressure.py tests/test_guarded_cancel.py tests/test_guarded_active.py \
-		tests/test_frozen_pack.py tests/test_frozen_import.py tests/test_perf_cores.py tests/test_operand_audit.py tests/test_operand_contract.py
+		tests/test_frozen_pack.py tests/test_frozen_import.py tests/test_frozen_reader.py tests/test_perf_cores.py tests/test_operand_audit.py tests/test_operand_contract.py

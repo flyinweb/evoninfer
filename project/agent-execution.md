@@ -30,12 +30,18 @@ The [catalog removal study](../docs/performance/frozen-mma.md#catalog-removal-an
 completed 460 strict judgments. Reject this veto. It would lose 12 previously
 correct calls and keep one unwanted proposal. AX-01/05 needs independent
 evidence of the result a tool returns before checking parameter support.
+The [result-only trial](../docs/performance/frozen-mma.md#result-descriptions-and-required-inputs)
+passed 64 authored contrasts but retained only 184 correct proposals and
+permitted two negatives missing required inputs. Reject automatic use.
 Automatic tool execution and promotion remain blocked.
 The [AX-04/08 import trial](../docs/performance/frozen-mma.md#interrupted-offline-import)
 recovered the exact IQ1 pair after two candidate process kills. The importer
-is available to maintainers only. Validate the selected files again when
-opening the reader, including substitution after a successful import.
-Physical 16 GB and signed installer checks remain open.
+is available to maintainers only. The [reader admission trial](../docs/performance/frozen-mma.md#admission-after-model-import)
+rejected a damaged table before spawn and a healthy replacement mapping
+before admission. Rollback succeeded. Verify supervised restart next.
+The [chip routing matrix](../docs/performance/frozen-mma.md#m-series-dispatch-and-qualification)
+limits matrix dispatch to M2 Max. Sustained operation, physical 16 GB,
+other device families and signed installer checks remain open.
 
 ## What the system optimizes
 

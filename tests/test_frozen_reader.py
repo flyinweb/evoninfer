@@ -205,3 +205,28 @@ def test_mac_private_child_must_map_both_shards(model, both):
         if child is not None and child.poll() is None:
             child.kill()
             child.wait()
+
+
+def test_offline_admission_receipt(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "scripts")
+    )
+    import qualify_frozen_reader as proof
+
+    folder = proof.ROOT / "docs/performance/experiments/mac16-frozen-reader"
+    attempt = folder / "attempts/20261220T044735Z-6f50dc0f"
+    assert proof.audit(attempt) == proof.load(folder / "audit.json")
+    for arm, key, value in [
+        (0, "spawned", True),
+        (1, "mapped_original_table", True),
+        (1, "reaped", False),
+        (1, "socket_removed", False),
+        (2, "admitted", False),
+        (2, "pressure", 4),
+    ]:
+        data = proof.load(attempt / "cases.json")
+        data["rows"][arm][key] = value
+        with pytest.raises(ValueError):
+            proof.grade(data)

@@ -688,3 +688,85 @@ links, unexpected files, low space and failed synchronization. The 96 GiB
 M2 Max test covers process death on a mounted volume. Power loss, reader
 admission after file replacement, physical 16 GB hardware and the signed
 client remain separate checks. No model was added to automatic setup.
+
+### Result descriptions and required inputs
+
+AX-01/05 · 2026-12-20 UTC. [All 452 decisions](experiments/mac16-guarded-results/attempts/20261220T044037Z-4bc35edd/cases.json)
+used the pinned guarded reader without executable tools. Each completed in
+the 24-token allowance without a prompt cache hit. The [paired audit](experiments/mac16-guarded-results/audit.json)
+compares the same operation and question under three catalog presentations.
+Eight domains each had two possible operations, two possible requests and
+two languages. The two projected variants were identical and ran once.
+
+| Catalog | Supported requests permitted | Different results permitted |
+| --- | ---: | ---: |
+| Neutral optional field | 32/32 | 1/32 |
+| Conflicting optional field | 32/32 | 2/32 |
+| Name and description only | 32/32 | 0/32 |
+
+The English outstanding-balance request changed from denied to permitted
+when a display hint mentioned that balance. The lookup still returned the
+invoice total. This isolates one failure within this test set.
+
+The projected classifier also permitted 197/200 original Multiple requests
+and 28/30 Simple controls. It would retain only 184 of 187 correct proposals.
+Both false permits on 30 original negatives described relevant operations.
+One request omitted the required tweet language. The other omitted the museum
+location. One of the five prior unwanted proposals would survive. Reject the
+veto. A capability judgment alone cannot establish the required argument
+values. These decisions generated no actions and earned no first-call credit.
+
+Replay the authored triplets offline with `make structured-lint`. With the
+pinned BFCL inputs, run `uv run --locked python scripts/guarded_results.py --audit docs/performance/experiments/mac16-guarded-results/attempts/20261220T044037Z-4bc35edd`.
+The simulated profile on the reference 96 GiB M2 Max used a real 12 GiB
+guard. This diagnostic changed no product settings.
+
+### M-series dispatch and qualification
+
+The [compiled routing test](../../tests/test_frozen_mma.py) exercises every
+device string in the [local catalog](../../src/evoninfer/data/mac-hardware.json)
+and unknown or near-match names. It tests 512, 1,024, 2,048 and 4,096 rows.
+It uses a stub pipeline. These checks cannot qualify a physical GPU.
+
+| Device reported by Metal | Frozen IQ1 route | Evidence for this candidate |
+| --- | --- | --- |
+| Apple M2 Max | Matrix only for eligible 1,024 or 2,048 rows | Guarded source runs on the 38-core, 96 GiB machine |
+| Other M2 devices | Existing vector path | Host dispatch test only |
+| M1, M3, M4 and M5 families | Existing vector path | Host dispatch test only |
+| Remaining catalog entries and unknown names | Existing vector path | Host dispatch test only |
+
+The [guard](../../native/evon-ple/frozen_mma.h) also requires the explicit
+profile, SIMD support, legal sparse width and matching padding. A failed
+pipeline lookup or invalid thread capacity disables further matrix attempts
+in that worker. Device names alone cannot justify expanding the allowlist.
+For each proposed chip and memory tier, record the actual OS, GPU cores,
+physical memory, signed binary identity and observed route. Run the numerical
+oracle, cold and incremental Agent and Code cases, tool and abstention
+cohorts, sustained mixed requests, pressure, cancellation, crash and rollback
+checks. Keep missing cells unqualified. A fallback route still needs its own
+end-to-end test on that device.
+
+### Admission after model import
+
+AX-04/08 · 2026-12-20 UTC. The [private reader study](experiments/mac16-frozen-reader/attempts/20261220T044735Z-6f50dc0f/cases.json)
+used a fresh offline import, the guarded source binary, a private Unix socket
+and the 12 GiB memory guard. No user service or installed model changed.
+
+| Injected condition | Private health | Admission |
+| --- | --- | --- |
+| One byte changed without changing table length | No process started | Failed digest |
+| Identical table cloned to a new inode after verification | Passed | Rejected mapping and closed worker |
+| Original table restored | Passed | Accepted both mappings |
+
+The [admission helper](../../src/evoninfer/frozen_reader.py) verifies the
+private manifest and hashes both open files on every start. It holds them
+through readiness and checks macOS mapped device and inode identifiers
+before exposing the worker. Missing or incomplete inspection fails closed.
+The [audit](experiments/mac16-frozen-reader/audit.json) confirms cleanup of
+both readers, their parent-death watchers and private sockets. The highest
+sample was 11,357,683,712 bytes. There was no generation in this study.
+
+This is a source-only startup boundary. It needs integration with supervised
+restart, real 16 GB hardware and signed application validation. It does not
+monitor post-admission writes or make a user-writable model store immutable.
+Replay the receipt and mutation tests with `make perf-frozen-diagnostics-lint`.

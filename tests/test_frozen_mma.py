@@ -189,3 +189,63 @@ def test_trace_distinguishes_unavailable_bytes_from_different_fields(
     current["warm"].pop()
     with pytest.raises(ValueError):
         gate.trace_comparison(reference, current)
+
+
+def test_every_catalog_device_routes_unqualified_shapes_to_stock(tmp_path):
+    """Simulated device strings validate dispatch only, never physical compatibility."""
+    import json
+
+    compiler = shutil.which("c++")
+    if not compiler:
+        pytest.skip("C++ compiler unavailable")
+    catalog = json.loads(
+        (ROOT / "src/evoninfer/data/mac-hardware.json").read_text()
+    )
+    binary = tmp_path / "routing"
+    subprocess.run(
+        [
+            compiler,
+            "-std=c++17",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-I",
+            ROOT / "native/evon-ple",
+            "-x",
+            "c++",
+            "-",
+            "-o",
+            binary,
+        ],
+        input=r"""
+#include "frozen_mma.h"
+#include <iostream>
+struct Pipeline { int pipeline; };
+int main(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i) {
+        for (int rows : {512, 1024, 2048, 4096}) {
+            const bool allowed = evon::allows_matrix("iq1-expert-v1", argv[i],
+                                                      true, rows, 2051, 2080);
+            std::atomic<bool> disabled{false};
+            bool matrix = false;
+            int lookups = 0;
+            auto p = evon::select_pipeline(allowed, matrix, disabled,
+                [&] { ++lookups; return Pipeline{1}; },
+                [](Pipeline) { return true; }, [] { return Pipeline{2}; });
+            std::cout << p.pipeline << matrix << lookups << disabled << '\n';
+        }
+    }
+}
+""",
+        text=True,
+        check=True,
+    )
+    devices = ["Apple " + item["name"] for item in catalog["devices"]]
+    assert devices.count("Apple M2 Max") == 1
+    devices += ["Apple M2 Max Pro", "Apple M2 Max ", "Unknown", ""]
+    routes = subprocess.check_output([binary, *devices], text=True).splitlines()
+    assert routes == [
+        "1110" if gpu == "Apple M2 Max" and rows in (1024, 2048) else "2000"
+        for gpu in devices
+        for rows in (512, 1024, 2048, 4096)
+    ]
