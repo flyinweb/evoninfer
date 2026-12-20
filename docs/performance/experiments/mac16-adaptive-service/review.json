@@ -1,0 +1,15 @@
+{
+  "decision": "iterate",
+  "observation": "AX-03/09. Host admission passed. The private service exited during startup. No primer, action or token timing was recorded.",
+  "limits": "An instrumentation failure prevented all model measurements. This attempt cannot evaluate the kernel, total memory or tool quality.",
+  "lesson": "Replaying the observer without inference reproduced a TypeError. The capture wrapper passed record twice, once through kwargs and once explicitly. The production adapter does not have this observer.",
+  "next": "Bind the optional parameter in the observer, reproduce the call without inference and rerun under a new plan with the same calibration, build, inputs and decision rule.",
+  "attempts": {
+    "20261220T051037Z-a74f93c9": "7d3bb33f64c49736e6c5f64355551132b14a202e68706ff43b3b4dd2394acd9a"
+  },
+  "evidence": {
+    "docs/performance/experiments/mac16-adaptive-service/attempts/20261220T051037Z-a74f93c9/cases.json": "b1d3cdad265f0d2384ed97d170dd91623006b0a088935bdf211cb0890309ec4d",
+    "docs/performance/experiments/mac16-adaptive-service/capture.py.txt": "c24925947c447269c64d551e8b5ec5bc813082f6c886b0d8fc98ccc1ddfefb35"
+  },
+  "claims": []
+}

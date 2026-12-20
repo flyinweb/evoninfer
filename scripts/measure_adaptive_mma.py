@@ -22,8 +22,9 @@ def worker():
     """Observe the normal provider selection. Never force a calibration vote."""
     calibrate = metal_route.calibrate
 
-    def capture(*args, **kwargs):
-        record = {}
+    def capture(*args, record=None, **kwargs):
+        if record is None:
+            record = {}
         choice = calibrate(*args, **kwargs, record=record)
         save(Path(os.environ["AX09_CAPTURE"]), dict(record, choice=choice))
         return choice
@@ -69,7 +70,7 @@ def audit(path):
         and digest
         and not receipt.get("patch_sha256")
         and not receipt["untracked_source_sha256"]
-        and plan["workload"] == "mac16-adaptive-service-v1"
+        and plan["workload"] == "mac16-adaptive-replay-v1"
         and plan["command"]
         == [
             ".venv/bin/python",
