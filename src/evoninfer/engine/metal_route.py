@@ -13,6 +13,8 @@ from evoninfer import paged_model as pm
 from evoninfer.engine import providers
 
 MARKER = "evon-adaptive-mma-v1"
+# Old checkpoints may have vector state filed under the calibration vote.
+CACHE_NAMESPACE = "adaptive-mma-v2"
 SHADER = "23ef0cc23d95b1a15f03da95bf4af248497cbcd0054cb9856fd68dd8174c5a9e"
 ASSETS = (
     "evon-metal-check",
@@ -191,10 +193,16 @@ class CalibratedReader(pm.Reader):
 
     gpu: str = ""
     widths: tuple = ()
+    launch_rows: list[int] = dataclasses.field(
+        default_factory=list, compare=False, repr=False
+    )
 
     def configure(self, argv):
         command = super().configure(argv)
         widths = self.widths if memory.pressure() == 1 else ()
+        # Worker construction holds the backend lock. Use this single sample
+        # for the child and its disk namespace until the next replacement.
+        self.launch_rows[:] = widths
         return [
             "/usr/bin/env",
             "EVON_MMA_GPU=" + self.gpu,
@@ -220,13 +228,14 @@ def configure(backend, host, budget, *, record=None):
             gpu=host["chip"],
             widths=tuple(report["rows"]),
         )
+        backend.profile["metal_launch_rows"] = backend.reader.launch_rows
         if backend.store is not None:
             backend.store.profile.extend(
                 [
-                    "adaptive-mma-v1",
+                    CACHE_NAMESPACE,
                     host["chip"],
                     report["os_build"],
-                    report["rows"],
+                    backend.reader.launch_rows,
                 ]
             )
     return backend

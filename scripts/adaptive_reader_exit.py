@@ -16,7 +16,15 @@ import measure_guarded_mma as guarded
 import measure_short_admission as admission
 import perf_cores
 from check_agent_32k import require
-from perf_journal import ROOT, load, read_plan, read_receipt, save, sha
+from perf_journal import (
+    ROOT,
+    audited_source,
+    load,
+    read_plan,
+    read_receipt,
+    save,
+    sha,
+)
 
 from evoninfer import hardware
 from evoninfer.engine import gguf
@@ -71,7 +79,7 @@ def worker():
             profile = None
             if backend.store is not None:
                 profile = backend.store.profile[-4:] == [
-                    "adaptive-mma-v1",
+                    adaptive.metal_route.CACHE_NAMESPACE,
                     backend.reader.gpu,
                     hardware.os_build(),
                     list(backend.reader.widths),
@@ -177,7 +185,8 @@ def audit(path):
         ]
         and not receipt.get("patch_sha256")
         and not receipt["untracked_source_sha256"]
-        and hashes["interruption"] == sha(Path(__file__))
+        and hashes["interruption"]
+        == audited_source(plan, "interruption", __file__)
         and hashes["pack"] == guarded.pack.EXPERT[1]
         and hashes["ngram"] == guarded.pack.NGRAM[1]
         and all(

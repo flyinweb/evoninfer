@@ -225,6 +225,9 @@ def test_worker_only_selection_and_cache_isolation(
     assert backend.store.profile[-1] == [1024]
     monkeypatch.setattr(memory, "pressure", lambda: 2)
     assert backend.reader.configure(args)[2] == "EVON_MMA_ROWS="
+    assert backend.store.profile[-1] == []
+    assert backend.profile["metal_launch_rows"] == []
+    assert backend.profile["metal_calibration"]["rows"] == [1024]
 
 
 def test_cpp_calibration_is_device_bound(tmp_path):
@@ -484,3 +487,22 @@ def test_private_fallback_responses_and_file_inventory(monkeypatch):
     monkeypatch.setattr(fallback, "load", changed)
     with pytest.raises(ValueError, match="Reader contents"):
         fallback.audit(attempt)
+
+
+def test_pre_transition_plans_are_replay_only(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import perf_journal as journal
+
+    for name in ("mac-adaptive-mma", "mac16-adaptive-exit"):
+        study = STUDY.with_name(name)
+        plan = journal.read_plan(study)
+        assert plan["inputs"]["route"].endswith(
+            "/adaptive-v1/metal_route.py.txt"
+        )
+        assert journal.audited_source(
+            plan, "route", route.__file__
+        ) != journal.sha(Path(route.__file__))
+        with pytest.raises(ValueError, match="Register a new plan"):
+            journal.read_plan(study, execution=True)
+        with pytest.raises(ValueError, match="Unexpected Metal audit"):
+            journal.audited_source(plan, "route", __file__)

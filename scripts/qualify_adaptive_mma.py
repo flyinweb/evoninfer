@@ -6,7 +6,15 @@ from pathlib import Path
 
 from build_adaptive_mma import DESTINATION
 from check_agent_32k import require
-from perf_journal import ROOT, load, read_plan, read_receipt, save, sha
+from perf_journal import (
+    ROOT,
+    audited_source,
+    load,
+    read_plan,
+    read_receipt,
+    save,
+    sha,
+)
 
 from evoninfer import hardware, memory
 from evoninfer import paged_model as pm
@@ -75,8 +83,9 @@ def audit(path):
             "scripts/qualify_adaptive_mma.py",
             "{output}",
         ]
-        and hashes["qualification"] == sha(Path(__file__))
-        and hashes["route"] == sha(Path(route.__file__))
+        and hashes["qualification"]
+        == audited_source(plan, "qualification", __file__)
+        and hashes["route"] == audited_source(plan, "route", route.__file__)
         and hashes["source"] == route.SHADER
         and all(
             sha(ROOT / plan["inputs"][k]) == v

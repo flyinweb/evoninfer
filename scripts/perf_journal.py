@@ -123,7 +123,40 @@ def read_plan(study, *, execution=False):
                     raise ValueError("Register a new plan for the changed API")
             else:
                 plan["inputs"]["api.py"] = source.relative_to(ROOT).as_posix()
+    if (
+        study.parent.resolve() == (ROOT / STUDIES).resolve()
+        and "-adaptive-" in study.name
+    ):
+        archive = ROOT / "docs/performance/archives/adaptive-v1"
+        manifest = load(archive / "manifest.json")
+        if study.name in manifest["plans"]:
+            if sha(study / "plan.json") != manifest["plans"][study.name]:
+                raise ValueError("Historical Metal plan changed")
+            for key, name in plan["inputs"].items():
+                digest = manifest["files"].get(name)
+                if digest is None:
+                    continue
+                source = archive / (Path(name).name + ".txt")
+                if sha(source) != digest:
+                    raise ValueError("Historical Metal source changed")
+                if execution:
+                    if sha(ROOT / name) != digest:
+                        raise ValueError(
+                            "Register a new plan for the changed Metal reader"
+                        )
+                else:
+                    plan["inputs"][key] = source.relative_to(ROOT).as_posix()
     return plan
+
+
+def audited_source(plan, key, live):
+    """Require the named driver or its exact pre-transition source snapshot."""
+    expected = Path(live).resolve()
+    recorded = ROOT / plan["inputs"][key]
+    archive = ROOT / "docs/performance/archives/adaptive-v1"
+    if recorded != expected and recorded != archive / (expected.name + ".txt"):
+        raise ValueError("Unexpected Metal audit source")
+    return sha(recorded)
 
 
 def evidence_path(root, name):

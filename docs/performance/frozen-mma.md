@@ -831,9 +831,10 @@ simulated 16 GiB service on a 96 GiB machine stays in the 96 GiB row.
 
 For a fresh Mac build, prepare the pinned paged reader and run
 `uv run --locked python scripts/build_adaptive_mma.py` once in a clean
-checkout. The destination is private to the study. Use the committed
-[calibration protocol](experiments/mac-adaptive-mma/plan.json) and a new
-journal attempt for each machine. Only the calibration protocol is
+checkout. The destination is private to the study. Use the original
+[calibration protocol](experiments/mac-adaptive-mma/plan.json) as a template.
+Register a new plan for the current reader before measuring another machine.
+The pre-transition plans can only replay the archived source. Only the calibration protocol is
 portable across chips. The historical full-service comparison deliberately
 requires the original M2 Max. Use an independently registered physical
 service control for each new device and budget. Keep signed distribution,
@@ -936,3 +937,27 @@ This source experiment used simulated 16 GiB selection on the physical
 pressure. They do not establish disk restoration, matrix dispatch after
 restart, behavior during pressure transitions or compatibility on another
 GPU. The frozen reference and signed release gates remain separate.
+
+
+### Prefix isolation during pressure transitions
+
+AX-08/09 · 2026-12-20 UTC. Calibration authorizes matrix widths once.
+A later child launch can drop all widths when memory pressure rises or
+telemetry becomes unavailable. The original cache key still used the
+calibration vote. All 12 injected transitions reproduced the same key
+for vector and matrix children before the fix. This demonstrated a
+namespace collision. It did not demonstrate incorrect generated text.
+
+The reader now samples pressure once per launch under the backend lock.
+The child command, diagnostic `metal_launch_rows` and disk key share the
+result. The original vote stays in `metal_calibration.rows`. A running
+child keeps its namespace until replacement. Version 2 keys exclude all
+earlier adaptive checkpoints because their actual launch mask is unknown.
+Normal expiry handles old files without clearing unrelated caches.
+
+The [regression](../../tests/test_prefix_store.py) uses real temporary
+checkpoint files and injected launch conditions. It covers three approved
+masks and four adverse telemetry values, then reopens both states. The
+[archive manifest](../archives/adaptive-v1/manifest.json) binds earlier
+plans to the exact reader and driver bytes used for each observation.
+These checks do not require a GPU or establish physical memory pressure.
