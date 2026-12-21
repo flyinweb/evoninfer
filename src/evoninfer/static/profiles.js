@@ -102,7 +102,7 @@ export function activity(u) {
       ? [['Engine memory', gib(u.memory_bytes)]]
       : []),
     ['Connections', number(u.open_connections)],
-    ['Generating', number(u.generating)],
+    ['In progress', number(u.generating)],
     ['Queued', number(u.queued)],
   ]);
 }

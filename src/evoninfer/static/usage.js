@@ -213,7 +213,7 @@ export function usage(s) {
     : u.keys;
   const metrics = [
     ['Open connections', u.open_connections],
-    ['Generating now', u.generating],
+    ['In progress', u.generating],
     ['Queued now', u.queued],
     [
       s.usageDays === 1
@@ -259,7 +259,7 @@ export function usage(s) {
                           ? ''
                           : html`<td data-label="Connected now">
                               <span
-                                >${number(k.open_connections)}${k.generating ? html`<small class="usage-live">${number(k.generating)} generating</small>` : ''}${k.queued ? html`<small class="usage-live">${number(k.queued)} queued</small>` : ''}</span
+                                >${number(k.open_connections)}${k.generating ? html`<small class="usage-live">${number(k.generating)} in progress</small>` : ''}${k.queued ? html`<small class="usage-live">${number(k.queued)} queued</small>` : ''}</span
                               >
                             </td>`
                       }

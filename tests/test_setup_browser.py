@@ -795,7 +795,7 @@ def test_server_explains_live_and_unknown_measurements(system, monkeypatch):
             expect(health).to_contain_text("DFlash2 proposes tokens")
             expect(health).to_contain_text("Peak queue · 3 waiting")
             expect(
-                health.get_by_role("progressbar", name="Generating")
+                health.get_by_role("progressbar", name="In progress")
             ).to_have_attribute("max", "4")
             expect(
                 health.get_by_role("progressbar", name="Engine memory")
@@ -989,5 +989,127 @@ def test_server_memory_explains_blocked_and_recovered(
             refresh.click()
             expect(guide).to_have_count(0)
             assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("engine,width", [("webkit", 390), ("chromium", 1280)])
+def test_live_connection_breakdown_and_recovery(
+    system, monkeypatch, engine, width
+):
+    from test_console_layout import capture, launch, open_page
+    from test_profiles import local_mac
+
+    local_mac(system, monkeypatch)
+    reading = dict(open_connections=8, generating=4, queued=3)
+
+    def summary(route):
+        if reading is None:
+            route.fulfill(status=503, json={"error": "unavailable"})
+            return
+        reply = route.fetch()
+        route.fulfill(response=reply, json={**reply.json(), **reading})
+
+    def diagnostics(route):
+        reply = route.fetch()
+        route.fulfill(
+            response=reply,
+            json={**reply.json(), "engine_profile": {"slots": 4}},
+        )
+
+    with sync_playwright() as pw:
+        browser = launch(pw, engine)
+        page = browser.new_page(
+            viewport={"width": width, "height": 920},
+            color_scheme="dark" if width > 760 else "light",
+        )
+        page.set_default_timeout(7000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route("**/api/local-server", summary)
+        page.route("**/api/diagnostics", diagnostics)
+        try:
+            open_page(page, system, "overview", width)
+            health = page.get_by_role("region", name="Server health")
+            health.locator("summary").click()
+            chart = health.locator(".connection-map")
+            expect(chart).to_contain_text("All configured slots are busy")
+            expect(chart.get_by_role("img")).to_have_attribute(
+                "aria-label", "In progress 4, Waiting 3, Other 1"
+            )
+            assert chart.locator("rect").evaluate_all(
+                "nodes=>nodes.map(r=>[r.getAttribute('x'),r.getAttribute('width')])"
+            ) == [["0", "4"], ["4", "3"], ["7", "1"]]
+            chart.evaluate("n=>n.scrollIntoView({block:'center'})")
+            capture(page, f"connection-map-{width}")
+            assert chart.evaluate(
+                "n=>n.scrollWidth<=n.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth"
+            )
+            reading = {"runtime_id": "old", "open_connections": 999}
+            expect(health).to_contain_text(
+                "matched to this engine", timeout=10500
+            )
+            expect(health.locator("svg[role=img]")).to_have_count(0)
+            expect(page.locator("#server-quick")).not_to_contain_text("999")
+            again = health.get_by_role("button", name="Check again")
+            reading = None
+            again.click()
+            expect(health).to_contain_text("activity summary did not")
+            reading = dict(open_connections=2, generating=2, queued=1)
+            again.click()
+            expect(health).to_contain_text("missing or inconsistent")
+            reading = dict(open_connections=0, generating=0, queued=0)
+            again.click()
+            expect(health.locator("summary")).to_be_visible()
+            health.locator("summary").click()
+            expect(chart).to_contain_text("No connections at this reading")
+            expect(chart).to_contain_text("Queue seen in 0 of")
+            expect(chart.get_by_role("img")).to_have_count(0)
+            health.get_by_role("button", name="Watch live requests").click()
+            expect(
+                page.locator('[data-action="trace-mode"][data-id="live"]')
+            ).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("#live-requests")).to_be_visible()
+            assert not errors
+        finally:
+            browser.close()
+
+
+@pytest.mark.browser
+def test_overview_drops_stale_readings_when_diagnostics_fail(
+    system, monkeypatch
+):
+    from test_console_layout import launch, open_page
+    from test_profiles import local_mac
+
+    local_mac(system, monkeypatch)
+    with sync_playwright() as pw:
+        browser = launch(pw, "chromium")
+        page = browser.new_page(viewport={"width": 1280, "height": 850})
+        page.set_default_timeout(8000)
+        try:
+            open_page(page, system, "overview", 1280)
+            health = page.get_by_role("region", name="Server health")
+            expect(health.locator(".load-history")).to_be_visible()
+            page.route(
+                "**/api/diagnostics",
+                lambda route: route.fulfill(
+                    status=503, json={"error": "unavailable"}
+                ),
+            )
+            expect(health).to_contain_text("Unable to refresh", timeout=10500)
+            expect(health.locator(".load-history")).to_have_count(0)
+            expect(page.locator("#topbar .status-label")).to_have_text(
+                "Status unknown"
+            )
+            expect(page.locator("#server-quick")).to_have_count(0)
+            expect(page.locator("#topbar .engine-control")).to_have_count(0)
+            page.unroute("**/api/diagnostics")
+            health.get_by_role("button", name="Check again").focus()
+            expect(health.locator(".load-history")).to_be_visible(timeout=10500)
+            expect(page.locator("#topbar .status-label")).to_have_text(
+                "Server online"
+            )
         finally:
             browser.close()

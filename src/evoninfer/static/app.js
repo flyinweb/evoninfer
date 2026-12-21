@@ -253,7 +253,14 @@ async function sync(foreground = true) {
     api('local-server').catch(() =>
       s.localSummary?.startup ? { startup: s.localSummary.startup } : null,
     ),
-  ]);
+  ]).catch((error) => {
+    if (seq === serial && s.ws.url && !s.snapshotLost) {
+      s.snapshotLost = true;
+      s.loadSamples = [];
+      if (s.page === 'overview') render();
+    }
+    throw error;
+  });
   let traces = [],
     traceError = '';
   if (d.online && !d.external) {
@@ -275,6 +282,8 @@ async function sync(foreground = true) {
   const first = !s.ws.url;
   if (first && !s.deepLink)
     s.page = settings.mode === 'server' ? s.serverPage : 'bot';
+  const recovered = s.snapshotLost;
+  s.snapshotLost = false;
   const onlineChanged = s.d.online !== d.online;
   if (changedConnection) s.usageDay = null;
   if (changedConnection || onlineChanged || s.d.external !== d.external)
@@ -306,6 +315,7 @@ async function sync(foreground = true) {
   v.sampleLoad(s);
   if (
     foreground ||
+    (recovered && s.page === 'overview') ||
     (s.page === 'traces' &&
       s.traceMode === 'live' &&
       (changedConnection || onlineChanged)) ||
@@ -327,10 +337,27 @@ async function sync(foreground = true) {
     } else {
       const scratch = document.createElement('div');
       scratch.innerHTML = String(v.health(s));
-      if (!scratch.firstElementChild || changedEngine || onlineChanged)
+      if (
+        !scratch.firstElementChild ||
+        changedEngine ||
+        onlineChanged ||
+        changedConnection ||
+        live.hasAttribute('data-unavailable') !==
+          scratch.firstElementChild.hasAttribute('data-unavailable')
+      )
         render();
-      else {
+      else if (live.hasAttribute('data-unavailable')) {
+        const focus =
+          live.contains(document.activeElement) &&
+          document.activeElement.dataset.action;
+        live.replaceWith(scratch.firstElementChild);
+        if (focus)
+          main
+            .querySelector(`.server-health [data-action="${focus}"]`)
+            ?.focus({ preventScroll: true });
+      } else {
         for (const selector of [
+          '.connection-map',
           '.server-capacities',
           '.load-history',
           '.profile-line > div:first-child',
@@ -620,6 +647,21 @@ async function act(action, id, el) {
       s.restarting = false;
       await sync();
     }
+    return;
+  }
+  if (action === 'watch-live') {
+    s.traceMode = 'live';
+    navigate('traces');
+    return;
+  }
+  if (action === 'refresh-health') {
+    await sync();
+    if (s.page === 'overview')
+      main
+        .querySelector(
+          '.server-health [data-action="refresh-health"], #server-explain summary',
+        )
+        ?.focus({ preventScroll: true });
     return;
   }
   if (action === 'usage-today') {

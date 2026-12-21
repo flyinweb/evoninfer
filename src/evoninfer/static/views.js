@@ -59,7 +59,7 @@ const types = {
 };
 export function quickSummary(s) {
   const u = s.localSummary;
-  return u?.online
+  return localTelemetry(s) && validLoad(u) && measured(u.totals?.requests)
     ? `${number(u.open_connections)} connected · ${number(u.totals.requests)} ${u.totals.requests === 1 ? 'request' : 'requests'} today (UTC)`
     : 'Usage';
 }
@@ -98,6 +98,7 @@ export function navigation(s) {
       ? 'Workspace'
       : groups.flatMap((g) => g[1]).find((i) => i[0] === s.page)?.[1];
   const bot = s.page === 'bot';
+  const unknown = s.snapshotLost && s.page === 'overview';
   const engine = !s.d.online
     ? {
         action: 'start-local',
@@ -156,8 +157,8 @@ export function navigation(s) {
         : html`<strong class="bot-context-name">EvonBot</strong>`
     }
     <div class="top-status">
-      ${!bot && s.settings && s.ws.url === s.settings.local_endpoint && s.localSummary?.online ? html`<button class="engine-control server-quick" type="button" data-page="usage" title="Open local Server usage"><span id="server-quick">${quickSummary(s)}</span></button>` : ''}
-      ${!bot && s.settings && s.ws.url === s.settings.local_endpoint && (s.localSummary?.stop_supported || s.localSummary?.policy?.loaded) ? html`<button class="engine-control server-stop" type="button" data-action="stop-local" aria-label="Stop Server" title="Stop Server">${icon('stop')}<span>Stop</span></button>` : ''}
+      ${!bot && !unknown && s.settings && s.ws.url === s.settings.local_endpoint && s.localSummary?.online ? html`<button class="engine-control server-quick" type="button" data-page="usage" title="Open local Server usage"><span id="server-quick">${quickSummary(s)}</span></button>` : ''}
+      ${!bot && !unknown && s.settings && s.ws.url === s.settings.local_endpoint && (s.localSummary?.stop_supported || s.localSummary?.policy?.loaded) ? html`<button class="engine-control server-stop" type="button" data-action="stop-local" aria-label="Stop Server" title="Stop Server">${icon('stop')}<span>Stop</span></button>` : ''}
       ${bot ? html`<button type="button" class="btn workspace-help" data-action="work-permissions" title="Work permissions" aria-label="Work permissions">${icon('plug')}</button><button type="button" class="btn bot-activity-toggle" data-action="inspector" aria-controls="bot-inspector" aria-label="Model activity" hidden>${icon('trace')}<span>Model activity</span></button>` : ''}
       ${
         bot
@@ -171,10 +172,16 @@ export function navigation(s) {
             >
               ${icon('book')}
             </button>`
-          : serverBadge(s.d)
+          : unknown
+            ? html`<div class="badge off">
+                <span class="dot"></span
+                ><span class="status-label">Status unknown</span>
+              </div>`
+            : serverBadge(s.d)
       }
       ${
         !bot &&
+        !unknown &&
         s.page !== 'settings' &&
         s.settings &&
         s.ws.url === s.settings.local_endpoint
@@ -341,10 +348,7 @@ function localTelemetry(s) {
 // Keep only counts from this engine in memory. Hidden windows leave gaps.
 export function sampleLoad(s) {
   const u = s.localSummary;
-  if (
-    !localTelemetry(s) ||
-    ![u.as_of, u.queued, u.generating].every(Number.isFinite)
-  ) {
+  if (!localTelemetry(s) || !validLoad(u)) {
     s.loadSamples = [];
     return;
   }
@@ -377,7 +381,7 @@ function trend(rows) {
     </div>
     <svg
       role="img"
-      aria-label="Generating and queued requests, oldest to newest. Peak combined load: ${peak}."
+      aria-label="In-progress and queued requests, oldest to newest. Peak combined load: ${peak}."
       viewBox="0 0 240 42"
       preserveAspectRatio="none"
     >
@@ -387,7 +391,7 @@ function trend(rows) {
         return html`<g
           ><title>
             ${row === rows.at(-1) ? 'Now' : (last - row.bucket) * 5 + 's ago'} ·
-            ${row.active} generating · ${row.waiting} waiting
+            ${row.active} in progress · ${row.waiting} waiting
           </title>
           <rect x="${x}" y="40" width="16" height="2" fill="currentColor" />
           <rect
@@ -405,7 +409,7 @@ function trend(rows) {
         /></g>`;
       })}
     </svg>
-    <div class="load-key"><small>Generating</small><small>Waiting</small></div>
+    <div class="load-key"><small>In progress</small><small>Waiting</small></div>
   </div>`;
 }
 
@@ -549,8 +553,101 @@ function memoryMap(d) {
   </section>`;
 }
 
+function validLoad(u) {
+  return (
+    [u.as_of, u.open_connections, u.queued, u.generating].every(measured) &&
+    u.as_of > 0 &&
+    u.queued + u.generating <= u.open_connections
+  );
+}
+
+function connectionMap(u, samples, slots) {
+  const total = u.open_connections;
+  const parts = [
+    ['In progress', u.generating, 'active', 0],
+    ['Waiting', u.queued, 'waiting', u.generating],
+    [
+      'Other',
+      total - u.queued - u.generating,
+      'other',
+      u.generating + u.queued,
+    ],
+  ];
+  const waiting = samples.filter((r) => r.waiting > 0).length;
+  const hint = !total
+    ? 'No connections at this reading.'
+    : u.queued
+      ? measured(slots) && slots > 0 && u.generating === slots
+        ? 'All configured slots are busy. Check active clients first. Adding slots can increase memory use.'
+        : 'Requests are waiting. The slot count alone cannot explain this queue. Inspect live activity for the current stage.'
+      : waiting
+        ? 'The queue has cleared since an earlier sample.'
+        : 'No queue observed. Brief waits can happen between samples.';
+  return html`<div class="connection-map">
+    <div class="profile-line">
+      <strong
+        >${number(total)} open
+        ${total === 1 ? 'connection' : 'connections'}</strong
+      >
+      <small
+        >Queue seen in ${waiting} of ${samples.length}
+        ${samples.length === 1 ? 'sample' : 'samples'}</small
+      >
+    </div>
+    ${
+      total
+        ? html`<svg
+            role="img"
+            aria-label="${parts.map(([name, count]) => name + ' ' + number(count)).join(', ')}"
+            viewBox="0 0 ${total} 8"
+            preserveAspectRatio="none"
+          >
+            ${parts.map(([, count, kind, offset]) => html`<rect class="load-${kind}" x="${offset}" width="${count}" height="8" />`)}
+          </svg>`
+        : ''
+    }
+    <div class="connection-key">
+      ${parts.map(([name, count, kind]) => html`<span><i class="load-${kind}"></i>${name} · ${number(count)}</span>`)}
+    </div>
+    <p>${hint}</p>
+    <small
+      >In progress includes reading input and generating output. Other
+      connections may be idle or handling a different request. One client can
+      open several connections.</small
+    >
+  </div>`;
+}
+
+function unavailableHealth(s) {
+  if (!s.d.online || s.d.external || s.ws.url !== s.settings?.local_endpoint)
+    return '';
+  const u = s.localSummary;
+  const reason = !u?.online
+    ? 'The engine responded, but its activity summary did not. Check the connection and owner key.'
+    : !localTelemetry(s)
+      ? 'The readings could not be matched to this engine. This can happen during a restart.'
+      : 'The connection counts or sample time are missing or inconsistent.';
+  const warning = memoryStatus(s.d);
+  return html`<section
+    class="server-health card inset"
+    aria-label="Server health"
+    data-unavailable
+  >
+    <div class="profile-line">
+      <h2>Live activity unavailable</h2>
+      <div class="actions">
+        ${btn('Check again', 'refresh-health', 'refresh')}
+        ${warning ? btn('Memory details', 'navigate', 'memory', '', 'hardware') : btn('Connection settings', 'navigate', 'plug', 'flat', 'connection')}
+      </div>
+    </div>
+    ${warning ? html`<p class="memory-alert">${warning}</p>` : ''}
+    <p>${reason} Counts will return automatically after a valid reading.</p>
+  </section>`;
+}
+
 export function health(s) {
-  if (!localTelemetry(s)) return '';
+  if (!localTelemetry(s) || !validLoad(s.localSummary))
+    return unavailableHealth(s);
   const { d, localSummary: u } = s;
   const p = d.engine_profile || {},
     guard = d.memory_guard || {},
@@ -575,7 +672,7 @@ export function health(s) {
       : !report
         ? 'Run a self-check to verify streaming and tool calls.'
         : u.generating
-          ? 'Generating responses'
+          ? 'Processing requests'
           : 'Ready for requests');
   return html`<section
     class="server-health card inset"
@@ -592,13 +689,16 @@ export function health(s) {
       </div>
     </div>
     <div class="server-capacities">
-      ${capacity('Generating', u.generating, p.slots, number(u.queued) + ' waiting · ' + number(u.open_connections) + ' connections', number)}
+      ${capacity('In progress', u.generating, p.slots, number(u.queued) + ' waiting · ' + number(u.open_connections) + ' connections', number)}
       ${capacity('Engine memory', guard.accounted_bytes, guard.limit_bytes, 'Current usage against the engine limit.')}
       ${capacity('Prefix cache', n.prefix_storage_bytes, n.prefix_budget_bytes, 'Memory used to reuse earlier input.')}
     </div>
     ${trend(s.loadSamples)}
     <details id="server-explain">
       <summary>How requests run</summary>
+      ${connectionMap(u, s.loadSamples, p.slots)}
+      ${btn('Watch live requests', 'watch-live', 'trace', 'flat')}
+      ${!d.tracing ? html`<small>Recording is off. Only requests that opt in to tracing appear in the live view.</small>` : ''}
       <ol class="server-pipeline">
         <li>
           <strong>Queue</strong>
@@ -632,6 +732,19 @@ export function health(s) {
   </section>`;
 }
 export function overview(s) {
+  if (s.snapshotLost)
+    return html`${heading('Server overview', '')}
+      <section class="server-health card inset" aria-label="Server health">
+        <h2>Unable to refresh server status</h2>
+        <p role="status">
+          The console could not get a complete update. The engine may still be
+          running. Live readings will return automatically when the connection
+          recovers.
+        </p>
+        <div class="actions">
+          ${btn('Check again', 'refresh-health', 'refresh')}
+        </div>
+      </section>`;
   const { d, ws } = s,
     h = d.hardware || {},
     n = d.native || {},

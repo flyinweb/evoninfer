@@ -27,13 +27,17 @@ The local test mirror sends two small files. The number of active transfers, pro
 
 Server opens on Overview. Returning from Work restores the last Server page in that window. Profiles manages local resources. Playground tests a real request. Evaluation is a separate task.
 
-![Server overview with the three request stages expanded and a one-minute load chart](assets/server-load-preview.png)
+![Server Overview with a minute chart, eight connections split into three states, and links to live traces](assets/server-connections-preview.png)
 
-This scripted example shows eight connections, four generating requests and three waiting requests at the last sample. The queue peaked at four. These numbers illustrate the display and do not measure throughput.
+Expand **How requests run**. In this [eight-connection example](assets/server-connections-narrow-preview.png), four requests are in progress and three are waiting. The remaining connection may be idle or serving a different request. A single client can open several connections. These example counts come from a local fixture.
+
+The minute chart shows samples over time. The bar below it divides the latest connection count into mutually exclusive states. A queue in three samples could be a single long wait or several separate waits. It tells us neither the number of unique requests nor the time each request waited. Select **Watch live requests** to inspect the stage of each traced request. Opening this view leaves the recording setting unchanged. With recording off, only calls that opt in to tracing appear there.
+
+**In progress** includes input processing. The [server](../src/evoninfer/api.py) marks a request as active after admission and before preparing the prompt. Even with all slots occupied the server might still be reading input. Check the [per-key counts](../src/evoninfer/usage.py) and individual timelines before increasing concurrency. More slots can require additional memory.
 
 | Observation | Meaning | Next action |
 | --- | --- | --- |
-| Connections exceed the number generating | A connection may be idle. | Use Usage to inspect activity for each key. |
+| Connections exceed requests in progress | A connection may be idle. | Use Usage to inspect activity for each key. |
 | Repeated waiting samples | Work was queued at multiple observations. A brief burst can occur between samples. | Check active clients and the number of conversation slots before changing memory. |
 | Critical system pressure | macOS is under pressure. The engine budget covers only part of the system. | Consider a lighter profile or close other applications. |
 | Large prefix cache | The meter shows storage consumed. Hit rate and saved time require separate evidence. | Inspect Hardware & cache and compare request traces. |
@@ -41,6 +45,12 @@ This scripted example shows eight connections, four generating requests and thre
 | Missing readings or a restart | A local snapshot must match the engine instance. A new instance starts a fresh timeline. | Check Connection, then run Self-check. Copy a startup diagnostic for review before opening an issue. |
 
 The minute chart retains at most twelve samples in window memory. No content, API keys or estimated intermediate values are stored in that chart. The console requests updates every five seconds while visible. Gaps are unknown. Hardware and prefix readings can have different collection times. A local chat can still use connected tools when explicitly invoked. Downloading weights, visiting a website and choosing a remote inference endpoint all cross the Mac's network boundary.
+
+### When the chart goes away
+
+- **No connections** is a measured zero. A sample needs a valid time, nonnegative whole counts and the same local engine identity as diagnostics.
+- **Live activity unavailable** means the summary failed, the engine changed between reads, or counts were missing or inconsistent. Overview drops the old chart. Check the connection and owner key if the warning persists. If a separate memory refusal is available it remains visible.
+- **Status unknown** means the console could not refresh the main snapshot. Overview hides the old readings and engine controls until a complete update arrives. **Check again** retries immediately. Recovery also runs automatically while the window is visible.
 
 ## Explain one request
 
@@ -72,7 +82,7 @@ This development example uses test credentials. On December 20 UTC the chart sho
 
 | Question | What to inspect |
 | --- | --- |
-| Is another user waiting now? | The top counts are live. The whole-period table shows open connections, generating requests and queues for each key. One key can serve multiple users. |
+| Is another user waiting now? | The top counts are live. The whole-period table shows open connections, requests in progress and queues for each key. One key can serve multiple users. |
 | When did errors appear? | Choose 7 or 30 days. Select a daily bar with the pointer or keyboard. The table now covers that UTC day only. **All days** restores the period. The last request time is shown in the Mac's local time. |
 | What went wrong? | Check which key had the most errors and inspect up to three recent recorded errors from that period across all keys. Open an HTTP status for its timeline and recovery guidance. An unauthorized call has no verified key. Check the calling app's credentials. |
 | Why are some errors missing from traces? | Usage totals count completed API calls even when request recording is off. The available history can be shorter than the selected period. Traces omit credential identity. No new prompt or credential capture is required. |
