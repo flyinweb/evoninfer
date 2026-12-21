@@ -82,10 +82,7 @@ def test_work_checkpoint_round_trip(system, tmp_path, monkeypatch, project):
         )
         page.set_default_timeout(20000)
         page.goto(system.studio.launch_url())
-        page.get_by_label("Working folder", exact=True).fill(str(tmp_path))
-        page.get_by_role("button", name="Open workspace", exact=True).click()
         agent = page.frame_locator("#bot-client").frame_locator("iframe")
-        agent.get_by_role("button", name="Continue", exact=True).click()
         editor = agent.locator("[contenteditable=true]").first
         for number in range(3):
             editor.fill(

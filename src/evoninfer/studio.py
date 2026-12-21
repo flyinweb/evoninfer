@@ -48,6 +48,8 @@ ASSETS = {
     "dialogs.js",
     "settings.js",
     "setup.js",
+    "profiles.js",
+    "transfer.js",
     "reports.js",
     "reports.css",
     "setup.css",
@@ -291,11 +293,25 @@ class StudioHandler(Handler):
                 return {
                     "online": False,
                     "startup": setup.startup_status(policy, False),
+                    "has_saved_profile": bool(
+                        setup.library.read()["default"] or setup.saved_choice()
+                    ),
                     "occupied": setup_runtime.occupied(occupied or 80),
                     "policy": policy,
                 }
             setup.startup_status(policy, True)
             result.pop("startup", None)
+            ready = setup.store.setting("setup_last_ready", {}) or {}
+            if ready.get("profile_id") and ready.get("result", {}).get(
+                "runtime_id"
+            ) == result.get("runtime_id"):
+                for item in setup.library.read()["items"]:
+                    if (
+                        item["id"] == ready["profile_id"]
+                        and item["choice"] == ready["choice"]
+                    ):
+                        result["profile_name"] = item["name"]
+                        break
             return {**result, "online": True, "policy": policy}
         if method != "POST":
             raise RequestError("Unsupported service action", 405)
@@ -346,6 +362,16 @@ class StudioHandler(Handler):
             )
         if route == "/api/bot" and method == "GET":
             return self.server.bot.status()
+        if route == "/api/bot/storage" and method in ("GET", "POST"):
+            from evoninfer import chat_storage
+
+            data = self.body(1024) if method == "POST" else {}
+            return chat_storage.configure(
+                self.server.bot,
+                data.get("action", "status"),
+                encrypted=data.get("encrypted", False),
+                key=data.get("id"),
+            )
         if route == "/api/bot/sites" and method in ("GET", "POST"):
             from evoninfer import work_access
 
@@ -419,8 +445,16 @@ class StudioHandler(Handler):
                             "Use Model setup to review custom choices."
                         )
                     return selfcheck.saved_preflight(store, conn)
+            if route == "/api/setup/profiles":
+                if method == "POST":
+                    return setup.library.command(self.body(16384))
+                if method == "GET":
+                    setup.library.wake()
+                    return setup.library.snapshot()
             if method == "GET" and route == "/api/setup":
+                setup.library.wake()
                 return {
+                    "library_state": setup.library.snapshot(),
                     "local": True,
                     **setup_plan.overview(store),
                     "saved_choice": setup.saved_choice(),

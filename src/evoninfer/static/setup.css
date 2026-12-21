@@ -86,7 +86,16 @@
   gap: 0.9rem 1.25rem;
   margin: 1.1rem 0;
 }
+.setup-selection {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.setup-selection select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .setup-grid .field {
+  min-width: 0;
   margin: 0;
 }
 .setup-grid .checkbox-field {
@@ -383,4 +392,426 @@
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.profiles {
+  max-width: 95rem;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.profiles h2,
+.profiles h3,
+.profiles h1 {
+  margin: 0;
+}
+.profiles .card,
+.profile-save,
+.profile-confirm {
+  margin-block: 1rem;
+}
+.profile-line,
+.profiles .actions,
+.profile-tips,
+.profile-save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.profile-line {
+  justify-content: space-between;
+}
+.profile-line span,
+.profile-facts dt,
+.transfer-files small,
+.profile-save small,
+.profile-tips small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.profile-live {
+  border-inline-start: 3px solid var(--accent);
+}
+.profile-live strong,
+.profile-tips .ico {
+  color: var(--accent);
+}
+.profile-list,
+.profile-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 1rem;
+}
+.profile-list .card {
+  margin: 0;
+  min-width: 0;
+}
+.profile-scenes {
+  margin-block: 1.5rem;
+}
+.profile-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  margin: 1.1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.profile-facts div {
+  border-top: 1px solid var(--line);
+  padding-top: 0.55rem;
+  min-width: 0;
+}
+.profile-facts dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+.profiles .actions,
+.profile-downloads,
+.profile-confirm .actions,
+.profile-save {
+  margin-top: 1rem;
+}
+.profiles .actions .btn {
+  white-space: normal;
+}
+.profile-save {
+  border-block: 1px solid var(--line);
+  padding-block: 1rem;
+}
+.profile-save small {
+  flex-basis: 100%;
+}
+.transfer-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.transfer-files li {
+  border-top: 1px solid var(--line);
+  padding-block: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.transfer .meter {
+  display: block;
+  width: 100%;
+  margin: 0.55rem 0;
+}
+.profile-tips {
+  padding: 1rem;
+  background: var(--tint);
+  border-radius: 1rem;
+  gap: 1rem;
+}
+.profile-tips div {
+  flex: 1 1 15rem;
+}
+.profile-tips .ico {
+  height: 2rem;
+  width: 2rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-tips div,
+  .profile-tips .ico {
+    animation: tip-enter 0.4s ease-out;
+  }
+  @keyframes tip-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.4rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.profile-example {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+.profile-example small {
+  color: var(--accent);
+  font-weight: 600;
+}
+.profile-example p {
+  margin: 0.45rem 0 0;
+  font-size: 1.06rem;
+}
+.profile-memory .meter {
+  display: block;
+  width: 100%;
+  margin: 0.6rem 0 1rem;
+  height: 0.48rem;
+}
+.profile-details {
+  margin-block: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.profile-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.profile-list .profile-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.profile-scenes button {
+  background-color: var(--glass);
+}
+@media (max-width: 600px) {
+  .profile-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+}
+
+.server-health {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.server-health h2,
+.server-health p {
+  margin: 0;
+}
+.server-health p,
+.server-health small {
+  color: var(--muted);
+}
+.server-capacities,
+.server-pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.5rem;
+  margin: 1.25rem 0;
+  padding: 0;
+}
+.server-capacity .meter {
+  width: 100%;
+  height: 0.45rem;
+  margin: 0.6rem 0;
+  display: block;
+}
+.server-health summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.server-pipeline {
+  list-style-position: inside;
+}
+.server-pipeline li {
+  border-block-start: 2px solid var(--line);
+  padding-top: 0.7rem;
+}
+.server-pipeline li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+.server-pipeline p {
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+.pg-window-tools {
+  flex-wrap: wrap;
+}
+
+.profiles .scene-options + p,
+.profile-details .setup-grid {
+  margin-top: 0.9rem;
+}
+.profiles .scene-options + p {
+  color: var(--muted);
+}
+
+.load-history {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1.4rem;
+  padding: 0.85rem 0;
+  margin-bottom: 0.85rem;
+  border-block: 1px solid var(--line);
+  align-items: center;
+}
+.load-history small {
+  display: block;
+}
+.load-history svg {
+  width: 100%;
+  height: 3.2rem;
+  color: var(--muted);
+}
+.load-active {
+  fill: var(--accent);
+}
+.load-waiting {
+  fill: var(--warn, #df9e58);
+}
+.load-key small::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  margin-right: 0.45rem;
+  background: var(--accent);
+}
+.load-key small + small::before {
+  background: var(--warn, #df9e58);
+}
+@media (max-width: 720px) {
+  .load-history {
+    grid-template-columns: 1fr auto;
+    gap: 0.6rem;
+  }
+  .load-history svg {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+.request-overview {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.request-overview h2,
+.request-insights p,
+.request-failure p {
+  margin: 0;
+}
+.request-overview small,
+.request-split small,
+.request-split p {
+  color: var(--muted);
+}
+.stage-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem 1.5rem;
+  margin-block: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.stage-meters .meter,
+.request-split .meter {
+  display: block;
+  width: 100%;
+  height: 0.45rem;
+  margin: 0.5rem 0;
+}
+.request-insights,
+.request-advice {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.request-insights {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: var(--tint);
+  border-radius: 0.8rem;
+}
+.request-split {
+  margin-top: 1rem;
+}
+.request-split p {
+  margin-top: 0.35rem;
+}
+.request-failure strong,
+.request-failure code {
+  color: var(--danger);
+}
+details.trace-block summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.dialog-body > .trace-id {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+
+.memory-map {
+  margin-bottom: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.memory-map h2,
+.memory-map p {
+  margin: 0;
+}
+.memory-map p,
+.memory-map small {
+  color: var(--muted);
+}
+.memory-map summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.memory-map details {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.memory-map .budget-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid currentColor;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.memory-map .memory-alert,
+.server-health .memory-alert {
+  color: var(--warn, #d49248);
+}
+.over-budget .meter::-webkit-progress-value {
+  background: var(--warn, #d49248);
+}
+.over-budget .meter::-moz-progress-bar {
+  background: var(--warn, #d49248);
+}
+
+.connection-map {
+  margin: 1rem 0 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.connection-map svg {
+  display: block;
+  width: 100%;
+  height: 0.55rem;
+  border-radius: 0.25rem;
+  margin: 0.65rem 0;
+}
+.connection-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0.65rem 0;
+  font-size: 0.9rem;
+}
+.connection-key i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.4rem;
+  border-radius: 0.15rem;
+}
+.connection-key .load-active {
+  background: var(--accent);
+}
+.connection-key .load-waiting {
+  background: var(--warn, #df9e58);
+}
+.connection-key .load-other {
+  background: var(--muted);
+}
+.connection-map .load-other {
+  fill: var(--muted);
+}
+.connection-map small {
+  display: block;
+  margin-top: 0.35rem;
+}
+.server-health[data-unavailable] p {
+  margin-top: 0.6rem;
 }

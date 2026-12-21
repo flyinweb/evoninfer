@@ -160,3 +160,42 @@ def test_utc_windows_and_persistence(system, monkeypatch):
         if age == 1:
             assert restored.snapshot(7)["totals"]["requests"] == 2
     assert restored.snapshot(30)["totals"]["requests"] == 2
+
+
+def test_daily_key_errors_and_denials_stay_separate(system, monkeypatch):
+    start = 50 * usage.DAY_MS
+    clock = [start - 1]
+    monkeypatch.setattr(usage, "now_ms", lambda: clock[0])
+    counter = usage.Usage(system.store)
+    key = keys.issue(system.store, "Laptop")
+    counter.record(key["id"], 200, {"input_tokens": 10, "output_tokens": 2})
+    counter.record("denied", 401, {})
+    clock[0] = start
+    counter.record(key["id"], 400, {})
+    counter.record("owner", 200, {"input_tokens": 4})
+    data = counter.snapshot(7)
+    assert len(data["daily"]) == 7
+    assert all(not d["keys"] for d in data["daily"][:-2])
+    before, after = data["daily"][-2:]
+    assert before["denied_requests"] == 1 and after["denied_requests"] == 0
+    assert before["keys"] == [
+        dict(
+            id=key["id"],
+            requests=1,
+            errors=0,
+            input_tokens=10,
+            output_tokens=2,
+            last_used=start - 1,
+        )
+    ]
+    assert {k["id"]: k["errors"] for k in after["keys"]} == {
+        "owner": 0,
+        key["id"]: 1,
+    }
+    assert key["key"] not in json.dumps(data)
+    assert not counter.snapshot(1)["daily"]
+    for field in usage.COUNTS:
+        assert (
+            sum(k[field] for d in data["daily"] for k in d["keys"])
+            == data["totals"][field]
+        )

@@ -149,7 +149,7 @@ def manifest(item):
     return channels.canonical(item)
 
 
-def prepare(snapshot, receipts, save, check, report, *, workers):
+def prepare(snapshot, receipts, save, check, report, *, workers, observe=None):
     """Publish the verified model without replacing the original."""
     item = channels.entry(snapshot["release"])
     folder = Path(snapshot["directory"])
@@ -162,7 +162,13 @@ def prepare(snapshot, receipts, save, check, report, *, workers):
     ):
         raise ValueError("The IQ1 model folder must be private.")
     model_files.prepare(
-        snapshot, receipts, save, check, report, workers=workers
+        snapshot,
+        receipts,
+        save,
+        check,
+        report,
+        workers=workers,
+        observe=observe,
     )
     check()
     if snapshot["mode"] == "delta":

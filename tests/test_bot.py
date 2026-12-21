@@ -315,7 +315,9 @@ def test_harness_reads_workspace_and_restores_thread(
         pytest.skip("Install the Bot extra")
     monkeypatch.setattr(system.backend, "context", 8192)
     receipt = "ev-" + os.urandom(5).hex()
-    (tmp_path / "receipt.txt").write_text(receipt)
+    private = system.studio.bot.root / "workspace"
+    private.mkdir(parents=True, mode=0o700)
+    (private / "receipt.txt").write_text(receipt)
     execute = system.backend.execute
     budgets = []
     observations = []
@@ -376,12 +378,11 @@ def test_harness_reads_workspace_and_restores_thread(
         )
         page.set_default_timeout(30000)
         page.goto(system.studio.launch_url())
-        page.get_by_label("Working folder", exact=True).fill(str(tmp_path))
-        page.get_by_role("button", name="Open workspace", exact=True).click()
+        assert page.get_by_label("Working folder", exact=True).count() == 0
         agent = page.frame_locator("#bot-client").frame_locator("iframe")
-        notice = agent.get_by_role("button", name="Continue", exact=True)
-        assert "EvonBot" in agent.get_by_role("dialog").inner_text()
-        notice.click()
+        agent.locator("[contenteditable=true]").first.wait_for()
+        assert not agent.get_by_role("dialog").count()
+        assert system.store.setting("work_start_folder") == str(private)
         assert (
             agent.locator('[data-slot="sidebar.brand.name"]').inner_text()
             == "EvonBot"
@@ -423,14 +424,25 @@ def test_harness_reads_workspace_and_restores_thread(
         )
         assert page.locator(".bot-context-name").is_visible()
         page.set_viewport_size({"width": 1440, "height": 900})
+        agent.get_by_role("button", name="Make a plan").click()
+        assert "concrete steps" in editor.inner_text()
         editor.fill("Read receipt.txt and give me the receipt.")
+        agent.locator(".evon-starters button.relevant").wait_for()
+        assert not observations
+        assert agent.locator("[data-evon-add-folder]").count() == 1
         page.get_by_role("button", name="Server", exact=True).click()
-        page.get_by_role("heading", name="Playground", exact=True).wait_for()
+        page.get_by_role(
+            "heading", name="Server overview", exact=True
+        ).wait_for()
         page.get_by_role("button", name="Work", exact=True).click()
         assert "receipt.txt" in editor.inner_text()
         editor.press("Enter")
         agent.get_by_text(receipt, exact=True).last.wait_for()
         assert observations and len(budgets) >= 2
+        editor.fill("请帮忙查看项目文件")
+        agent.locator(".evon-starters button.relevant").wait_for()
+        editor.fill("Tell me more")
+        agent.locator(".evon-starters").wait_for(state="hidden")
         assert (
             agent.locator("html")
             .evaluate("el => el.ownerDocument.title")

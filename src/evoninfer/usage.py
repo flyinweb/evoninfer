@@ -81,6 +81,31 @@ class Usage:
                    FROM api_usage WHERE day BETWEEN ? AND ? GROUP BY key_id""",
                 (today - days + 1, today),
             ).fetchall()
+            # Read the chart and the period totals from the same SQLite snapshot.
+            # A one-day summary (also polled by the menu bar) needs no series.
+            daily = []
+            if days > 1:
+                start = today - days + 1
+                daily = [
+                    dict(start_ms=day * DAY_MS, keys=[], denied_requests=0)
+                    for day in range(start, today + 1)
+                ]
+                for day, key, *counts, last in db.execute(
+                    """SELECT day,key_id,requests,errors,input_tokens,output_tokens,last_used
+                       FROM api_usage WHERE day BETWEEN ? AND ? ORDER BY day,key_id""",
+                    (start, today),
+                ):
+                    bucket = daily[day - start]
+                    if key == "denied":
+                        bucket["denied_requests"] = counts[0]
+                    else:
+                        bucket["keys"].append(
+                            dict(
+                                id=key,
+                                last_used=last,
+                                **dict(zip(COUNTS, counts, strict=True)),
+                            )
+                        )
         labels["owner"] = "Owner key"
         with self.lock:
             visible = [
@@ -114,6 +139,7 @@ class Usage:
             )
         return dict(
             days=days,
+            daily=daily,
             from_ms=(today - days + 1) * DAY_MS,
             as_of=now_ms(),
             open_connections=len(visible),

@@ -43,60 +43,59 @@ function activity(s) {
           </p>`
     }
     ${btn('Open request traces', 'navigate', 'trace', '', 'traces')}
-    ${btn('Work permissions', 'work-permissions', 'plug', 'flat')}`;
+    ${btn('Chat storage', 'chat-storage', 'settings', 'flat')}`;
 }
 function welcome(s) {
-  const state = s.bot || {},
-    online = s.d.online,
-    starting = opening || state.starting;
-  return html`<section class="bot-welcome">
-    <div class="bot-intro">
-      <div class="bot-mark">${icon('agent')}</div>
-      <h1>EvonBot</h1>
-      <p>Ask a question, work with files, or continue a saved conversation.</p>
-    </div>
-    <div class="bot-launch card">
-      <h2>${starting ? 'Opening workspace…' : 'Open your workspace'}</h2>
-      ${
-        state.available
-          ? html`<div class="bot-folder-label">
-                <label for="bot-folder">Working folder</label
-                >${s.ws.host?.os?.startsWith('macOS') || /Mac/.test(navigator.platform) ? btn('Choose folder…', 'bot-folder', null, 'flat') : ''}
-              </div>
-              <input
-                id="bot-folder"
-                type="text"
-                autocomplete="off"
-                spellcheck="false"
-                value="${state.workspace || ''}"
-                placeholder="Use a private workspace"
-              />
-              <p class="sub">
-                Leave this blank to chat in a private workspace. Choose a folder
-                to give EvonBot access to your project files.
-              </p>`
-          : html`<p class="sub">
-                EvonWork includes EvonBot. For the web client, install the agent
-                runtime with this command.
-              </p>
-              <pre>uv run --extra bot evoninfer console</pre>`
-      }
-      ${
-        state.available || state.browser_plugin || state.computer_plugin
-          ? html`<div class="bot-automation">
-              ${btn('Work permissions', 'work-permissions', 'plug', 'flat')}
-              <p class="sub">
-                Choose which websites and Mac apps EvonBot can use.
-              </p>
-            </div>`
-          : ''
-      }
-      <p class="bot-error" role="status">
-        ${error || state.error || (state.update_required ? 'Reopen EvonBot to use the current engine settings with your saved conversations.' : state.conflict ? 'This workspace is using a different inference connection.' : !online ? 'Connect an inference server to open EvonBot.' : '')}
+  const state = s.bot || {};
+  const local = s.ws.url === s.settings?.local_endpoint;
+  const reconnect = state.conflict || state.update_required;
+  const starting =
+    opening ||
+    state.starting ||
+    s.starting ||
+    s.localSummary?.startup?.state === 'starting';
+  const issue = error || state.error;
+  const connected = s.d.online && state.available;
+  const known =
+    s.localSummary?.policy?.installed || s.localSummary?.has_saved_profile;
+  const preparing =
+    starting || (connected && !reconnect && !issue && !autoAttempt);
+  return html`<section class="work-entry" aria-live="polite">
+    <div>
+      <img src="/brand.png" width="62" height="62" alt="" />
+      <h1>
+        ${preparing ? 'Getting ready…' : !state.available ? 'Install EvonBot' : reconnect ? 'Reconnect to your model' : issue ? 'Work needs attention' : local ? 'Your AI, on this Mac' : 'Connect to your server'}
+      </h1>
+      <p>
+        ${preparing ? 'Opening your conversations.' : issue || (!state.available ? 'Open the Mac app or install the optional agent runtime.' : reconnect ? 'Keep your saved conversations and use the current server settings.' : !local ? 'Check your selected server or choose this Mac in Connection.' : known ? 'Start your saved model to continue chatting.' : 'Chat, write and explore code. Choose what you want to do and we’ll match a model to this Mac. No project folder needed.')}
       </p>
+      ${!state.available ? html`<pre>uv run --extra bot evoninfer console</pre>` : ''}
       <div class="actions">
-        ${state.available ? html`<button class="btn primary" type="button" data-action="${state.conflict || state.update_required ? 'bot-reconnect' : 'bot-open'}" ${starting || !online ? 'disabled' : ''}>${icon('arrow')}${starting ? 'Opening…' : state.update_required ? 'Reopen workspace' : state.conflict ? 'Reconnect workspace' : 'Open workspace'}</button>` : ''}${!online || !state.available ? btn('Set up Server', 'navigate', 'layers', '', 'setup') : ''}
+        ${
+          preparing
+            ? html`<span class="work-pulse" role="status">Starting Work</span>`
+            : connected
+              ? btn(
+                  reconnect ? 'Reconnect' : 'Try again',
+                  reconnect ? 'bot-reconnect' : 'bot-open',
+                  null,
+                  'primary',
+                )
+              : !local
+                ? btn(
+                    'Connection settings',
+                    'navigate',
+                    'plug',
+                    'primary',
+                    'connection',
+                  )
+                : html`${known ? btn('Start model', 'start-local', 'play', 'primary') : ''}${btn(known ? 'Choose a profile' : 'Set up on this Mac', 'navigate', 'layers', known ? 'flat' : 'primary', 'profiles')}`
+        }
       </div>
+      ${issue ? btn('Chat storage', 'chat-storage', 'settings', 'flat') : ''}
+      <small
+        >${local ? 'Local inference · Chats stay on this Mac by default' : 'Your selected server processes messages.'}</small
+      >
     </div>
   </section>`;
 }
@@ -276,10 +275,11 @@ export function paintBot(s, api, onLens) {
         info.error,
         s.d.online,
         error,
-        info.workspace,
+        s.localSummary?.startup?.state,
+        s.localSummary?.has_saved_profile,
+        s.ws.url,
       ].join('|');
   if (current !== key) {
-    const folder = surface.querySelector('#bot-folder')?.value;
     current = key;
     activityKey = '';
     if (info.ready) {
@@ -305,8 +305,6 @@ export function paintBot(s, api, onLens) {
       );
     } else {
       surface.innerHTML = String(welcome(s));
-      if (folder && surface.querySelector('#bot-folder'))
-        surface.querySelector('#bot-folder').value = folder;
     }
     onLens?.();
   }
@@ -322,7 +320,6 @@ export function paintBot(s, api, onLens) {
       activityKey = calls;
     }
   } else if (
-    info.workspace &&
     !info.conflict &&
     !info.update_required &&
     !info.error &&
@@ -342,11 +339,10 @@ export async function openBot(s, api, onLens, reconnect = false) {
   opening = true;
   error = '';
   autoAttempt = true;
-  const folder = surface.querySelector('#bot-folder')?.value.trim() || '';
   paintBot(s, api, onLens);
   try {
     await api(reconnect ? 'bot/reconnect' : 'bot/start', 'POST', {
-      workspace: folder,
+      workspace: '',
     });
     clearTimeout(watch);
     const poll = async () => {

@@ -93,8 +93,9 @@ def verify(options):
             },
         ),
     ):
-        folder = Path(tmp) / "Receipts"
-        folder.mkdir()
+        folder = Path(tmp) / "studio/work/workspace"
+        folder.parent.parent.mkdir(mode=0o700)
+        folder.mkdir(mode=0o700, parents=True)
         (folder / "release.txt").write_text(
             "Verification receipt: " + receipt + "\n"
         )
@@ -112,30 +113,23 @@ def verify(options):
                 )
                 page.set_default_timeout(45_000)
                 page.goto(studio.launch_url())
-                page.get_by_label("Working folder", exact=True).wait_for()
+                agent = page.frame_locator("#bot-client").frame_locator(
+                    "iframe"
+                )
+                editor = agent.locator("[contenteditable=true]").first
+                editor.wait_for()
                 if options.screenshots:
                     options.screenshots.mkdir(parents=True, exist_ok=True)
                     page.screenshot(
                         path=options.screenshots / "bot-entry.png",
                         animations="disabled",
                     )
-                page.get_by_label("Working folder", exact=True).fill(
-                    str(folder)
-                )
-                page.get_by_role(
-                    "button", name="Open workspace", exact=True
-                ).click()
-                agent = page.frame_locator("#bot-client").frame_locator(
-                    "iframe"
-                )
-                agent.get_by_role("button", name="Continue", exact=True).click()
-                editor = agent.locator("[contenteditable=true]").first
                 turns, answer = check_conversation(
                     agent, editor, options.scenario, receipt
                 )
                 page.get_by_role("button", name="Server", exact=True).click()
                 page.get_by_role(
-                    "heading", name="Playground", exact=True
+                    "heading", name="Server overview", exact=True
                 ).wait_for()
                 page.get_by_role("button", name="Work", exact=True).click()
                 answer.wait_for()

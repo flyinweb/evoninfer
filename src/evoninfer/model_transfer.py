@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import FIRST_COMPLETED, wait
+from contextlib import nullcontext
 from email.utils import parsedate_to_datetime
 
 DEFAULT_WORKERS = 4
@@ -256,7 +257,7 @@ def _receive(response, start, stop, write, check):
         raise ValueError("The response exceeded its requested byte range")
 
 
-def _stream(url, tmp, size, check, advance):
+def _stream(url, tmp, size, check, advance, streaming):
     marker = _sidecar(tmp, ".full")
     restart = marker.exists() or _length(tmp) > size
     with os.fdopen(_writable_payload(tmp), "r+b", buffering=0) as out:
@@ -285,7 +286,8 @@ def _stream(url, tmp, size, check, advance):
                     if response.status == 200 and start:
                         _requires_full(tmp)
                     end = _end(response, start, size, size)
-                    _receive(response, start, end, write, check)
+                    with streaming():
+                        _receive(response, start, end, write, check)
 
         _retry(receive, check, out.tell)
     return tmp
@@ -336,7 +338,7 @@ class _Ranges:
             os.fsync(output.fileno())
         os.replace(new, _sidecar(self.tmp, ".json"))
 
-    def fetch(self, index, url, check, advance):
+    def fetch(self, index, url, check, advance, streaming):
         base = index * self.span
         size = self.file["size"]
         stop = min(base + self.span, size)
@@ -372,7 +374,8 @@ class _Ranges:
                     if response.status == 200:
                         _requires_full(self.tmp)
                     end = _end(response, pos, requested, size)
-                    _receive(response, pos, end, write, check)
+                    with streaming():
+                        _receive(response, pos, end, write, check)
 
         try:
             _retry(receive, check, lambda: pos, reduce_range)
@@ -380,7 +383,9 @@ class _Ranges:
             checkpoint()
 
 
-def download(pool, workers, url, tmp, file, check, advance):
+def download(
+    pool, workers, url, tmp, file, check, advance, streaming=nullcontext
+):
     """Return a complete staging path; the caller must verify its pinned digest."""
     size = file["size"]
     state = _offsets(tmp, file)
@@ -429,7 +434,9 @@ def download(pool, workers, url, tmp, file, check, advance):
                         and (i := next(todo, None)) is not None
                     ):
                         pending.add(
-                            pool.submit(ranges.fetch, i, url, active, advance)
+                            pool.submit(
+                                ranges.fetch, i, url, active, advance, streaming
+                            )
                         )
                     if not pending:
                         break
@@ -448,4 +455,6 @@ def download(pool, workers, url, tmp, file, check, advance):
         # An empty ranged payload has no bytes to preserve on a stream-only mirror.
         if state:
             cleanup(tmp)
-    return pool.submit(_stream, url, tmp, size, check, advance).result()
+    return pool.submit(
+        _stream, url, tmp, size, check, advance, streaming
+    ).result()

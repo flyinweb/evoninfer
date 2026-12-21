@@ -334,6 +334,7 @@ def prepare(
     report,
     *,
     workers=model_transfer.DEFAULT_WORKERS,
+    observe=None,
 ):
     """Verify a snapshot with a single connection budget across all its files."""
     workers = model_transfer.worker_count(workers)
@@ -358,6 +359,7 @@ def prepare(
             check,
             check_volume,
             report,
+            observe,
         )
     return folder
 
@@ -379,7 +381,15 @@ def _writer(folder):
 
 
 def _prepare_files(
-    snapshot, folder, workers, receipts, save, check, check_volume, report
+    snapshot,
+    folder,
+    workers,
+    receipts,
+    save,
+    check,
+    check_volume,
+    report,
+    observe,
 ):
     lock = threading.RLock()
     stopped = threading.Event()
@@ -406,13 +416,40 @@ def _prepare_files(
         source = Path(file["source"]) if file["source"] else None
         tmp = _part(dest)
 
+        connections = 0
+
+        @contextmanager
+        def streaming():
+            # Count only validated HTTP response bodies, not queued workers,
+            # range probes, local verification or retry backoff.
+            nonlocal connections
+            with lock:
+                connections += 1
+                progress("Downloading")
+            try:
+                yield
+            finally:
+                with lock:
+                    connections -= 1
+                    progress("Downloading" if connections else "Waiting")
+
         def progress(stage, delta=0):
             with lock:
                 if stage == "Verified":
                     amounts[rel] = file["size"]
                 else:
                     amounts[rel] += delta
-                report(stage, rel, sum(amounts.values()), snapshot["bytes"])
+                if observe:
+                    observe(
+                        rel,
+                        stage,
+                        amounts[rel],
+                        delta,
+                        connections,
+                        bool(source),
+                    )
+                if stage != "Waiting":
+                    report(stage, rel, sum(amounts.values()), snapshot["bytes"])
 
         active()
         check_volume()
@@ -432,6 +469,7 @@ def _prepare_files(
                 receipt(file["digest"], signature)
             if source != dest:
                 dest.parent.mkdir(parents=True, exist_ok=True)
+                progress("Copying")
                 copy = tmp.with_name(tmp.name + ".copy")
                 copy.unlink(missing_ok=True)
                 try:
@@ -472,12 +510,14 @@ def _prepare_files(
                 file,
                 active,
                 lambda n: progress("Downloading", n),
+                streaming,
             )
             progress("Verifying")
             try:
                 verify_file(staging, file, active)
             except ValueError as exc:
                 model_transfer.cleanup(tmp)
+                progress("Integrity check failed")
                 raise ValueError(
                     f"Downloaded bytes failed the integrity check for {rel}. Retry this file."
                 ) from exc

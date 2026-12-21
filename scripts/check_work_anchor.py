@@ -122,8 +122,8 @@ def check_work_ui(backend, connection, home, chromium):
     from evoninfer.studio import StudioServer
 
     url, key = connection.credentials()
-    work = home / "Receipts"
-    work.mkdir()
+    work = home / "work/workspace"
+    work.mkdir(mode=0o700, parents=True)
     prompts = [
         "Read task1.txt and reply with only the content of the file.",
         "Open task2.txt with the read tool and return only the file content.",
@@ -163,10 +163,7 @@ def check_work_ui(backend, connection, home, chromium):
         page = browser.new_page(locale="en-US", reduced_motion="reduce")
         page.set_default_timeout(90_000)
         page.goto(studio.launch_url())
-        page.get_by_label("Working folder", exact=True).fill(str(work))
-        page.get_by_role("button", name="Open workspace", exact=True).click()
         agent = page.frame_locator("#bot-client").frame_locator("iframe")
-        agent.get_by_role("button", name="Continue", exact=True).click()
         for i, prompt in enumerate(prompts, 1):
             if i > 1:
                 agent.get_by_text("New Session", exact=True).first.click()

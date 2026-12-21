@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
+#import <UserNotifications/UserNotifications.h>
 
-@interface EvonServerMenu : NSObject <NSMenuDelegate, NSURLSessionTaskDelegate>
+@interface EvonServerMenu : NSObject <NSMenuDelegate, NSURLSessionTaskDelegate, WKScriptMessageHandler>
 @property(nonatomic, strong) NSStatusItem *item;
 @property(nonatomic, strong) NSURL *endpoint;
 @property(nonatomic, copy) NSString *key;
@@ -76,6 +77,29 @@ static EvonServerMenu *sharedMenu;
   [self openServer:nil];
   [self.web evaluateJavaScript:@"window.dispatchEvent(new Event('evon-model-setup'))" completionHandler:nil];
 }
+- (void)openProfiles:(NSNotification *)note {
+  [self openServer:nil];
+  [self.web evaluateJavaScript:@"window.dispatchEvent(new Event('evon-open-profiles'))" completionHandler:nil];
+}
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+  WKSecurityOrigin *origin = message.frameInfo.securityOrigin;
+  if (!self.endpoint || message.webView != self.web || !message.frameInfo.isMainFrame ||
+      ![origin.protocol isEqual:@"http"] || ![origin.host isEqual:self.endpoint.host] ||
+      origin.port != self.endpoint.port.integerValue || ![message.body isKindOfClass:NSString.class]) return;
+  NSString *job = message.body;
+  if (job.length != 32 || [job rangeOfCharacterFromSet:
+      [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdef"].invertedSet].location != NSNotFound) return;
+  UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+  [center requestAuthorizationWithOptions:UNAuthorizationOptionAlert completionHandler:^(BOOL granted, NSError *error) {
+    if (!granted || error) return;
+    UNMutableNotificationContent *content = [UNMutableNotificationContent new];
+    content.title = @"Model files verified";
+    content.body = @"Open Profiles to review and start your new configuration. Your server hasn’t changed.";
+    UNNotificationRequest *notice = [UNNotificationRequest requestWithIdentifier:[@"evon-files-" stringByAppendingString:job]
+                                                                        content:content trigger:nil];
+    [center addNotificationRequest:notice withCompletionHandler:nil];
+  }];
+}
 - (void)request:(NSString *)action {
   if (!self.endpoint || (action ? self.changing : (self.fetching || self.changing))) return;
   NSUInteger generation = self.generation;
@@ -123,6 +147,8 @@ void evon_menu_install(void *window, void *web) {
   sharedMenu = [EvonServerMenu new];
   sharedMenu.window = (__bridge NSWindow *)window;
   sharedMenu.web = (__bridge WKWebView *)web;
+  [sharedMenu.web.configuration.userContentController addScriptMessageHandler:sharedMenu name:@"evonFilesReady"];
+  [NSNotificationCenter.defaultCenter addObserver:sharedMenu selector:@selector(openProfiles:) name:@"evon-open-profiles" object:nil];
   NSURLSessionConfiguration *cfg = NSURLSessionConfiguration.ephemeralSessionConfiguration;
   cfg.timeoutIntervalForRequest = 10;
   cfg.connectionProxyDictionary = @{};

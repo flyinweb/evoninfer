@@ -387,6 +387,7 @@ export function page(s) {
         </div>
       </div>
       <div class="pg-window-tools">
+        ${s.d.online && s.ws.url === s.settings?.local_endpoint ? btn('Server health', 'navigate', 'gauge', 'flat', 'overview') : ''}
         <button
           class="btn"
           id="inspector-toggle"
@@ -419,7 +420,7 @@ export function page(s) {
               </p>
             </div>
             <div class="actions">
-              ${btn('Set up local inference', 'navigate', null, 'primary', 'setup')}${btn('Open connection', 'navigate', null, '', 'connection')}
+              ${btn('Set up local inference', 'navigate', null, 'primary', 'profiles')}${btn('Open connection', 'navigate', null, '', 'connection')}
             </div>
           </section>`
         : ''

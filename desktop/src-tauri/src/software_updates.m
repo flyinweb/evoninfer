@@ -165,7 +165,7 @@
        willPresentNotification:(UNNotification *)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions))complete {
   dispatch_async(dispatch_get_main_queue(), ^{
-    complete([self matchesNotice:notification.request.identifier]
+    complete(([notification.request.identifier hasPrefix:@"evon-files-"] || [self matchesNotice:notification.request.identifier])
              ? UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList : 0);
   });
 }
@@ -175,7 +175,10 @@
              withCompletionHandler:(void (^)(void))complete {
   dispatch_async(dispatch_get_main_queue(), ^{
     if ([response.actionIdentifier isEqual:UNNotificationDefaultActionIdentifier] &&
-        [self matchesNotice:response.notification.request.identifier]) {
+        [response.notification.request.identifier hasPrefix:@"evon-files-"]) {
+      [NSNotificationCenter.defaultCenter postNotificationName:@"evon-open-profiles" object:nil];
+    } else if ([response.actionIdentifier isEqual:UNNotificationDefaultActionIdentifier] &&
+               [self matchesNotice:response.notification.request.identifier]) {
       [self openCard:nil];
     }
     complete();

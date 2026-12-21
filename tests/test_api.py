@@ -5,7 +5,6 @@ import http.client
 import json
 import re
 import threading
-import time
 
 import httpx
 import pytest
@@ -37,13 +36,16 @@ def sdk(system):
     )
 
 
-def record(store, key):
-    for _ in range(80):
-        try:
-            return store.get("traces", key)
-        except KeyError:
-            time.sleep(0.005)
-    raise AssertionError("Request did not commit its trace")
+def record(system, key):
+    # HTTP delivery can precede accounting. Use the owner's trace endpoint,
+    # which waits for this specific handler to finish recording.
+    response = httpx.get(
+        f"{system.url[:-3]}/nano/traces/{key}", headers=headers(system)
+    )
+    assert response.is_success, response.text
+    trace = response.json()
+    assert trace["id"] == key
+    return trace
 
 
 def test_models_and_health(system):
@@ -126,11 +128,9 @@ def test_live_activity_is_owner_only_and_tracks_admitted_requests(
         for job, snapshot in [(first, running), (second, waiting)]:
             response = job.result()
             assert response.headers["X-Request-ID"] == snapshot["id"]
-            assert record(system.store, snapshot["id"])["token_path"] == "TD"
-            assert record(system.store, snapshot["id"])["expert_path"] == [
-                None,
-                list(range(8)),
-            ]
+            trace = record(system, snapshot["id"])
+            assert trace["token_path"] == "TD"
+            assert trace["expert_path"] == [None, list(range(8))]
         system.store.set("tracing", True)
         system.backend.entered.clear()
         system.backend.resume.clear()
@@ -188,7 +188,7 @@ def test_bad_requests_are_traced_and_release_permits(system, field, value):
         headers=headers(system, **{"X-Nano-Trace": "on"}),
     )
     assert r.status_code == 400, r.text
-    assert record(system.store, r.headers["X-Request-ID"])["status"] == 400
+    assert record(system, r.headers["X-Request-ID"])["status"] == 400
     assert (
         sdk(system).chat.completions.create(**CHAT).choices[0].message.content
         == "42"
@@ -271,7 +271,7 @@ def test_sdk_chat_tools_stream_and_trace(system):
         == "42"
     )
     assert parts[-1].usage.total_tokens == 14
-    t = record(system.store, raw.headers["x-request-id"])
+    t = record(system, raw.headers["x-request-id"])
     assert t["first_event_ms"] <= t["delivery_ms"] <= t["total_ms"]
     assert t["decode_tps"] == 20
     for forbidden in (
@@ -344,7 +344,7 @@ def test_tracing_switch_and_redaction(system):
         assert r.headers["X-Nano-Trace"] == wanted
         if cap is None:
             assert re.fullmatch("req_[0-9a-f]{32}", r.headers["x-request-id"])
-            record(system.store, r.headers["x-request-id"])
+            record(system, r.headers["x-request-id"])
     assert len(httpx.get(base + "/traces", headers=h).json()["items"]) == 1
     assert httpx.delete(base + "/traces", headers=h).is_success
     assert system.store.rows("traces") == []
@@ -372,7 +372,7 @@ def test_contention_and_worker_failure(system):
         headers=h,
     )
     assert r.status_code == 502 and "sensitive diagnostic" not in r.text
-    assert record(system.store, r.headers["x-request-id"])["status"] == 502
+    assert record(system, r.headers["x-request-id"])["status"] == 502
     assert httpx.post(url, json=CHAT, headers=h).is_success
 
 

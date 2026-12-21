@@ -1,5 +1,11 @@
 # Set up Qwen4 on a Mac
 
+## Development preview
+
+Open **Server → Profiles** and choose **Get started** or **New profile**. Choose a task, review this Mac’s recommendation and confirm the download. To select **MemoryLake-Agent-IQ1**, expand **Change model or weights**. You can prepare another profile while one is running. When the files are verified, review the switch manually. See [the interaction review and troubleshooting guide](profile-design-review.md).
+
+## EvonWork 0.9.0
+
 [Local preflight, self-check reports and workload calibration](adaptive-inference.md) are available in EvonWork 0.9.0.
 
 Open **Server → Model setup**. An offline Playground also offers **Set up local inference**. The wizard inspects the Mac running the local EvonWork host. When Work is connected to a remote endpoint, choose **Set up this Mac**.

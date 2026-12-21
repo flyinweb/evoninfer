@@ -526,6 +526,41 @@
           </div>
         </div>
       </section>
+      <section id="profiles-preview" class="section work-tools" aria-labelledby="profiles-preview-heading">
+        <div class="shell">
+          <p class="kicker"><span class="rule"></span>Development preview · Not included in {{ tag }}</p>
+          <h2 id="profiles-preview-heading">Start a chat. Prepare another model as you work.</h2>
+          <p class="section-lede wide">
+            These screens show the next Work and Server experience with a local test engine and a simulated 32 GiB Mac.
+            The download above still uses the released setup flow.
+          </p>
+          <div class="tools-pair">
+            <figure>
+              <figcaption>
+                <span class="figure-kind">Work</span>
+                <h3>Start with a question.</h3>
+                <p>With the local engine ready, open Work and type. Choose a folder only when you want to work with its files. Chat history stays on this Mac.</p>
+              </figcaption>
+              <a class="capture" href="/assets/work-preview.png" target="_blank" rel="noopener">
+                <img src="/assets/work-preview.png" width="1280" height="850" alt="Work opens on a blank conversation with shortcuts to draft an email, make a plan or work with a folder." loading="lazy" />
+                <span><svg class="icon"><use href="#i-expand" /></svg>Open preview</span>
+              </a>
+            </figure>
+            <figure>
+              <figcaption>
+                <span class="figure-kind">Server</span>
+                <h3>Keep one profile running.</h3>
+                <p>Choose a task and review the suggested memory limit. Track each file in the background. When verification finishes, you decide when to switch. Deleting a profile keeps its weights.</p>
+              </figcaption>
+              <a class="capture" href="/assets/profiles-preview.png" target="_blank" rel="noopener">
+                <img src="/assets/profiles-preview.png" width="1280" height="850" alt="Server recommends a profile for a simulated 32 GiB Mac with a lighter option and a breakdown of download size and memory." loading="lazy" />
+                <span><svg class="icon"><use href="#i-expand" /></svg>Open preview</span>
+              </a>
+            </figure>
+          </div>
+          <p class="section-lede wide">When a request slows down, open Server overview to check the queue, engine memory and prefix cache. Follow a request from waiting for a slot through reading input to generating a reply.</p>
+        </div>
+      </section>
       <section id="work-tools" class="section work-tools" aria-labelledby="tools-heading">
         <div class="shell">
           <p class="kicker"><span class="rule"></span>Built into Work</p>
